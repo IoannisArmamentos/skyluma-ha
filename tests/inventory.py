@@ -55,8 +55,15 @@ DISABLED_READINGS = {
 }
 READINGS = {**ENABLED_READINGS, **DISABLED_READINGS}
 
-ENABLED_BY_DEFAULT = len(EARLIER_ENTITY_IDS) + len(ENABLED_READINGS)
-AT_MOST = len(EARLIER_ENTITY_IDS) + len(READINGS)
+# The activities judged from the forecast, which came after those. By the
+# end of their unique ID, with the end of their entity ID.
+ACTIVITIES = {"laundry_drying": "laundry_drying"}
+ACTIVITY_ENTITY_IDS = {f"sensor.skyluma_home_{name}" for name in ACTIVITIES.values()}
+
+ENABLED_BY_DEFAULT = (
+    len(EARLIER_ENTITY_IDS) + len(ENABLED_READINGS) + len(ACTIVITY_ENTITY_IDS)
+)
+AT_MOST = len(EARLIER_ENTITY_IDS) + len(READINGS) + len(ACTIVITY_ENTITY_IDS)
 
 
 def reading_id(key: str, device: str = "skyluma_home") -> str:

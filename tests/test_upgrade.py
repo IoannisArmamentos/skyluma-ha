@@ -18,7 +18,13 @@ from custom_components.skyluma.const import (
 )
 
 from .conftest import URL, setup_integration
-from .inventory import AT_MOST, DISABLED_READINGS, ENABLED_READINGS, READINGS
+from .inventory import (
+    ACTIVITIES,
+    AT_MOST,
+    DISABLED_READINGS,
+    ENABLED_READINGS,
+    READINGS,
+)
 
 pytestmark = pytest.mark.usefixtures("recorded_time")
 
@@ -50,6 +56,8 @@ ADDED = {
 WEATHER = {"weather": "weather"}
 # The further sensors, which came after that.
 FURTHER = dict.fromkeys(READINGS, "sensor")
+# The activities, which came last.
+LATEST = dict.fromkeys(ACTIVITIES, "sensor")
 MONITOR = "sensor.living_room_pm25"
 
 
@@ -102,7 +110,13 @@ def earlier_entry(
             config_entry=entry,
             # The weather entity has the name of the device and no more.
             suggested_object_id="skyluma_37_98_23_73"
-            + ("" if domain == "weather" else f"_{key}"),
+            + ("" if domain == "weather" else f"_{READINGS.get(key, key)}"),
+            # As the version that added them left those nobody asked for.
+            disabled_by=(
+                er.RegistryEntryDisabler.INTEGRATION
+                if key in DISABLED_READINGS
+                else None
+            ),
         )
     return entry
 
@@ -110,11 +124,12 @@ def earlier_entry(
 @pytest.mark.parametrize(
     ("had", "new"),
     [
-        (EARLIER, {**ADDED, **WEATHER, **FURTHER}),
-        ({**EARLIER, **ADDED}, {**WEATHER, **FURTHER}),
-        ({**EARLIER, **ADDED, **WEATHER}, FURTHER),
+        (EARLIER, {**ADDED, **WEATHER, **FURTHER, **LATEST}),
+        ({**EARLIER, **ADDED}, {**WEATHER, **FURTHER, **LATEST}),
+        ({**EARLIER, **ADDED, **WEATHER}, {**FURTHER, **LATEST}),
+        ({**EARLIER, **ADDED, **WEATHER, **FURTHER}, LATEST),
     ],
-    ids=["14 entities", "19 entities", "20 entities"],
+    ids=["14 entities", "19 entities", "20 entities", "43 entities"],
 )
 async def test_entry_of_an_earlier_version_keeps_everything(
     hass: HomeAssistant,
@@ -153,7 +168,7 @@ async def test_entry_of_an_earlier_version_keeps_everything(
     # Every entity is the one it was, under the entity ID it had.
     assert {unique_id: after[unique_id] for unique_id in before} == before
     assert set(after) - set(before) == {f"{entry.entry_id}_{key}" for key in new}
-    assert len(after) == AT_MOST == 43
+    assert len(after) == AT_MOST == 44
     # Of the further sensors only four are in use until the user asks for
     # more; none of the earlier entities was disabled or enabled for them.
     by_unique_id = {
@@ -269,6 +284,7 @@ async def test_two_locations_are_two_devices_with_their_own_entities(
             *ADDED,
             *WEATHER,
             *FURTHER,
+            *LATEST,
         }
         state = hass.states.get(f"sensor.skyluma_{prefix}_service_status")
         assert state is not None

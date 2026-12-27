@@ -20,7 +20,12 @@ from .conftest import (
     advance,
     setup_integration,
 )
-from .inventory import EARLIER_ENTITY_IDS, READINGS, reading_id
+from .inventory import (
+    ACTIVITY_ENTITY_IDS,
+    EARLIER_ENTITY_IDS,
+    READINGS,
+    reading_id,
+)
 
 pytestmark = pytest.mark.usefixtures("recorded_time")
 
@@ -69,6 +74,7 @@ async def test_sensor_states(
     )
     assert {entry.entity_id for entry in entries} == {
         *EARLIER_ENTITY_IDS,
+        *ACTIVITY_ENTITY_IDS,
         *(reading_id(key) for key in READINGS),
     }
     assert set(EXPECTED_STATES) < EARLIER_ENTITY_IDS

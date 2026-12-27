@@ -7,6 +7,7 @@ from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.const import CONF_LATITUDE, CONF_LONGITUDE, CONF_URL
 from homeassistant.core import HomeAssistant
 
+from .activities import summarize
 from .const import CONF_SOURCE, DEFAULT_URL, SOURCE_OPEN_METEO, SOURCE_SKYLUMA
 from .coordinator import SkyLumaConfigEntry, server_url
 from .health import data_status, measurements, problems, service_status
@@ -96,6 +97,11 @@ async def async_get_config_entry_diagnostics(
             for key, reading in runtime.context.readings.values.items()
         },
         "readings_next_change_at": runtime.context.readings.next_change_at,
+        # What the forecast says about laundry: levels, codes and times only.
+        "laundry": {
+            **summarize(runtime.context.laundry),
+            "next_change_at": runtime.context.laundry.next_change_at,
+        },
         "snapshot": asdict(runtime.context.snapshot),
         "decision": asdict(runtime.context.decision),
         "adaptation": {

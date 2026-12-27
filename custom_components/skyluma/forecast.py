@@ -143,7 +143,7 @@ def location_zone(zone: tzinfo | None, utc_offset_seconds: int | None) -> tzinfo
     return timezone(timedelta(seconds=utc_offset_seconds))
 
 
-def _sun_times(weather: WeatherData, zone: tzinfo | None) -> tuple[Daylight, ...]:
+def sun_times(weather: WeatherData, zone: tzinfo | None) -> tuple[Daylight, ...]:
     """Return the days whose sun times are known, the current day included."""
     days = weather.daylight
     if weather.sunrise is None or weather.sunset is None:
@@ -371,7 +371,7 @@ def build_weather_view(
         return WeatherView()
 
     zone = location_zone(zone, weather.utc_offset_seconds)
-    days = _sun_times(weather, zone)
+    days = sun_times(weather, zone)
     changes: list[datetime | None] = [in_use.expires_at, in_use.reading_until]
 
     uv = _uv_indices(outdoor, weather, now, policy)

@@ -17,6 +17,13 @@
           "previous": "mdi:message-question-outline"
         }
       },
+      "laundry_drying": {
+        "default": "mdi:hanger",
+        "state": {
+          "favourable": "mdi:tshirt-crew",
+          "less_favourable": "mdi:tshirt-crew-outline"
+        }
+      },
       "min_outdoor_temperature": {
         "default": "mdi:thermometer-low"
       },

@@ -28,6 +28,13 @@ from homeassistant.helpers.event import (
 from homeassistant.helpers.start import async_at_started
 from homeassistant.util import dt as dt_util
 
+from .activities import (
+    PHRASES as ACTIVITY_PHRASES,
+    LaundryPlan,
+    Units,
+    explain_laundry,
+    plan_laundry,
+)
 from .adaptation import (
     AdaptationState,
     FeedbackView,
@@ -72,7 +79,6 @@ from .indoor_sensors import (
 from .readings import (
     TEMPERATURE_KEYS,
     WEATHER_KEYS,
-    Reading,
     Readings,
     build_readings,
 )
@@ -84,6 +90,9 @@ from .store import AdaptationStore
 ABSENT_SENSOR_GRACE = timedelta(minutes=2)
 
 DEFAULT_THRESHOLDS = VentilationThresholds()
+
+# The key the laundry sensor is told of its changes by.
+LAUNDRY_KEY = "laundry_drying"
 
 
 def thresholds_from_options(options: Mapping[str, Any]) -> VentilationThresholds:
@@ -172,7 +181,7 @@ class SkyLumaContext:
         # What the entities showed last, to tell them only about changes.
         self._shown: object = None
         self._weather_shown: object = None
-        self._readings_shown: Mapping[str, tuple[Reading, str | None, str | None]] = {}
+        self._readings_shown: Mapping[str, object] = {}
         self._configured = thresholds_from_options(entry.options)
         self._store = store
         self._saved = adaptation
@@ -186,6 +195,7 @@ class SkyLumaContext:
         self.decision: Decision
         self.weather: WeatherView
         self.readings: Readings
+        self.laundry: LaundryPlan
         self._update()
 
     @property
@@ -204,6 +214,22 @@ class SkyLumaContext:
             self.decision,
             phrases=catalogues.get(language, catalogues["en"]),
             temperature_unit=self.hass.config.units.temperature_unit,
+        )
+
+    @property
+    def laundry_explanation(self) -> str:
+        """Return what the forecast says about laundry, in this instance's units."""
+        language = self.hass.config.language.partition("-")[0]
+        units = self.hass.config.units
+        return explain_laundry(
+            self.laundry,
+            now=self.snapshot.created_at,
+            phrases=ACTIVITY_PHRASES.get(language, ACTIVITY_PHRASES["en"]),
+            units=Units(
+                temperature=units.temperature_unit,
+                wind_speed=units.wind_speed_unit,
+                precipitation=units.accumulated_precipitation_unit,
+            ),
         )
 
     @property
@@ -319,6 +345,14 @@ class SkyLumaContext:
             now=self.snapshot.created_at,
             outdoor=self._coordinator.data,
             zone=self._coordinator.environment_time_zone,
+        )
+        # And what the forecast says about laundry: from the forecast that is
+        # already here, for the same moment.
+        self.laundry = plan_laundry(
+            now=self.snapshot.created_at,
+            outdoor=self._coordinator.data,
+            zone=self._coordinator.time_zone,
+            local_zone=dt_util.get_default_time_zone(),
         )
 
     def weather_at(self, now: datetime) -> WeatherView:
@@ -537,6 +571,7 @@ class SkyLumaContext:
                 self.snapshot.next_change_at,
                 self.weather.next_change_at,
                 self.readings.next_change_at,
+                self.laundry.next_change_at,
             )
             if moment is not None
         ]
@@ -590,7 +625,7 @@ class SkyLumaContext:
         for listener in list(self._listeners):
             listener()
 
-    def _readings_now(self) -> dict[str, tuple[Reading, str | None, str | None]]:
+    def _readings_now(self) -> dict[str, object]:
         """Return what each further sensor shows: its value, source and unit.
 
         The source of a weather value is the provider, which can become
@@ -602,12 +637,17 @@ class SkyLumaContext:
         provider = self.weather.provider
         unit = self.hass.config.units.temperature_unit
         return {
-            key: (
-                reading,
-                provider if key in WEATHER_KEYS else None,
-                unit if key in TEMPERATURE_KEYS else None,
-            )
-            for key, reading in self.readings.values.items()
+            # The laundry sensor is told on its own in the same way. Its
+            # sentence names values in the units of the instance.
+            LAUNDRY_KEY: (self.laundry, provider, self.hass.config.units),
+            **{
+                key: (
+                    reading,
+                    provider if key in WEATHER_KEYS else None,
+                    unit if key in TEMPERATURE_KEYS else None,
+                )
+                for key, reading in self.readings.values.items()
+            },
         }
 
     @callback

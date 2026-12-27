@@ -12,6 +12,9 @@ start.
 
 ![The example view](images/dashboard.png)
 
+The **Laundry drying** sensor is not part of this view. [Laundry
+drying](laundry.md#examples) has a card for it that you can add to any view.
+
 The picture is of a location that uses a SkyLuma server. With Open-Meteo
 Direct the credit in the last card ends without "adapted by SkyLuma".
 
