@@ -1,0 +1,204 @@
+{
+  "location": {
+    "latitude": 37.98,
+    "longitude": 23.73
+  },
+  "gridLocation": {
+    "latitude": 38.0,
+    "longitude": 23.7
+  },
+  "timezone": "Europe/Athens",
+  "utcOffsetSeconds": 7200,
+  "fetchedAt": "2026-12-26T12:18:41Z",
+  "dataKind": "model-forecast",
+  "units": {
+    "concentration": "μg/m³",
+    "pollen": "grains/m³",
+    "europeanAqi": "EAQI",
+    "usAqi": "US AQI",
+    "uvIndex": "UV index"
+  },
+  "availability": {
+    "airQuality": {
+      "status": "available",
+      "coverage": "global"
+    },
+    "uv": {
+      "status": "available",
+      "coverage": "global"
+    },
+    "pollen": {
+      "status": "available",
+      "coverage": "europe-seasonal"
+    }
+  },
+  "current": {
+    "time": "2026-12-26T12:00:00Z",
+    "europeanAqi": 23.0,
+    "europeanAqiCategory": "fair",
+    "europeanAqiMainPollutant": "nitrogen-dioxide",
+    "usAqi": 54.0,
+    "usAqiCategory": "moderate",
+    "pm25": 4.3,
+    "pm10": 6.2,
+    "nitrogenDioxide": 12.1,
+    "ozone": 34.0,
+    "sulphurDioxide": 2.2,
+    "carbonMonoxide": 224.0,
+    "dust": 0.0,
+    "uvIndex": 0.35,
+    "uvIndexClearSky": 1.2,
+    "uvCategory": "low",
+    "pollen": {
+      "alder": 0.0,
+      "birch": 0.0,
+      "grass": 0.0,
+      "mugwort": 0.0,
+      "olive": 0.0,
+      "ragweed": 0.0
+    }
+  },
+  "hourly": [
+    {
+      "time": "2026-12-26T12:00:00Z",
+      "europeanAqi": 23.0,
+      "europeanAqiCategory": "fair",
+      "europeanAqiMainPollutant": "nitrogen-dioxide",
+      "usAqi": 54.0,
+      "usAqiCategory": "moderate",
+      "pm25": 4.3,
+      "pm10": 6.2,
+      "nitrogenDioxide": 12.1,
+      "ozone": 34.0,
+      "sulphurDioxide": 2.2,
+      "carbonMonoxide": 224.0,
+      "dust": 0.0,
+      "uvIndex": 0.35,
+      "uvIndexClearSky": 1.2,
+      "uvCategory": "low",
+      "pollen": {
+        "alder": 0.0,
+        "birch": 0.0,
+        "grass": 0.0,
+        "mugwort": 0.0,
+        "olive": 0.0,
+        "ragweed": 0.0
+      }
+    },
+    {
+      "time": "2026-12-26T13:00:00Z",
+      "europeanAqi": 23.0,
+      "europeanAqiCategory": "fair",
+      "europeanAqiMainPollutant": "nitrogen-dioxide",
+      "usAqi": 54.0,
+      "usAqiCategory": "moderate",
+      "pm25": 4.5,
+      "pm10": 7.0,
+      "nitrogenDioxide": 12.5,
+      "ozone": 34.0,
+      "sulphurDioxide": 2.2,
+      "carbonMonoxide": 221.0,
+      "dust": 0.0,
+      "uvIndex": 0.15,
+      "uvIndexClearSky": 0.65,
+      "uvCategory": "low",
+      "pollen": {
+        "alder": 0.0,
+        "birch": 0.0,
+        "grass": 0.0,
+        "mugwort": 0.0,
+        "olive": 0.0,
+        "ragweed": 0.0
+      }
+    },
+    {
+      "time": "2026-12-26T14:00:00Z",
+      "europeanAqi": 23.0,
+      "europeanAqiCategory": "fair",
+      "europeanAqiMainPollutant": "nitrogen-dioxide",
+      "usAqi": 54.0,
+      "usAqiCategory": "moderate",
+      "pm25": 5.2,
+      "pm10": 8.3,
+      "nitrogenDioxide": 12.0,
+      "ozone": 36.0,
+      "sulphurDioxide": 2.0,
+      "carbonMonoxide": 215.0,
+      "dust": 0.0,
+      "uvIndex": 0.05,
+      "uvIndexClearSky": 0.2,
+      "uvCategory": "low",
+      "pollen": {
+        "alder": 0.0,
+        "birch": 0.0,
+        "grass": 0.0,
+        "mugwort": 0.0,
+        "olive": 0.0,
+        "ragweed": 0.0
+      }
+    }
+  ],
+  "daily": [
+    {
+      "date": "2026-12-26",
+      "europeanAqiMin": 21.0,
+      "europeanAqiMax": 51.0,
+      "europeanAqiCategory": "moderate",
+      "usAqiMax": 58.0,
+      "usAqiCategory": "moderate",
+      "uvIndexMax": 0.75,
+      "uvIndexMaxTime": "2026-12-26T10:00:00Z",
+      "uvCategory": "low",
+      "pollenMax": {
+        "alder": 0.0,
+        "birch": 0.0,
+        "grass": 0.0,
+        "mugwort": 0.0,
+        "olive": 0.0,
+        "ragweed": 0.0
+      },
+      "pollenMean": {
+        "alder": 0.0,
+        "birch": 0.0,
+        "grass": 0.0,
+        "mugwort": 0.0,
+        "olive": 0.0,
+        "ragweed": 0.0
+      },
+      "pollenLevelMean": {
+        "alder": 0.0,
+        "birch": 0.0,
+        "grass": 0.0,
+        "mugwort": 0.0,
+        "olive": null,
+        "ragweed": 0.0
+      },
+      "pollenLevel": {
+        "alder": "none",
+        "birch": "none",
+        "grass": "none",
+        "mugwort": "none",
+        "olive": null,
+        "ragweed": "none"
+      }
+    }
+  ],
+  "attribution": {
+    "provider": "open-meteo",
+    "providerName": "Open-Meteo",
+    "providerUrl": "https://open-meteo.com/",
+    "licence": "CC-BY-4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "dataSourceName": "Copernicus Atmosphere Monitoring Service (CAMS)",
+    "dataSourceUrl": "https://atmosphere.copernicus.eu/",
+    "derivedBySkyLuma": [
+      "current",
+      "daily",
+      "categories",
+      "main-pollutant",
+      "pollen-levels",
+      "availability",
+      "rounded-location"
+    ]
+  }
+}

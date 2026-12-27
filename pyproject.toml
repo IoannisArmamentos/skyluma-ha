@@ -1,0 +1,85 @@
+[project]
+name = "skyluma-ha"
+version = "0.1.0"
+description = "SkyLuma custom integration for Home Assistant"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.14.2"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "mypy>=1.19",
+    "pytest-cov>=7.0",
+    # The bluetooth extra pins the libraries the plugin's autouse fixtures patch.
+    "pytest-homeassistant[bluetooth]==2026.12.3",
+    "ruff>=0.14",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+# Let Home Assistant install its httpx alias before respx is imported.
+addopts = "-p no:respx"
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["custom_components/skyluma"]
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 95
+
+[tool.ruff]
+target-version = "py314"
+
+[tool.ruff.lint]
+select = [
+    "A",    # shadowed builtins
+    "ASYNC",
+    "B",    # likely bugs
+    "BLE",  # blind except
+    "C4",
+    "D",    # docstrings
+    "E",
+    "F",
+    "G",    # logging format
+    "I",    # import order
+    "LOG",
+    "PGH",
+    "PL",
+    "PT",
+    "RET",
+    "RUF",
+    "S",    # security
+    "SIM",
+    "T20",  # print
+    "TID",
+    "UP",
+    "W",
+]
+ignore = [
+    "D203",    # conflicts with D211
+    "D213",    # conflicts with D212
+    "PLR2004", # literal numbers are clearer than constants in thresholds and tests
+    "TID252",  # an integration imports its own modules relatively at any depth
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "D103", "PLR0913", "PLR0917"]
+
+[tool.ruff.lint.isort]
+force-sort-within-sections = true
+known-first-party = ["custom_components", "tests"]
+combine-as-imports = true
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+# Tests are not type-checked: the Home Assistant test helpers are untyped.
+files = ["custom_components"]
+explicit_package_bases = true

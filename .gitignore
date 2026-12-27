@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[oc]
+build/
+dist/
+*.egg-info/
+.venv/
+
+# Tooling caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Editors and IDEs
+.idea/
+*.iml
+.vscode/
+*.swp
+.DS_Store
+
+# Local environment
+.env
+.env.*
+
+# Local Home Assistant development instance
+/config/

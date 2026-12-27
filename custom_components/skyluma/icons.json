@@ -1,0 +1,91 @@
+{
+  "entity": {
+    "button": {
+      "reset_adaptation": {
+        "default": "mdi:restore"
+      },
+      "too_cold": {
+        "default": "mdi:snowflake-alert"
+      }
+    },
+    "sensor": {
+      "feedback_status": {
+        "default": "mdi:thumbs-up-down-outline",
+        "state": {
+          "active": "mdi:message-question-outline",
+          "already_rated": "mdi:check-circle-outline",
+          "previous": "mdi:message-question-outline"
+        }
+      },
+      "min_outdoor_temperature": {
+        "default": "mdi:thermometer-low"
+      },
+      "too_cold_ratings": {
+        "default": "mdi:counter"
+      },
+      "ventilation_reason": {
+        "default": "mdi:comment-question-outline"
+      },
+      "ventilation_recommendation": {
+        "default": "mdi:window-closed-variant",
+        "state": {
+          "do_not_ventilate": "mdi:window-closed-variant",
+          "insufficient_data": "mdi:help-circle-outline",
+          "ventilate": "mdi:window-open-variant"
+        }
+      },
+      "service_status": {
+        "default": "mdi:cloud-check-outline",
+        "state": {
+          "degraded": "mdi:cloud-alert-outline",
+          "no_data": "mdi:cloud-off-outline"
+        }
+      },
+      "weather_last_update": {
+        "default": "mdi:weather-partly-cloudy"
+      },
+      "air_quality_last_update": {
+        "default": "mdi:blur"
+      },
+      "precipitation_probability": {
+        "default": "mdi:weather-rainy"
+      },
+      "uv_index": {
+        "default": "mdi:sun-wireless-outline"
+      },
+      "uv_index_clear_sky": {
+        "default": "mdi:white-balance-sunny"
+      },
+      "dust": {
+        "default": "mdi:weather-dust"
+      },
+      "dew_point": {
+        "default": "mdi:thermometer-water"
+      },
+      "visibility": {
+        "default": "mdi:eye-outline"
+      },
+      "pollen_alder": {
+        "default": "mdi:tree-outline"
+      },
+      "pollen_birch": {
+        "default": "mdi:tree-outline"
+      },
+      "pollen_grass": {
+        "default": "mdi:grass"
+      },
+      "pollen_mugwort": {
+        "default": "mdi:sprout-outline"
+      },
+      "pollen_olive": {
+        "default": "mdi:tree-outline"
+      },
+      "pollen_ragweed": {
+        "default": "mdi:flower-pollen-outline"
+      },
+      "pollen_level": {
+        "default": "mdi:flower-pollen"
+      }
+    }
+  }
+}

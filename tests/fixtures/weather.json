@@ -1,0 +1,151 @@
+{
+  "provider": "openmeteo",
+  "location": {
+    "latitude": 37.98,
+    "longitude": 23.73
+  },
+  "current": {
+    "temperature": 11.3,
+    "feelsLike": 9.2,
+    "humidity": 80,
+    "description": "Light rain",
+    "icon": "61",
+    "windSpeed": 2.98,
+    "windGusts": 7.8,
+    "windDirection": 14,
+    "pressure": 1016.3,
+    "sunrise": "2026-12-26T05:39:26Z",
+    "sunset": "2026-12-26T15:11:53Z",
+    "conditionId": null
+  },
+  "daily": [
+    {
+      "dateTime": "2026-12-26T00:00:00Z",
+      "minTemperature": 7.9,
+      "maxTemperature": 12.7,
+      "humidity": null,
+      "description": "Light rain",
+      "icon": "61",
+      "date": "2026-12-26",
+      "sunrise": "2026-12-26T05:39:26Z",
+      "sunset": "2026-12-26T15:11:53Z",
+      "precipitationProbability": 93,
+      "polar": null,
+      "conditionId": null,
+      "precipitationSum": 6.2,
+      "windSpeedMax": 5.83,
+      "windGustsMax": 13.8
+    }
+  ],
+  "alerts": [],
+  "timezone": "Europe/Athens",
+  "utcOffsetSeconds": 7200,
+  "units": {
+    "temperature": "°C",
+    "precipitationProbability": "%",
+    "precipitationAmount": "mm",
+    "windSpeed": "m/s",
+    "windDirection": "°",
+    "humidity": "%",
+    "pressure": "hPa",
+    "visibility": "m",
+    "solarRadiation": "W/m²"
+  },
+  "hourly": [
+    {
+      "time": "2026-12-26T12:00:00Z",
+      "temperature": 11.4,
+      "feelsLike": 9.3,
+      "precipitationProbability": 93,
+      "precipitationAmount": 1.5,
+      "windSpeed": 2.96,
+      "windGusts": 7.8,
+      "windDirection": 12,
+      "humidity": 78,
+      "pressure": 1016.3,
+      "description": "Light rain",
+      "icon": "61",
+      "conditionId": null,
+      "visibility": 2740.0,
+      "dewPoint": 7.7,
+      "solarRadiation": 41.0
+    },
+    {
+      "time": "2026-12-26T13:00:00Z",
+      "temperature": 10.9,
+      "feelsLike": 8.7,
+      "precipitationProbability": 90,
+      "precipitationAmount": 0.6,
+      "windSpeed": 3.32,
+      "windGusts": 10.5,
+      "windDirection": 21,
+      "humidity": 84,
+      "pressure": 1016.3,
+      "description": "Light rain",
+      "icon": "61",
+      "conditionId": null,
+      "visibility": 3500.0,
+      "dewPoint": 8.3,
+      "solarRadiation": 38.0
+    },
+    {
+      "time": "2026-12-26T14:00:00Z",
+      "temperature": 10.9,
+      "feelsLike": 8.1,
+      "precipitationProbability": 73,
+      "precipitationAmount": 0.1,
+      "windSpeed": 4.39,
+      "windGusts": 11.3,
+      "windDirection": 30,
+      "humidity": 83,
+      "pressure": 1016.4,
+      "description": "Light rain",
+      "icon": "61",
+      "conditionId": null,
+      "visibility": 2720.0,
+      "dewPoint": 8.2,
+      "solarRadiation": 11.0
+    }
+  ],
+  "capabilities": {
+    "supportsHourlyForecast": true,
+    "supportsAlerts": false,
+    "supportsSunriseSunset": true,
+    "supportsSolarRadiation": true
+  },
+  "daylight": [
+    {
+      "date": "2026-12-26",
+      "sunrise": "2026-12-26T05:39:26Z",
+      "sunset": "2026-12-26T15:11:53Z",
+      "polar": null,
+      "astronomy": null
+    }
+  ],
+  "quarterHourly": [
+    {
+      "time": "2026-12-26T12:00:00Z",
+      "precipitationAmount": 0.38,
+      "snowAmount": 0.0
+    },
+    {
+      "time": "2026-12-26T12:15:00Z",
+      "precipitationAmount": 0.38,
+      "snowAmount": 0.0
+    }
+  ],
+  "laterHours": [
+    {
+      "time": "2026-12-28T12:00:00Z",
+      "precipitationProbability": 0,
+      "precipitationAmount": 0.0,
+      "icon": "3"
+    },
+    {
+      "time": "2026-12-28T13:00:00Z",
+      "precipitationProbability": 0,
+      "precipitationAmount": 0.0,
+      "icon": "3"
+    }
+  ]
+}

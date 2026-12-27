@@ -1,0 +1,50 @@
+# Contributing
+
+Bug reports, ideas and pull requests are welcome.
+
+## Development setup
+
+You need [uv](https://docs.astral.sh/uv/). It installs the right Python version
+and all development dependencies, including Home Assistant itself:
+
+```shell
+uv sync
+```
+
+## Checks
+
+Run these before opening a pull request; CI runs the same commands.
+
+```shell
+uv run ruff format .     # format
+uv run ruff check .      # lint
+uv run mypy              # type-check the integration
+uv run pytest --cov      # tests, with a 95 % coverage floor
+```
+
+To validate the integration's metadata the way Home Assistant does:
+
+```shell
+docker run --rm -v "$PWD":/github/workspace ghcr.io/home-assistant/hassfest
+```
+
+## Guidelines
+
+- Follow the current
+  [Home Assistant integration guidelines](https://contributors.home-assistant.io/).
+- Keep the layers apart as described in [docs/architecture.md](docs/architecture.md):
+  the API client and the models must not import Home Assistant.
+- Tests never call the real SkyLuma API. Mock HTTP with the `aioclient_mock`
+  fixture and reuse the recorded answers in `tests/fixtures/`.
+- Test through Home Assistant (config entries, states) rather than through
+  internal details where that is practical.
+- User-visible text belongs in `custom_components/skyluma/translations/`.
+- Keep pull requests small and focused, with a
+  [conventional commit](https://www.conventionalcommits.org/) style title such
+  as `fix: handle a missing forecast hour`.
+
+## Trying it in Home Assistant
+
+Copy or symlink `custom_components/skyluma` into the `custom_components`
+directory of a development Home Assistant instance and restart it. Do not test
+unreleased changes on an instance you depend on.

@@ -1,0 +1,265 @@
+# SkyLuma for Home Assistant
+
+A Home Assistant custom integration that brings a weather and air-quality
+forecast into Home Assistant and, together with a PM2.5 sensor of your own,
+tells you whether now is a good time to ventilate. The forecast comes from
+[Open-Meteo](https://open-meteo.com/), asked directly or through a
+[SkyLuma](https://skyluma.app) server: you choose for each location.
+
+![The example dashboard view](docs/images/dashboard.png)
+
+The picture shows the [example dashboard](docs/dashboard.md), built from cards
+that ship with Home Assistant.
+
+## What you get
+
+- **A weather entity** with the present conditions and hourly and daily
+  forecasts, for Home Assistant's weather cards and for automations.
+- **Outdoor sensors**: PM2.5, PM10, temperature, humidity, pressure, wind speed
+  and gusts, apparent temperature, chance of precipitation, the European air
+  quality index and the UV index. Nineteen further sensors (other pollutants,
+  pollen, dew point, visibility and more) are there to enable if you want them.
+- **A ventilation recommendation** that combines your indoor PM2.5 reading
+  with the outdoor forecast and explains itself in a sentence.
+- **Feedback**: a **Too cold** button. Three ratings raise the lowest outdoor
+  temperature for ventilating by 1 °C.
+- **Status entities** that tell whether the data source answers and how old
+  the data is.
+
+Each location is one device with 43 entities, 24 of them in use from the start.
+[Entities](docs/entities.md) lists them all with their states and attributes.
+
+The integration advises only. It never opens a window or switches a device.
+
+### Ventilation recommendation
+
+| State | When |
+| --- | --- |
+| Insufficient data | Indoor PM2.5, outdoor PM2.5 or the outdoor temperature is missing or too old. |
+| Do not ventilate | Outdoor PM2.5 is 25 μg/m³ or more, or it is colder outside than the minimum (12 °C). |
+| No action needed | Indoor PM2.5 is below 25 μg/m³. |
+| Ventilate briefly | Indoor PM2.5 is 25 μg/m³ or more and outdoor PM2.5 is 15 μg/m³ or less. |
+| No recommendation | Indoor PM2.5 is 25 μg/m³ or more and outdoor PM2.5 is between 15 and 25 μg/m³. |
+
+The first rule that applies decides. The limits can be changed, and the
+minimum temperature also rises when you rate recommendations as too cold: three
+ratings, each on a different recommendation, add 1 °C. A reset button returns
+to the configured value. The rules are fixed; the only thing learned is that
+minimum temperature, and only from those button presses.
+[Ventilation recommendation and feedback](docs/recommendation.md) has the
+details.
+
+### Indoor sensors
+
+Weather and outdoor air quality need nothing but a location. The recommendation
+needs **one indoor PM2.5 sensor** that is already an entity in Home Assistant,
+from any integration, with the device class PM2.5 or a unit of μg/m³ or mg/m³.
+It has to report at least every 15 minutes; a reading older than that counts as
+stale and the recommendation reads *Insufficient data*.
+
+Indoor temperature, humidity and pressure sensors are optional. They add the
+absolute humidity to the details and never change the recommendation.
+
+## Requirements
+
+- Home Assistant 2026.12 or newer.
+- Internet access from Home Assistant to the data source you choose:
+  `api.open-meteo.com` and `air-quality-api.open-meteo.com`, or `skyluma.app`.
+
+## Installation
+
+### HACS (custom repository)
+
+1. In HACS, open the menu (three dots, top right) and choose **Custom
+   repositories**.
+2. Enter `https://github.com/IoannisArmamentos/skyluma-ha`, select the type
+   **Integration** and choose **Add**.
+3. Search for **SkyLuma** in HACS, download it and restart Home Assistant.
+
+### Manual
+
+Download the source of the [latest release](https://github.com/IoannisArmamentos/skyluma-ha/releases),
+copy its `custom_components/skyluma` folder into the `custom_components` folder
+of your Home Assistant configuration and restart Home Assistant.
+
+## Configuration
+
+Go to **Settings → Devices & services → Add integration** and search for
+**SkyLuma**.
+
+| Option | Description |
+| --- | --- |
+| Data source | Asked first: **Open-Meteo Direct** or **SkyLuma Server**. Nothing is chosen for you: see [Data source](#data-source). |
+| Location | Where to get outdoor data for. Defaults to your home location. |
+| SkyLuma server | Asked only if you chose a server. Defaults to `https://skyluma.app`. Leave it unless you have another server that speaks the same API. |
+
+A last, optional step asks for your indoor PM2.5 sensor. Leave it empty to
+skip it and select the sensor later.
+
+- **Configure** on the integration's entry selects the indoor sensors and sets
+  the limits. It can be changed at any time; the integration reloads itself.
+- **Reconfigure** changes the location or the data source. It says which
+  source is in use and asks again. Entities, their IDs, sensors, limits and
+  what was learned from feedback stay as they are.
+- Add the integration again for a further location. Each location has its own
+  entities and learns from feedback on its own.
+- A location is named after your home, the zone it lies in, or "Location".
+  Coordinates are never used as a name.
+- To remove the integration, delete its entry. What was learned from feedback
+  is deleted with it.
+
+If a selected sensor is removed, disabled or replaced by another entity, a
+notice under **Settings → Repairs** says what to do.
+
+### Dashboard and notifications
+
+- [Example dashboard](docs/dashboard.md): a view to paste once, with the
+  recommendation, its explanation, the feedback controls, the forecast and the
+  service status.
+- [Notifications](docs/notifications.md): a blueprint that sends the
+  recommendation to your phone with a **Too cold** button, and triggers for
+  other values such as poor air or much pollen. The **Pollen level** sensor
+  is disabled at first: enable it before you build an automation on it.
+
+## Updating
+
+With HACS, updates appear under **Settings → Updates**; install and restart
+Home Assistant. For a manual installation, replace the
+`custom_components/skyluma` folder with the one from the new release and
+restart. Configuration, learned values and entity IDs are kept.
+
+## Data source
+
+Each location gets its outdoor data from one of two sources. Both give the
+same entities and the same recommendation; the values come from Open-Meteo
+either way.
+
+| | Open-Meteo Direct | SkyLuma Server |
+| --- | --- | --- |
+| Who Home Assistant asks | Open-Meteo's public API | A SkyLuma server, by default `https://skyluma.app`, which asks Open-Meteo |
+| Who sees your network address and the rounded location | Open-Meteo | The SkyLuma server (and Cloudflare, for `skyluma.app`) |
+| Depends on | Open-Meteo | The SkyLuma server and Open-Meteo |
+| Account or key | None | None |
+
+- **Open-Meteo Direct** needs no SkyLuma server at all. Open-Meteo's free API
+  is offered for non-commercial use and limits how much one network address
+  may ask; its [terms](https://open-meteo.com/en/terms) apply to you directly.
+- **SkyLuma Server** is a small shared service without a promise of
+  availability. Its users share the request limits of the providers behind it.
+- The integration never changes the source on its own. If the chosen source
+  does not answer, it waits and asks the same source again.
+
+**How often it is asked.** Weather every 30 minutes and air quality every
+hour, per location, from either source. These intervals are fixed. The
+`homeassistant.update_entity` action fetches the weather at most every 30
+seconds and air quality not within 30 minutes of the last request for it; it
+is rarely needed.
+
+**Limits.** A source that is busy or has reached a limit may refuse requests
+for a while and say when to come back (`Retry-After`). The integration then
+waits that long, at most 24 hours, and otherwise asks again after 30 minutes.
+Reloading the integration does not get data sooner.
+
+**When the source cannot be reached.**
+
+- The last answer stays in use while it may: air quality for two hours,
+  weather for six. After that the affected entities become *Unavailable*
+  rather than showing old values.
+- The recommendation reads *Insufficient data* once outdoor PM2.5 or the
+  outdoor temperature can no longer be used.
+- Your own sensors, the learned temperature, the feedback count and all
+  settings are local and unaffected.
+- **Service status** shows *Working*, *Partly working* or *No usable data*,
+  and its `problems` attribute names what is wrong. After an outage the data
+  returns with the next request, up to 30 minutes later.
+
+## Privacy
+
+- **Sent to the data source:** the configured location, rounded to two
+  decimals (about 1 km), in read-only requests. Nothing else about you or your
+  home.
+- **Not sent:** readings of your indoor sensors, feedback, the learned
+  temperature and its log. They are read from and stored in Home Assistant
+  only. Pressing a button sends nothing.
+- **What the other side sees anyway:** as with any web request, the IP
+  address your Home Assistant connects from.
+  - *Open-Meteo Direct:* Open-Meteo receives the requests. Nothing is sent to
+    `skyluma.app`.
+  - *SkyLuma Server:* the server receives them, and requests to `skyluma.app`
+    pass through Cloudflare, so Cloudflare sees them as well. Open-Meteo sees
+    the server, not you.
+
+  What any of them logs and for how long is outside the integration's
+  control; see their own privacy statements.
+- **Client name:** each request carries `User-Agent: SkyLuma-HA/<version>`, so
+  that a service can tell this integration from other clients. It is the
+  integration's name and version, set by the integration itself: no
+  installation, account or device identifier, and not a login.
+- Your Home Assistant contacts only the chosen source. The integration has no
+  telemetry or analytics.
+- The diagnostics download names the source, has the location redacted, holds
+  no entity IDs of your sensors, and redacts the address of a server other
+  than the default.
+
+## Limitations
+
+- **Outdoor values are model output, not measurements.** They are forecasts
+  and estimates for an area of several kilometres, not readings at your
+  address. A street, a neighbour's chimney or a valley can differ. Only your
+  own indoor sensor is a physical measurement; each outdoor sensor says in its
+  `data_kind` attribute whether it shows a `forecast` or an `estimate`.
+- **Pollen** is available only inside the area of the European CAMS model.
+  Elsewhere the pollen sensors stay *Unknown*.
+- **The recommendation looks at PM2.5 and temperature only.** Wind, rain,
+  humidity, CO₂, noise and security are not considered.
+- **Only "too cold" is learned**, and it only raises the minimum temperature.
+- **A shower can show one hour late** in the weather condition; the rain
+  amounts and probabilities are in the right hour.
+- **No official weather warnings.** Home Assistant has its own integrations
+  for them, such as [MeteoAlarm](https://www.home-assistant.io/integrations/meteoalarm/).
+- The explanation sentence is in English. Entity names and states can be
+  translated; only English is included so far.
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| The recommendation reads *Insufficient data* | Its `reasons` attribute names the missing value. Usually no indoor PM2.5 sensor is selected, or it has not reported for 15 minutes. |
+| Setup says the source cannot be checked | The form gives the time when the same source and location can be tried again. Check that Home Assistant can reach the source you chose. |
+| Entities are *Unavailable* | Look at **Service status** and the two connection sensors; `retry_at` tells when the source is asked next. See [Is the data source being reached?](docs/entities.md#is-the-data-source-being-reached) |
+| A sensor is *Unknown* | The forecast has no value for it at this place. Its `value_status` attribute says why. |
+| **Too cold** answers with a message | The **Feedback** sensor says what can be rated at the moment. |
+| The dashboard shows "Entity not found" | The view uses the entity IDs of a location named "Home". See [Entity IDs](docs/dashboard.md#entity-ids). |
+
+For a bug report, [open an issue](https://github.com/IoannisArmamentos/skyluma-ha/issues)
+and attach the diagnostics download from the integration's entry.
+
+## Data sources
+
+- Weather: [Open-Meteo](https://open-meteo.com/), licensed under
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- Air quality, UV index and pollen: the Copernicus Atmosphere Monitoring
+  Service (CAMS) forecast, provided through Open-Meteo under CC BY 4.0.
+
+A SkyLuma server reshapes the data on the way, and the credit then adds
+"adapted by SkyLuma". Categories, the leading pollutant and pollen levels are
+worked out from the forecast by the server or, with Open-Meteo Direct, by the
+integration.
+
+The weather entity and every outdoor sensor name their source in their
+`attribution` attribute, and the [example dashboard](docs/dashboard.md) shows
+it. The integration is not affiliated
+with Open-Meteo, Copernicus or Home Assistant.
+
+## Documentation
+
+- [Entities](docs/entities.md)
+- [Ventilation recommendation and feedback](docs/recommendation.md)
+- [Notifications](docs/notifications.md)
+- [Example dashboard](docs/dashboard.md)
+- [Architecture](docs/architecture.md)
+- [Contributing](CONTRIBUTING.md)
+
+## License
+
+[MIT](LICENSE)

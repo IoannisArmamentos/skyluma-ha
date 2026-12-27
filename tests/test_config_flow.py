@@ -1,0 +1,643 @@
+"""Tests for the SkyLuma config flow."""
+
+from datetime import timedelta
+from typing import Any
+from unittest.mock import patch
+
+from freezegun.api import FrozenDateTimeFactory
+from homeassistant.config_entries import SOURCE_USER
+from homeassistant.const import CONF_LATITUDE, CONF_LOCATION, CONF_LONGITUDE, CONF_URL
+from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import entity_registry as er
+import pytest
+from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
+
+from custom_components.skyluma.const import (
+    CONF_INDOOR_PM25,
+    CONF_INDOOR_SENSOR_IDS,
+    CONF_SOURCE,
+    DEFAULT_URL,
+    DOMAIN,
+    SOURCE_SKYLUMA,
+)
+
+from .conftest import ENVIRONMENT_URL, LATITUDE, LONGITUDE, URL, configure_flow
+
+USER_INPUT = {
+    CONF_LOCATION: {CONF_LATITUDE: 37.98377, CONF_LONGITUDE: 23.72754},
+    CONF_URL: f"{URL}/",
+}
+INDOOR = "sensor.living_room_pm25"
+PM25_ATTRIBUTES = {"device_class": "pm25", "unit_of_measurement": "μg/m³"}
+ENTRY_DATA = {
+    CONF_SOURCE: SOURCE_SKYLUMA,
+    CONF_URL: URL,
+    CONF_LATITUDE: LATITUDE,
+    CONF_LONGITUDE: LONGITUDE,
+}
+
+
+@pytest.fixture(autouse=True)
+def skip_setup() -> Any:
+    """Keep the flow tests from setting up the created entry."""
+    with patch(
+        "custom_components.skyluma.async_setup_entry", return_value=None
+    ) as mock:
+        yield mock
+
+
+async def reach_indoor_step(hass: HomeAssistant) -> dict[str, Any]:
+    """Complete the first step and return the form of the second one."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    result = await configure_flow(hass, result["flow_id"], USER_INPUT)
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "indoor"
+    assert result["errors"] == {}
+    return result
+
+
+async def submit_indoor(
+    hass: HomeAssistant, result: dict[str, Any], entity_id: str | None = None
+) -> dict[str, Any]:
+    """Submit the second step, by default empty, which skips it."""
+    return await configure_flow(
+        hass, result["flow_id"], {CONF_INDOOR_PM25: entity_id} if entity_id else {}
+    )
+
+
+async def test_user_flow_without_an_indoor_sensor(
+    hass: HomeAssistant, mock_skyluma: AiohttpClientMocker
+) -> None:
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    assert result["type"] is FlowResultType.MENU
+    assert result["step_id"] == "user"
+
+    result = await submit_indoor(hass, await reach_indoor_step(hass))
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["options"] == {}
+    # Neither the home nor in a zone: a neutral name, without coordinates.
+    assert result["title"] == "Location"
+    assert result["data"] == ENTRY_DATA
+    # Only the rounded coordinates leave Home Assistant.
+    assert str(mock_skyluma.mock_calls[0][1]) == (
+        f"{ENVIRONMENT_URL}?latitude=37.98&longitude=23.73"
+    )
+
+
+async def test_user_flow_suggests_home_and_default_server(
+    hass: HomeAssistant,
+) -> None:
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": SOURCE_SKYLUMA}
+    )
+
+    assert {
+        str(key): key.description["suggested_value"]
+        for key in result["data_schema"].schema
+    } == {
+        CONF_LOCATION: {
+            CONF_LATITUDE: hass.config.latitude,
+            CONF_LONGITUDE: hass.config.longitude,
+        },
+        CONF_URL: DEFAULT_URL,
+    }
+
+
+async def test_entry_for_home_is_named_after_it(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    environment_response: dict[str, Any],
+) -> None:
+    aioclient_mock.get(ENVIRONMENT_URL, json=environment_response)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+
+    result = await configure_flow(
+        hass,
+        result["flow_id"],
+        {
+            CONF_LOCATION: {
+                CONF_LATITUDE: hass.config.latitude,
+                CONF_LONGITUDE: hass.config.longitude,
+            },
+            CONF_URL: URL,
+        },
+    )
+    result = await submit_indoor(hass, result)
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["title"] == hass.config.location_name
+
+
+@pytest.mark.parametrize(
+    ("response", "errors"),
+    [
+        ({"status": 503}, {"base": "cannot_connect"}),
+        ({"exc": TimeoutError()}, {"base": "cannot_connect"}),
+        ({"status": 404}, {"base": "invalid_response"}),
+        ({"text": "<html></html>"}, {"base": "invalid_response"}),
+        ({"exc": RuntimeError("boom")}, {"base": "unknown"}),
+    ],
+)
+async def test_user_flow_recovers_from_errors(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    environment_response: dict[str, Any],
+    response: dict[str, Any],
+    errors: dict[str, str],
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    aioclient_mock.get(ENVIRONMENT_URL, **response)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+
+    result = await configure_flow(hass, result["flow_id"], USER_INPUT)
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == errors
+
+    # The same server and location are not asked again at once.
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(ENVIRONMENT_URL, json=environment_response)
+    result = await configure_flow(hass, result["flow_id"], USER_INPUT)
+    assert result["errors"] == {"base": "asked_recently"}
+    assert aioclient_mock.call_count == 0
+
+    freezer.tick(timedelta(minutes=30, seconds=1))
+    result = await configure_flow(hass, result["flow_id"], USER_INPUT)
+    assert result["step_id"] == "indoor"
+    assert aioclient_mock.call_count == 1
+
+
+async def test_user_flow_with_an_indoor_sensor(
+    hass: HomeAssistant, mock_skyluma: AiohttpClientMocker
+) -> None:
+    hass.states.async_set(INDOOR, "12", PM25_ATTRIBUTES)
+
+    result = await submit_indoor(hass, await reach_indoor_step(hass), INDOOR)
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"] == ENTRY_DATA
+    assert result["options"] == {CONF_INDOOR_PM25: INDOOR}
+
+
+@pytest.mark.parametrize(
+    ("attributes", "error"),
+    [
+        (None, "entity_not_found"),
+        ({}, "unknown_measurement"),
+        ({"device_class": "temperature"}, "wrong_device_class"),
+        ({"device_class": "pm25", "unit_of_measurement": "ppm"}, "unsupported_unit"),
+    ],
+)
+async def test_indoor_step_recovers_from_an_unsuitable_sensor(
+    hass: HomeAssistant,
+    mock_skyluma: AiohttpClientMocker,
+    attributes: dict[str, str] | None,
+    error: str,
+) -> None:
+    if attributes is not None:
+        hass.states.async_set(INDOOR, "12", attributes)
+
+    result = await submit_indoor(hass, await reach_indoor_step(hass), INDOOR)
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "indoor"
+    assert result["errors"] == {CONF_INDOOR_PM25: error}
+    (field,) = result["data_schema"].schema
+    assert field.description == {"suggested_value": INDOOR}
+
+    # The step can still be skipped.
+    result = await submit_indoor(hass, result)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["options"] == {}
+
+
+async def test_indoor_step_rejects_skylumas_own_sensor(
+    hass: HomeAssistant, mock_skyluma: AiohttpClientMocker
+) -> None:
+    own = er.async_get(hass).async_get_or_create(
+        "sensor", DOMAIN, "outdoor_pm25", original_device_class="pm25"
+    )
+
+    result = await submit_indoor(hass, await reach_indoor_step(hass), own.entity_id)
+
+    assert result["errors"] == {CONF_INDOOR_PM25: "own_sensor"}
+
+
+async def test_indoor_step_aborts_when_the_location_was_added_meanwhile(
+    hass: HomeAssistant,
+    mock_skyluma: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    result = await reach_indoor_step(hass)
+    mock_config_entry.add_to_hass(hass)
+
+    result = await submit_indoor(hass, result)
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+
+
+async def test_user_flow_rejects_invalid_url(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+
+    result = await configure_flow(
+        hass, result["flow_id"], USER_INPUT | {CONF_URL: "skyluma.test"}
+    )
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {CONF_URL: "invalid_url"}
+    assert aioclient_mock.call_count == 0
+
+
+async def test_user_flow_aborts_for_configured_location(
+    hass: HomeAssistant,
+    mock_skyluma: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    mock_config_entry.add_to_hass(hass)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+
+    result = await configure_flow(hass, result["flow_id"], USER_INPUT)
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+
+
+async def test_reconfigure_flow(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    environment_response: dict[str, Any],
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    mock_config_entry.add_to_hass(hass)
+    aioclient_mock.get("https://other.test/api/environment", json=environment_response)
+
+    result = await mock_config_entry.start_reconfigure_flow(hass)
+    assert result["type"] is FlowResultType.MENU
+    assert result["step_id"] == "reconfigure"
+
+    result = await configure_flow(
+        hass,
+        result["flow_id"],
+        {
+            CONF_LOCATION: {CONF_LATITUDE: 40.6401, CONF_LONGITUDE: 22.9444},
+            CONF_URL: "https://other.test",
+        },
+    )
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reconfigure_successful"
+    assert mock_config_entry.data == {
+        CONF_SOURCE: SOURCE_SKYLUMA,
+        CONF_URL: "https://other.test",
+        CONF_LATITUDE: 40.64,
+        CONF_LONGITUDE: 22.94,
+    }
+    # The entry's title was not one this flow made up, so it is kept.
+    assert mock_config_entry.title == "Home"
+
+
+async def test_reconfigure_flow_shows_errors(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    mock_config_entry.add_to_hass(hass)
+    aioclient_mock.get(ENVIRONMENT_URL, status=502)
+    result = await mock_config_entry.start_reconfigure_flow(hass)
+
+    result = await configure_flow(hass, result["flow_id"], USER_INPUT)
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "cannot_connect"}
+    # The entry is as it was, from before there was a choice of source.
+    assert mock_config_entry.data == {
+        CONF_URL: URL,
+        CONF_LATITUDE: LATITUDE,
+        CONF_LONGITUDE: LONGITUDE,
+    }
+
+
+async def test_reconfigure_flow_keeps_unchanged_entry(
+    hass: HomeAssistant,
+    mock_skyluma: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    mock_config_entry.add_to_hass(hass)
+    result = await mock_config_entry.start_reconfigure_flow(hass)
+
+    result = await configure_flow(hass, result["flow_id"], USER_INPUT)
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reconfigure_successful"
+
+
+async def test_reconfigure_flow_aborts_for_other_entry(
+    hass: HomeAssistant,
+    mock_skyluma: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    mock_config_entry.add_to_hass(hass)
+    other = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_URL: URL, CONF_LATITUDE: 40.64, CONF_LONGITUDE: 22.94},
+    )
+    other.add_to_hass(hass)
+    result = await other.start_reconfigure_flow(hass)
+
+    result = await configure_flow(hass, result["flow_id"], USER_INPUT)
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+
+
+async def reconfigure(
+    hass: HomeAssistant, entry: MockConfigEntry, latitude: float, longitude: float
+) -> None:
+    """Move an entry to another location on the same server."""
+    result = await entry.start_reconfigure_flow(hass)
+    result = await configure_flow(
+        hass,
+        result["flow_id"],
+        {
+            CONF_LOCATION: {CONF_LATITUDE: latitude, CONF_LONGITUDE: longitude},
+            CONF_URL: URL,
+        },
+    )
+    assert result["reason"] == "reconfigure_successful"
+
+
+async def test_reconfigure_renames_an_entry_named_after_its_coordinates(
+    hass: HomeAssistant, mock_skyluma: AiohttpClientMocker
+) -> None:
+    entry = MockConfigEntry(domain=DOMAIN, title="37.98, 23.73", data=ENTRY_DATA)
+    entry.add_to_hass(hass)
+
+    await reconfigure(hass, entry, 40.6401, 22.9444)
+
+    # Coordinates were the name earlier versions made up. It is not kept
+    # for a place it no longer describes, and no new one is made of them.
+    assert entry.title == "Location"
+
+
+async def test_reconfigure_renames_an_entry_named_after_the_home(
+    hass: HomeAssistant, mock_skyluma: AiohttpClientMocker
+) -> None:
+    home = {
+        CONF_URL: URL,
+        CONF_LATITUDE: round(hass.config.latitude, 2),
+        CONF_LONGITUDE: round(hass.config.longitude, 2),
+    }
+    entry = MockConfigEntry(domain=DOMAIN, title=hass.config.location_name, data=home)
+    entry.add_to_hass(hass)
+
+    await reconfigure(hass, entry, LATITUDE, LONGITUDE)
+    assert entry.title == "Location"
+
+    # Back at the home location the entry is named after the home again.
+    await reconfigure(hass, entry, hass.config.latitude, hass.config.longitude)
+    assert entry.title == hass.config.location_name
+
+
+@pytest.mark.parametrize(
+    ("latitude", "longitude", "url"),
+    [
+        (40.6401, 22.9444, URL),
+        (LATITUDE, LONGITUDE, "https://other.test"),
+        (40.6401, 22.9444, "https://other.test"),
+    ],
+    ids=["location", "server", "both"],
+)
+async def test_reconfigure_keeps_a_title_the_user_chose(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    environment_response: dict[str, Any],
+    latitude: float,
+    longitude: float,
+    url: str,
+) -> None:
+    aioclient_mock.get(f"{url}/api/environment", json=environment_response)
+    entry = MockConfigEntry(domain=DOMAIN, title="37.98, 23.73", data=ENTRY_DATA)
+    entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(entry, title="Flat")
+
+    result = await entry.start_reconfigure_flow(hass)
+    result = await configure_flow(
+        hass,
+        result["flow_id"],
+        {
+            CONF_LOCATION: {CONF_LATITUDE: latitude, CONF_LONGITUDE: longitude},
+            CONF_URL: url,
+        },
+    )
+
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.title == "Flat"
+    assert entry.data[CONF_URL] == url
+
+
+async def test_reconfigure_keeps_the_generated_title_when_only_the_server_changes(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    environment_response: dict[str, Any],
+) -> None:
+    aioclient_mock.get("https://other.test/api/environment", json=environment_response)
+    entry = MockConfigEntry(domain=DOMAIN, title="37.98, 23.73", data=ENTRY_DATA)
+    entry.add_to_hass(hass)
+
+    result = await entry.start_reconfigure_flow(hass)
+    result = await configure_flow(
+        hass,
+        result["flow_id"],
+        {
+            CONF_LOCATION: {CONF_LATITUDE: LATITUDE, CONF_LONGITUDE: LONGITUDE},
+            CONF_URL: "https://other.test",
+        },
+    )
+
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.title == "37.98, 23.73"
+
+
+@pytest.mark.parametrize(
+    "current",
+    [
+        None,
+        {"time": None, "pm25": None, "pm10": None, "europeanAqi": None},
+        {"time": "2026-12-26T12:00:00Z", "pm25": None, "pm10": 6.2},
+    ],
+    ids=["null", "all-null", "partly-null"],
+)
+async def test_server_whose_forecast_does_not_cover_now_is_accepted(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    environment_response: dict[str, Any],
+    current: dict[str, Any] | None,
+) -> None:
+    """SkyLuma answers like this outside the hours its forecast covers."""
+    environment_response["current"] = current
+    aioclient_mock.get(ENVIRONMENT_URL, json=environment_response)
+
+    result = await reach_indoor_step(hass)
+    result = await submit_indoor(hass, result)
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+
+
+@pytest.mark.parametrize(
+    "current",
+    [[], "none", {"time": "now"}, {"time": "2026-12-26T12:00:00Z", "pm25": "low"}],
+)
+async def test_server_with_malformed_current_conditions_is_rejected(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    environment_response: dict[str, Any],
+    current: Any,
+) -> None:
+    environment_response["current"] = current
+    aioclient_mock.get(ENVIRONMENT_URL, json=environment_response)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+
+    result = await configure_flow(hass, result["flow_id"], USER_INPUT)
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "invalid_response"}
+
+
+async def test_setup_remembers_which_sensor_was_selected(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    mock_skyluma: AiohttpClientMocker,
+) -> None:
+    registered = entity_registry.async_get_or_create(
+        "sensor", "zigbee", "pm25", original_device_class="pm25"
+    )
+    hass.states.async_set(registered.entity_id, "40", PM25_ATTRIBUTES)
+
+    result = await reach_indoor_step(hass)
+    result = await submit_indoor(hass, result, registered.entity_id)
+
+    assert result["options"] == {
+        CONF_INDOOR_PM25: registered.entity_id,
+        CONF_INDOOR_SENSOR_IDS: {CONF_INDOOR_PM25: registered.id},
+    }
+
+
+def add_zone(
+    hass: HomeAssistant, name: str, latitude: float, longitude: float, **more: Any
+) -> None:
+    hass.states.async_set(
+        f"zone.{name.lower().replace(' ', '_')}",
+        "0",
+        {
+            "friendly_name": name,
+            "latitude": latitude,
+            "longitude": longitude,
+            "radius": 300,
+            **more,
+        },
+    )
+
+
+async def create(hass: HomeAssistant, latitude: float, longitude: float) -> str:
+    """Add a location through the flow and return the title it gets."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    result = await configure_flow(
+        hass,
+        result["flow_id"],
+        {
+            CONF_LOCATION: {CONF_LATITUDE: latitude, CONF_LONGITUDE: longitude},
+            CONF_URL: URL,
+        },
+    )
+    result = await submit_indoor(hass, result)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    return str(result["title"])
+
+
+async def test_entry_in_a_zone_is_named_after_it(
+    hass: HomeAssistant, mock_skyluma: AiohttpClientMocker
+) -> None:
+    add_zone(hass, "Office", 40.6401, 22.9444)
+    # A zone that is only there to be passed through names nothing, a zone
+    # without a place cannot, and a larger zone around the office loses to it.
+    add_zone(hass, "Corridor", 40.6401, 22.9444, passive=True)
+    add_zone(hass, "City", 40.64, 22.94, radius=5000)
+    hass.states.async_set("zone.nowhere", "0", {"friendly_name": "Nowhere"})
+
+    assert await create(hass, 40.6402, 22.9445) == "Office"
+    # Outside the office, inside the city.
+    assert await create(hass, 40.66, 22.96) == "City"
+
+
+async def test_entries_elsewhere_are_numbered_not_named_by_coordinates(
+    hass: HomeAssistant, mock_skyluma: AiohttpClientMocker
+) -> None:
+    titles = [await create(hass, 10.0 + n, 20.0) for n in range(3)]
+
+    assert titles == ["Location", "Location 2", "Location 3"]
+
+    # A number that became free is used again.
+    second = hass.config_entries.async_entries(DOMAIN)[1]
+    await hass.config_entries.async_remove(second.entry_id)
+    assert await create(hass, 50.0, 20.0) == "Location 2"
+
+
+async def test_two_places_in_one_zone_are_told_apart(
+    hass: HomeAssistant, mock_skyluma: AiohttpClientMocker
+) -> None:
+    add_zone(hass, "City", 40.64, 22.94, radius=5000)
+
+    assert await create(hass, 40.64, 22.94) == "City"
+    assert await create(hass, 40.66, 22.96) == "City 2"
+
+
+async def test_reconfigure_into_a_zone_takes_its_name(
+    hass: HomeAssistant, mock_skyluma: AiohttpClientMocker
+) -> None:
+    add_zone(hass, "Office", 40.6401, 22.9444)
+    entry = MockConfigEntry(domain=DOMAIN, title="Location 2", data=ENTRY_DATA)
+    entry.add_to_hass(hass)
+
+    await reconfigure(hass, entry, 40.6401, 22.9444)
+    assert entry.title == "Office"
+
+    # And loses it again when it leaves.
+    await reconfigure(hass, entry, 10.0, 20.0)
+    assert entry.title == "Location"
+
+
+async def test_reconfigure_keeps_its_own_number(
+    hass: HomeAssistant, mock_skyluma: AiohttpClientMocker
+) -> None:
+    """The entry's own title does not count as taken."""
+    first = MockConfigEntry(domain=DOMAIN, title="Location", data=ENTRY_DATA)
+    first.add_to_hass(hass)
+
+    await reconfigure(hass, first, 10.0, 20.0)
+
+    assert first.title == "Location"

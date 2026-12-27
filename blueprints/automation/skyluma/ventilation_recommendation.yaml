@@ -1,0 +1,166 @@
+blueprint:
+  name: SkyLuma ventilation recommendation
+  description: >-
+    Sends a notification to a phone when SkyLuma recommends ventilating, with
+    a "Too cold" button that counts as feedback on that recommendation. The
+    notification goes away when the recommendation ends. Nothing is opened,
+    closed or switched: the decision stays yours.
+  domain: automation
+  author: SkyLuma
+  homeassistant:
+    min_version: 2026.12.0
+  input:
+    recommendation:
+      name: Ventilation recommendation
+      description: The "Ventilation recommendation" sensor of the location.
+      selector:
+        entity:
+          filter:
+            - integration: skyluma
+              domain: sensor
+    feedback:
+      name: Feedback
+      description: The "Feedback" sensor of the same location.
+      selector:
+        entity:
+          filter:
+            - integration: skyluma
+              domain: sensor
+    too_cold:
+      name: Too cold
+      description: The "Too cold" button of the same location.
+      selector:
+        entity:
+          filter:
+            - integration: skyluma
+              domain: button
+    phone:
+      name: Phone
+      description: The device with the Home Assistant app that gets the notification.
+      selector:
+        device:
+          filter:
+            - integration: mobile_app
+    quiet_hours:
+      name: Quiet hours
+      description: >-
+        No notification is sent for a recommendation that begins between these
+        times. It is not sent later either. Leave both the same for no quiet
+        hours.
+      icon: mdi:sleep
+      collapsed: true
+      input:
+        quiet_from:
+          name: From
+          default: "00:00:00"
+          selector:
+            time:
+        quiet_until:
+          name: Until
+          default: "00:00:00"
+          selector:
+            time:
+
+mode: queued
+max: 10
+
+variables:
+  recommendation: !input recommendation
+  feedback: !input feedback
+  too_cold: !input too_cold
+  quiet_from: !input quiet_from
+  quiet_until: !input quiet_until
+  # One notification per location, and a button that belongs to one
+  # recommendation of that location: its beginning is part of the name, to
+  # the microsecond, which is all the integration tells of it.
+  tag: "skyluma_ventilation_{{ recommendation }}"
+  began: "{{ state_attr(feedback, 'recommended_at') }}"
+  too_cold_action: >-
+    {{ 'SKYLUMA_TOO_COLD_' ~ too_cold ~ '_'
+    ~ ((as_timestamp(began, 0) * 1000000) | round | int) }}
+
+triggers:
+  # The beginning of a recommendation is what tells it from every other.
+  # It stays what it is when readings are missing for a while and the same
+  # recommendation goes on afterwards, so that is announced once.
+  - trigger: state
+    entity_id: !input feedback
+    attribute: recommended_at
+    id: began
+  - trigger: state
+    entity_id: !input recommendation
+    to:
+      - do_not_ventilate
+      - no_action_needed
+      - no_recommendation
+      - insufficient_data
+    id: ended
+  - trigger: event
+    event_type: mobile_app_notification_action
+    id: tapped
+
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: began
+          # A beginning that is new, not one that is merely there again
+          # after a restart or a reload.
+          - condition: template
+            value_template: >-
+              {{ trigger.to_state.attributes.recommended_at is not none
+              and trigger.from_state is not none
+              and trigger.from_state.state not in ['unknown', 'unavailable'] }}
+          - condition: state
+            entity_id: !input recommendation
+            state: ventilate
+          - condition: or
+            conditions:
+              - condition: template
+                value_template: "{{ quiet_from == quiet_until }}"
+              - condition: not
+                conditions:
+                  - condition: time
+                    after: !input quiet_from
+                    before: !input quiet_until
+        sequence:
+          - domain: mobile_app
+            type: notify
+            device_id: !input phone
+            title: >-
+              {{ device_attr(recommendation, 'name_by_user')
+              or device_attr(recommendation, 'name') }}: ventilate now
+            message: >-
+              {{ state_attr(recommendation, 'explanation')
+              or 'Ventilation is recommended now.' }}
+            data:
+              tag: "{{ tag }}"
+              actions: >-
+                {{ [{'action': too_cold_action, 'title': 'Too cold'}]
+                if is_state(feedback, 'active') else [] }}
+      - conditions:
+          - condition: trigger
+            id: ended
+        sequence:
+          - domain: mobile_app
+            type: notify
+            device_id: !input phone
+            message: clear_notification
+            data:
+              tag: "{{ tag }}"
+      # Only the button of the recommendation that can be rated now: one of
+      # an earlier recommendation, or of another location, has another name.
+      - conditions:
+          - condition: trigger
+            id: tapped
+          - condition: template
+            value_template: "{{ trigger.event.data.action == too_cold_action }}"
+          - condition: state
+            entity_id: !input feedback
+            state:
+              - active
+              - previous
+        sequence:
+          - action: button.press
+            target:
+              entity_id: !input too_cold

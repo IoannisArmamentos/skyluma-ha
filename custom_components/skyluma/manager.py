@@ -1,0 +1,671 @@
+"""Keeps the snapshot, the decision and the adaptation of a config entry current."""
+
+import asyncio
+from collections.abc import Callable, Mapping
+from dataclasses import replace
+from datetime import datetime, timedelta
+from typing import Any
+
+from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, EVENT_CORE_CONFIG_UPDATE
+from homeassistant.core import (
+    CALLBACK_TYPE,
+    CoreState,
+    Event,
+    EventStateChangedData,
+    EventStateReportedData,
+    HomeAssistant,
+    callback,
+)
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er, issue_registry as ir
+from homeassistant.helpers.event import (
+    async_call_later,
+    async_track_entity_registry_updated_event,
+    async_track_point_in_utc_time,
+    async_track_state_change_event,
+    async_track_state_report_event,
+)
+from homeassistant.helpers.start import async_at_started
+from homeassistant.util import dt as dt_util
+
+from .adaptation import (
+    AdaptationState,
+    FeedbackView,
+    feedback_view,
+    rebase,
+    reset,
+    submit_too_cold,
+    track,
+)
+from .const import (
+    CONF_INDOOR_PM25_THRESHOLD,
+    CONF_INDOOR_SENSOR_IDS,
+    CONF_MIN_OUTDOOR_TEMPERATURE,
+    CONF_OUTDOOR_PM25_CLEAN_THRESHOLD,
+    CONF_OUTDOOR_PM25_POLLUTED_THRESHOLD,
+    DOMAIN,
+    MIN_OUTDOOR_TEMPERATURE_HIGHEST,
+)
+from .context import (
+    ContextSnapshot,
+    Quantity,
+    SensorProblem,
+    SensorReading,
+    build_snapshot,
+)
+from .coordinator import SkyLumaConfigEntry, SkyLumaCoordinator
+from .decision import (
+    DIRECT_PHRASES,
+    PHRASES,
+    Decision,
+    VentilationThresholds,
+    evaluate_ventilation,
+    explain,
+)
+from .forecast import WeatherView, build_weather_view
+from .indoor_sensors import (
+    INDOOR_OPTIONS,
+    SensorState,
+    async_remember_sensors,
+    async_sensor_states,
+)
+from .readings import (
+    TEMPERATURE_KEYS,
+    WEATHER_KEYS,
+    Reading,
+    Readings,
+    build_readings,
+)
+from .store import AdaptationStore
+
+# A selected entity that never was in the entity registry and has no state is
+# only reported after it stayed away this long, with Home Assistant running.
+# Such entities disappear for a moment when their integration is reloaded.
+ABSENT_SENSOR_GRACE = timedelta(minutes=2)
+
+DEFAULT_THRESHOLDS = VentilationThresholds()
+
+
+def thresholds_from_options(options: Mapping[str, Any]) -> VentilationThresholds:
+    """Return the limits of the ventilation rules, with defaults where unset.
+
+    Raises ValueError when the limits contradict each other.
+    """
+    return VentilationThresholds(
+        indoor_pm25=options.get(
+            CONF_INDOOR_PM25_THRESHOLD, DEFAULT_THRESHOLDS.indoor_pm25
+        ),
+        outdoor_pm25_clean=options.get(
+            CONF_OUTDOOR_PM25_CLEAN_THRESHOLD, DEFAULT_THRESHOLDS.outdoor_pm25_clean
+        ),
+        outdoor_pm25_polluted=options.get(
+            CONF_OUTDOOR_PM25_POLLUTED_THRESHOLD,
+            DEFAULT_THRESHOLDS.outdoor_pm25_polluted,
+        ),
+        outdoor_temperature_min=options.get(
+            CONF_MIN_OUTDOOR_TEMPERATURE, DEFAULT_THRESHOLDS.outdoor_temperature_min
+        ),
+    )
+
+
+# The repair notices about selected sensors, by their translation key.
+SENSOR_ISSUES = (
+    "indoor_sensor_missing",
+    "indoor_sensor_disabled",
+    "indoor_sensor_replaced",
+)
+
+# The states of a selected sensor in which it is not read, with the reason
+# the snapshot gives for it.
+_PROBLEMS = {
+    SensorState.REMOVED: SensorProblem.REMOVED,
+    SensorState.DISABLED: SensorProblem.DISABLED,
+    SensorState.REPLACED: SensorProblem.REPLACED,
+}
+
+
+def sensor_issue_id(problem: str, entry_id: str) -> str:
+    """Return the ID of a config entry's repair notice about its sensors."""
+    return f"{problem}_{entry_id}"
+
+
+# A measurement is still fresh at the exact moment it expires, so look again
+# just after that moment.
+_EXPIRY_MARGIN = timedelta(seconds=1)
+
+
+class SkyLumaContext:
+    """Rebuilds the snapshot and the decision whenever their inputs change.
+
+    That is: a selected sensor reports, SkyLuma is polled, or time passes the
+    point at which a measurement goes stale or another forecast hour applies.
+    Sensor readings are only read from Home Assistant's state machine; nothing
+    here sends them anywhere.
+    """
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry: SkyLumaConfigEntry,
+        coordinator: SkyLumaCoordinator,
+        store: AdaptationStore,
+        adaptation: AdaptationState,
+    ) -> None:
+        """Initialize the context of a config entry."""
+        self.hass = hass
+        self._entry = entry
+        self._coordinator = coordinator
+        self.sensors: dict[Quantity, str] = {
+            quantity: entry.options[option]
+            for option, quantity in INDOOR_OPTIONS.items()
+            if entry.options.get(option)
+        }
+        self._listeners: list[Callable[[], None]] = []
+        self._weather_listeners: list[Callable[[], None]] = []
+        self._reading_listeners: dict[str, list[Callable[[], None]]] = {}
+        self._unsubscribe: list[CALLBACK_TYPE] = []
+        self._cancel_timer: CALLBACK_TYPE | None = None
+        self._cancel_sensor_check: CALLBACK_TYPE | None = None
+        # Since when a selected entity without registry entry has no state.
+        self._absent_since: dict[str, datetime] = {}
+        self._stopped = False
+        # What the entities showed last, to tell them only about changes.
+        self._shown: object = None
+        self._weather_shown: object = None
+        self._readings_shown: Mapping[str, tuple[Reading, str | None, str | None]] = {}
+        self._configured = thresholds_from_options(entry.options)
+        self._store = store
+        self._saved = adaptation
+        self._feedback_lock = asyncio.Lock()
+        # A configured minimum that differs from the stored one was changed by
+        # the user, which replaces what was learned on top of the old one.
+        self.adaptation: AdaptationState = rebase(
+            adaptation, self._configured.outdoor_temperature_min, now=dt_util.utcnow()
+        )
+        self.snapshot: ContextSnapshot
+        self.decision: Decision
+        self.weather: WeatherView
+        self.readings: Readings
+        self._update()
+
+    @property
+    def thresholds(self) -> VentilationThresholds:
+        """Return the configured limits with what was learned from feedback."""
+        return replace(
+            self._configured, outdoor_temperature_adjustment=self.adaptation.adjustment
+        )
+
+    @property
+    def explanation(self) -> str:
+        """Return the decision in words, in this instance's temperature unit."""
+        language = self.hass.config.language.partition("-")[0]
+        catalogues = DIRECT_PHRASES if self._coordinator.direct else PHRASES
+        return explain(
+            self.decision,
+            phrases=catalogues.get(language, catalogues["en"]),
+            temperature_unit=self.hass.config.units.temperature_unit,
+        )
+
+    @property
+    def feedback(self) -> FeedbackView:
+        """Return whether a "too cold" rating can be given now, and on what."""
+        return feedback_view(
+            self.adaptation,
+            now=dt_util.utcnow(),
+            maximum=MIN_OUTDOOR_TEMPERATURE_HIGHEST,
+        )
+
+    async def async_request_refresh(self) -> None:
+        """Ask SkyLuma for new data now, unless that was just done."""
+        await self._coordinator.async_refresh_on_request()
+
+    async def async_submit_too_cold(self) -> None:
+        """Rate the latest ventilation recommendation as too cold.
+
+        Raises FeedbackError when there is nothing to rate, and
+        HomeAssistantError when the rating cannot be saved.
+        """
+        async with self._feedback_lock:
+            await self._async_commit(
+                submit_too_cold(
+                    self.adaptation,
+                    now=dt_util.utcnow(),
+                    maximum=MIN_OUTDOOR_TEMPERATURE_HIGHEST,
+                )
+            )
+
+    async def async_reset_adaptation(self) -> None:
+        """Forget what was learned and use the configured minimum again.
+
+        This also replaces a stored state that could not be read.
+        """
+        async with self._feedback_lock:
+            await self._async_commit(
+                reset(self.adaptation, now=dt_util.utcnow()), overwrite=True
+            )
+
+    async def _async_commit(
+        self, changed: AdaptationState, *, overwrite: bool = False
+    ) -> None:
+        """Save a change the user made, and only then put it into effect.
+
+        The caller holds the feedback lock, so changes are saved one after
+        the other and a recommendation cannot be rated twice.
+        """
+        followed = self.adaptation.recommendation
+        if not await self._async_save(changed, overwrite=overwrite):
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="feedback_not_saved"
+            )
+        # The recommendation may have moved on while the change was written;
+        # then it is kept as it is now.
+        moved_on = self.adaptation.recommendation != followed
+        self.adaptation = replace(
+            changed,
+            recommendation=(
+                self.adaptation.recommendation if moved_on else changed.recommendation
+            ),
+        )
+        # The decision is made again from data already here: no request is sent.
+        self._async_refresh()
+
+    async def _async_save(
+        self, state: AdaptationState, *, overwrite: bool = False
+    ) -> bool:
+        """Write the state, and raise or clear the repair notice about storage."""
+        if self._stopped:
+            return False
+        saved = await self._store.async_save(state, overwrite=overwrite)
+        if saved:
+            self._saved = state
+            ir.async_delete_issue(self.hass, DOMAIN, self._issue_id)
+        elif not self._stopped:
+            self._async_report_storage_problem()
+        return saved
+
+    @property
+    def _issue_id(self) -> str:
+        return f"feedback_storage_{self._entry.entry_id}"
+
+    @callback
+    def _async_report_storage_problem(self) -> None:
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            self._issue_id,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key=(
+                "feedback_unreadable"
+                if self._store.unreadable
+                else "feedback_not_saved"
+            ),
+            translation_placeholders={"name": self._entry.title},
+        )
+
+    def _update(self) -> None:
+        """Build a new snapshot, decide again and follow the recommendation."""
+        self.snapshot = self._build()
+        self.decision = evaluate_ventilation(self.snapshot, self.thresholds)
+        self.adaptation = track(
+            self.adaptation, self.decision.verdict, self.snapshot.created_at
+        )
+        # Made from the snapshot, never the other way round: nothing the
+        # weather entity shows can reach the decision.
+        self.weather = self.weather_at(self.snapshot.created_at)
+        # Likewise the further sensors: built beside the snapshot from the
+        # same answers, and read by nothing that decides.
+        self.readings = build_readings(
+            now=self.snapshot.created_at,
+            outdoor=self._coordinator.data,
+            zone=self._coordinator.environment_time_zone,
+        )
+
+    def weather_at(self, now: datetime) -> WeatherView:
+        """Return what the weather entity shows at a moment, from data already here.
+
+        The forecasts are cut to that moment; the present values are those of
+        the latest snapshot. Nothing is asked for.
+        """
+        return build_weather_view(
+            now=now,
+            outdoor=self._coordinator.data,
+            conditions=self.snapshot.outdoor,
+            zone=self._coordinator.time_zone,
+        )
+
+    @callback
+    def _async_persist(self) -> None:
+        """Store the adaptation state when it differs from what is stored."""
+        if self.adaptation == self._saved or self._store.unreadable:
+            return
+        # Remembered at once, so that further reports do not write it again.
+        # A write that fails raises a repair notice; the next change of the
+        # state is written in full and makes up for it.
+        self._saved = self.adaptation
+        self._entry.async_create_task(self.hass, self._async_save(self.adaptation))
+
+    @callback
+    def async_start(self) -> None:
+        """Start following the sensors, the coordinator and the clock."""
+        self._unsubscribe += [
+            self._coordinator.async_add_listener(self._async_refresh),
+            # The unit system decides how temperatures are shown and worded.
+            self.hass.bus.async_listen(
+                EVENT_CORE_CONFIG_UPDATE, self._async_core_config_updated
+            ),
+        ]
+        if entity_ids := sorted(set(self.sensors.values())):
+            self._unsubscribe += [
+                async_track_state_change_event(
+                    self.hass, entity_ids, self._async_state_changed
+                ),
+                async_track_state_report_event(
+                    self.hass, entity_ids, self._async_state_reported
+                ),
+                async_track_entity_registry_updated_event(
+                    self.hass, entity_ids, self._async_registry_updated
+                ),
+                # Entities without registry entry may still be on their way
+                # until Home Assistant has started.
+                async_at_started(self.hass, self._async_check_sensors),
+            ]
+            self._async_check_sensors()
+        if self._store.unreadable:
+            self._async_report_storage_problem()
+        self._async_refresh()
+
+    @callback
+    def async_stop(self) -> None:
+        """Stop following everything. Work still under way changes nothing more."""
+        self._stopped = True
+        while self._unsubscribe:
+            self._unsubscribe.pop()()
+        if self._cancel_timer is not None:
+            self._cancel_timer()
+            self._cancel_timer = None
+        if self._cancel_sensor_check is not None:
+            self._cancel_sensor_check()
+            self._cancel_sensor_check = None
+        # The notices describe a loaded entry. A reload raises them again.
+        for problem in SENSOR_ISSUES:
+            ir.async_delete_issue(
+                self.hass, DOMAIN, sensor_issue_id(problem, self._entry.entry_id)
+            )
+
+    @callback
+    def _async_check_sensors(self, _now: object = None) -> None:
+        """Raise or clear the repair notices about selected sensors."""
+        if self._cancel_sensor_check is not None:
+            self._cancel_sensor_check()
+            self._cancel_sensor_check = None
+        entry = self._entry
+        # A sensor that was entered into the registry only now is remembered
+        # as what is selected. An identity that is known is never replaced.
+        options = async_remember_sensors(
+            self.hass, entry.options, previous=entry.options
+        )
+        if options != entry.options:
+            self.hass.config_entries.async_update_entry(entry, options=options)
+        states = async_sensor_states(self.hass, options)
+
+        def selected(state: SensorState) -> list[str]:
+            return [options[option] for option, is_ in states.items() if is_ is state]
+
+        now = dt_util.utcnow()
+        self._absent_since = {
+            entity_id: self._absent_since.get(entity_id, now)
+            for entity_id in selected(SensorState.ABSENT)
+            if self.hass.state is CoreState.running
+        }
+        overdue = [
+            entity_id
+            for entity_id, since in self._absent_since.items()
+            if now - since >= ABSENT_SENSOR_GRACE
+        ]
+        if len(overdue) < len(self._absent_since):
+            self._cancel_sensor_check = async_call_later(
+                self.hass,
+                ABSENT_SENSOR_GRACE + _EXPIRY_MARGIN,
+                self._async_check_sensors,
+            )
+        for problem, entity_ids in (
+            ("indoor_sensor_missing", [*selected(SensorState.REMOVED), *overdue]),
+            ("indoor_sensor_disabled", selected(SensorState.DISABLED)),
+            ("indoor_sensor_replaced", selected(SensorState.REPLACED)),
+        ):
+            issue_id = sensor_issue_id(problem, entry.entry_id)
+            if not entity_ids:
+                ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+                continue
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                issue_id,
+                is_fixable=False,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key=problem,
+                translation_placeholders={
+                    "name": entry.title,
+                    "entities": ", ".join(f"`{entity_id}`" for entity_id in entity_ids),
+                },
+            )
+
+    @callback
+    def async_add_listener(self, listener: Callable[[], None]) -> CALLBACK_TYPE:
+        """Call `listener` after each new snapshot. Returns a function to stop."""
+        self._listeners.append(listener)
+
+        @callback
+        def remove() -> None:
+            self._listeners.remove(listener)
+
+        return remove
+
+    @callback
+    def async_add_weather_listener(self, listener: Callable[[], None]) -> CALLBACK_TYPE:
+        """Call `listener` whenever the weather or its forecasts have changed.
+
+        Returns a function to stop.
+        """
+        self._weather_listeners.append(listener)
+
+        @callback
+        def remove() -> None:
+            self._weather_listeners.remove(listener)
+
+        return remove
+
+    @callback
+    def async_add_reading_listener(
+        self, key: str, listener: Callable[[], None]
+    ) -> CALLBACK_TYPE:
+        """Call `listener` whenever the further value `key` has changed.
+
+        Returns a function to stop.
+        """
+        listeners = self._reading_listeners.setdefault(key, [])
+        listeners.append(listener)
+
+        @callback
+        def remove() -> None:
+            listeners.remove(listener)
+
+        return remove
+
+    def _build(self) -> ContextSnapshot:
+        readings: dict[Quantity, SensorReading | SensorProblem | None] = {}
+        states = async_sensor_states(self.hass, self._entry.options)
+        for option, sensor in states.items():
+            quantity = INDOOR_OPTIONS[option]
+            if (problem := _PROBLEMS.get(sensor)) is not None:
+                # Above all an entity that only took over the entity ID of
+                # the selected sensor is not read.
+                readings[quantity] = problem
+                continue
+            state = self.hass.states.get(self.sensors[quantity])
+            readings[quantity] = (
+                None
+                if state is None
+                else SensorReading(
+                    state=state.state,
+                    unit=state.attributes.get(ATTR_UNIT_OF_MEASUREMENT),
+                    reported_at=state.last_reported,
+                    changed_at=state.last_changed,
+                )
+            )
+        return build_snapshot(
+            now=dt_util.utcnow(), indoor=readings, outdoor=self._coordinator.data
+        )
+
+    @callback
+    def _async_refresh(self) -> None:
+        """Build a new snapshot, decide again, tell the listeners and plan ahead."""
+        if self._stopped:
+            return
+        self._update()
+        self._async_persist()
+        if self._cancel_timer is not None:
+            self._cancel_timer()
+            self._cancel_timer = None
+        now = self.snapshot.created_at
+        # The weather entity also changes when a forecast hour has passed,
+        # the sun rises or sets, or a new day begins at the location.
+        changes = [
+            moment
+            for moment in (
+                self.snapshot.next_change_at,
+                self.weather.next_change_at,
+                self.readings.next_change_at,
+            )
+            if moment is not None
+        ]
+        # The end of the time in which an ended recommendation can be rated
+        # changes what the feedback entities show.
+        rate_until = self.feedback.rate_until
+        if rate_until is not None and rate_until >= now:
+            changes.append(rate_until)
+        if changes:
+            self._cancel_timer = async_track_point_in_utc_time(
+                self.hass,
+                self._async_timer_fired,
+                max(min(changes), now) + _EXPIRY_MARGIN,
+            )
+        # The forecasts change far more often than anything the other
+        # entities show, so the weather entity is told on its own.
+        weather_shown = (self.weather, self.hass.config.units)
+        if weather_shown != self._weather_shown:
+            self._weather_shown = weather_shown
+            for listener in list(self._weather_listeners):
+                listener()
+        # The further sensors are told on their own as well, each only of
+        # its own value, so that what one shows never causes another entity
+        # to be written.
+        before, self._readings_shown = self._readings_shown, self._readings_now()
+        for key, now_shown in self._readings_shown.items():
+            if now_shown != before.get(key):
+                for listener in list(self._reading_listeners.get(key, ())):
+                    listener()
+        # A sensor may report the same value every second. The entities are
+        # only written when something they show has changed.
+        decision = self.decision
+        shown = (
+            self.snapshot.outdoor,
+            decision.verdict,
+            decision.reasons,
+            decision.thresholds,
+            decision.indoor_absolute_humidity,
+            decision.outdoor_absolute_humidity,
+            decision.indoor_pm25.status,
+            decision.indoor_pm25.reason,
+            decision.indoor_pm25.value,
+            self.adaptation,
+            self.feedback,
+            self._coordinator.endpoints,
+            self.hass.config.units.temperature_unit,
+        )
+        if shown == self._shown:
+            return
+        self._shown = shown
+        for listener in list(self._listeners):
+            listener()
+
+    def _readings_now(self) -> dict[str, tuple[Reading, str | None, str | None]]:
+        """Return what each further sensor shows: its value, source and unit.
+
+        The source of a weather value is the provider, which can become
+        another while every number stays what it was. A temperature is shown
+        in the unit of the instance, which can be changed at any time. The
+        other units are Home Assistant's to convert, and it writes those
+        sensors itself when they change.
+        """
+        provider = self.weather.provider
+        unit = self.hass.config.units.temperature_unit
+        return {
+            key: (
+                reading,
+                provider if key in WEATHER_KEYS else None,
+                unit if key in TEMPERATURE_KEYS else None,
+            )
+            for key, reading in self.readings.values.items()
+        }
+
+    @callback
+    def _async_core_config_updated(self, _event: Event[Any]) -> None:
+        """Show temperatures in the new unit at once, not at the next reading."""
+        self._async_refresh()
+
+    @callback
+    def _async_timer_fired(self, _now: datetime) -> None:
+        self._cancel_timer = None
+        self._async_refresh()
+
+    @callback
+    def _async_state_changed(self, event: Event[EventStateChangedData]) -> None:
+        if event.data["old_state"] is None or event.data["new_state"] is None:
+            # The entity appeared or went away.
+            self._async_check_sensors()
+        self._async_refresh()
+
+    @callback
+    def _async_state_reported(self, _event: Event[EventStateReportedData]) -> None:
+        self._async_refresh()
+
+    @callback
+    def _async_registry_updated(
+        self, event: Event[er.EventEntityRegistryUpdatedData]
+    ) -> None:
+        """Follow a selected sensor to its new entity ID when it is renamed.
+
+        Anything else that happens to its registry entry, such as its removal
+        or being disabled, can change the repair notices.
+        """
+        data = event.data
+        if data["action"] != "update" or "old_entity_id" not in data:
+            self._async_refresh_sensors()
+            return
+        # Only the sensor that was selected is followed, not another entity
+        # that had taken over its entity ID.
+        old, new = data["old_entity_id"], data["entity_id"]
+        renamed = er.async_get(self.hass).async_get(new)
+        registry_id = None if renamed is None else renamed.id
+        known = self._entry.options.get(CONF_INDOOR_SENSOR_IDS, {})
+        options = {
+            option: new
+            if option in INDOOR_OPTIONS
+            and entity_id == old
+            and known.get(option, registry_id) == registry_id
+            else entity_id
+            for option, entity_id in self._entry.options.items()
+        }
+        if options == self._entry.options:
+            self._async_refresh_sensors()
+            return
+        self.hass.config_entries.async_update_entry(self._entry, options=options)
+        self.hass.config_entries.async_schedule_reload(self._entry.entry_id)
+
+    @callback
+    def _async_refresh_sensors(self) -> None:
+        """Look at the selected sensors again and decide with what is found."""
+        self._async_check_sensors()
+        self._async_refresh()

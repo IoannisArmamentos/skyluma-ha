@@ -1,0 +1,256 @@
+"""Puts a decision into words.
+
+The wording lives in a catalogue of phrases, one per language, so that a
+translation is a second catalogue and no second set of rules. Temperatures are
+shown in the unit asked for; the decision itself is always in °C.
+"""
+
+from collections.abc import Mapping
+
+from ..context import Measurement, Source, Status
+from .models import Decision, ReasonCode, Verdict
+
+CELSIUS = "°C"
+FAHRENHEIT = "°F"
+
+ENGLISH: Mapping[str, str] = {
+    "ventilate": "Ventilate briefly: {indoor}, {outdoor} and {temperature}.",
+    "do_not_ventilate": "Avoid ventilating because of {causes}: {facts}.",
+    "no_action_needed": "No need to ventilate: {indoor}.",
+    "no_recommendation": (
+        "No recommendation: {indoor}, but outdoor PM2.5 is forecast at "
+        "{value} μg/m³, between the limit for clean air ({clean}) and the "
+        "limit for polluted air ({polluted})."
+    ),
+    "insufficient_data": "Not enough data for a recommendation: {problems}.",
+    "and": " and ",
+    "next_problem": "; ",
+    "indoor_pm25": "indoor PM2.5 is {value} μg/m³ ({comparison} {limit})",
+    "outdoor_pm25": (
+        "outdoor PM2.5 is forecast at {value} μg/m³ ({comparison} {limit})"
+    ),
+    # SkyLuma's current weather is the provider's estimate for the location,
+    # not a reading of a nearby station.
+    "outdoor_temperature_estimate": (
+        "the outdoor temperature is estimated at {value} {unit} ({comparison} {limit})"
+    ),
+    "outdoor_temperature_forecast": (
+        "the outdoor temperature is forecast at {value} {unit} ({comparison} {limit})"
+    ),
+    "limit_raised": "{limit}, raised from {configured} by your feedback",
+    "at_or_above": "at or above",
+    "at_or_below": "at or below",
+    "below": "below",
+    "at_least": "at least",
+    "cause_outdoor_pm25_high": "outdoor air pollution",
+    "cause_outdoor_temperature_too_low": "the low outdoor temperature",
+    "name_indoor_pm25": "indoor PM2.5",
+    "name_outdoor_pm25": "outdoor PM2.5",
+    "name_outdoor_temperature": "the outdoor temperature",
+    "unusable": "{name} is {status}",
+    "unusable_because": "{name} is {status} ({why})",
+    "status_missing": "missing",
+    "status_stale": "stale",
+    "status_invalid": "invalid",
+    "why_not_configured": (
+        "no sensor is selected; choose one under Configure on the integration's page"
+    ),
+    "why_entity_not_found": "the selected sensor does not exist",
+    "why_entity_removed": (
+        "the selected sensor was removed; select another under Configure"
+    ),
+    "why_entity_disabled": (
+        "the selected sensor is disabled; enable it or select another under Configure"
+    ),
+    "why_entity_replaced": (
+        "the selected sensor was replaced by another entity; "
+        "confirm or change it under Configure"
+    ),
+    "why_unavailable": "the sensor is unavailable",
+    "why_unknown": "the sensor has no value yet",
+    "why_no_data": "SkyLuma has not delivered it",
+    "why_value_not_reported": "SkyLuma reports no value",
+    "why_period_not_covered": "the forecast does not cover the present",
+    "why_not_numeric": "the value is not a number",
+    "why_unsupported_unit": "the unit is not supported",
+    "why_out_of_range": "the value is implausible",
+    "why_future_timestamp": "its time lies in the future",
+    "why_too_old": "the last value is too old",
+    "moisture_less": (
+        " Outdoor air holds less moisture than indoor air "
+        "({outdoor} against {indoor} g/m³)."
+    ),
+    "moisture_no_less": (
+        " Outdoor air holds no less moisture than indoor air "
+        "({outdoor} against {indoor} g/m³)."
+    ),
+}
+
+# The catalogue of each supported language, by language code.
+PHRASES: Mapping[str, Mapping[str, str]] = {"en": ENGLISH}
+
+# The same for a location that asks Open-Meteo itself, without a SkyLuma server.
+DIRECT_PHRASES: Mapping[str, Mapping[str, str]] = {
+    "en": {
+        **ENGLISH,
+        "why_no_data": "Open-Meteo has not delivered it",
+        "why_value_not_reported": "Open-Meteo reports no value",
+    }
+}
+
+
+def _number(value: float) -> str:
+    return f"{round(value, 1):g}"
+
+
+def _degrees(celsius: float, unit: str) -> str:
+    return _number(celsius * 9 / 5 + 32 if unit == FAHRENHEIT else celsius)
+
+
+def _status(measurement: Measurement) -> Status:
+    """Return the status, counting a fresh measurement without a value as missing."""
+    return Status.MISSING if measurement.is_fresh else measurement.status
+
+
+class _Explainer:
+    def __init__(
+        self, decision: Decision, phrases: Mapping[str, str], unit: str
+    ) -> None:
+        self._decision = decision
+        self._phrases = phrases
+        self._unit = unit
+
+    def _say(self, key: str, **values: str) -> str:
+        return self._phrases.get(key, ENGLISH[key]).format(**values)
+
+    def _value(self, measurement: Measurement) -> float:
+        # The engine reaches a verdict other than "insufficient data" only
+        # when all three inputs have a value.
+        return measurement.value if measurement.value is not None else float("nan")
+
+    def _indoor(self, comparison: str) -> str:
+        decision = self._decision
+        return self._say(
+            "indoor_pm25",
+            value=_number(self._value(decision.indoor_pm25)),
+            comparison=self._say(comparison),
+            limit=_number(decision.thresholds.indoor_pm25),
+        )
+
+    def _outdoor(self, comparison: str, limit: float) -> str:
+        return self._say(
+            "outdoor_pm25",
+            value=_number(self._value(self._decision.outdoor_pm25)),
+            comparison=self._say(comparison),
+            limit=_number(limit),
+        )
+
+    def _temperature(self, comparison: str) -> str:
+        decision, thresholds = self._decision, self._decision.thresholds
+        limit = _degrees(thresholds.effective_outdoor_temperature_min, self._unit)
+        if thresholds.outdoor_temperature_adjustment:
+            limit = self._say(
+                "limit_raised",
+                limit=limit,
+                configured=_degrees(thresholds.outdoor_temperature_min, self._unit),
+            )
+        forecast = decision.outdoor_temperature.source is Source.WEATHER_FORECAST
+        return self._say(
+            "outdoor_temperature_" + ("forecast" if forecast else "estimate"),
+            value=_degrees(self._value(decision.outdoor_temperature), self._unit),
+            unit=self._unit,
+            comparison=self._say(comparison),
+            limit=limit,
+        )
+
+    def _unusable(self, name: str, measurement: Measurement) -> str:
+        values = {
+            "name": self._say(f"name_{name}"),
+            "status": self._say(f"status_{_status(measurement)}"),
+        }
+        if measurement.reason is None:
+            return self._say("unusable", **values)
+        why = self._say(f"why_{measurement.reason}")
+        return self._say("unusable_because", why=why, **values)
+
+    def _moisture(self) -> str:
+        indoor = self._decision.indoor_absolute_humidity
+        outdoor = self._decision.outdoor_absolute_humidity
+        if indoor is None or outdoor is None:
+            return ""
+        return self._say(
+            "moisture_less" if outdoor < indoor else "moisture_no_less",
+            outdoor=_number(outdoor),
+            indoor=_number(indoor),
+        )
+
+    def text(self) -> str:
+        decision, thresholds = self._decision, self._decision.thresholds
+        match decision.verdict:
+            case Verdict.INSUFFICIENT_DATA:
+                inputs = {
+                    "indoor_pm25": decision.indoor_pm25,
+                    "outdoor_pm25": decision.outdoor_pm25,
+                    "outdoor_temperature": decision.outdoor_temperature,
+                }
+                return self._say(
+                    "insufficient_data",
+                    problems=self._say("next_problem").join(
+                        self._unusable(name, measurement)
+                        for name, measurement in inputs.items()
+                        if not measurement.is_fresh or measurement.value is None
+                    ),
+                )
+            case Verdict.DO_NOT_VENTILATE:
+                facts = {
+                    ReasonCode.OUTDOOR_PM25_HIGH: lambda: self._outdoor(
+                        "at_or_above", thresholds.outdoor_pm25_polluted
+                    ),
+                    ReasonCode.OUTDOOR_TEMPERATURE_TOO_LOW: lambda: self._temperature(
+                        "below"
+                    ),
+                }
+                joiner = self._say("and")
+                return self._say(
+                    "do_not_ventilate",
+                    causes=joiner.join(
+                        self._say(f"cause_{code}") for code in decision.reasons
+                    ),
+                    facts=joiner.join(facts[code]() for code in decision.reasons),
+                )
+            case Verdict.NO_ACTION_NEEDED:
+                return self._say("no_action_needed", indoor=self._indoor("below"))
+            case Verdict.VENTILATE:
+                return (
+                    self._say(
+                        "ventilate",
+                        indoor=self._indoor("at_or_above"),
+                        outdoor=self._outdoor(
+                            "at_or_below", thresholds.outdoor_pm25_clean
+                        ),
+                        temperature=self._temperature("at_least"),
+                    )
+                    + self._moisture()
+                )
+            case Verdict.NO_RECOMMENDATION:
+                return self._say(
+                    "no_recommendation",
+                    indoor=self._indoor("at_or_above"),
+                    value=_number(self._value(decision.outdoor_pm25)),
+                    clean=_number(thresholds.outdoor_pm25_clean),
+                    polluted=_number(thresholds.outdoor_pm25_polluted),
+                )
+
+
+def explain(
+    decision: Decision,
+    *,
+    phrases: Mapping[str, str] = ENGLISH,
+    temperature_unit: str = CELSIUS,
+) -> str:
+    """Return the decision as a sentence.
+
+    `temperature_unit` is "°C" or "°F". A phrase missing from `phrases` is
+    taken from the English catalogue.
+    """
+    return _Explainer(decision, phrases, temperature_unit).text()

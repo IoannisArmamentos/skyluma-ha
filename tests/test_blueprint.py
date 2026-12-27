@@ -1,0 +1,740 @@
+"""Tests for the ventilation blueprint: what reaches the phone, and what a tap does.
+
+The blueprint in `blueprints/` is loaded as Home Assistant loads an imported
+one. The phone is a stand-in: the mobile app itself needs packages this
+repository does not install, so its one device action is replaced by one
+that renders what it is given, as the real one does, and keeps it. What is
+asserted is what the mobile app would be asked to send.
+"""
+
+from datetime import timedelta
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+from unittest.mock import PropertyMock, patch
+
+from freezegun.api import FrozenDateTimeFactory
+from homeassistant.components.blueprint.models import DomainBlueprints
+from homeassistant.const import CONF_LATITUDE, CONF_LONGITUDE, CONF_URL
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import (
+    config_validation as cv,
+    device_registry as dr,
+    template,
+)
+from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
+import pytest
+from pytest_homeassistant.common import (
+    MockConfigEntry,
+    MockModule,
+    mock_integration,
+    mock_platform,
+)
+
+from custom_components.skyluma.const import (
+    CONF_INDOOR_PM25,
+    CONF_MIN_OUTDOOR_TEMPERATURE,
+    DOMAIN,
+)
+
+from .conftest import URL, advance, setup_integration
+from .test_feedback import (
+    FEEDBACK,
+    INDOOR,
+    PM25_ATTRIBUTES,
+    RATINGS,
+    RECOMMENDATION,
+    TOO_COLD,
+    new_recommendation,
+    set_indoor,
+    start,
+    state,
+)
+
+pytestmark = pytest.mark.usefixtures("recorded_time")
+
+BLUEPRINTS = Path(__file__).parents[1] / "blueprints" / "automation"
+HOME = {"recommendation": RECOMMENDATION, "feedback": FEEDBACK, "too_cold": TOO_COLD}
+CABIN = {key: value.replace("home", "cabin") for key, value in HOME.items()}
+HOME_TAG = f"skyluma_ventilation_{RECOMMENDATION}"
+
+
+@pytest.fixture(autouse=True)
+def blueprints():
+    """Let Home Assistant find the blueprints of this repository."""
+    with patch.object(
+        DomainBlueprints,
+        "blueprint_folder",
+        new_callable=PropertyMock,
+        return_value=BLUEPRINTS,
+    ):
+        yield
+
+
+class Pushed:
+    """What the phones were sent, in order."""
+
+    def __init__(self) -> None:
+        """Start with nothing sent."""
+        self.all: list[dict[str, Any]] = []
+
+    def to(self, phone: str) -> list[dict[str, Any]]:
+        """Return what one phone was sent."""
+        return [sent for sent in self.all if sent["phone"] == phone]
+
+    def clear(self) -> None:
+        """Forget what was sent so far."""
+        self.all.clear()
+
+
+@pytest.fixture
+def pushed(hass: HomeAssistant, serve) -> Pushed:
+    """Return what is sent to the phones, with SkyLuma answering at 18 °C."""
+    serve(temperature=18)
+    pushed = Pushed()
+
+    async def notify(_hass, config, variables, _context) -> None:
+        """Do what the mobile app's "notify" does, up to the sending."""
+        sent = {
+            key: template.render_complex(config[key], variables)
+            for key in ("message", "title", "data")
+            if key in config
+        }
+        pushed.all.append({**sent, "phone": config["device_id"]})
+
+    mock_integration(hass, MockModule("mobile_app"))
+    mock_platform(
+        hass,
+        "mobile_app.device_action",
+        SimpleNamespace(
+            ACTION_SCHEMA=cv.DEVICE_ACTION_BASE_SCHEMA.extend(
+                {
+                    "type": "notify",
+                    "message": cv.template,
+                    "title": cv.template,
+                    "data": cv.template_complex,
+                },
+                required=False,
+            ),
+            async_call_action_from_config=notify,
+        ),
+    )
+    return pushed
+
+
+async def add_phone(hass: HomeAssistant, name: str = "Phone") -> str:
+    """Add a phone as a device of the mobile app and return its device ID."""
+    entry = MockConfigEntry(domain="mobile_app", title=name)
+    entry.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={("mobile_app", name)}, name=name
+    )
+    return device.id
+
+
+async def automate(hass: HomeAssistant, *inputs: dict[str, Any]) -> None:
+    """Create one automation from the blueprint for each set of inputs."""
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": [
+                {
+                    "id": f"ventilation_{number}",
+                    "alias": f"Ventilation {number}",
+                    "use_blueprint": {
+                        "path": "skyluma/ventilation_recommendation.yaml",
+                        "input": given,
+                    },
+                }
+                for number, given in enumerate(inputs)
+            ]
+        },
+    )
+    await hass.async_block_till_done()
+    assert len(hass.states.async_entity_ids("automation")) == len(inputs)
+
+
+async def tap(hass: HomeAssistant, action: str) -> None:
+    """Tap a button of a notification, as the app reports it."""
+    hass.bus.async_fire("mobile_app_notification_action", {"action": action})
+    await hass.async_block_till_done()
+
+
+def button(sent: dict[str, Any]) -> str:
+    """Return the name of the one button of a notification."""
+    (action,) = sent["data"]["actions"]
+    assert action["title"] == "Too cold"
+    found: str = action["action"]
+    return found
+
+
+async def start_without_recommendation(hass: HomeAssistant, **given: Any) -> None:
+    """Set up the home with clean indoor air, a phone and the automation."""
+    await start(hass, indoor="10")
+    phone = await add_phone(hass)
+    await automate(hass, {**HOME, "phone": phone, **given})
+    assert state(hass).state == "no_action_needed"
+
+
+# --- A recommendation begins and ends ---------------------------------------------
+
+
+async def test_recommendation_is_one_notification(
+    hass: HomeAssistant, pushed: Pushed
+) -> None:
+    await start_without_recommendation(hass)
+    assert pushed.all == []
+
+    await set_indoor(hass, "40")
+
+    assert state(hass).state == "ventilate"
+    (sent,) = pushed.all
+    assert sent["title"] == "SkyLuma Home: ventilate now"
+    assert sent["message"] == state(hass).attributes["explanation"]
+    assert sent["data"]["tag"] == HOME_TAG
+    began = state(hass, FEEDBACK).attributes["recommended_at"]
+    # The beginning to the microsecond, which is all there is of it.
+    microseconds = round(began.timestamp() * 1_000_000)
+    assert button(sent) == f"SKYLUMA_TOO_COLD_{TOO_COLD}_{microseconds}"
+
+
+async def test_reports_during_a_recommendation_send_nothing_more(
+    hass: HomeAssistant, recorded_time: FrozenDateTimeFactory, pushed: Pushed
+) -> None:
+    await start_without_recommendation(hass)
+    await set_indoor(hass, "40")
+    assert len(pushed.all) == 1
+
+    # The sensor reports, the value changes, SkyLuma is asked again.
+    for value in ("41", "55", "55", "38"):
+        await set_indoor(hass, value)
+        await advance(hass, recorded_time, timedelta(minutes=10, seconds=2))
+
+    assert state(hass).state == "ventilate"
+    assert len(pushed.all) == 1
+
+
+async def test_end_of_the_recommendation_clears_the_notification(
+    hass: HomeAssistant, pushed: Pushed
+) -> None:
+    await start_without_recommendation(hass)
+    await set_indoor(hass, "40")
+    pushed.clear()
+
+    await set_indoor(hass, "10")
+
+    (sent,) = pushed.all
+    assert sent["message"] == "clear_notification"
+    assert sent["data"] == {"tag": HOME_TAG}
+    assert "title" not in sent
+
+
+async def test_advice_against_ventilating_also_clears_it(
+    hass: HomeAssistant,
+    recorded_time: FrozenDateTimeFactory,
+    pushed: Pushed,
+    serve,
+) -> None:
+    await start_without_recommendation(hass)
+    await set_indoor(hass, "40")
+    pushed.clear()
+    serve(outdoor_pm25=40.0)
+
+    # The air quality is asked for every hour; the sensor reports on.
+    for value in ("41", "42", "43", "44", "45", "46", "47"):
+        await advance(hass, recorded_time, timedelta(minutes=10, seconds=2))
+        await set_indoor(hass, value)
+
+    assert state(hass).state == "do_not_ventilate"
+    (sent,) = pushed.all
+    assert (sent["message"], sent["data"]) == ("clear_notification", {"tag": HOME_TAG})
+
+
+async def test_nothing_is_operated(hass: HomeAssistant, pushed: Pushed) -> None:
+    """The automation calls the phone and the feedback button, nothing else."""
+    await start_without_recommendation(hass)
+    called: list[tuple[str, str]] = []
+    hass.bus.async_listen(
+        "call_service",
+        lambda event: called.append((event.data["domain"], event.data["service"])),
+    )
+
+    await set_indoor(hass, "40")
+    await tap(hass, button(pushed.all[0]))
+    await set_indoor(hass, "10")
+
+    # Two messages to the phone, and one service.
+    assert len(pushed.all) == 2
+    assert called == [("button", "press")]
+
+
+# --- Unknown and unavailable ------------------------------------------------------
+
+
+async def test_reload_during_a_recommendation_is_not_a_new_one(
+    hass: HomeAssistant, pushed: Pushed
+) -> None:
+    await start_without_recommendation(hass)
+    await set_indoor(hass, "40")
+    pushed.clear()
+    (entry,) = hass.config_entries.async_entries(DOMAIN)
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert state(hass).state == "unavailable"
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert state(hass).state == "ventilate"
+    # Neither cleared nor sent again: it is the recommendation of before.
+    assert pushed.all == []
+
+
+async def test_recommendation_that_is_there_at_the_start_is_not_announced(
+    hass: HomeAssistant, pushed: Pushed
+) -> None:
+    await start(hass)
+    assert state(hass).state == "ventilate"
+    phone = await add_phone(hass)
+
+    await automate(hass, {**HOME, "phone": phone})
+
+    assert pushed.all == []
+
+
+async def test_missing_reading_ends_it_and_says_nothing_of_ventilating(
+    hass: HomeAssistant, pushed: Pushed
+) -> None:
+    await start_without_recommendation(hass)
+    await set_indoor(hass, "40")
+    pushed.clear()
+
+    for value in ("unavailable", "unknown"):
+        await set_indoor(hass, value)
+        assert state(hass).state == "insufficient_data"
+
+    # Cleared once; an unusable reading never sends "ventilate".
+    assert [sent["message"] for sent in pushed.all] == ["clear_notification"]
+
+
+# --- Too cold ---------------------------------------------------------------------
+
+
+async def test_tap_is_counted_once(hass: HomeAssistant, pushed: Pushed) -> None:
+    await start_without_recommendation(hass)
+    await set_indoor(hass, "40")
+    action = button(pushed.all[0])
+    assert state(hass, RATINGS).state == "0"
+
+    await tap(hass, action)
+
+    assert state(hass, RATINGS).state == "1"
+    assert state(hass, FEEDBACK).state == "already_rated"
+
+    # Tapped again, and again.
+    await tap(hass, action)
+    await tap(hass, action)
+
+    assert state(hass, RATINGS).state == "1"
+
+
+async def test_tap_after_the_recommendation_ended_counts_for_an_hour(
+    hass: HomeAssistant,
+    recorded_time: FrozenDateTimeFactory,
+    pushed: Pushed,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    await start_without_recommendation(hass)
+    await set_indoor(hass, "40")
+    action = button(pushed.all[0])
+    await set_indoor(hass, "10")
+
+    await advance(hass, recorded_time, timedelta(minutes=61))
+    assert state(hass, FEEDBACK).state == "expired"
+    await tap(hass, action)
+
+    assert state(hass, RATINGS).state == "0"
+    assert "ERROR" not in caplog.text
+
+
+async def test_tap_within_the_hour_after_the_end_is_counted(
+    hass: HomeAssistant, recorded_time: FrozenDateTimeFactory, pushed: Pushed
+) -> None:
+    await start_without_recommendation(hass)
+    await set_indoor(hass, "40")
+    action = button(pushed.all[0])
+    await set_indoor(hass, "10")
+
+    await advance(hass, recorded_time, timedelta(minutes=59))
+    assert state(hass, FEEDBACK).state == "previous"
+    await tap(hass, action)
+
+    assert state(hass, RATINGS).state == "1"
+
+
+async def test_tap_on_an_older_notification_does_not_rate_a_newer_recommendation(
+    hass: HomeAssistant, recorded_time: FrozenDateTimeFactory, pushed: Pushed
+) -> None:
+    await start_without_recommendation(hass)
+    await set_indoor(hass, "40")
+    older = button(pushed.all[0])
+    await advance(hass, recorded_time, timedelta(minutes=20))
+    pushed.clear()
+    await new_recommendation(hass)
+    newer = button(pushed.all[-1])
+    assert newer != older
+    assert state(hass, FEEDBACK).state == "active"
+
+    await tap(hass, older)
+
+    assert state(hass, RATINGS).state == "0"
+    assert state(hass, FEEDBACK).state == "active"
+
+    await tap(hass, newer)
+
+    assert state(hass, RATINGS).state == "1"
+
+
+@pytest.mark.parametrize(
+    "action",
+    ["", "SKYLUMA_TOO_COLD", f"SKYLUMA_TOO_COLD_{TOO_COLD}_0", "OTHER_AUTOMATION", 7],
+)
+async def test_other_taps_are_not_feedback(
+    hass: HomeAssistant, pushed: Pushed, action: Any
+) -> None:
+    await start_without_recommendation(hass)
+    await set_indoor(hass, "40")
+
+    await tap(hass, action)
+    hass.bus.async_fire("mobile_app_notification_action", {})
+    await hass.async_block_till_done()
+
+    assert state(hass, RATINGS).state == "0"
+
+
+async def test_no_button_when_nothing_can_be_rated(
+    hass: HomeAssistant, pushed: Pushed, serve
+) -> None:
+    # The minimum is as high as it can get: a rating would change nothing.
+    serve(temperature=40.5)
+    await start(hass, indoor="10", **{CONF_MIN_OUTDOOR_TEMPERATURE: 39.5})
+    await automate(hass, {**HOME, "phone": await add_phone(hass)})
+
+    await set_indoor(hass, "40")
+
+    assert state(hass, FEEDBACK).state == "limit_reached"
+    (sent,) = pushed.all
+    assert sent["title"] == "SkyLuma Home: ventilate now"
+    assert sent["data"] == {"tag": HOME_TAG, "actions": []}
+
+
+async def test_rated_recommendation_that_goes_on_is_not_offered_again(
+    hass: HomeAssistant, pushed: Pushed
+) -> None:
+    await start_without_recommendation(hass)
+    await set_indoor(hass, "40")
+    await tap(hass, button(pushed.all[0]))
+    pushed.clear()
+
+    # The same recommendation after a reading was missing.
+    await set_indoor(hass, "unavailable")
+    await set_indoor(hass, "40")
+
+    assert state(hass, FEEDBACK).state == "already_rated"
+    assert [sent["message"] for sent in pushed.all] == ["clear_notification"]
+
+
+# --- Two locations ----------------------------------------------------------------
+
+
+async def test_two_locations_keep_to_themselves(
+    hass: HomeAssistant, pushed: Pushed
+) -> None:
+    await start(hass, indoor="10")
+    hass.states.async_set("sensor.cabin_pm25", "10", PM25_ATTRIBUTES)
+    cabin = MockConfigEntry(
+        domain=DOMAIN,
+        title="Cabin",
+        data={CONF_URL: URL, CONF_LATITUDE: 40.64, CONF_LONGITUDE: 22.94},
+        options={CONF_INDOOR_PM25: "sensor.cabin_pm25"},
+    )
+    await setup_integration(hass, cabin)
+    mine = await add_phone(hass, "Mine")
+    yours = await add_phone(hass, "Yours")
+    await automate(hass, {**HOME, "phone": mine}, {**CABIN, "phone": yours})
+    cabin_ratings = "sensor.skyluma_cabin_too_cold_ratings"
+
+    # Only the cabin.
+    hass.states.async_set("sensor.cabin_pm25", "40", PM25_ATTRIBUTES)
+    await hass.async_block_till_done()
+    assert pushed.to(mine) == []
+    (at_cabin,) = pushed.to(yours)
+    assert at_cabin["title"] == "SkyLuma Cabin: ventilate now"
+    assert at_cabin["data"]["tag"] == f"skyluma_ventilation_{CABIN['recommendation']}"
+
+    # Then the home too, in the same second.
+    await set_indoor(hass, "40")
+    (at_home,) = pushed.to(mine)
+    assert at_home["data"]["tag"] == HOME_TAG
+    assert button(at_home) != button(at_cabin)
+    assert len(pushed.to(yours)) == 1
+
+    # A tap rates the location its notification is of.
+    await tap(hass, button(at_cabin))
+    assert (state(hass, RATINGS).state, state(hass, cabin_ratings).state) == ("0", "1")
+    await tap(hass, button(at_home))
+    assert (state(hass, RATINGS).state, state(hass, cabin_ratings).state) == ("1", "1")
+
+    # The end at home clears nothing at the cabin.
+    pushed.clear()
+    await set_indoor(hass, "10")
+    assert [sent["data"]["tag"] for sent in pushed.all] == [HOME_TAG]
+    assert pushed.to(yours) == []
+    assert state(hass, CABIN["recommendation"]).state == "ventilate"
+    assert hass.states.get(INDOOR) is not None
+
+
+# --- Quiet hours ------------------------------------------------------------------
+
+NIGHT = {"quiet_from": "22:00:00", "quiet_until": "07:00:00"}
+
+
+def quiet(start: str, end: str) -> dict[str, str]:
+    return {"quiet_from": start, "quiet_until": end}
+
+
+# The clock of the tests shows 12:18:41 UTC. What the clock at home shows
+# then depends on where home is.
+@pytest.mark.parametrize(
+    ("zone", "given", "sent"),
+    [
+        # A night from 22:00 to 07:00, at 21:18, 23:18, 00:18, 02:18, 04:18,
+        # 06:18, 07:18 and 14:18.
+        ("Asia/Tokyo", NIGHT, True),
+        ("Australia/Sydney", NIGHT, False),
+        ("Asia/Kamchatka", NIGHT, False),
+        ("Pacific/Honolulu", NIGHT, False),
+        ("America/Los_Angeles", NIGHT, False),
+        ("America/Chicago", NIGHT, False),
+        ("America/New_York", NIGHT, True),
+        ("Europe/Athens", NIGHT, True),
+        # To the second, on either side of midnight. It is 00:18:41.
+        ("Asia/Kamchatka", quiet("23:00:00", "00:18:40"), True),
+        ("Asia/Kamchatka", quiet("23:00:00", "00:18:42"), False),
+        ("Asia/Kamchatka", quiet("00:18:42", "00:10:00"), True),
+        ("Asia/Kamchatka", quiet("00:18:40", "00:10:00"), False),
+        # Within one day. It is 14:18:41.
+        ("Europe/Athens", quiet("13:00:00", "15:00:00"), False),
+        ("Europe/Athens", quiet("15:00:00", "16:00:00"), True),
+        ("Europe/Athens", quiet("13:00:00", "14:00:00"), True),
+        # The same time twice: no quiet hours.
+        ("Europe/Athens", {}, True),
+        ("Asia/Kamchatka", {}, True),
+        ("Europe/Athens", quiet("14:18:41", "14:18:41"), True),
+        ("Europe/Athens", quiet("03:00:00", "03:00:00"), True),
+    ],
+)
+async def test_quiet_hours(
+    hass: HomeAssistant,
+    pushed: Pushed,
+    zone: str,
+    given: dict[str, str],
+    sent: bool,
+) -> None:
+    await hass.config.async_set_time_zone(zone)
+    await start_without_recommendation(hass, **given)
+
+    await set_indoor(hass, "40")
+
+    assert state(hass).state == "ventilate"
+    assert [message["title"] for message in pushed.all] == (
+        ["SkyLuma Home: ventilate now"] if sent else []
+    )
+
+
+async def test_recommendation_that_began_in_quiet_hours_is_not_sent_later(
+    hass: HomeAssistant, recorded_time: FrozenDateTimeFactory, pushed: Pushed
+) -> None:
+    await hass.config.async_set_time_zone("UTC")
+    await start_without_recommendation(hass, **quiet("12:00:00", "12:30:00"))
+    await set_indoor(hass, "40")
+    assert state(hass).state == "ventilate"
+
+    # Past the end of the quiet hours, with the sensor still reporting.
+    await advance(hass, recorded_time, timedelta(minutes=14))
+    assert dt_util.utcnow().strftime("%H:%M") == "12:32"
+    await set_indoor(hass, "41")
+
+    assert state(hass).state == "ventilate"
+    assert pushed.all == []
+    # The end still clears, whatever the hour.
+    await set_indoor(hass, "10")
+    assert [sent["message"] for sent in pushed.all] == ["clear_notification"]
+
+
+# --- One recommendation, one announcement ----------------------------------------
+
+
+def announcements(pushed: Pushed) -> list[dict[str, Any]]:
+    """Return the notifications that say to ventilate, without the clearings."""
+    return [sent for sent in pushed.all if "title" in sent]
+
+
+async def test_readings_that_drop_out_do_not_announce_the_recommendation_again(
+    hass: HomeAssistant, recorded_time: FrozenDateTimeFactory, pushed: Pushed
+) -> None:
+    await start_without_recommendation(hass)
+    await set_indoor(hass, "40")
+    began = state(hass, FEEDBACK).attributes["recommended_at"]
+    assert len(announcements(pushed)) == 1
+
+    # Five times a minute without a reading; rated after the second.
+    for dropout in range(5):
+        await set_indoor(hass, "unavailable")
+        assert state(hass).state == "insufficient_data"
+        await advance(hass, recorded_time, timedelta(minutes=1))
+        await set_indoor(hass, "40")
+        assert state(hass).state == "ventilate"
+        if dropout == 1:
+            await tap(hass, button(announcements(pushed)[0]))
+            assert state(hass, RATINGS).state == "1"
+
+    # The same recommendation all along.
+    assert state(hass, FEEDBACK).attributes["recommended_at"] == began
+    assert len(announcements(pushed)) == 1
+
+
+async def test_restart_does_not_announce_the_recommendation_again(
+    hass: HomeAssistant, recorded_time: FrozenDateTimeFactory, pushed: Pushed
+) -> None:
+    """After a restart the indoor sensor appears a moment later than SkyLuma."""
+    await start_without_recommendation(hass)
+    await set_indoor(hass, "40")
+    began = state(hass, FEEDBACK).attributes["recommended_at"]
+    (entry,) = hass.config_entries.async_entries(DOMAIN)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    hass.states.async_remove(INDOOR)
+    await hass.async_block_till_done()
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert state(hass).state == "insufficient_data"
+
+    await advance(hass, recorded_time, timedelta(seconds=15))
+    await set_indoor(hass, "40")
+
+    assert state(hass).state == "ventilate"
+    assert state(hass, FEEDBACK).attributes["recommended_at"] == began
+    assert len(announcements(pushed)) == 1
+
+
+async def test_dropout_after_the_quiet_hours_does_not_announce_what_began_in_them(
+    hass: HomeAssistant, recorded_time: FrozenDateTimeFactory, pushed: Pushed
+) -> None:
+    await hass.config.async_set_time_zone("UTC")
+    await start_without_recommendation(hass, **quiet("12:00:00", "12:20:00"))
+    await set_indoor(hass, "40")
+    assert state(hass).state == "ventilate"
+    assert announcements(pushed) == []
+
+    # 12:21, a reading is missing for a minute.
+    await advance(hass, recorded_time, timedelta(minutes=2, seconds=30))
+    await set_indoor(hass, "unavailable")
+    await advance(hass, recorded_time, timedelta(minutes=1))
+    await set_indoor(hass, "40")
+
+    assert state(hass).state == "ventilate"
+    assert announcements(pushed) == []
+
+
+async def test_recommendation_after_a_long_interruption_is_a_new_one(
+    hass: HomeAssistant, recorded_time: FrozenDateTimeFactory, pushed: Pushed
+) -> None:
+    await start_without_recommendation(hass)
+    await set_indoor(hass, "40")
+    began = state(hass, FEEDBACK).attributes["recommended_at"]
+
+    # Sixteen minutes without a reading: more than a recommendation lasts.
+    await set_indoor(hass, "unavailable")
+    await advance(hass, recorded_time, timedelta(minutes=16))
+    await set_indoor(hass, "40")
+
+    assert state(hass).state == "ventilate"
+    assert state(hass, FEEDBACK).attributes["recommended_at"] != began
+    first, second = announcements(pushed)
+    assert button(first) != button(second)
+
+
+async def test_no_notification_is_left_while_readings_are_missing(
+    hass: HomeAssistant, pushed: Pushed
+) -> None:
+    await start_without_recommendation(hass)
+    await set_indoor(hass, "40")
+
+    await set_indoor(hass, "unavailable")
+
+    # It says "ventilate now", which is not known any more.
+    assert pushed.all[-1]["message"] == "clear_notification"
+
+
+# --- Recommendations a fraction of a second apart ---------------------------------
+
+
+async def test_recommendations_within_one_second_have_buttons_of_their_own(
+    hass: HomeAssistant, recorded_time: FrozenDateTimeFactory, pushed: Pushed
+) -> None:
+    await start_without_recommendation(hass)
+    await set_indoor(hass, "40")
+    first = state(hass, FEEDBACK).attributes["recommended_at"]
+    older = button(announcements(pushed)[0])
+
+    # It ends, and another begins 200 ms after the first began.
+    await set_indoor(hass, "10")
+    recorded_time.tick(timedelta(milliseconds=200))
+    await set_indoor(hass, "40")
+    second = state(hass, FEEDBACK).attributes["recommended_at"]
+    assert second - first == timedelta(milliseconds=200)
+    assert int(first.timestamp()) == int(second.timestamp())
+    newer = button(announcements(pushed)[1])
+
+    assert newer != older
+
+    await tap(hass, older)
+    assert state(hass, RATINGS).state == "0"
+    assert state(hass, FEEDBACK).state == "active"
+
+    await tap(hass, newer)
+    await tap(hass, newer)
+    assert state(hass, RATINGS).state == "1"
+
+
+async def test_recommendations_at_the_same_instant_in_two_locations(
+    hass: HomeAssistant, pushed: Pushed
+) -> None:
+    await start(hass, indoor="10")
+    cabin = MockConfigEntry(
+        domain=DOMAIN,
+        title="Cabin",
+        data={CONF_URL: URL, CONF_LATITUDE: 40.64, CONF_LONGITUDE: 22.94},
+        options={CONF_INDOOR_PM25: INDOOR},
+    )
+    await setup_integration(hass, cabin)
+    mine = await add_phone(hass, "Mine")
+    yours = await add_phone(hass, "Yours")
+    await automate(hass, {**HOME, "phone": mine}, {**CABIN, "phone": yours})
+
+    # One sensor for both: they begin at the very same moment.
+    await set_indoor(hass, "40")
+    assert (
+        state(hass, FEEDBACK).attributes["recommended_at"]
+        == state(hass, CABIN["feedback"]).attributes["recommended_at"]
+    )
+    (at_home,) = pushed.to(mine)
+    (at_cabin,) = pushed.to(yours)
+    assert button(at_home) != button(at_cabin)
+
+    await tap(hass, button(at_cabin))
+
+    assert state(hass, RATINGS).state == "0"
+    assert state(hass, "sensor.skyluma_cabin_too_cold_ratings").state == "1"
