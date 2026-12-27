@@ -3,6 +3,7 @@ blueprint:
   description: >-
     Sends a notification to a phone when SkyLuma recommends ventilating, with
     a "Too cold" button that counts as feedback on that recommendation. The
+    button is left out when the minimum temperature cannot go higher. The
     notification goes away when the recommendation ends. Nothing is opened,
     closed or switched: the decision stays yours.
   domain: automation

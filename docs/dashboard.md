@@ -12,11 +12,13 @@ start.
 
 ![The example view](images/dashboard.png)
 
+The picture is of a location that uses a SkyLuma server. With Open-Meteo
+Direct the credit in the last card ends without "adapted by SkyLuma".
+
 ## Adding it
 
-The overview that Home Assistant generates by itself cannot hold this view, so
-a new installation needs a dashboard of its own first. Skip step 1 if you
-already have a dashboard you edit yourself.
+The view goes on a dashboard that you edit yourself. Skip step 1 if you
+already have one.
 
 1. Go to **Settings → Dashboards**, choose **Add dashboard** and then **New
    dashboard from scratch**, give it a title and choose **Create**. It appears in
@@ -41,12 +43,12 @@ with `sensor.skyluma_home_` or `button.skyluma_home_`. The part after
 | Your home location, with another name, such as "Beach house" | `skyluma_beach_house` |
 | Another location inside a zone, such as "Office" | `skyluma_office` |
 | Another location elsewhere, named "Location" | `skyluma_location` |
-| A location added with an earlier version, named after its coordinates, such as "37.98, 23.73" | `skyluma_37_98_23_73` |
+| A second entry whose name is taken, such as "Location 2" | `skyluma_location_2` |
 
 To find yours, open **Settings → Devices & services → SkyLuma**, open the
 device, select an entity and look at its entity ID in the settings. Then replace
-every `skyluma_home` in the view with your prefix. Entities you renamed yourself,
-or that were added in another language, need their own IDs: a card that says
+every `skyluma_home` in the view with your prefix. Entities you renamed yourself
+need their own IDs: a card that says
 *Entity not found* names one of those. No indoor sensor is named in the view,
 so there is nothing to adjust for it.
 

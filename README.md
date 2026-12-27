@@ -21,8 +21,8 @@ that ship with Home Assistant.
   pollen, dew point, visibility and more) are there to enable if you want them.
 - **A ventilation recommendation** that combines your indoor PM2.5 reading
   with the outdoor forecast and explains itself in a sentence.
-- **Feedback**: a **Too cold** button. Three ratings raise the lowest outdoor
-  temperature for ventilating by 1 °C.
+- **Feedback**: a **Too cold** button that raises the lowest outdoor
+  temperature for ventilating.
 - **Status entities** that tell whether the data source answers and how old
   the data is.
 
@@ -53,12 +53,12 @@ details.
 
 Weather and outdoor air quality need nothing but a location. The recommendation
 needs **one indoor PM2.5 sensor** that is already an entity in Home Assistant,
-from any integration, with the device class PM2.5 or a unit of μg/m³ or mg/m³.
+from any integration, with the device class PM2.5 and a unit of μg/m³ or mg/m³.
 It has to report at least every 15 minutes; a reading older than that counts as
 stale and the recommendation reads *Insufficient data*.
 
-Indoor temperature, humidity and pressure sensors are optional. They add the
-absolute humidity to the details and never change the recommendation.
+Indoor temperature and humidity sensors are optional. Together they add the
+indoor absolute humidity to the details and never change the recommendation.
 
 ## Requirements
 
@@ -68,13 +68,20 @@ absolute humidity to the details and never change the recommendation.
 
 ## Installation
 
-### HACS (custom repository)
+### Marketplace (custom repository)
 
-1. In HACS, open the menu (three dots, top right) and choose **Custom
-   repositories**.
-2. Enter `https://github.com/IoannisArmamentos/skyluma-ha`, select the type
-   **Integration** and choose **Add**.
-3. Search for **SkyLuma** in HACS, download it and restart Home Assistant.
+The Marketplace is built into Home Assistant and took the place of HACS.
+SkyLuma is not in its catalog, so you add it from its GitHub link.
+
+1. Go to **Settings → Marketplace**. On the first visit, read the notice
+   and accept it.
+2. Choose **Add from link**, enter
+   `https://github.com/IoannisArmamentos/skyluma-ha` under **GitHub link**
+   and choose **Add**. If it asks for a **Type**, select **Integration**.
+   Adding from a link needs a GitHub account: the first time, Home Assistant
+   asks you to **Connect GitHub** and shows a code to enter on GitHub.
+3. Open **SkyLuma** in the Marketplace and choose **Install**. Restart Home
+   Assistant if it asks you to.
 
 ### Manual
 
@@ -84,8 +91,9 @@ of your Home Assistant configuration and restart Home Assistant.
 
 ## Configuration
 
-Go to **Settings → Devices & services → Add integration** and search for
-**SkyLuma**.
+The Marketplace may open the setup by itself after the installation.
+Otherwise go to **Settings → Devices & services → Add integration** and
+search for **SkyLuma**.
 
 | Option | Description |
 | --- | --- |
@@ -117,14 +125,15 @@ notice under **Settings → Repairs** says what to do.
   recommendation, its explanation, the feedback controls, the forecast and the
   service status.
 - [Notifications](docs/notifications.md): a blueprint that sends the
-  recommendation to your phone with a **Too cold** button, and triggers for
+  recommendation to your phone, with a **Too cold** button while the minimum
+  temperature can still rise, and triggers for
   other values such as poor air or much pollen. The **Pollen level** sensor
   is disabled at first: enable it before you build an automation on it.
 
 ## Updating
 
-With HACS, updates appear under **Settings → Updates**; install and restart
-Home Assistant. For a manual installation, replace the
+Installed from the Marketplace, updates appear under **Settings → Updates**;
+install and restart Home Assistant. For a manual installation, replace the
 `custom_components/skyluma` folder with the one from the new release and
 restart. Configuration, learned values and entity IDs are kept.
 
@@ -156,8 +165,9 @@ seconds and air quality not within 30 minutes of the last request for it; it
 is rarely needed.
 
 **Limits.** A source that is busy or has reached a limit may refuse requests
-for a while and say when to come back (`Retry-After`). The integration then
-waits that long, at most 24 hours, and otherwise asks again after 30 minutes.
+for a while and say when to come back (`Retry-After`). After a failed
+request the integration waits 30 minutes, or as long as the source asks if
+that is longer, at most 24 hours.
 Reloading the integration does not get data sooner.
 
 **When the source cannot be reached.**
@@ -197,9 +207,15 @@ Reloading the integration does not get data sooner.
   installation, account or device identifier, and not a login.
 - Your Home Assistant contacts only the chosen source. The integration has no
   telemetry or analytics.
-- The diagnostics download names the source, has the location redacted, holds
-  no entity IDs of your sensors, and redacts the address of a server other
-  than the default.
+- **The diagnostics download** is a file you create yourself; the
+  integration sends it nowhere. The location, the name of the entry and the
+  address of a server other than the default are redacted, and it holds no
+  entity IDs of your sensors. It does contain the latest readings of your
+  indoor sensors with their times, the outdoor values, the recommendation
+  with its explanation, the configured and learned minimum temperature, the
+  rating count, the latest change and the times of the latest
+  recommendation. Read it before you post it in public and remove what you
+  do not want to share.
 
 ## Limitations
 
@@ -213,8 +229,9 @@ Reloading the integration does not get data sooner.
 - **The recommendation looks at PM2.5 and temperature only.** Wind, rain,
   humidity, CO₂, noise and security are not considered.
 - **Only "too cold" is learned**, and it only raises the minimum temperature.
-- **A shower can show one hour late** in the weather condition; the rain
-  amounts and probabilities are in the right hour.
+- **With an older SkyLuma server a shower can show one hour late** in the
+  weather condition; the rain amounts and probabilities are in the right
+  hour. Open-Meteo Direct is not affected.
 - **No official weather warnings.** Home Assistant has its own integrations
   for them, such as [MeteoAlarm](https://www.home-assistant.io/integrations/meteoalarm/).
 - The explanation sentence is in English. Entity names and states can be
@@ -231,10 +248,12 @@ Reloading the integration does not get data sooner.
 | **Too cold** answers with a message | The **Feedback** sensor says what can be rated at the moment. |
 | The dashboard shows "Entity not found" | The view uses the entity IDs of a location named "Home". See [Entity IDs](docs/dashboard.md#entity-ids). |
 
-For a bug report, [open an issue](https://github.com/IoannisArmamentos/skyluma-ha/issues)
-and attach the diagnostics download from the integration's entry.
+For a bug report, [open an issue](https://github.com/IoannisArmamentos/skyluma-ha/issues).
+The diagnostics download from the integration's entry helps, but attaching
+it is optional: issues are public, and the file contains indoor readings and
+feedback data (see [Privacy](#privacy)), so review it first.
 
-## Data sources
+## Attribution
 
 - Weather: [Open-Meteo](https://open-meteo.com/), licensed under
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
@@ -248,8 +267,8 @@ integration.
 
 The weather entity and every outdoor sensor name their source in their
 `attribution` attribute, and the [example dashboard](docs/dashboard.md) shows
-it. The integration is not affiliated
-with Open-Meteo, Copernicus or Home Assistant.
+it. The integration is not affiliated with Open-Meteo, Copernicus or Home
+Assistant.
 
 ## Documentation
 

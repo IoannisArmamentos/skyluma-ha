@@ -104,7 +104,7 @@
     "step": {
       "init": {
         "title": "Sensors and limits",
-        "description": "Outdoor weather and air quality need no settings. Everything here is about ventilation recommendations, and all of it is optional.\n\n**Indoor sensors.** Indoor PM2.5 is the one sensor recommendations need. Temperature, humidity and pressure only add context to the details and never change a recommendation. Clear a field to stop using a sensor. Readings stay in Home Assistant and are never sent to SkyLuma.",
+        "description": "Outdoor weather and air quality need no settings. Everything here is about ventilation recommendations, and all of it is optional.\n\n**Indoor sensors.** Indoor PM2.5 is the one sensor recommendations need. Temperature and humidity only add context to the details and never change a recommendation. Pressure is not used yet. Clear a field to stop using a sensor. Readings stay in Home Assistant and are never sent to SkyLuma.",
         "data": {
           "indoor_pm25": "Indoor PM2.5",
           "indoor_temperature": "Indoor temperature",
@@ -115,7 +115,7 @@
           "indoor_pm25": "Needed for recommendations. A reading counts as current for 15 minutes after the sensor last reported it.",
           "indoor_temperature": "Context only. With humidity it gives the indoor absolute humidity.",
           "indoor_humidity": "Context only.",
-          "indoor_pressure": "Context only. Makes the absolute humidity a little more exact."
+          "indoor_pressure": "Not used yet. Its reading appears only in the diagnostics download."
         },
         "sections": {
           "replaced": {

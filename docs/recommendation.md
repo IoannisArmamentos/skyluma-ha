@@ -10,7 +10,7 @@ The **Ventilation recommendation** sensor has one of these states:
 
 | State | When |
 | --- | --- |
-| Insufficient data | Indoor PM2.5, outdoor PM2.5 or the outdoor temperature is missing, outdated or invalid. |
+| Insufficient data | Indoor PM2.5, outdoor PM2.5 or the outdoor temperature is missing, outdated or invalid. Indoor readings count for 15 minutes, the air-quality forecast for two hours and the weather forecast for six. |
 | Do not ventilate | Outdoor PM2.5 is 25 μg/m³ or more, or it is colder outside than the minimum outdoor temperature (12 °C unless configured or [learned](#feedback) otherwise). Either is enough, however clean the indoor air is. |
 | No action needed | Indoor PM2.5 is below 25 μg/m³. |
 | Ventilate briefly | Indoor PM2.5 is 25 μg/m³ or more and outdoor PM2.5 is 15 μg/m³ or less. |
@@ -33,8 +33,9 @@ in English; entity names, states and attribute names can be translated.
 The **Ventilation reason** sensor holds the deciding factor on its own, for
 dashboards and automations.
 
-Where indoor temperature and humidity sensors are selected, the recommendation
-also reports the absolute humidity indoors and outdoors. It does not change the
+The recommendation also reports the absolute humidity outdoors and, where
+indoor temperature and humidity sensors are selected, indoors; a *Ventilate
+briefly* explanation then compares the two. It does not change the
 recommendation. Wind and rain are not considered.
 
 ## Feedback
@@ -118,10 +119,11 @@ sensors and set the limits. You can change them at any time; the integration
 reloads itself.
 
 Only the indoor PM2.5 sensor is needed for recommendations. Indoor
-temperature, humidity and pressure add context to the details (the absolute
-humidity indoors) and never change a recommendation. The limits are in a
-section of their own that is folded away, because the defaults rarely need
-changing.
+temperature and humidity together add the absolute humidity indoors to the
+details and never change a recommendation. An indoor pressure sensor can be
+selected, but its reading appears only in the diagnostics download: it takes
+no part in any calculation or recommendation. The limits are in a section of
+their own that is folded away, because the defaults rarely need changing.
 
 | Option | Accepted sensors | Units |
 | --- | --- | --- |
@@ -131,13 +133,16 @@ changing.
 | Indoor atmospheric pressure | Device class atmospheric pressure or pressure | hPa, mbar, Pa, kPa, bar, cbar, mmHg, inHg, psi |
 
 Any sensor entity works, whichever integration provides it (Zigbee2MQTT, ZHA or
-anything else), except SkyLuma's own outdoor sensors. A sensor without a device class is accepted when its unit fits.
-A sensor that is offline at the moment can still be selected.
+anything else), except SkyLuma's own outdoor sensors. The form offers the
+sensors that have the device class. A sensor that is offline at the moment
+can still be selected.
 
 A reading counts as current for 15 minutes after the sensor last reported it,
 even when the value did not change. A sensor that stays silent longer is treated
 as stale. "Reported" means the time Home Assistant received the state from the
 sensor's integration, which is not necessarily the time the device measured.
+See [Architecture](architecture.md#freshness) for the details and their
+limits.
 
 | Limit | Default | Range |
 | --- | --- | --- |
@@ -145,9 +150,6 @@ sensor's integration, which is not necessarily the time the device measured.
 | Highest outdoor PM2.5 for ventilating | 15 μg/m³ | 0 to 500, not above the next limit |
 | Outdoor PM2.5 that speaks against ventilating | 25 μg/m³ | 1 to 500 |
 | Minimum outdoor temperature | 12 °C | −30 to 40 |
-
-See [Architecture](architecture.md#freshness) for the details and
-their limits.
 
 Every sensor is optional, and a field can be cleared again. Without an indoor
 PM2.5 sensor the outdoor sensors work as usual and the recommendation reads

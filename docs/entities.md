@@ -2,14 +2,14 @@
 
 What the integration adds for each location, what each entity shows and what
 its states mean. For installation and a first overview see the
-[README](../README.md).
+[README](../README.md); the recommendation and feedback entities are
+described in [Ventilation recommendation and feedback](recommendation.md).
 
 ## Overview
 
 Adding a location creates one service device with 43 entities, 24 of them in
 use from the start. You find them under **Settings → Devices & services →
-SkyLuma**; Home Assistant's default dashboard does not show them, because a
-service has no room.
+SkyLuma**.
 
 | On the device page | Entities |
 | --- | --- |
@@ -51,14 +51,12 @@ and needs no indoor sensor.
   amount, rain probability and gust are those of that whole hour; the
   temperature, the wind, the UV index and the condition are those at its
   start.
-- **A shower can show one hour late in the condition.** The weather provider's
-  code describes rain or snow of the hour before, and the SkyLuma server
-  passes it on unmoved, while the amounts and probabilities are in the right
-  hour. The first hour of rain may therefore look cloudy and the first dry
-  hour rainy. The amounts are the ones to go by. This is corrected in the
-  SkyLuma server, not here, so that the website and Home Assistant agree.
-  With Open-Meteo Direct the integration assigns each code to its hour itself,
-  by the rule the server uses.
+- **With an older SkyLuma server a shower can show one hour late in the
+  condition.** Open-Meteo's code describes rain or snow of the hour before.
+  A current server and Open-Meteo Direct put it on the hour it belongs to. A
+  server from before that correction passes it on unmoved, so the first hour
+  of rain may look cloudy and the first dry hour rainy; the amounts and
+  probabilities are in the right hour either way.
 - **A day** is a calendar day at the location, also when your Home Assistant
   is in another time zone. Its time is noon of that day there. Temperature is
   the day's highest, with the lowest beside it; wind and gust are the day's
@@ -87,14 +85,14 @@ temperature instead.
 
 Home Assistant has fifteen weather conditions, fewer than the providers.
 Freezing rain and freezing drizzle are shown as *rainy*: there is no condition
-for ice, and none is invented. A thunderstorm without hail is *lightning*,
+for ice, and none is invented. Open-Meteo's thunderstorm without hail is *lightning*,
 with hail *hail*. A code this version does not know gives no condition; the
 values are shown all the same.
 
 What a SkyLuma server sends depends on the weather provider it uses. With
 Open-Meteo Direct the first column applies:
 
-| | Open-Meteo (skyluma.app) | OpenWeather |
+| | Open-Meteo | OpenWeather |
 | --- | --- | --- |
 | Condition from | WMO weather code | OpenWeather condition ID, or its picture when the ID is missing |
 | Daily wind and gust | Yes | No |
@@ -121,7 +119,7 @@ Enabled on a new location:
 | UV index | UV index with clouds | `category`: `low`, `moderate`, `high`, `very_high`, `extreme` |
 
 Disabled until you enable them (**Settings → Devices & services → SkyLuma →
-the location → entities not shown**):
+the location's device → the line that counts the disabled entities**):
 
 | Sensor | Value |
 | --- | --- |
@@ -135,7 +133,6 @@ the location → entities not shown**):
 | Alder, Birch, Grass, Mugwort, Olive, Ragweed pollen | Grains per m³ in the present hour; `level` is today's level (not for olive) |
 | Pollen level | Today's level: *None*, *Low*, *Moderate*, *High*, *Very high*, with the level of each type as an attribute. See [Pollen level](#pollen-level) for when it is told |
 
-A new location has 24 entities in use and 43 at most.
 **Units.** Apparent temperature and dew point follow the unit system of the
 instance at once when it is changed. Visibility and precipitation follow
 Home Assistant's rule for sensors: they keep the unit they have until you
@@ -202,8 +199,8 @@ official pollen warning. A level belongs to a calendar day at the location
 and changes at midnight there.
 
 The air-quality index categories are the ones a SkyLuma server sends; with
-Open-Meteo Direct the integration works them out by the same rules. Each sensor's `attribution` names its source:
-Open-Meteo (CC BY 4.0) and CAMS for air quality, UV and pollen, the weather
+Open-Meteo Direct the integration works them out by the same rules. Each
+sensor's `attribution` names its source: Open-Meteo (CC BY 4.0) and CAMS for air quality, UV and pollen, the weather
 provider for the rest.
 
 ## Is the data source being reached?
@@ -218,6 +215,7 @@ other works. The diagnostic entities keep the following apart:
 | When did an answer last arrive? | **Weather last update** and **Air quality last update**, as a time. |
 | Is an earlier answer in use after a failure? | Attribute `using_cached_data` of the connection sensor. |
 | Can the values still be used? | Attribute `data_status`: `fresh`, `partial`, `stale` or `missing`, with `unusable_measurements`. A request that was answered can still lack a value, and an earlier answer can still be current. |
+| Why did the last request fail? | Attribute `last_error`: `cannot_connect` or `invalid_response`. |
 | When is the source asked again after a failure? | Attribute `retry_at`. |
 
 For an automation that tells you about an outage, use **Service status**
