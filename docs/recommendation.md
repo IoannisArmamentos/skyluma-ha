@@ -121,9 +121,9 @@ reloads itself.
 Only the indoor PM2.5 sensor is needed for recommendations. Indoor
 temperature and humidity together add the absolute humidity indoors to the
 details and never change a recommendation. An indoor pressure sensor can be
-selected, but its reading is not shown or used anywhere yet. The limits are in a
-section of their own that is folded away, because the defaults rarely need
-changing.
+selected, but its reading appears only in the diagnostics download: it takes
+no part in any calculation or recommendation. The limits are in a section of
+their own that is folded away, because the defaults rarely need changing.
 
 | Option | Accepted sensors | Units |
 | --- | --- | --- |

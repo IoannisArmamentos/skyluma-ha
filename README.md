@@ -207,9 +207,15 @@ Reloading the integration does not get data sooner.
   installation, account or device identifier, and not a login.
 - Your Home Assistant contacts only the chosen source. The integration has no
   telemetry or analytics.
-- The diagnostics download names the source, has the location redacted, holds
-  no entity IDs of your sensors, and redacts the address of a server other
-  than the default.
+- **The diagnostics download** is a file you create yourself; the
+  integration sends it nowhere. The location, the name of the entry and the
+  address of a server other than the default are redacted, and it holds no
+  entity IDs of your sensors. It does contain the latest readings of your
+  indoor sensors with their times, the outdoor values, the recommendation
+  with its explanation, the configured and learned minimum temperature, the
+  rating count, the latest change and the times of the latest
+  recommendation. Read it before you post it in public and remove what you
+  do not want to share.
 
 ## Limitations
 
@@ -242,8 +248,10 @@ Reloading the integration does not get data sooner.
 | **Too cold** answers with a message | The **Feedback** sensor says what can be rated at the moment. |
 | The dashboard shows "Entity not found" | The view uses the entity IDs of a location named "Home". See [Entity IDs](docs/dashboard.md#entity-ids). |
 
-For a bug report, [open an issue](https://github.com/IoannisArmamentos/skyluma-ha/issues)
-and attach the diagnostics download from the integration's entry.
+For a bug report, [open an issue](https://github.com/IoannisArmamentos/skyluma-ha/issues).
+The diagnostics download from the integration's entry helps, but attaching
+it is optional: issues are public, and the file contains indoor readings and
+feedback data (see [Privacy](#privacy)), so review it first.
 
 ## Attribution
 
