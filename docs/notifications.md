@@ -46,7 +46,7 @@ match these triggers, so a missing value announces nothing.
 
 **Pollen level** is disabled on a new location, like all pollen sensors.
 Enable it first under **Settings → Devices & services → SkyLuma → the
-location → entities not shown**; until then it cannot be chosen in an
+location's device → the line that counts the disabled entities**; until then it cannot be chosen in an
 automation. The other four entities in the table are in use from the start.
 
 Official weather warnings are not part of SkyLuma for Home Assistant. Home

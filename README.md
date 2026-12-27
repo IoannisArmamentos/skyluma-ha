@@ -77,9 +77,9 @@ SkyLuma is not in its catalog, so you add it from its GitHub link.
    and accept it.
 2. Choose **Add from link**, enter
    `https://github.com/IoannisArmamentos/skyluma-ha` under **GitHub link**
-   and choose **Add**. Adding from a link needs a GitHub account: the first
-   time, Home Assistant asks you to **Connect GitHub** and shows a code to
-   enter on GitHub.
+   and choose **Add**. If it asks for a **Type**, select **Integration**.
+   Adding from a link needs a GitHub account: the first time, Home Assistant
+   asks you to **Connect GitHub** and shows a code to enter on GitHub.
 3. Open **SkyLuma** in the Marketplace and choose **Install**. Restart Home
    Assistant if it asks you to.
 
@@ -91,8 +91,9 @@ of your Home Assistant configuration and restart Home Assistant.
 
 ## Configuration
 
-Go to **Settings → Devices & services → Add integration** and search for
-**SkyLuma**.
+The Marketplace may open the setup by itself after the installation.
+Otherwise go to **Settings → Devices & services → Add integration** and
+search for **SkyLuma**.
 
 | Option | Description |
 | --- | --- |
@@ -124,7 +125,8 @@ notice under **Settings → Repairs** says what to do.
   recommendation, its explanation, the feedback controls, the forecast and the
   service status.
 - [Notifications](docs/notifications.md): a blueprint that sends the
-  recommendation to your phone with a **Too cold** button, and triggers for
+  recommendation to your phone, with a **Too cold** button while the minimum
+  temperature can still rise, and triggers for
   other values such as poor air or much pollen. The **Pollen level** sensor
   is disabled at first: enable it before you build an automation on it.
 

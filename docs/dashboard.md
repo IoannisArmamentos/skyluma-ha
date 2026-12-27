@@ -17,9 +17,8 @@ Direct the credit in the last card ends without "adapted by SkyLuma".
 
 ## Adding it
 
-The overview that Home Assistant generates by itself cannot hold this view, so
-a new installation needs a dashboard of its own first. Skip step 1 if you
-already have a dashboard you edit yourself.
+The view goes on a dashboard that you edit yourself. Skip step 1 if you
+already have one.
 
 1. Go to **Settings → Dashboards**, choose **Add dashboard** and then **New
    dashboard from scratch**, give it a title and choose **Create**. It appears in

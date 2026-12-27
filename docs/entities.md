@@ -9,8 +9,7 @@ described in [Ventilation recommendation and feedback](recommendation.md).
 
 Adding a location creates one service device with 43 entities, 24 of them in
 use from the start. You find them under **Settings → Devices & services →
-SkyLuma**; Home Assistant's default dashboard does not show them, because a
-service has no room.
+SkyLuma**.
 
 | On the device page | Entities |
 | --- | --- |
@@ -120,7 +119,7 @@ Enabled on a new location:
 | UV index | UV index with clouds | `category`: `low`, `moderate`, `high`, `very_high`, `extreme` |
 
 Disabled until you enable them (**Settings → Devices & services → SkyLuma →
-the location → entities not shown**):
+the location's device → the line that counts the disabled entities**):
 
 | Sensor | Value |
 | --- | --- |
