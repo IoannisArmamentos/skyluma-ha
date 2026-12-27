@@ -3,12 +3,13 @@
 SkyLuma advises; it never opens a window or switches a device, and neither
 does anything below.
 
-### Ventilation recommendation on your phone
+## Ventilation recommendation on your phone
 
 A blueprint sends a notification when ventilating is recommended, with the
 explanation as its text and a **Too cold** button that counts as
-[feedback](recommendation.md#feedback) on that recommendation. The notification goes away
-when the recommendation ends.
+[feedback](recommendation.md#feedback) on that recommendation. The
+notification goes away when the recommendation ends. The button is left out
+when the minimum temperature is already at its upper limit.
 
 1. In **Settings → Automations & scenes → Blueprints**, choose **Import
    blueprint** and enter
@@ -25,9 +26,11 @@ nothing. Each recommendation is announced once: not again after a restart
 of Home Assistant, and not again when a sensor reading was missing for a
 few minutes and the same recommendation goes on. While the reading is
 missing the notification is taken away, because "ventilate now" is not
-known then; the recommendation itself stays on the dashboard.
+known then, and the dashboard reads *Insufficient data*. It is not sent
+again when the reading returns; the recommendation can still be rated on
+the dashboard.
 
-### Other things worth a notification
+## Other things worth a notification
 
 These need no blueprint: in a new automation choose the entity, the trigger
 below and a notification as the action. *Unknown* and *Unavailable* never

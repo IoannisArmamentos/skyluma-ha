@@ -13,7 +13,8 @@ uv sync
 
 ## Checks
 
-Run these before opening a pull request; CI runs the same commands.
+Run these before opening a pull request. CI runs the same checks (the
+formatter with `--check`), and also Hassfest and the HACS validation.
 
 ```shell
 uv run ruff format .     # format
@@ -34,7 +35,7 @@ docker run --rm -v "$PWD":/github/workspace ghcr.io/home-assistant/hassfest
   [Home Assistant integration guidelines](https://contributors.home-assistant.io/).
 - Keep the layers apart as described in [docs/architecture.md](docs/architecture.md):
   the API client and the models must not import Home Assistant.
-- Tests never call the real SkyLuma API. Mock HTTP with the `aioclient_mock`
+- Tests never call a real SkyLuma server or Open-Meteo. Mock HTTP with the `aioclient_mock`
   fixture and reuse the recorded answers in `tests/fixtures/`.
 - Test through Home Assistant (config entries, states) rather than through
   internal details where that is practical.

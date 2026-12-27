@@ -28,9 +28,11 @@ be made of it.
   data: they are short synthetic answers in Open-Meteo's format, written to
   test how values and weather codes are assigned to an hour. Their place
   names only pick coordinates and a time zone.
-- `weather/variant_*` and `air_quality/variant_*` are copies of the answers
-  above with values removed, replaced, set to chosen numbers or moved in time,
-  as `cases.json` says for each. They are no longer what the provider said.
+- `air_quality/variant_*` are copies of the recorded answers above with
+  values removed, replaced, set to chosen numbers or moved in time, as
+  `cases.json` says for each. They are no longer what the provider said.
+- `weather/variant_*` are synthetic like `weather/conditions_*`, with parts
+  removed or changed.
 - `*.expected.json.gz` are not provider data either: they are what the
   SkyLuma server's code makes of the answer beside them, for comparison.
 

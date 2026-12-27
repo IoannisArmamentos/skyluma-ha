@@ -9,13 +9,15 @@ and the boundaries its parts keep.
 
 ```text
 custom_components/skyluma/
+  __init__.py      setup, unload and removal of an entry
+  const.py         option names, defaults, intervals
   models.py        typed views of SkyLuma answers        no Home Assistant imports
   api.py           HTTP client for the SkyLuma REST API  no Home Assistant imports
   open_meteo.py    the same two answers from Open-Meteo  no Home Assistant imports
   context/         context snapshot and freshness rules  no Home Assistant imports
     models.py        Measurement, ContextSnapshot, FreshnessPolicy
     indoor.py        judging one local sensor reading
-    outdoor.py       judging SkyLuma's air quality and weather
+    outdoor.py       judging the air-quality and weather answers
     snapshot.py      build_snapshot()
   coordinator.py   when each endpoint is asked, its last good answer
   health.py        how each endpoint is being reached    no Home Assistant imports
@@ -29,10 +31,12 @@ custom_components/skyluma/
     explanation.py   explain(): the decision in words, phrase catalogues
   adaptation/      learning from "too cold" feedback     no Home Assistant imports
     models.py        AdaptationState, Recommendation, AdaptationEvent
-    rules.py         track(), submit_too_cold(), reset(), rebase()
+    rules.py         track(), feedback_view(), submit_too_cold(), reset(),
+                     rebase()
   store.py         local storage of the adaptation state
   manager.py       rebuilds snapshot and decision on reports, polls and expiry
   config_flow.py   setup, reconfiguration, indoor sensor selection
+  indoor_sensors.py which entity a selected sensor is, over time
   units.py         temperatures between °C and the instance's unit
   entity.py        shared entity base (device, unique ID)
   sensor.py        outdoor sensors, recommendation, reason, minimum, ratings,
@@ -43,12 +47,12 @@ custom_components/skyluma/
   diagnostics.py   redacted diagnostics
 ```
 
-Data collection (`api.py`, `models.py`, `coordinator.py`), processing
+Data collection (`api.py`, `open_meteo.py`, `models.py`, `coordinator.py`),
+processing
 (`context/`, `manager.py`), decisions (`decision/`), adaptation
 (`adaptation/`, `store.py`) and presentation (`sensor.py`,
 `binary_sensor.py`, `button.py`, `weather.py` with `forecast.py` and
-`conditions.py`) are
-separate. The decision engine is plain Python: it takes a
+`conditions.py`) are separate. The decision engine is plain Python: it takes a
 `ContextSnapshot` and returns a decision with its reasons, so it is tested
 without Home Assistant.
 
@@ -64,8 +68,8 @@ The integration only sends `GET` requests and needs no credentials.
 Every request carries `User-Agent: SkyLuma-HA/<version>`, the version being
 the one in `manifest.json` (a test keeps the two equal). The header is set on
 the request, never on Home Assistant's shared session, so no other
-integration's requests change. It lets SkyLuma tell this integration from
-other clients when it shares out its request budget. It is what the client
+integration's requests change. Requests to Open-Meteo carry it too. It lets
+a service tell this integration from other clients. It is what the client
 says about itself: it identifies no installation, user or device, and it is
 not authentication.
 
@@ -85,10 +89,10 @@ Two kinds of members are parsed differently. What the ventilation rules read
 (`provider`, `current`, `hourly` with temperature, humidity, pressure, wind
 and precipitation; of the environment the location, `fetchedAt`, the
 air-quality availability and PM values) is checked strictly: a wrong type
-rejects the whole answer, as before, and so does a number no float can hold
+rejects the whole answer, and so does a number no float can hold
 or a time outside the limits below. Everything read for the weather entity
-or for the [further sensors](#further-sensors) is optional: a member that is missing, of the wrong type, not finite or out
-of bounds is unknown, a daily or daylight entry without a valid date is left
+or for the [further sensors](#further-sensors) is optional: a member that is
+missing, of the wrong type, not finite or out of bounds is unknown, a daily or daylight entry without a valid date is left
 out, and a list that is no list is empty. None of that rejects an answer or
 changes a value the rules read (`tests/test_optional_data.py`). No raw answer
 is kept.
@@ -106,7 +110,7 @@ catch errors:
 | `utcOffsetSeconds` | A whole number within ±18 hours, which covers every offset in use (−12 to +14 hours, quarter hours included) | Unknown; a zone name, when there is one, still gives the days |
 | Open-Meteo's weather code | One or two ASCII digits | No condition |
 | Numbers | What a float can hold; optional ones also within their bounds | Optional: unknown. Needed: the answer is rejected |
-| `Retry-After` | A finite number of seconds, limited to 24 hours | Ignored |
+| `Retry-After` | A finite, positive number of seconds, limited to 24 hours. A date is not read | Ignored |
 
 Current conditions can be absent without the answer being wrong. Outside the
 hours its forecast covers, the air-quality answer has a `current` object whose
@@ -123,11 +127,10 @@ object, or whose values have the wrong type, is still rejected.
 
 Which one an entry uses is its `source` (`open_meteo` or `skyluma`). The
 first step of the config flow and of Reconfigure is a menu with the two
-sources, because a menu has nothing chosen in advance: a required radio list
-is shown by the frontend with its first option already selected, which would
-have made that option a silent default. Each source then has its own form. An entry without `source` is from before the choice existed and
-asks the server in its `url`; it is not rewritten until the user reconfigures
-it. An Open-Meteo entry has no `url`, and only the server's form asks for an
+sources, because a menu has nothing chosen in advance, while the frontend
+shows a required radio list with its first option selected. Each source then
+has its own form. An entry without `source` is a server entry and asks the
+server in its `url`; it is not rewritten until the user reconfigures it. An Open-Meteo entry has no `url`, and only the server's form asks for an
 address.
 
 - The coordinator creates the client for the entry's source and nothing else
@@ -195,46 +198,46 @@ expected results are stored beside the answers in `tests/fixtures/open_meteo`
 
 ## Polling
 
-`SkyLumaCoordinator` asks the two endpoints independently. SkyLuma is a
-shared service: every answer it has to fetch counts against a daily budget
-for all its users, and a weather answer counts several times. The schedule
-therefore asks as rarely as the freshness rules allow, and an outage never
-causes more than one request per endpoint in half an hour:
+`SkyLumaCoordinator` asks the two endpoints independently, in the same way
+for either source. Both sources are shared: a SkyLuma server's users share
+the request limits of the providers behind it, and Open-Meteo limits what one
+network address may ask. The schedule therefore asks as rarely as the
+freshness rules allow, and an outage never causes more than one request per
+endpoint in half an hour:
 
 | | Weather | Air quality |
 | --- | --- | --- |
 | Regular request after an answer | 30 minutes | 60 minutes |
 | `update_entity` after an answer | 30 seconds | 30 minutes |
 | Any request after a failure | 30 minutes | 30 minutes |
-| `Retry-After` from SkyLuma | followed when longer, for at most 24 hours | the same |
+| `Retry-After` from the source | followed when longer, for at most 24 hours | the same |
 
 A day of regular operation is 48 weather requests and 24 for air quality per
 location. The weather's estimate of the present counts as current for an
 hour, so one failed request is bridged by the forecast for that hour. Air
-quality may be two hours old, counted from when SkyLuma fetched it; after a
+quality may be two hours old, counted from when it was fetched; after a
 failure it is asked again after 30 minutes instead of 60, so that one failed
-request does not use up those two hours. An answer SkyLuma served from its
+request does not use up those two hours. An answer a server gave from its
 cache can be up to 30 minutes old on arrival; with such an answer a single
 failure reaches the two hours a few seconds before the next request.
 
-SkyLuma asks clients not to request air quality more often than every 30
-minutes, and answers from a cache of that age anyway. For air quality the 30
-minutes therefore hold between any two requests for the same server and
-location, answered or not, and whoever wants the data: the schedule, the
+A SkyLuma server asks clients not to request air quality more often than
+every 30 minutes, and answers from a cache of that age anyway. For air
+quality the 30 minutes therefore hold between any two requests for the same
+source and location, answered or not, and whoever wants the data: the schedule, the
 `update_entity` action, a setup that Home Assistant repeats, a reload, or the
 check of a configuration in the config flow. For the weather the 30 minutes
 hold in the same way after a failure; only after an answer may the user ask
 again sooner.
 
 The times count from the last attempt. A `Retry-After` applies to the endpoint
-that sent it. The contract gives it in seconds without an upper bound; its
-request budgets are per minute, hour and day, so a value above a day cannot
-come from them. Such a value is followed for 24 hours, which is also the bound
+that sent it. It comes in seconds without an upper bound. A value above a day
+is followed for 24 hours, which is also the bound
 Home Assistant uses for the retry of a setup, and the next answer then says
 how to go on. Without a bound a single wrong header would silence the
 integration until the next restart.
 
-What is known about a server and location is kept in memory under exactly
+What is known about a source and location is kept in memory under exactly
 that key (`hass.data`), not per config entry: the latest answer of each
 endpoint with the time it arrived, the time of the last attempt and a
 `Retry-After`. Everything that may cause a request goes through it:
@@ -243,9 +246,9 @@ endpoint with the time it arrived, the time of the last attempt and a
   that are. A failed or skipped request keeps the previous answer and its
   arrival time. Data that was not received again never looks newer than it is.
 - A reload uses what is there and asks nothing.
-- The config flow checks a server with an air-quality request. The answer is
+- The config flow checks a source with an air-quality request. The answer is
   kept, so the setup that follows asks for the weather only: one
-  configuration costs one request per endpoint. A check for a server and
+  configuration costs one request per endpoint. A check for a source and
   location that failed within the last 30 minutes is refused without a
   request (`asked_recently`).
 - When nothing was ever received, the setup fails and Home Assistant repeats
@@ -258,15 +261,15 @@ endpoint with the time it arrived, the time of the last attempt and a
 - Requests for one location run one after the other, so two that meet do not
   both go out.
 
-Consequences for recovery, accepted for the lower load:
+Consequences for recovery:
 
 - After an outage both are back with their next request, up to 30 minutes
-  after SkyLuma is back. If the forecast became stale meanwhile (two hours
+  after the source is back. If the forecast became stale meanwhile (two hours
   without an answer), the recommendation stays "insufficient data" for that
   long.
 - `update_entity` cannot shorten this. Reloading the entry cannot either.
-- A user who sets the integration up while SkyLuma is down sees the error,
-  and the same address and location can be tried again after 30 minutes.
+- A user who sets the integration up while the source is down sees the
+  error, and the same source and location can be tried again after 30 minutes.
 - The record is in memory. A restart of Home Assistant forgets it, including
   a `Retry-After`, and both endpoints are asked once at startup.
 
@@ -318,7 +321,7 @@ recorder between requests. The explanation sentence of the recommendation is
 excluded from the recorder (`_unrecorded_attributes`): it repeats the other
 attributes with every reading.
 
-The record is kept per server and location in memory. After a restart the
+The record is kept per source and location in memory. After a restart the
 connection sensors show the result of the first request.
 
 ## Context snapshot
@@ -336,7 +339,7 @@ Every measurement has a status and, unless it is fresh, a reason:
 | --- | --- | --- |
 | `fresh` | Usable now. | |
 | `stale` | There is a value, but it is too old. | `too_old` |
-| `missing` | There is no value. | `not_configured`, `entity_not_found`, `unavailable`, `unknown`, `no_data`, `value_not_reported`, `period_not_covered` |
+| `missing` | There is no value. | `not_configured`, `entity_not_found`, `unavailable`, `unknown`, `no_data`, `value_not_reported`, `period_not_covered`, `entity_removed`, `entity_disabled`, `entity_replaced` |
 | `invalid` | There is a value that cannot be trusted. | `not_numeric`, `unsupported_unit`, `out_of_range`, `future_timestamp` |
 
 A measurement also carries its times: `measured_at` (when the value applies),
@@ -344,8 +347,8 @@ A measurement also carries its times: `measured_at` (when the value applies),
 when the forecast was obtained) and `valid_until` (when a fresh measurement
 stops being fresh or is replaced by another forecast hour).
 
-Only indoor values are measured on site. Everything from SkyLuma is model
-output, and the `source` of a measurement says which kind: the air-quality
+Only indoor values are measured on site. Everything from the data source is
+model output, and the `source` of a measurement says which kind: the air-quality
 forecast hour, the weather provider's estimate for the present, or the weather
 forecast hour. The outdoor sensors pass this on as `data_kind` (`forecast` or
 `estimate`) and `valid_from`, and explanations use the words "forecast" and
@@ -378,15 +381,15 @@ This has limits that cannot be removed from inside Home Assistant:
   15 minutes are treated as stale, although the value may still be right. This
   is the cautious side of the trade-off.
 
-**Outdoor air quality: two hours since SkyLuma obtained it.** The age is
+**Outdoor air quality: two hours since it was obtained.** The age is
 measured from the older of `fetchedAt` and the time the answer arrived, so an
 answer served from an old server-side cache is not treated as new and a server
 clock that runs ahead cannot extend it. Within those two hours the snapshot uses
 the forecast hour that contains the present, not the hour that was current when
 the answer arrived.
 
-**Outdoor weather: its own limits.** The two-hour limit of the specification
-applies to air quality only. SkyLuma's weather answer has no fetch time and its
+**Outdoor weather: its own limits.** The two-hour limit applies to air
+quality only. The weather answer has no fetch time and its
 "current" block has no measurement time, so the arrival time stands in for both.
 The "current" block is used for one hour; after that the forecast hour that
 contains the present is used, until the forecast is six hours old. Precipitation
@@ -426,7 +429,7 @@ never replaced by the integration, only by the user.
 | What happens | What the integration does |
 | --- | --- |
 | Renamed while the entry is loaded | The registry event is followed: options updated, entry reloaded. |
-| Renamed while the entry is not loaded (disabled, or waiting for SkyLuma) | At the next setup the remembered registry entry is looked up and the options are updated, before anything else can fail. |
+| Renamed while the entry is not loaded (disabled, or waiting for the data source) | At the next setup the remembered registry entry is looked up and the options are updated, before anything else can fail. |
 | Removed from the registry | Not read, reason `entity_removed`; repair notice `indoor_sensor_missing`. The selection is left for the user to change. |
 | Removed, then the same sensor comes back (a device paired again) | Home Assistant gives an entity with the same platform and unique ID its registry entry back, with the same ID. It is recognised and used; the notice goes. |
 | Removed, and a different entity has its entity ID | **Not read**, reason `entity_replaced`; repair notice `indoor_sensor_replaced`. This holds for a registered entity with another registry ID and for an entity without registry entry, through reloads and restarts, and a rename of that entity is not followed. |
@@ -452,12 +455,12 @@ A replaced sensor is confirmed only by the user, under **Configure**:
   nothing about the sensor. The form always sends the entity ID back, so this
   is what saving another setting does, and it must not confirm anything.
 
-Two cases have no identity to protect, and behave as before:
+Two cases have no identity to protect:
 
 - A sensor without registry entry is followed by its entity ID alone. When it
   later gets a registry entry (a unique ID added in YAML), that identity is
   remembered from then on.
-- An entry from before identities were remembered learns them at its next
+- An entry without remembered identities learns them at its next
   setup from whatever its entity IDs mean at that moment.
 
 The notices name the entity IDs, are not fixable by a click (the choice of
@@ -477,10 +480,10 @@ explanation gives the same cause in a few words, so the two agree:
 | Older than 15 minutes | stale (the last value is too old) |
 | No state and nothing known about it | missing (the selected sensor does not exist) |
 
-The verdict is `insufficient_data` in all of them, as before.
+The verdict is `insufficient_data` in all of them.
 
 Indoor readings are only read from Home Assistant's state machine. Sensor
-activity never causes a request to SkyLuma, and nothing but the rounded location
+activity never causes a request to the data source, and nothing but the rounded location
 is ever sent.
 
 ## Ventilation decision
@@ -568,6 +571,13 @@ so it continues as the same, already rated recommendation.
 The minimum is not raised when the result would be above 40 °C, the upper end
 of the range the options accept.
 
+The log keeps the latest 50 changes, each with its time, the previous and the
+new minimum and the reason (`too_cold_feedback`, `reset`, `baseline_changed`).
+The **Minimum outdoor temperature** sensor shows the latest one.
+
+Only one parameter is adapted, by a fixed step and a fixed count. There is no
+model and nothing is inferred from sensor data.
+
 ### In Home Assistant
 
 `AdaptationStore` wraps a `Store` with the key `skyluma.<entry id>`, so each
@@ -644,13 +654,6 @@ meaning yet. The rules for changes:
 `tests/test_feedback.py` reads a file as the first release wrote it, kept as a
 literal, so a change of the format cannot go unnoticed.
 
-The log keeps the latest 50 changes, each with its time, the previous and the
-new minimum and the reason (`too_cold_feedback`, `reset`, `baseline_changed`).
-The **Minimum outdoor temperature** sensor shows the latest one.
-
-Only one parameter is adapted, by a fixed step and a fixed count. There is no
-model and nothing is inferred from sensor data.
-
 ## Units and language
 
 Decisions, options and stored values are in °C. What the user sees follows the
@@ -688,8 +691,7 @@ The selected indoor sensors and the four limits are stored as entry options.
 Every sensor is optional, in setup and in the options flow alike: a field that
 is left empty or cleared is simply not stored. Setup offers the indoor PM2.5
 sensor in an optional second step, with the same selector and checks as the
-options flow; skipping it stores no options, which is also what entries
-created before that step have. Limits that are not stored use their defaults.
+options flow; skipping it stores no options. Limits that are not stored use their defaults.
 
 A new entry is titled after the home (`hass.config.location_name`), else
 after the smallest non-passive zone the picked place lies in, else
@@ -701,36 +703,37 @@ changed afterwards in the UI.
 
 Reconfiguring keeps the entry's title unless the location changed and the
 title is one the flow made up (the home's name, a zone the stored place lies
-in or near, "Location" with or without a number, or the coordinates earlier
-versions used); then it is generated for the new location.
+in or near, "Location" with or without a number, or a pair of coordinates); then it is generated for the new location.
 Entity unique IDs are built from the entry ID and never change, and names the
 user gave the device or entities live in the registries and are not touched.
 The options form shows the sensors first and the four limits in a collapsed
 section; a third section appears while replaced sensors wait for confirmation.
-The stored options are flat, as before, so nothing is migrated. The sensors
+The stored options are flat. The sensors
 are not in a section because the frontend shows no error for a field inside
 one; for the same reason the one error of the limits is reported for their
 section, which then opens.
 
-After a failed check of a server, the forms give the time and the number of
-minutes until the same address and location can be checked again
+After a failed check of a source, the forms give the time and the number of
+minutes until the same source and location can be checked again
 (`async_source_retry_at` reads the existing record; no request, no change to
 the policy).
 
-The clean outdoor limit may not be above the polluted one. The options flow checks
-each one against its state and the entity registry: the entity must exist, its
-device class must fit the quantity and its unit must be convertible. A sensor
-without a state is accepted when the entity registry describes it.
+The clean outdoor limit may not be above the polluted one. The options flow
+checks each selected sensor against its state and the entity registry: the
+entity must exist, its device class must fit the quantity and its unit must
+be convertible. A sensor without a state is accepted when the entity registry
+describes it.
 
 Diagnostics redact the coordinates and the entry title (which may be the name
 of a zone), and the address of a server other than the public one. They
-contain the snapshot, the decision, how each endpoint is being reached and
-which quantities have a sensor, but no entity IDs.
+contain the source, the snapshot, the decision, the further sensors'
+readings, how each endpoint is being reached and which quantities have a
+sensor, but no entity IDs.
 Of the adaptation they contain the configured and learned values, the count and
 the latest change, not the log.
 
 The adaptation state and the readings of local sensors are never part of a
-request. The API client has two read-only calls that take a latitude and a
+request. Each client has two read-only calls that take a latitude and a
 longitude and nothing else.
 
 ## Weather entity
@@ -755,45 +758,43 @@ the server's fetch time and the arrival).
 
 ### Time semantics
 
-SkyLuma states that each hourly entry describes the hour starting at its
-`time`. For Open-Meteo, which reports precipitation, its probability and the
-strongest gust for the hour *before* a timestamp, the backend already gives
-the hour starting at T the values Open-Meteo reports for T + 1 hour. The
-integration therefore shifts nothing:
+Each hourly entry describes the hour starting at its `time`, from either
+source. Open-Meteo reports precipitation, its probability, the strongest
+gust and solar radiation for the hour *before* a timestamp, so the hour
+starting at T gets the values Open-Meteo reports for T + 1 hour. A SkyLuma
+server does that before it answers, and `open_meteo.py` does the same for an
+Open-Meteo entry (see [above](#open-meteo-as-a-second-source)). Nothing
+behind the parsers shifts anything:
 
 | Value of an hourly entry at T | Meaning |
 | --- | --- |
 | `native_precipitation`, `precipitation_probability`, `native_wind_gust_speed` | The interval from T to T + 1 hour |
 | temperature, apparent temperature, dew point, humidity, pressure, wind speed, bearing, condition | The moment T |
-| `uv_index` | The moment T: SkyLuma's air-quality entry with the same start time, an instantaneous value |
+| `uv_index` | The moment T: the air-quality entry with the same start time, an instantaneous value |
 
 The outdoor sensors pick the forecast hour by the same rule (`time <= now <
 time + 1 h`), so the first forecast entry and the snapshot's precipitation
 are always the same hour. An entry is left out once its hour has ended, on
 every read, also when no timer has run.
 
-The UV index is an instantaneous value: Open-Meteo's Air Quality API, which
-SkyLuma reads it from, documents its hourly `uv_index` as the value at the
-entry's time, not as a mean over an hour. SkyLuma passes it on under the
-hour's start, and so does this integration: the entry at T holds the UV index
-at the moment T, and the entity's own `uv_index` is the value at the start of
+The UV index is an instantaneous value: Open-Meteo's Air Quality API
+documents its hourly `uv_index` as the value at the entry's time, not as a
+mean over an hour. The entity's own `uv_index` is the value at the start of
 the present hour, up to an hour old.
 
-**The condition of an hour can lag the precipitation by one hour.**
-Open-Meteo's hourly weather code is instantaneous for clouds and fog, but for
-precipitation it describes the hour *before* its time. The SkyLuma server
-moves the amount, the probability and the gust to the hour they belong to and
-leaves the code at its own time, so with such a server the first wet hour of a
-shower can show a dry condition and the first dry hour after it a wet one.
-Aligning the code is the server's task, because only the server sees the
-provider's sequence and all its consumers must agree. This integration maps
-the code of each entry as the server sends it and does not shift codes in
-time; once the server aligns them, the conditions here are right without a
-change.
+**The weather code is aligned by the source as well.** Open-Meteo's hourly
+code is instantaneous for clouds and fog, but for precipitation it describes
+the hour *before* its time. A current SkyLuma server and `open_meteo.py`
+choose the code of an hour from both entries, by the rule given above. A
+server from before that correction leaves the code at its own time, so with
+such a server the first wet hour of a shower can show a dry condition and the
+first dry hour after it a wet one. The code of a server's answer is mapped as
+it is sent and never shifted here, because only the server sees the
+provider's sequence and all its consumers must agree.
 
 Remaining ambiguity, passed on as it is: for OpenWeather the provider's
 documentation calls the hourly rain "mm/h" without naming the interval, and
-SkyLuma treats it as the hour starting at the entry.
+a SkyLuma server treats it as the hour starting at the entry.
 
 An hourly entry needs a usable temperature; without one it is left out.
 Duplicated times keep the first entry, and gaps stay gaps. The hours after
@@ -843,8 +844,8 @@ that is not written as one or two digits.
 ### Telling the entity and its followers
 
 The manager compares the view with the one last shown and calls the weather
-entity only when it differs; the other entities are called as before, by
-their own comparison. The entity writes its state and sends a forecast to
+entity only when it differs; the other entities are called by their own
+comparison. The entity writes its state and sends a forecast to
 its followers (`async_update_listeners`) only for the kind, hourly or daily,
 that changed. Following a forecast or reading one never refreshes the
 coordinator.
@@ -856,7 +857,7 @@ on a new location, nineteen disabled until the user enables them. A new
 location has 24 entities in use and 43 at most. `readings.py` builds one
 `Reading` per sensor from the answers already received, beside the snapshot
 and for the same moment. Like the weather view, the readings never feed back:
-the decision engine, the health model and the earlier entities do not know
+the decision engine, the health model and the other entities do not know
 they exist. No request is made for them, and a disabled sensor costs nothing
 but its reading.
 
@@ -895,10 +896,8 @@ place without pollen, or an answer without any of the further members, leaves
 | Indices, concentrations, UV, pollen | the hour of the environment answer that contains the present: the model's value at the start of the hour | forecast |
 | Pollen level, and `level` of a pollen sensor | `daily[].pollenLevel` of the calendar day at the location | forecast |
 
-SkyLuma already gives each hour its own interval; the integration shifts
-nothing. Open-Meteo documents precipitation, its probability and shortwave
-radiation for the hour before a time and everything else as instant, and
-SkyLuma's contract says which of its entries each member is taken from.
+Each hour has its own interval before a reading is built, see
+[Time semantics](#time-semantics).
 
 Freshness is the snapshot's: the weather values while the weather answer may
 be used (six hours), the others while the environment answer may (two
@@ -907,7 +906,7 @@ There is no second policy. Three times must not be confused:
 
 | Time | What it is | Used for |
 | --- | --- | --- |
-| `fetchedAt` of the environment answer | when SkyLuma obtained the forecast | the age of that answer: counted from the older of it and the arrival, so a cached answer is not taken for new |
+| `fetchedAt` of the environment answer | when the forecast was obtained | the age of that answer: counted from the older of it and the arrival, so a cached answer is not taken for new |
 | Arrival of an answer | when the integration received it | the age of the weather answer, which has no fetch time; the `*_last_update` sensors |
 | `valid_from` of a reading | the time the value is for: start of the forecast hour or of the day; the arrival for an estimate of the present | shown as an attribute only; never used to judge freshness |
 
@@ -924,15 +923,9 @@ and the manager's one timer includes it.
 
 `_pollen_level` gives the level of the day from the levels of alder, birch,
 grass, mugwort and ragweed (`LEVELLED_POLLEN`). Olive has no level, and a
-type the answer may gain one day is not counted. The first rule that applies:
-
-| Today's five levels | Status | Value |
-| --- | --- | --- |
-| All are levels | `reported` | the highest |
-| At least one is `very-high` | `reported` | `very_high`: nothing missing or unreadable could exceed it |
-| At least one is there but is no level (`PollenDay.malformed`; all five when `pollenLevel` is no object) | `invalid` | none |
-| None is a level, and `availability.pollen.status` is `unavailable` | `not_supported` | none |
-| Otherwise: at least one is null or left out, or the answer has no entry for today | `not_reported` | none |
+type the answer may gain one day is not counted. The rules are the table
+under [Pollen level](entities.md#pollen-level); "is no level" there is
+`PollenDay.malformed`, which holds all five when `pollenLevel` is no object.
 
 A level is never the highest of a part of the five, so `none` is never said
 of types nothing is known of. The attributes of each type, and the grains
@@ -970,7 +963,7 @@ difference between `invalid` and `not_reported`.
 | UV index, UV index clear sky | 0 to 30 |
 | Concentrations | 0 to 1 000 000 μg/m³ |
 | Pollen | 0 to 1 000 000 grains/m³ |
-| Categories, main pollutant, pollen levels, availability | one of SkyLuma's codes, as text; anything else is unknown |
+| Categories, main pollutant, pollen levels, availability | one of the known codes, as text; anything else is unknown |
 
 The limits keep out what cannot be a value; they are far beyond anything
 observed. Codes are written with underscores in states and attributes
@@ -981,7 +974,7 @@ observed. Codes are written with underscores in states and attributes
 `SkyLumaReadingSensor` shows one reading. The manager compares every reading
 with the one last told and calls only the sensors whose own reading differs,
 through a list of listeners per sensor that is separate from those of the
-weather entity and of the earlier entities. An estimate of the present is
+weather entity and of the other entities. An estimate of the present is
 as of each answer (`valid_from`), so such a sensor is written with every
 weather answer; a forecast for the hour is written when the hour or the
 value changes.
@@ -998,14 +991,14 @@ enumeration.
 
 The context snapshot, the decision engine and the adaptation rules are tested
 as plain Python (`tests/context/`, `tests/decision/`, `tests/adaptation/`),
-including the exact freshness, threshold and time-window boundaries. The remaining tests run inside a Home Assistant test
-instance.
+including the exact freshness, threshold and time-window boundaries. The
+remaining tests run inside a Home Assistant test instance.
 
 Tests use Home Assistant's own `pytest-homeassistant` package. HTTP is mocked
-with recorded SkyLuma answers (`tests/fixtures/`), except for two tests that
-use a server on the local machine: one streams an answer in several chunks,
-the other records the headers of the requests it receives. Real network
-access is disabled in tests.
+with recorded SkyLuma and Open-Meteo answers (`tests/fixtures/`), except for
+three tests that use a server on the local machine: one streams an answer in
+several chunks, the others record the requests they receive, for each
+source. Real network access is disabled in tests.
 
 The further sensors are tested as plain Python in `tests/test_readings.py`
 (every case a value can be in, the limits, hour and midnight changes) and in
