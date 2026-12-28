@@ -33,7 +33,7 @@ custom_components/skyluma/
   activities/      suitable times from the forecast      no Home Assistant imports
     conditions.py    provider codes to the weather types the rules read
     plan.py          Level, Finding, HourVerdict, plan_windows(): suggested
-                     times and starting now
+                     times and starting now; windows_on(): those of one day
     activity.py      ActivityPlan, read_forecast(), summarize(): what the
                      activities have in common
     laundry.py       rate_hour(), plan_laundry(): the laundry rules
@@ -815,6 +815,26 @@ is added later follows the same order:
   reason is named by its value and never called light. No time is "OK": from
   unfavourable to less favourable it "improves".
 
+### One line about a day
+
+`today_summary` and `tomorrow_summary` of the activity sensors are written for a
+message sent ahead (phrases beginning with `day`; `laundry_on()`,
+`motorcycle_on()`). `windows_on()` ranks the times of one calendar day at the
+location by the rules of all suggested times. `best_*` and `next_*` cannot
+stand in for it: the best can be on another day, and the earliest can be a less
+favourable time around a favourable one. A day is None when it has no time
+worth a message: for laundry none at all, for riding no favourable one, because
+less favourable is no statement that riding is advisable. `today_date` is the
+date at the location, which a template cannot work out.
+
+The blueprint `good_times_outdoors.yaml` only puts these lines together. It
+waits five seconds, because the entities are worked out one second after an
+hour or a day begins. A run with the same local date and minute as the last one
+is the repeated hour of a change of the clocks and is left out. The tag of its
+message is made of the automation's own ID, so nothing else can replace it.
+
+### Units and colours
+
 Wind, visibility and the other values are worded in the units Home Assistant
 converts these sensors to in its unit system (`get_converted_unit`), so in
 km/h, not m/s. The unit of a single entity can be changed by the user; the
@@ -1234,7 +1254,7 @@ the unit system with what was last told and calls only the sensor concerned,
 through the same per-sensor listeners as the further sensors. `summarize()`
 gives the attributes and the diagnostics the same values. The explanation
 follows the unit system (°C or °F, km/h or mph, mm or in, m or ft) and is not
-recorded; the same holds for the summary.
+recorded; the same holds for the summary and the lines about a day.
 
 ## Testing
 
@@ -1261,5 +1281,7 @@ changes of the clocks, the wording, and the comparison with the web
 application's answers. `tests/test_laundry_sensor.py` and
 `tests/test_motorcycle_sensor.py` test the sensors in Home Assistant: states
 and attributes, following the clock without a request, an old forecast, both
-sources and the unit system. The automations of the two pages are run as they
+sources and the unit system. `tests/test_good_times_blueprint.py` runs the
+daily message: either day at any time of the day, silence, zones, changes of the
+clocks, restarts and several locations. The automations of the two pages are run as they
 are written there.

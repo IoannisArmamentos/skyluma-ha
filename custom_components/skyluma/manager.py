@@ -4,6 +4,7 @@ import asyncio
 from collections.abc import Callable, Mapping
 from dataclasses import replace
 from datetime import datetime, timedelta
+from functools import partial
 from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass
@@ -44,6 +45,8 @@ from .activities import (
     Units,
     explain_laundry,
     explain_motorcycle,
+    laundry_on,
+    motorcycle_on,
     plan_laundry,
     plan_motorcycle,
     remember_precipitation,
@@ -278,12 +281,47 @@ class SkyLumaContext:
             summarize_motorcycle, self.motorcycle, MOTORCYCLE_PHRASES
         )
 
-    def _activity_in_words(
+    @property
+    def laundry_days(self) -> dict[str, str | None]:
+        """Return when to hang laundry out today and tomorrow, for a message."""
+        return self._days_in_words(laundry_on, self.laundry, LAUNDRY_PHRASES)
+
+    @property
+    def motorcycle_days(self) -> dict[str, str | None]:
+        """Return the good times for riding today and tomorrow, for a message."""
+        return self._days_in_words(motorcycle_on, self.motorcycle, MOTORCYCLE_PHRASES)
+
+    def _days_in_words(
         self,
-        say: Callable[..., str],
+        say: Callable[..., str | None],
         activity: ActivityPlan,
         catalogues: Mapping[str, Mapping[str, str]],
-    ) -> str:
+    ) -> dict[str, str | None]:
+        """Return the good times of two days, counted where the forecast is for.
+
+        The date says which day "today" is, as it can be another one where
+        Home Assistant runs. Everything is None without a forecast.
+        """
+        today = self.snapshot.created_at.astimezone(activity.zone).date()
+        return {
+            "today_date": None if activity.plan is None else today.isoformat(),
+            **{
+                name: self._activity_in_words(
+                    partial(say, day=day), activity, catalogues
+                )
+                for name, day in (
+                    ("today_summary", today),
+                    ("tomorrow_summary", today + timedelta(days=1)),
+                )
+            },
+        }
+
+    def _activity_in_words[Words: (str, str | None)](
+        self,
+        say: Callable[..., Words],
+        activity: ActivityPlan,
+        catalogues: Mapping[str, Mapping[str, str]],
+    ) -> Words:
         language = self.hass.config.language.partition("-")[0]
         units = self.hass.config.units
         return say(

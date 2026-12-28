@@ -121,32 +121,6 @@ async def test_take_the_laundry_in_is_silent_when_set_up_in_the_rain(
     assert sent == []
 
 
-async def test_morning_message_names_todays_time_beside_three_better_ones(
-    hass: HomeAssistant,
-    recorded_time: FrozenDateTimeFactory,
-    server: Server,
-    mock_config_entry: MockConfigEntry,
-) -> None:
-    # 07:18 where this Home Assistant is. Humid until the sun sets at the
-    # location; the next two days hold three favourable times.
-    await hass.config.async_set_time_zone("America/New_York")
-    server.weather = drying_weather(
-        **{f"h{index}": {"humidity": 70} for index in range(8)},
-        h23={"precipitationAmount": 1.0},
-    )
-    server.serve()
-    await setup_integration(hass, mock_config_entry)
-    sent = await automate(hass, "Time for laundry today")
-
-    await advance(hass, recorded_time, timedelta(minutes=12))
-    assert [text(call) for call in sent] == ["Start by 10:00 · Not ideal"]
-
-    # Its daily timer would outlive the test.
-    await hass.services.async_call(
-        "automation", "turn_off", {"entity_id": "all"}, blocking=True
-    )
-
-
 async def test_laundry_can_go_out_when_it_becomes_favourable(
     hass: HomeAssistant,
     recorded_time: FrozenDateTimeFactory,

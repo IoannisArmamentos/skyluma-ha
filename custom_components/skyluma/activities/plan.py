@@ -25,7 +25,7 @@ A plan made at exactly such a moment is therefore due again at once.
 
 from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass, replace
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta, tzinfo
 from enum import StrEnum
 from typing import Final
 
@@ -399,20 +399,10 @@ def _earliest(ranked: Iterable[Window], now: datetime) -> Window | None:
     return min(ranked, key=lambda window: max(window.start, now), default=None)
 
 
-def plan_windows(
-    hours: Iterable[HourVerdict],
-    *,
-    now: datetime,
-    minimum: timedelta,
-    any_hour: bool = False,
-) -> Plan:
-    """Return the suggested times among rated hours, none of them over at `now`.
-
-    `any_hour` says that the activity can be started at any hour of the day:
-    starting now is then rated in the night as well. Times are suggested by
-    day only, whatever it says.
-    """
-    hours = tuple(sorted(hours, key=lambda hour: hour.time))
+def _ranked(
+    hours: Sequence[HourVerdict], *, now: datetime, minimum: timedelta
+) -> list[Window]:
+    """Return every time that is long enough among hours in order, best first."""
 
     def length(window: Window) -> timedelta:
         # Of a window under way only what is left counts.
@@ -430,7 +420,7 @@ def plan_windows(
             for stretch in _favourable_stretches(run)
             if length(part := _window(stretch)) >= minimum
         ]
-    ranked = sorted(
+    return sorted(
         candidates,
         key=lambda window: (
             -_RANK[window.level],
@@ -438,6 +428,40 @@ def plan_windows(
             max(window.start, now),
         ),
     )
+
+
+def windows_on(
+    plan: Plan, day: date, *, now: datetime, zone: tzinfo
+) -> tuple[Window, ...]:
+    """Return every suggested time of one calendar day in `zone`, best first.
+
+    The three best of a plan can all lie on another day, and its earliest can
+    be a less favourable time around a favourable one of the same day.
+    """
+    return tuple(
+        _ranked(
+            [hour for hour in plan.hours if hour.time.astimezone(zone).date() == day],
+            now=now,
+            minimum=plan.minimum,
+        )
+    )
+
+
+def plan_windows(
+    hours: Iterable[HourVerdict],
+    *,
+    now: datetime,
+    minimum: timedelta,
+    any_hour: bool = False,
+) -> Plan:
+    """Return the suggested times among rated hours, none of them over at `now`.
+
+    `any_hour` says that the activity can be started at any hour of the day:
+    starting now is then rated in the night as well. Times are suggested by
+    day only, whatever it says.
+    """
+    hours = tuple(sorted(hours, key=lambda hour: hour.time))
+    ranked = _ranked(hours, now=now, minimum=minimum)
     windows = tuple(
         sorted(
             ranked[:MAX_WINDOWS],

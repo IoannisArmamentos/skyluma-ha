@@ -5,9 +5,9 @@ ventilation decision. The rules work in °C, m/s and mm; values are shown in
 the units asked for, and times in the time zone the hours were counted in.
 """
 
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timedelta, tzinfo
+from datetime import date, datetime, timedelta, tzinfo
 
 from . import laundry as rules
 from .activity import ActivityPlan
@@ -21,6 +21,7 @@ from .plan import (
     Level,
     Plan,
     Window,
+    windows_on,
 )
 
 CELSIUS = "°C"
@@ -181,6 +182,14 @@ ENGLISH: Mapping[str, str] = {
     "brief_ok_from": "OK from {time}",
     "brief_ok_at": "OK at {time}",
     "brief_ok_day": "OK {day} {time}",
+    # The line about one day, for a message sent ahead.
+    "day_start_between": "Start between {first} and {last}",
+    "day_start_by": "Start by {last}",
+    "day_start_at": "Start at {last}",
+    "day_dry": "Dry",
+    "day_hardly_wet": "Low rain risk",
+    "day_not_ideal": "Not ideal: {reasons}",
+    "day_unchecked": "{checks} unchecked",
 }
 
 # The catalogue of each supported language, by language code.
@@ -190,6 +199,8 @@ _PER_METRE_PER_SECOND = {KILOMETRES_PER_HOUR: 3.6, MILES_PER_HOUR: 2.236936}
 _MM_PER_INCH = 25.4
 _MENTIONED_CHANCE = 20
 _MENTIONED_AMOUNT = 0.1
+# How many reasons the line about one day names.
+_DAY_REASONS = 2
 # Which of several reasons in the same hour is the one worth a line.
 _BRIEF_ORDER = (
     "tornado",
@@ -516,25 +527,29 @@ class Explainer:
         current = plan.start.current
         now = current is None or hour.time <= current.time
         event = finding.condition is not None or finding.kind == "rain"
-        if finding.kind == "thunderstorm":
-            reason = self._say("brief_thunderstorm")
-        elif finding.condition is not None:
-            reason = self._say(f"type_{finding.condition}")
-            reason = reason[:1].upper() + reason[1:]
-        elif finding.kind == "rain":
-            # Rain is said to come only when an amount is forecast. A chance
-            # alone is a risk.
-            comes = finding.amount is not None and finding.amount >= _MENTIONED_AMOUNT
-            reason = self._say("brief_rain" if comes else "brief_rain_risk")
-        elif finding.kind == "humidity" and finding.level is Level.UNFAVOURABLE:
-            reason = self._say("brief_too_humid")
-        elif finding.kind == "dark" and not now:
+        if finding.kind == "dark" and not now:
             reason = self._say("brief_dark_later")
         else:
-            reason = self._say(f"brief_{finding.kind}")
+            reason = self._brief_name(finding)
         if not now:
             return self._say("brief_at", reason=reason, time=self._clock(hour.time))
         return self._say("brief_this_hour", reason=reason) if event else reason
+
+    def _brief_name(self, finding: Finding) -> str:
+        """Return a reason in a word or two, without its hour."""
+        if finding.kind == "thunderstorm":
+            return self._say("brief_thunderstorm")
+        if finding.condition is not None:
+            reason = self._say(f"type_{finding.condition}")
+            return reason[:1].upper() + reason[1:]
+        if finding.kind == "rain":
+            # Rain is said to come only when an amount is forecast. A chance
+            # alone is a risk.
+            comes = finding.amount is not None and finding.amount >= _MENTIONED_AMOUNT
+            return self._say("brief_rain" if comes else "brief_rain_risk")
+        if finding.kind == "humidity" and finding.level is Level.UNFAVOURABLE:
+            return self._say("brief_too_humid")
+        return self._say(f"brief_{finding.kind}")
 
     def _brief_obstacle(self, plan: Plan) -> tuple[str, str | None]:
         """Return the first thing that gives the level of starting now."""
@@ -631,6 +646,46 @@ class Explainer:
         """Return the plan in one line."""
         return self._say("brief_no_forecast") if plan is None else self.brief(plan)
 
+    def on(self, plan: Plan | None, day: date) -> str | None:
+        """Return the good time of one day in one line, None when it has none."""
+        if plan is None:
+            return None
+        windows = windows_on(plan, day, now=self._now, zone=self._zone)
+        parts = self._day_parts(plan, windows) if windows else []
+        return " · ".join(parts) or None
+
+    def _day_parts(self, plan: Plan, windows: Sequence[Window]) -> list[str]:
+        """Return when to start, how good that time is and what is not known."""
+        window = windows[0]
+        last = window.end - plan.minimum
+        if window.start <= self._now:
+            key = "day_start_by"
+        else:
+            key = "day_start_at" if window.start == last else "day_start_between"
+        if window.findings:
+            ordered = sorted(
+                window.findings, key=lambda one: self._order.index(one.kind)
+            )
+            reasons = [self._brief_name(one) for one in ordered[:_DAY_REASONS]]
+            quality = self._say(
+                "day_not_ideal",
+                reasons=", ".join(one[:1].lower() + one[1:] for one in reasons),
+            )
+        else:
+            quality = self._say("day_dry" if window.dry else "day_hardly_wet")
+        return [
+            self._say(key, first=self._clock(window.start), last=self._clock(last)),
+            quality,
+            *self._day_unchecked(window.unchecked),
+        ]
+
+    def _day_unchecked(self, unchecked: Sequence[str]) -> list[str]:
+        """Return that checks were not made in that time, if there are any."""
+        if not unchecked:
+            return []
+        names = ", ".join(self._say(f"brief_check_{name}") for name in unchecked)
+        return [self._say("day_unchecked", checks=names[:1].upper() + names[1:])]
+
     def _facts(self, plan: Plan) -> list[str]:
         """Return sentences about the forecast that name no reason."""
         return []
@@ -697,3 +752,15 @@ def summarize_laundry(
 ) -> str:
     """Return the main reason and when to start, for one line under the advice."""
     return Explainer(laundry, now, phrases, units or Units()).summarize(laundry.plan)
+
+
+def laundry_on(
+    laundry: LaundryPlan,
+    *,
+    day: date,
+    now: datetime,
+    phrases: Mapping[str, str] = ENGLISH,
+    units: Units | None = None,
+) -> str | None:
+    """Return when to start on that day and how good it is, None if never."""
+    return Explainer(laundry, now, phrases, units or Units()).on(laundry.plan, day)

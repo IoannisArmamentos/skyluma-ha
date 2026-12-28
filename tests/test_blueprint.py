@@ -93,10 +93,8 @@ class Pushed:
         self.all.clear()
 
 
-@pytest.fixture
-def pushed(hass: HomeAssistant, serve) -> Pushed:
-    """Return what is sent to the phones, with SkyLuma answering at 18 °C."""
-    serve(temperature=18)
+def stand_in_phones(hass: HomeAssistant) -> Pushed:
+    """Put a stand-in for the mobile app in place and return what it is sent."""
     pushed = Pushed()
 
     async def notify(_hass, config, variables, _context) -> None:
@@ -126,6 +124,13 @@ def pushed(hass: HomeAssistant, serve) -> Pushed:
         ),
     )
     return pushed
+
+
+@pytest.fixture
+def pushed(hass: HomeAssistant, serve) -> Pushed:
+    """Return what is sent to the phones, with SkyLuma answering at 18 °C."""
+    serve(temperature=18)
+    return stand_in_phones(hass)
 
 
 async def add_phone(hass: HomeAssistant, name: str = "Phone") -> str:

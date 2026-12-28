@@ -1,0 +1,179 @@
+blueprint:
+  name: SkyLuma good times outdoors
+  description: >-
+    Sends one message to a phone at a time you choose, with the good times for
+    drying laundry, riding a motorcycle or both. Choose at least one activity.
+    If there is no good time that day, or no usable forecast, no message is
+    sent. It speaks of the weather only, never of the road. Needs a SkyLuma
+    version later than 0.2.0.
+  domain: automation
+  author: SkyLuma
+  homeassistant:
+    min_version: 2026.12.0
+  input:
+    laundry:
+      name: Laundry drying
+      description: >-
+        The "Laundry drying" sensor of the location. Leave empty to leave
+        laundry out.
+      default: ""
+      selector:
+        entity:
+          filter:
+            - integration: skyluma
+              domain: sensor
+              device_class: enum
+    motorcycle:
+      name: Motorcycle riding
+      description: >-
+        The "Motorcycle riding" sensor of the location. Leave empty to leave
+        riding out.
+      default: ""
+      selector:
+        entity:
+          filter:
+            - integration: skyluma
+              domain: sensor
+              device_class: enum
+    phone:
+      name: Phone
+      description: The device with the Home Assistant app that gets the message.
+      selector:
+        device:
+          filter:
+            - integration: mobile_app
+    forecast_day:
+      name: Forecast day
+      description: >-
+        The day the message is about. Choose tomorrow for a message in the
+        evening.
+      default: today
+      selector:
+        select:
+          options:
+            - label: Today
+              value: today
+            - label: Tomorrow
+              value: tomorrow
+    send_at:
+      name: Notification time
+      default: "07:30:00"
+      selector:
+        time:
+    weekdays:
+      name: Days of the week
+      description: The days on which the message is sent.
+      icon: mdi:calendar-week
+      collapsed: true
+      input:
+        send_on:
+          name: Send on
+          default:
+            - mon
+            - tue
+            - wed
+            - thu
+            - fri
+            - sat
+            - sun
+          selector:
+            select:
+              multiple: true
+              options:
+                - label: Monday
+                  value: mon
+                - label: Tuesday
+                  value: tue
+                - label: Wednesday
+                  value: wed
+                - label: Thursday
+                  value: thu
+                - label: Friday
+                  value: fri
+                - label: Saturday
+                  value: sat
+                - label: Sunday
+                  value: sun
+
+mode: single
+
+triggers:
+  - trigger: time
+    at: !input send_at
+    weekday: !input send_on
+
+conditions:
+  # When the clocks go back, a time of that hour comes twice. The second one
+  # has the date and time of the last run.
+  - condition: template
+    value_template: >-
+      {% set last = this.attributes.last_triggered %}
+      {{ last is none or (last | as_local).strftime('%Y-%m-%d %H:%M')
+      != now().strftime('%Y-%m-%d %H:%M') }}
+
+actions:
+  # SkyLuma works its times out again one second after every full hour and
+  # after midnight. A message for such a moment waits for that.
+  - delay:
+      seconds: 5
+  - variables:
+      laundry: !input laundry
+      motorcycle: !input motorcycle
+      forecast_day: !input forecast_day
+      # Of this automation alone, whatever it is called.
+      tag: "skyluma_times_{{ this.attributes.id | default(this.entity_id) }}"
+      # The places are named when SkyLuma has more than one, and beside each
+      # activity when the two are for different ones: the day can then be
+      # another as well.
+      several: >-
+        {{ integration_entities('skyluma') | map('device_id')
+        | reject('none') | unique | list | count > 1 }}
+      apart: >-
+        {{ true if laundry and motorcycle
+        and device_id(laundry) != device_id(motorcycle) else false }}
+      found: >-
+        {% set ns = namespace(found=[]) %}
+        {% for sensor, label in [(laundry, '🧺 Laundry'),
+        (motorcycle, '🏍️ Riding')] if sensor %}
+          {% set text = state_attr(sensor, forecast_day ~ '_summary') %}
+          {% set today = state_attr(sensor, 'today_date') %}
+          {% if text and today %}
+            {% set day = strptime(today, '%Y-%m-%d')
+            + timedelta(days=1 if forecast_day == 'tomorrow' else 0) %}
+            {% set ns.found = ns.found + [{
+              'label': label,
+              'text': text,
+              'date': day.day ~ ' ' ~ day.strftime('%b'),
+              'place': device_attr(sensor, 'name_by_user')
+              or (device_attr(sensor, 'name') or '') | replace('SkyLuma ', '', 1),
+            }] %}
+          {% endif %}
+        {% endfor %}
+        {{ ns.found }}
+  - if:
+      - condition: template
+        value_template: "{{ found | count > 0 }}"
+    then:
+      - domain: mobile_app
+        type: notify
+        device_id: !input phone
+        title: >-
+          SkyLuma ·
+          {{ found[0].place ~ ' · ' if several and not apart }}
+          {{- forecast_day | capitalize }}
+          {{- ', ' ~ found[0].date if not apart }}
+        message: >-
+          {% for one in found %}
+          {{- one.label }}{{ ' (' ~ one.place ~ ', ' ~ one.date ~ ')' if apart }}: {{ one.text }}
+          {{- '\n' if not loop.last }}
+          {%- endfor %}
+        data:
+          tag: "{{ tag }}"
+    # The message of the day before is no longer true.
+    else:
+      - domain: mobile_app
+        type: notify
+        device_id: !input phone
+        message: clear_notification
+        data:
+          tag: "{{ tag }}"

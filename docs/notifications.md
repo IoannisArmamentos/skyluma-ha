@@ -52,10 +52,56 @@ with the heat.
 If you imported the blueprint before, import it again to get the shorter
 text: Home Assistant keeps the copy it has.
 
+## Good times outdoors, once a day
+
+A second blueprint sends one message a day with the good times for drying
+laundry, riding a motorcycle or both:
+
+> **SkyLuma · Today, 28 Dec**<br>
+> 🧺 Laundry: Start between 10:00 and 14:00 · Dry<br>
+> 🏍️ Riding: 09:00–19:00 · Gusts up to 32 km/h
+
+It needs a SkyLuma version later than 0.2.0; with an older one no message comes.
+
+1. In **Settings → Automations & scenes → Blueprints**, choose **Import
+   blueprint** and enter
+   `https://github.com/IoannisArmamentos/skyluma-ha/blob/main/blueprints/automation/skyluma/good_times_outdoors.yaml`.
+2. Create an automation from it. Pick the **Laundry drying** sensor, the
+   **Motorcycle riding** sensor or both, and the phone with the Home Assistant
+   app. A field left empty leaves that activity out.
+3. Choose whether the message is about **today** or **tomorrow**, and when it is
+   sent: today at 07:30 unless you change it. For a message in the evening
+   choose tomorrow.
+4. Optionally choose the days of the week on which it is sent.
+
+What it says:
+
+- **Laundry** is named with the time to *start*, not the end of the dry spell. A
+  time that will do but is less favourable reads "Not ideal" with the main
+  reasons, such as "Not ideal: humid, little wind".
+- **Riding** is named only when it is *Favourable*, with two times at most and the
+  strongest gust in them. It is about the weather, never about the road.
+- "Unchecked" or "unknown" names what the forecast could not tell.
+- Times that have passed are left out. The date is that of the location.
+
+**No message** means that the day has no such time, or that there is no usable
+forecast; the dashboard tells which. The message of the day before is then
+taken away. When the forecast changes later in the day, no second message is
+sent: the dashboard has the present state.
+
+Use a second automation for another phone, another time or another location.
+They do not replace each other's messages, nor those about ventilation. With
+several locations the message names the place. Its times are those of the
+location, but it is sent by the clock of your Home Assistant.
+
+Home Assistant sends nothing later when it was not running at the chosen time.
+A time in the hour that is left out when the clocks go forward is skipped on
+that day; in the hour that comes twice, the message is sent once.
+
 ## Laundry
 
-[Laundry drying](laundry.md#examples) has three automations to copy: when
-laundry can go out, the time to start today, and when to take it in.
+[Laundry drying](laundry.md#examples) has two automations to copy: when laundry
+can go out, and when to take it in.
 
 ## Motorcycle riding
 

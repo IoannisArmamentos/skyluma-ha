@@ -423,6 +423,15 @@
           "summary": {
             "name": "Summary"
           },
+          "today_date": {
+            "name": "Date of today"
+          },
+          "today_summary": {
+            "name": "Today"
+          },
+          "tomorrow_summary": {
+            "name": "Tomorrow"
+          },
           "reasons": {
             "name": "Reasons"
           },
@@ -493,6 +502,15 @@
           },
           "summary": {
             "name": "Summary"
+          },
+          "today_date": {
+            "name": "Date of today"
+          },
+          "today_summary": {
+            "name": "Today"
+          },
+          "tomorrow_summary": {
+            "name": "Tomorrow"
           },
           "reasons": {
             "name": "Reasons"
