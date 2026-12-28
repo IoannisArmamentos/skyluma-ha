@@ -2,9 +2,10 @@ blueprint:
   name: SkyLuma good times outdoors
   description: >-
     Sends one message to a phone at a time you choose, with the good times for
-    drying laundry and riding a motorcycle. On a day without one, and without
-    a usable forecast, nothing is sent. It speaks of the weather only, never
-    of the road. Needs a SkyLuma version later than 0.2.0.
+    drying laundry, riding a motorcycle or both. Choose at least one activity.
+    If there is no good time that day, or no usable forecast, no message is
+    sent. It speaks of the weather only, never of the road. Needs a SkyLuma
+    version later than 0.2.0.
   domain: automation
   author: SkyLuma
   homeassistant:
