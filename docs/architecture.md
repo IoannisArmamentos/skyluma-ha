@@ -504,11 +504,13 @@ is ever sent.
 
 ## Ventilation decision
 
-`evaluate_ventilation(snapshot, thresholds, continuing=False)` is a pure
-function. It has no clock and no state, so the same arguments always give the
-same `Decision`. Its inputs are indoor PM2.5, outdoor PM2.5 and outdoor
-temperature and, with a limit for indoor humidity, temperature and humidity on
-both sides. Only fresh measurements are used; a stale value never counts.
+`evaluate_ventilation(snapshot, thresholds, airing=None,
+last_indoor_temperature=None)` is a pure function. It has no clock and no
+state, so the same arguments always give the same `Decision`. Its inputs are
+indoor PM2.5, outdoor PM2.5, the outdoor temperature and, for the
+[heat](#heat), that of the room. With a limit for indoor humidity, humidity on
+both sides joins them. Only fresh measurements are used; the last temperature of
+the room is the one exception, for the heat alone.
 
 The rules, in order. The first that applies decides:
 
@@ -516,8 +518,8 @@ The rules, in order. The first that applies decides:
 | --- | --- | --- | --- |
 | 1 | One of the three inputs is not fresh | `insufficient_data` | `<input>_missing`, `<input>_stale` or `<input>_invalid` for each |
 | 2 | Outdoor PM2.5 ≥ 25 μg/m³, or outdoor temperature < 12 °C | `do_not_ventilate` | `outdoor_pm25_high`, `outdoor_temperature_too_low` (both when both apply, pollution first) |
-| 3a | Indoor PM2.5 ≥ 25 μg/m³ and outdoor PM2.5 ≤ 15 μg/m³ | `ventilate` | `indoor_pm25_elevated`, `outdoor_pm25_low`, `outdoor_temperature_acceptable` |
-| 3b | Indoor PM2.5 ≥ 25 μg/m³ (outdoor PM2.5 between 15 and 25 μg/m³) | `no_recommendation` | `indoor_pm25_elevated`, `outdoor_pm25_moderate` |
+| 3a | Indoor PM2.5 ≥ 25 μg/m³, outdoor PM2.5 ≤ 15 μg/m³ and not too hot outside | `ventilate` | `indoor_pm25_elevated`, `outdoor_pm25_low`, `outdoor_temperature_acceptable` |
+| 3b | Indoor PM2.5 ≥ 25 μg/m³ (outdoor PM2.5 between 15 and 25 μg/m³, or too hot outside) | `no_recommendation` | `indoor_pm25_elevated`, then `outdoor_temperature_too_high` and `outdoor_pm25_moderate`, each where it applies |
 | 4 | Indoor humidity at or above its limit, where one is set | See [Humidity](#humidity) | |
 | 5 | Otherwise | `no_action_needed` | `indoor_pm25_acceptable`, `indoor_humidity_acceptable` where checked; `<input>_missing`, `<input>_stale` or `<input>_invalid` for what kept the humidity from being checked |
 
@@ -534,6 +536,33 @@ Notes on the order:
 - Rule 3b exists because the limits leave a gap: between 15 and 25 μg/m³ the
   outdoor air is neither clean enough to recommend ventilating nor polluted
   enough to advise against it. The engine says so instead of picking a side.
+
+### Heat
+
+`HOT` = 30, `HOTTER_BY` = 5, `VERY_HOT` = 35 and `HEAT_RELEASE` = 1, in °C, are
+constants in `decision/models.py` and no options. `Δ` is the outdoor
+temperature `T` minus that of the room.
+
+| Temperature of the room | Too hot for a new recommendation | Too hot for one that goes on |
+| --- | --- | --- |
+| Fresh | T ≥ 30 and Δ ≥ 5, or T ≥ 35 and Δ > 0 | T ≥ 31 and Δ ≥ 6, or T ≥ 36 and Δ > 1 |
+| Last valid one, up to 6 h old | T ≥ 30 and Δ ≥ 5, or T ≥ 35 | T ≥ 31 and Δ ≥ 6, or T ≥ 36 |
+| None | T ≥ 35 | T ≥ 36 |
+
+`remember_temperature` in `context/` keeps the last valid temperature, also while
+the sensor is unavailable. `SkyLumaContext` holds it in memory and passes it as
+`last_indoor_temperature`, marked as stale; the humidity rules never see it. An
+old reading is thereby never more permissive than none. `Airing` says which
+recommendation goes on: high PM2.5 is a new one where humidity was the reason,
+and one that is interrupted does not come back at 35 °C or more until the room's
+temperature is known again.
+
+`room_unchecked` is true when ventilating is recommended from 30 °C on although a
+selected sensor gives no usable reading, or its last one has expired. Summary and
+explanation then say so.
+
+`heat_unchecked` is true when only the missing present reading is in the way.
+`track` then interrupts the recommendation and does not end it.
 
 ### Humidity
 
@@ -553,13 +582,14 @@ the outdoor one.
 
 | # | Condition, with indoor humidity ≥ the limit | Verdict | Reason codes |
 | --- | --- | --- | --- |
-| 4a | d ≥ 2 g/m³ and outdoor PM2.5 ≤ 15 μg/m³ | `ventilate` | `indoor_humidity_high`, `outdoor_air_drier`, `outdoor_pm25_low`, `outdoor_temperature_acceptable` |
+| 4a | d ≥ 2 g/m³, outdoor PM2.5 ≤ 15 μg/m³ and not too hot outside | `ventilate` | `indoor_humidity_high`, `outdoor_air_drier`, `outdoor_pm25_low`, `outdoor_temperature_acceptable` |
 | 4b | d ≤ −2 g/m³ | `do_not_ventilate` | `outdoor_air_more_humid`, `indoor_humidity_high` |
-| 4c | −2 < d < 2 g/m³ | `no_recommendation` | `indoor_humidity_high`, `outdoor_air_not_drier` |
-| 4d | d ≥ 2 g/m³, outdoor PM2.5 above 15 μg/m³ | `no_recommendation` | `indoor_humidity_high`, `outdoor_pm25_moderate` |
+| 4c | Too hot outside | `do_not_ventilate` | `outdoor_temperature_too_high`, `indoor_humidity_high` |
+| 4d | −2 < d < 2 g/m³ | `no_recommendation` | `indoor_humidity_high`, `outdoor_air_not_drier` |
+| 4e | d ≥ 2 g/m³, outdoor PM2.5 above 15 μg/m³ | `no_recommendation` | `indoor_humidity_high`, `outdoor_pm25_moderate` |
 
-`continuing` is true while a recommendation because of humidity is going on,
-also across a missing reading (see [Adaptation](#adaptation)). 4a then also
+`airing.for_humidity` is true while a recommendation because of humidity is going
+on, also across a missing reading (see [Adaptation](#adaptation)). 4a then also
 holds down to 5 points below the limit and to d = 1 g/m³. When it no longer
 holds, the situation is judged as if advice had never begun, so the same
 readings never give two verdicts in turn. A missing or old reading is never used
@@ -619,11 +649,13 @@ has a running number. `track` is called after every decision:
   by `no_action_needed` while the humidity could not be checked, and it can
   resume for as long as it can be rated, one hour. Many humidity sensors report
   every half hour or hour, longer than the 15 minutes a reading counts.
-  `airing_humidity` says whether it is going on or can resume; the engine's
-  `continuing` is that.
+- Any recommendation is likewise only interrupted, for up to an hour, while
+  `heat_unchecked` holds (`awaits_temperature`).
+- `airing` returns the recommendation that is going on or can resume, which is
+  what the engine takes.
 - High indoor PM2.5 never continues a recommendation because of humidity. It
   starts one of its own, which then goes on if humidity is left as the reason.
-- `for_humidity` is not stored. After a restart the 15 minutes apply, and a
+- `for_humidity` and `awaits_temperature` are not stored. After a restart the 15 minutes apply, and a
   humidity sensor that reports after the PM2.5 sensor starts a new one.
 - A closed recommendation can be rated for one hour.
 

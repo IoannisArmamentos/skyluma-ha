@@ -147,6 +147,9 @@ class Recommendation:
     # Whether humidity is what calls for ventilation, also while a reading is
     # missing. In memory only: a restart forgets it.
     for_humidity: bool = False
+    # Whether it is interrupted only because the room's temperature is not known
+    # in the heat. In memory only as well.
+    awaits_temperature: bool = False
 
     def as_dict(self) -> dict[str, Any]:
         """Return the recommendation in a form that can be stored as JSON."""

@@ -51,6 +51,7 @@ from .test_feedback import (
     RECOMMENDATION,
     TOO_COLD,
     new_recommendation,
+    overheated_room,
     set_indoor,
     start,
     state,
@@ -423,7 +424,8 @@ async def test_no_button_when_nothing_can_be_rated(
 ) -> None:
     # The minimum is as high as it can get: a rating would change nothing.
     serve(temperature=40.5)
-    await start(hass, indoor="10", **{CONF_MIN_OUTDOOR_TEMPERATURE: 39.5})
+    options = {CONF_MIN_OUTDOOR_TEMPERATURE: 39.5, **overheated_room(hass)}
+    await start(hass, indoor="10", **options)
     await automate(hass, {**HOME, "phone": await add_phone(hass)})
 
     await set_indoor(hass, "40")
@@ -921,3 +923,150 @@ async def test_wandering_humidity_that_is_reported_rarely_is_announced_once(
         assert state(hass).state == "no_action_needed"
 
     assert len(announcements(pushed)) == 1
+
+
+# --- The heat outside -----------------------------------------------------------------
+
+
+async def report_room(hass: HomeAssistant, value: float | str) -> None:
+    """Let the room's temperature sensor report."""
+    hass.states.async_set(
+        TEMPERATURE, str(value), {"unit_of_measurement": "°C"}, force_update=True
+    )
+    await hass.async_block_till_done()
+
+
+async def start_hot(
+    hass: HomeAssistant, serve: Any, outside: float, room: float | str
+) -> None:
+    """Set up a home on a hot day, a phone and the automation, then cook."""
+    serve(temperature=outside)
+    await report_room(hass, room)
+    await start(hass, indoor="10", **{CONF_INDOOR_TEMPERATURE: TEMPERATURE})
+    await automate(hass, {**HOME, "phone": await add_phone(hass)})
+    await set_indoor(hass, "40")
+
+
+async def weather_becomes(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, serve: Any, outside: float
+) -> None:
+    """Let the next regular weather request find another temperature."""
+    serve(temperature=outside)
+    room = state(hass, TEMPERATURE).state
+    for _ in range(4):
+        await silence(hass, freezer, 10)
+        await report_room(hass, room)
+    assert state(hass).attributes["outdoor_temperature"] == outside
+
+
+@pytest.mark.parametrize("every", [10, 20, 30, 60])
+async def test_rare_reports_of_a_hot_room_are_one_recommendation(
+    hass: HomeAssistant,
+    recorded_time: FrozenDateTimeFactory,
+    pushed: Pushed,
+    serve,
+    every: int,
+) -> None:
+    """At 36 °C outside only a present reading of the room allows the advice."""
+    await start_hot(hass, serve, outside=36, room=39)
+    began = state(hass, FEEDBACK).attributes["recommended_at"]
+    await tap(hass, button(announcements(pushed)[0]))
+
+    for _ in range(120 // every):
+        await silence(hass, recorded_time, every)
+        silent = "ventilate" if every <= 15 else "no_recommendation"
+        assert state(hass).state == silent
+        await report_room(hass, 39)
+        assert state(hass).state == "ventilate"
+
+    assert state(hass, FEEDBACK).attributes["recommended_at"] == began
+    assert len(announcements(pushed)) == 1
+    assert state(hass, RATINGS).state == "1"
+
+
+async def test_silent_sensor_announces_nothing_while_the_heat_is_known(
+    hass: HomeAssistant, recorded_time: FrozenDateTimeFactory, pushed: Pushed, serve
+) -> None:
+    await start_hot(hass, serve, outside=33, room=25)
+    assert state(hass).state == "no_recommendation"
+
+    await report_room(hass, "unavailable")
+    assert state(hass).state == "no_recommendation"
+    await silence(hass, recorded_time, 115)
+    assert state(hass).state == "no_recommendation"
+    await report_room(hass, 25)
+
+    assert pushed.all == [] or announcements(pushed) == []
+
+
+async def test_notification_says_that_the_room_could_not_be_checked(
+    hass: HomeAssistant, recorded_time: FrozenDateTimeFactory, pushed: Pushed, serve
+) -> None:
+    await start_hot(hass, serve, outside=33, room="unavailable")
+
+    (sent,) = announcements(pushed)
+    assert sent["title"] == "Ventilate now"
+    assert sent["message"] == "Indoors: PM2.5 40 μg/m³ · Temp. unknown"
+    began = state(hass, FEEDBACK).attributes["recommended_at"]
+    await tap(hass, button(sent))
+
+    # A room that turns out to be nearly as hot changes the words only.
+    await report_room(hass, 32)
+    await silence(hass, recorded_time, 10)
+    await report_room(hass, "unavailable")
+    assert state(hass, FEEDBACK).attributes["recommended_at"] == began
+    assert len(announcements(pushed)) == 1
+    assert state(hass, RATINGS).state == "1"
+
+    # One that turns out to be cool ends it.
+    await report_room(hass, 25)
+    assert state(hass).state == "no_recommendation"
+    assert pushed.all[-1]["message"] == "clear_notification"
+    assert state(hass, MINIMUM).state == "12.0"
+
+
+async def test_temperatures_around_a_limit_are_announced_once(
+    hass: HomeAssistant, recorded_time: FrozenDateTimeFactory, pushed: Pushed, serve
+) -> None:
+    await start_hot(hass, serve, outside=33, room=28.1)
+
+    for room in (28, 27.6, 28.2, 27.1, 28.1):
+        await report_room(hass, room)
+        assert state(hass).state == "ventilate"
+    assert len(announcements(pushed)) == 1
+
+    # A cooled room ends it, and wandering below the limit does not renew it.
+    for room in (27, 27.9, 27.2, 28):
+        await report_room(hass, room)
+        assert state(hass).state == "no_recommendation"
+    assert len(announcements(pushed)) == 1
+    assert pushed.all[-1]["message"] == "clear_notification"
+
+
+async def test_cooler_evening_after_a_hot_day_is_announced(
+    hass: HomeAssistant, recorded_time: FrozenDateTimeFactory, pushed: Pushed, serve
+) -> None:
+    await start_hot(hass, serve, outside=42, room=31)
+    assert announcements(pushed) == []
+    assert state(hass, FEEDBACK).state == "no_recommendation"
+
+    await weather_becomes(hass, recorded_time, serve, 28)
+
+    (sent,) = announcements(pushed)
+    assert sent["message"] == "High indoor PM2.5 · 40 μg/m³"
+
+
+async def test_recommendation_ended_by_the_heat_can_be_rated_once(
+    hass: HomeAssistant, recorded_time: FrozenDateTimeFactory, pushed: Pushed, serve
+) -> None:
+    await start_hot(hass, serve, outside=29, room=25)
+    (sent,) = announcements(pushed)
+
+    await weather_becomes(hass, recorded_time, serve, 34)
+    assert state(hass).state == "no_recommendation"
+    assert state(hass, RATINGS).state == "0"
+    assert state(hass, MINIMUM).state == "12.0"
+
+    await tap(hass, button(sent))
+    await tap(hass, button(sent))
+    assert state(hass, RATINGS).state == "1"

@@ -12,7 +12,7 @@ one degree.
 from dataclasses import replace
 from datetime import datetime
 
-from ..decision import Verdict
+from ..decision import Airing, Verdict
 from .models import (
     FEEDBACK_WINDOW,
     MAX_EVENTS,
@@ -36,9 +36,10 @@ def _continues(current: Recommendation, now: datetime, *, for_humidity: bool) ->
         return False
     if current.ended_at is None:
         return True
-    # Humidity sensors often report only every half hour or hour. As long as
+    # Climate sensors often report only every half hour or hour. As long as
     # the recommendation can be rated, their next report continues it.
-    window = FEEDBACK_WINDOW if current.for_humidity else RESUME_WINDOW
+    patient = current.for_humidity or current.awaits_temperature
+    window = FEEDBACK_WINDOW if patient else RESUME_WINDOW
     return current.resumable and now - current.ended_at <= window
 
 
@@ -48,12 +49,17 @@ def _next(
     now: datetime,
     *,
     humidity: bool | None,
+    heat_unchecked: bool,
 ) -> Recommendation | None:
     if verdict is Verdict.VENTILATE:
         for_humidity = humidity is True
         if current is not None and _continues(current, now, for_humidity=for_humidity):
             return replace(
-                current, ended_at=None, resumable=False, for_humidity=for_humidity
+                current,
+                ended_at=None,
+                resumable=False,
+                for_humidity=for_humidity,
+                awaits_temperature=False,
             )
         return Recommendation(
             number=1 if current is None else current.number + 1,
@@ -63,8 +69,10 @@ def _next(
 
     if current is None or (current.ended_at is not None and not current.resumable):
         return current
-    interrupted = verdict is Verdict.INSUFFICIENT_DATA or (
-        current.for_humidity and humidity is None
+    interrupted = (
+        verdict is Verdict.INSUFFICIENT_DATA
+        or heat_unchecked
+        or (current.for_humidity and humidity is None)
     )
     if current.ended_at is None:
         return replace(
@@ -72,11 +80,14 @@ def _next(
             ended_at=now,
             resumable=interrupted,
             for_humidity=current.for_humidity and interrupted,
+            awaits_temperature=heat_unchecked,
         )
     if interrupted:
         return current
     # Conditions changed while the data was back: it will not resume.
-    return replace(current, resumable=False, for_humidity=False)
+    return replace(
+        current, resumable=False, for_humidity=False, awaits_temperature=False
+    )
 
 
 def track(
@@ -85,29 +96,40 @@ def track(
     now: datetime,
     *,
     humidity: bool | None = False,
+    heat_unchecked: bool = False,
 ) -> AdaptationState:
     """Return the state after a decision with this verdict was made at `now`.
 
     `humidity` says whether humidity calls for ventilation; None when that could
     not be checked, which does not end a recommendation because of humidity.
+    `heat_unchecked` says that only the missing temperature of the room keeps
+    ventilating from being recommended, which does not end one either.
     """
-    recommendation = _next(state.recommendation, verdict, now, humidity=humidity)
+    recommendation = _next(
+        state.recommendation,
+        verdict,
+        now,
+        humidity=humidity,
+        heat_unchecked=heat_unchecked,
+    )
     if recommendation == state.recommendation:
         return state
     return replace(state, recommendation=recommendation)
 
 
-def airing_humidity(state: AdaptationState, now: datetime) -> bool:
-    """Return whether a recommendation because of humidity is still going on.
+def airing(state: AdaptationState, now: datetime) -> Airing | None:
+    """Return the recommendation that is going on, if there is one.
 
     It is also while a missing reading interrupts it, for as long as it can
     resume. The next reading is then judged as if none had been missing.
     """
     current = state.recommendation
-    return (
-        current is not None
-        and current.for_humidity
-        and _continues(current, now, for_humidity=True)
+    if current is None or not _continues(
+        current, now, for_humidity=current.for_humidity
+    ):
+        return None
+    return Airing(
+        for_humidity=current.for_humidity, interrupted=current.ended_at is not None
     )
 
 

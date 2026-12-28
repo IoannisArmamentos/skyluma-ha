@@ -9,13 +9,14 @@ In order:
 2. Outdoor PM2.5 at or above the polluted limit, or an outdoor temperature
    below the minimum, advises against ventilating.
 3. Indoor PM2.5 at or above its limit: outdoor PM2.5 at or below the clean limit
-   recommends short ventilation, between the two limits there is no
-   recommendation.
+   recommends short ventilation. Between the two limits, or while it is too hot
+   outside, there is no recommendation.
 4. Indoor humidity at or above its limit, where one is set: ventilating is advised
-   against when outdoor air holds clearly more water, and recommended when it
-   holds clearly less and is clean. In between there is no recommendation. A
-   recommendation of this rule goes on until lower limits are reached.
-5. What remains needs no action.
+   against when outdoor air holds clearly more water or it is too hot outside,
+   and recommended when it holds clearly less and is clean. In between there is
+   no recommendation. A recommendation of this rule goes on until lower limits
+   are reached.
+5. What remains needs no action, however hot it is outside.
 """
 
 from collections.abc import Mapping
@@ -25,9 +26,14 @@ import math
 from ..context import ContextSnapshot, Measurement, Reason, Status
 from .explanation import explain
 from .models import (
+    HEAT_RELEASE,
+    HOT,
+    HOTTER_BY,
     HUMIDITY_RELEASE,
     MOISTURE_MARGIN,
     MOISTURE_MARGIN_CONTINUING,
+    VERY_HOT,
+    Airing,
     Decision,
     ReasonCode,
     VentilationThresholds,
@@ -83,11 +89,14 @@ def evaluate_ventilation(
     snapshot: ContextSnapshot,
     thresholds: VentilationThresholds = DEFAULT_THRESHOLDS,
     *,
-    continuing: bool = False,
+    airing: Airing | None = None,
+    last_indoor_temperature: Measurement | None = None,
 ) -> Decision:
     """Decide whether to ventilate now, and say why.
 
-    `continuing` says that a recommendation because of humidity is going on.
+    `airing` is the recommendation that is going on, if any.
+    `last_indoor_temperature` is what `remember_temperature` kept. It takes part
+    in nothing but the comparison with the heat outside.
     """
     indoor, outdoor = snapshot.indoor, snapshot.outdoor
     outdoor_inputs = {
@@ -119,6 +128,7 @@ def evaluate_ventilation(
         indoor_temperature=indoor.temperature,
         indoor_humidity=indoor.humidity,
         outdoor_humidity=outdoor.humidity,
+        last_indoor_temperature=last_indoor_temperature,
         indoor_absolute_humidity=_absolute_humidity(
             indoor.temperature, indoor.humidity
         ),
@@ -137,8 +147,8 @@ def evaluate_ventilation(
     if not decision.reasons:
         verdict, reasons = (
             _judge_outdoors(decision)
-            or _judge_pm25(decision)
-            or _judge_humidity(decision, continuing=continuing)
+            or _judge_pm25(decision, airing)
+            or _judge_humidity(decision, airing)
             # Nothing calls for ventilation. What kept the humidity from being
             # checked is named.
             or (Verdict.NO_ACTION_NEEDED, _problems(humidity_inputs))
@@ -169,37 +179,68 @@ def _outdoor_air_is_clean(decision: Decision) -> bool:
     return pm25 is not None and pm25 <= decision.thresholds.outdoor_pm25_clean
 
 
-def _judge_pm25(decision: Decision) -> _Judgement | None:
+def _too_hot(decision: Decision, airing: Airing | None) -> bool:
+    """Return whether the heat outside keeps ventilating from being recommended.
+
+    `airing` is the recommendation that would go on, None for a new one.
+    """
+    degrees, difference = (
+        _usable(decision.outdoor_temperature),
+        decision.last_difference,
+    )
+    margin = HEAT_RELEASE if airing is not None else 0.0
+    if degrees is None or degrees < HOT + margin:
+        return False
+    if difference is not None and difference >= HOTTER_BY + margin:
+        return True
+    if difference is not None and decision.indoor_temperature.is_fresh:
+        return degrees >= VERY_HOT + margin and difference > margin
+    # An old reading can speak against ventilating, as above, but not for it.
+    # Once interrupted, advice does not come back on the strength of one either.
+    if airing is not None and airing.interrupted:
+        margin = 0.0
+    return degrees >= VERY_HOT + margin
+
+
+def _judge_pm25(decision: Decision, airing: Airing | None) -> _Judgement | None:
     """Judge ventilating against indoor PM2.5, when there is reason to."""
     pm25 = _usable(decision.indoor_pm25)
     if pm25 is None or pm25 < decision.thresholds.indoor_pm25:
         return None
-    if _outdoor_air_is_clean(decision):
+    # High PM2.5 is a new recommendation where humidity was the reason so far.
+    if airing is not None and airing.for_humidity:
+        airing = None
+    clean, too_hot = _outdoor_air_is_clean(decision), _too_hot(decision, airing)
+    if clean and not too_hot:
         return Verdict.VENTILATE, [
             ReasonCode.INDOOR_PM25_ELEVATED,
             ReasonCode.OUTDOOR_PM25_LOW,
             ReasonCode.OUTDOOR_TEMPERATURE_ACCEPTABLE,
         ]
-    return Verdict.NO_RECOMMENDATION, [
-        ReasonCode.INDOOR_PM25_ELEVATED,
-        ReasonCode.OUTDOOR_PM25_MODERATE,
-    ]
+    reasons = [ReasonCode.INDOOR_PM25_ELEVATED]
+    if too_hot:
+        reasons.append(ReasonCode.OUTDOOR_TEMPERATURE_TOO_HIGH)
+    if not clean:
+        reasons.append(ReasonCode.OUTDOOR_PM25_MODERATE)
+    return Verdict.NO_RECOMMENDATION, reasons
 
 
-def _judge_humidity(decision: Decision, *, continuing: bool) -> _Judgement | None:
+def _judge_humidity(decision: Decision, airing: Airing | None) -> _Judgement | None:
     """Judge ventilating against humidity, when it is to be and can be judged."""
     limit = decision.thresholds.indoor_humidity
     humidity, drier_by = _usable(decision.indoor_humidity), decision.moisture_difference
     if limit is None or humidity is None or drier_by is None:
         return None
     clean, high = _outdoor_air_is_clean(decision), humidity >= limit
+    too_hot = _too_hot(decision, airing)
     begins = high and drier_by >= MOISTURE_MARGIN
     goes_on = (
-        continuing
+        airing is not None
+        and airing.for_humidity
         and humidity >= limit - HUMIDITY_RELEASE
         and drier_by >= MOISTURE_MARGIN_CONTINUING
     )
-    if clean and (begins or goes_on):
+    if clean and not too_hot and (begins or goes_on):
         return Verdict.VENTILATE, [
             ReasonCode.INDOOR_HUMIDITY_HIGH,
             ReasonCode.OUTDOOR_AIR_DRIER,
@@ -211,6 +252,11 @@ def _judge_humidity(decision: Decision, *, continuing: bool) -> _Judgement | Non
     if drier_by <= -MOISTURE_MARGIN:
         return Verdict.DO_NOT_VENTILATE, [
             ReasonCode.OUTDOOR_AIR_MORE_HUMID,
+            ReasonCode.INDOOR_HUMIDITY_HIGH,
+        ]
+    if too_hot:
+        return Verdict.DO_NOT_VENTILATE, [
+            ReasonCode.OUTDOOR_TEMPERATURE_TOO_HIGH,
             ReasonCode.INDOOR_HUMIDITY_HIGH,
         ]
     return Verdict.NO_RECOMMENDATION, [

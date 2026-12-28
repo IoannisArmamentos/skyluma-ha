@@ -53,7 +53,7 @@ from .activities import (
 from .adaptation import (
     AdaptationState,
     FeedbackView,
-    airing_humidity,
+    airing,
     feedback_view,
     rebase,
     reset,
@@ -71,11 +71,14 @@ from .const import (
     MIN_OUTDOOR_TEMPERATURE_HIGHEST,
 )
 from .context import (
+    DEFAULT_POLICY,
     ContextSnapshot,
+    Measurement,
     Quantity,
     SensorProblem,
     SensorReading,
     build_snapshot,
+    remember_temperature,
 )
 from .coordinator import SkyLumaConfigEntry, SkyLumaCoordinator
 from .decision import (
@@ -220,6 +223,9 @@ class SkyLumaContext:
         # The precipitation forecast for the hours just past, which a new
         # answer no longer has. In memory only.
         self._precipitation: Precipitation = {}
+        # The last valid temperature of the room, for the comparison with the
+        # heat outside while the sensor is silent. In memory only.
+        self._last_indoor_temperature: Measurement | None = None
         self._update()
 
     @property
@@ -400,10 +406,17 @@ class SkyLumaContext:
     def _update(self) -> None:
         """Build a new snapshot, decide again and follow the recommendation."""
         self.snapshot = self._build()
+        self._last_indoor_temperature = remember_temperature(
+            self._last_indoor_temperature,
+            self.snapshot.indoor.temperature,
+            now=self.snapshot.created_at,
+            policy=DEFAULT_POLICY,
+        )
         self.decision = evaluate_ventilation(
             self.snapshot,
             self.thresholds,
-            continuing=airing_humidity(self.adaptation, self.snapshot.created_at),
+            airing=airing(self.adaptation, self.snapshot.created_at),
+            last_indoor_temperature=self._last_indoor_temperature,
         )
         self.adaptation = track(
             self.adaptation,
@@ -412,6 +425,7 @@ class SkyLumaContext:
             humidity=None
             if self.decision.humidity_unchecked
             else self.decision.airs_humidity,
+            heat_unchecked=self.decision.heat_unchecked,
         )
         # Made from the snapshot, never the other way round: nothing the
         # weather entity shows can reach the decision.
@@ -663,6 +677,8 @@ class SkyLumaContext:
             )
             if moment is not None
         ]
+        if self._last_indoor_temperature is not None:
+            changes.append(self._last_indoor_temperature.valid_until or now)
         # The end of the time in which an ended recommendation can be rated
         # changes what the feedback entities show.
         rate_until = self.feedback.rate_until
@@ -704,6 +720,8 @@ class SkyLumaContext:
             decision.indoor_pm25.value,
             decision.indoor_humidity.status,
             decision.indoor_humidity.value,
+            # In the heat it names the temperature of the room.
+            self.explanation,
             self.adaptation,
             self.feedback,
             self._coordinator.endpoints,

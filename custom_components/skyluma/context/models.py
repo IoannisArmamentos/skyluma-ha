@@ -87,6 +87,9 @@ class FreshnessPolicy:
 
     # A local sensor reading is stale once its last report is older than this.
     indoor_max_age: timedelta = timedelta(minutes=15)
+    # What a room was like is remembered this long to judge whether it is hotter
+    # outside, and for nothing else. It never counts as a present reading.
+    last_temperature_max_age: timedelta = timedelta(hours=6)
     # Outdoor air quality is stale without a successful refresh for this long.
     air_quality_max_age: timedelta = timedelta(hours=2)
     # SkyLuma's "current" weather stands for the present only for this long.

@@ -13,7 +13,7 @@ from custom_components.skyluma.adaptation import (
     FeedbackError,
     FeedbackStatus,
     FeedbackView,
-    airing_humidity,
+    airing,
     feedback_view,
     rebase,
     reset,
@@ -21,6 +21,7 @@ from custom_components.skyluma.adaptation import (
     track,
 )
 from custom_components.skyluma.decision import (
+    Airing,
     VentilationThresholds,
     Verdict,
     evaluate_ventilation,
@@ -140,7 +141,7 @@ def test_unknown_humidity_interrupts_a_recommendation_because_of_it(
     verdict: str, gap: float, same: bool
 ) -> None:
     state = humid(START, 0)
-    assert airing_humidity(state, minutes(0))
+    assert airing(state, minutes(0)) == Airing(for_humidity=True)
     # Reports of other sensors meanwhile change nothing.
     for minute in (15, 20, 30):
         state = (
@@ -149,7 +150,8 @@ def test_unknown_humidity_interrupts_a_recommendation_because_of_it(
             else track(state, Verdict.INSUFFICIENT_DATA, minutes(minute))
         )
 
-    assert airing_humidity(state, minutes(15 + gap)) is same
+    waiting = Airing(for_humidity=True, interrupted=True) if same else None
+    assert airing(state, minutes(15 + gap)) == waiting
     assert number(humid(state, 15 + gap)) == (1 if same else 2)
 
 
@@ -158,7 +160,7 @@ def test_known_end_of_the_humidity_is_final() -> None:
     state = track(state, Verdict.NO_ACTION_NEEDED, minutes(20))
     state = unchecked(state, 35)
 
-    assert not airing_humidity(state, minutes(36))
+    assert not airing(state, minutes(36))
     assert number(humid(state, 40)) == 2
 
 
@@ -172,7 +174,7 @@ def test_pm25_during_a_recommendation_because_of_humidity_is_a_new_one(
 
     state = track(state, Verdict.VENTILATE, minutes(16))
     assert number(state) == 2
-    assert not airing_humidity(state, minutes(16))
+    assert airing(state, minutes(16)) == Airing(for_humidity=False)
 
     # The humidity that is left when PM2.5 has fallen is no news.
     assert number(humid(state, 30)) == 2
@@ -187,7 +189,57 @@ def test_unknown_humidity_does_not_keep_a_recommendation_because_of_pm25() -> No
 def test_reason_is_not_stored() -> None:
     state = humid(START, 0)
 
-    assert not airing_humidity(AdaptationState.from_dict(state.as_dict()), minutes(1))
+    restored = AdaptationState.from_dict(state.as_dict())
+    assert airing(restored, minutes(1)) == Airing(for_humidity=False)
+
+
+# The heat outside, while the room's temperature is not known
+
+
+def hot(state: AdaptationState, at: float, *, unchecked: bool) -> AdaptationState:
+    return track(
+        state, Verdict.NO_RECOMMENDATION, minutes(at), heat_unchecked=unchecked
+    )
+
+
+@pytest.mark.parametrize(("gap", "same"), [(45, True), (60, True), (60.1, False)])
+def test_silent_room_sensor_interrupts_a_recommendation_in_the_heat(
+    gap: float, same: bool
+) -> None:
+    state = track(START, Verdict.VENTILATE, minutes(0))
+    for minute in (15, 20, 30):
+        state = hot(state, minute, unchecked=True)
+
+    waiting = Airing(for_humidity=False, interrupted=True) if same else None
+    assert airing(state, minutes(15 + gap)) == waiting
+    resumed = track(state, Verdict.VENTILATE, minutes(15 + gap))
+    assert number(resumed) == (1 if same else 2)
+
+
+def test_known_heat_ends_a_recommendation() -> None:
+    state = track(START, Verdict.VENTILATE, minutes(0))
+
+    assert airing(hot(state, 5, unchecked=False), minutes(5)) is None
+    # Also when it was interrupted before.
+    state = hot(hot(state, 15, unchecked=True), 20, unchecked=False)
+    assert airing(state, minutes(20)) is None
+    assert number(track(state, Verdict.VENTILATE, minutes(21))) == 2
+
+
+def test_dropout_after_a_resumed_recommendation_has_the_usual_time() -> None:
+    state = hot(track(START, Verdict.VENTILATE, minutes(0)), 15, unchecked=True)
+    state = track(state, Verdict.VENTILATE, minutes(60))
+    state = track(state, Verdict.INSUFFICIENT_DATA, minutes(70))
+
+    assert number(track(state, Verdict.VENTILATE, minutes(86))) == 2
+
+
+def test_heat_teaches_nothing() -> None:
+    state = track(START, Verdict.VENTILATE, minutes(0))
+    state = hot(state, 5, unchecked=False)
+
+    assert (state.ratings, state.adjustment, state.events) == (0, 0.0, ())
+    assert status(state, 10) is FeedbackStatus.PREVIOUS
 
 
 def test_other_verdict_after_lost_data_ends_the_recommendation_for_good() -> None:

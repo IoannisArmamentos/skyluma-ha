@@ -1,7 +1,7 @@
 """Judging the reading of one local sensor."""
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from enum import StrEnum
 import math
@@ -150,6 +150,31 @@ def evaluate_indoor(
             reported_at + policy.indoor_max_age if status is Status.FRESH else None
         ),
     )
+
+
+def remember_temperature(
+    known: Measurement | None,
+    latest: Measurement,
+    *,
+    now: datetime,
+    policy: FreshnessPolicy,
+) -> Measurement | None:
+    """Return the last valid temperature of the room, marked as stale.
+
+    `latest` is what the sensor says now and `known` what this returned last. A
+    sensor that is unavailable says nothing, so what it said before is kept.
+    """
+    if latest.value is not None and latest.measured_at is not None:
+        expires_at = latest.measured_at + policy.last_temperature_max_age
+        known = replace(
+            latest,
+            status=Status.STALE,
+            reason=Reason.TOO_OLD,
+            valid_until=expires_at,
+        )
+    if known is None or known.valid_until is None or now > known.valid_until:
+        return None
+    return known
 
 
 def _unusable(quantity: Quantity, status: Status, reason: Reason) -> Measurement:

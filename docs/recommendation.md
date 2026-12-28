@@ -14,11 +14,12 @@ The **Ventilation recommendation** sensor has one of these states:
 | Do not ventilate | Outdoor PM2.5 is 25 μg/m³ or more, or it is colder outside than the minimum outdoor temperature (12 °C unless configured or [learned](#feedback) otherwise). Either is enough, however clean the indoor air is. |
 | No action needed | Indoor PM2.5 is below 25 μg/m³. |
 | Ventilate briefly | Indoor PM2.5 is 25 μg/m³ or more and outdoor PM2.5 is 15 μg/m³ or less. |
-| No recommendation | Indoor PM2.5 is 25 μg/m³ or more and outdoor PM2.5 is between 15 and 25 μg/m³. |
+| No recommendation | Indoor PM2.5 is 25 μg/m³ or more, and outdoor PM2.5 is between 15 and 25 μg/m³ or it is [too hot outside](#heat). |
 
 The rules are checked in this order and the first that applies decides. The
-limits can be changed under **Configure**. With a limit for indoor humidity,
-further rules follow; see [Humidity](#humidity).
+PM2.5 limits and the minimum temperature can be changed under **Configure**.
+With a limit for indoor humidity, further rules follow; see
+[Humidity](#humidity).
 
 Temperatures in the explanation, in the attributes and in the options are shown
 in the unit of your Home Assistant (°C or °F). Limits are stored and compared in
@@ -41,6 +42,61 @@ indoor temperature and humidity sensors are selected, indoors; a *Ventilate
 briefly* explanation because of PM2.5 then compares the two. Without a limit
 for indoor humidity it does not change the recommendation. Wind and rain are
 not considered.
+
+## Heat
+
+SkyLuma does not recommend ventilating while it is too hot outside compared
+with the room. There is nothing to set. It helps to select an indoor
+temperature sensor, because what counts is the difference.
+
+| Temperature of the room | Too hot outside |
+| --- | --- |
+| Known | From 30 °C (86 °F) when it is at least 5 °C (9 °F) hotter than the room, and from 35 °C (95 °F) when it is hotter than the room at all |
+| Not known | From 35 °C (95 °F) |
+
+Once ventilating is recommended, each of these limits is 1 °C (1.8 °F) higher,
+so that the advice does not end and return with every small change.
+
+What you read then depends on why ventilating was considered:
+
+- **High indoor PM2.5:** *No recommendation*. Two things are at odds, smoke
+  inside and heat outside, and both are named. A window that is open for a
+  few minutes lets in little heat; whether it is worth it is for you to decide.
+  Stopping the source helps in any case, and so does an extractor hood or an
+  air cleaner.
+- **High indoor humidity alone:** *Do not ventilate*. Drying can wait for a
+  cooler hour.
+- **Neither:** *No action needed*, as on any other day. Heat alone is never a
+  reason to ventilate or to warn.
+
+When it is cooler outside than in an overheated room, the heat does not hold
+advice back, however hot it is. SkyLuma does not recommend ventilating to cool
+the home.
+
+The numbers are rules of thumb of this integration and no health limits.
+[WHO](https://www.who.int/news-room/fact-sheets/detail/climate-change-heat-and-health)
+and the
+[US EPA](https://www.epa.gov/emergencies-iaq/extreme-heat-and-indoor-air-quality)
+advise closing windows while it is hotter outside than inside, and the EPA adds
+that some ventilation may still be needed. Neither gives a temperature for
+airing a room briefly.
+
+What to know about the limits:
+
+- **Without an indoor temperature sensor** a cooled home can still be advised to
+  ventilate up to 35 °C outside.
+- **When the sensor is silent**, its last temperature is used for up to six hours,
+  for this comparison only. It can hold advice back. It cannot make advice begin
+  from 35 °C on, or keep it going from 36 °C on. After six hours, or after a
+  restart with the sensor unavailable, the temperature counts as not known.
+- **When the selected sensor gives no reading** and ventilating is still
+  recommended from 30 °C outside on, the summary says so, as in "Indoors: PM2.5
+  40 μg/m³ · Temp. unknown". Check yourself whether the room is much cooler than
+  it is outside before you open a window.
+- **The outdoor temperature is an estimate** for the area, and one sensor stands
+  for the whole home. A sunny wall or a street can be hotter.
+- **Cool cellars:** a cellar at 18 °C is not advised to ventilate at 31 °C
+  outside, not even in dry air. Cooler hours do as well.
 
 ## Humidity
 
@@ -66,6 +122,9 @@ or no PM2.5 sensor is selected, and indoor humidity is at or above your limit:
 | at least 2 g/m³ less, but outdoor PM2.5 is above 15 μg/m³ | No recommendation |
 | at least 2 g/m³ less | Ventilate briefly |
 
+While it is [too hot outside](#heat) the answer is *Do not ventilate* in every
+row.
+
 Once ventilating is recommended because of humidity it stays so until indoor
 humidity is more than 5 points below your limit (below 55 % for a limit of 60 %), or the
 outdoor air holds less than 1 g/m³ less water. Otherwise the advice would end
@@ -85,8 +144,6 @@ ventilating dries a room with a smaller difference too, only less surely.
   because of humidity raises the same minimum. In a cold climate the default of
   12 °C holds back this advice for most of the winter, when outdoor air is
   driest; lower it if you air briefly in the cold.
-- **There is no upper temperature limit.** In hot, dry weather the advice can
-  be to ventilate although it is much hotter outside than in the room.
 - **It is no mould protection.** Mould depends on the humidity at cold
   surfaces, which a sensor in the room does not measure.
 
@@ -153,6 +210,10 @@ What counts as a recommendation:
   [humidity](#humidity) this time is an hour.
 - When indoor PM2.5 reaches its limit during a recommendation because of
   humidity, that is a new recommendation.
+- When it gets too hot outside the recommendation ends, and a later one is new.
+  Heat itself changes neither the count nor the minimum. From 36 °C outside a
+  recommendation needs a present temperature of the room: while that sensor is
+  silent, for up to an hour, it is only interrupted.
 - A recommendation can still be rated for one hour after it ended, because you
   usually notice the cold after airing. Without a recommendation in that time,
   the button answers with a message and nothing is counted.
@@ -189,8 +250,8 @@ sensors and set the limits. You can change them at any time; the integration
 reloads itself.
 
 The indoor PM2.5 sensor is all that recommendations need. Indoor
-temperature and humidity together add the absolute humidity indoors to the
-details; with a limit for indoor humidity they can also
+temperature lets SkyLuma compare the room with the [heat](#heat) outside.
+Together with humidity it adds the absolute humidity indoors to the details; with a limit for indoor humidity they can also
 [call for ventilation](#humidity), with or without a PM2.5 sensor. An indoor pressure sensor can be
 selected, but its reading appears only in the diagnostics download: it takes
 no part in any calculation or recommendation. The limits are in a section of

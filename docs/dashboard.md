@@ -445,9 +445,7 @@ sections:
         content: |-
           {% set r = 'sensor.skyluma_home_ventilation_recommendation' %}
           {% set why = {
-            'ventilate': 'All three values are within the limits for ventilating.',
             'no_action_needed': 'The indoor PM2.5 is below its limit, so there is nothing to air out.',
-            'no_recommendation': 'The outdoor PM2.5 is between its two limits: not clean enough to advise ventilating, not polluted enough to advise against it.',
             'do_not_ventilate': 'An outdoor value is beyond its limit, whatever the indoor air is like.'
           } %}
           {{ (why.get(states(r)) if state_attr(r, 'indoor_humidity_threshold') is none) or state_attr(r, 'explanation') or 'No recommendation at the moment. It returns by itself when the data source answers.' }}
@@ -467,6 +465,9 @@ sections:
           {%- endif %}
 
           PM2.5 in μg/m³. Indoors from your sensor; outdoor PM2.5 is a {{ state_attr(r, 'outdoor_pm25_kind') or 'forecast' }}, the temperature {{ 'a forecast' if state_attr(r, 'outdoor_temperature_kind') == 'forecast' else 'an estimate' }}.
+          {% if 'outdoor_temperature_too_high' in (state_attr(r, 'reasons') or []) %}
+          It is too hot outside at present, which the table does not show.
+          {% endif %}
           {% set inside, outside = state_attr(r, 'indoor_absolute_humidity'), state_attr(r, 'outdoor_absolute_humidity') %}
           {% if inside is not none and outside is not none %}
           Moisture in the air: {{ outside }} g/m³ outdoors, {{ inside }} g/m³ indoors. {{ 'It does not change the advice.' if state_attr(r, 'indoor_humidity_threshold') is none else 'Against humidity, ventilating is advised when it is at least 2 g/m³ less outdoors.' }}
