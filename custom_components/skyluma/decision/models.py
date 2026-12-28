@@ -152,6 +152,15 @@ class Decision:
         )
 
     @property
+    def humidity_unchecked(self) -> bool:
+        """Return whether PM2.5 alone said that nothing is to be done."""
+        return (
+            self.verdict is Verdict.NO_ACTION_NEEDED
+            and self.thresholds.indoor_humidity is not None
+            and ReasonCode.INDOOR_HUMIDITY_ACCEPTABLE not in self.reasons
+        )
+
+    @property
     def moisture_difference(self) -> float | None:
         """Return how much less water, in g/m³, outdoor air holds than indoor air."""
         if (

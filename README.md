@@ -291,7 +291,7 @@ Reloading the integration does not get data sooner.
 | Symptom | What to check |
 | --- | --- |
 | The recommendation reads *Insufficient data* | Its `reasons` attribute names the missing value. Usually no indoor PM2.5 sensor is selected, or it has not reported for 15 minutes. |
-| "Ventilate now" is sent again and again, or the summary often says *Humidity not checked* | The humidity or temperature sensor reports less often than every 15 minutes. See [Sensors that report rarely](docs/recommendation.md#sensors-that-report-rarely). |
+| The summary often says *Humidity not checked* | The humidity or temperature sensor reports less often than every 15 minutes. The advice returns with its next report; see [Sensors that report rarely](docs/recommendation.md#sensors-that-report-rarely). |
 | Setup says the source cannot be checked | The form gives the time when the same source and location can be tried again. Check that Home Assistant can reach the source you chose. |
 | Entities are *Unavailable* | Look at **Service status** and the two connection sensors; `retry_at` tells when the source is asked next. See [Is the data source being reached?](docs/entities.md#is-the-data-source-being-reached) |
 | A sensor is *Unknown* | The forecast has no value for it at this place. Its `value_status` attribute says why. |

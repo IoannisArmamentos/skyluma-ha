@@ -87,8 +87,7 @@ def evaluate_ventilation(
 ) -> Decision:
     """Decide whether to ventilate now, and say why.
 
-    `continuing` says that the decision before this one recommended ventilating
-    because of humidity.
+    `continuing` says that a recommendation because of humidity is going on.
     """
     indoor, outdoor = snapshot.indoor, snapshot.outdoor
     outdoor_inputs = {

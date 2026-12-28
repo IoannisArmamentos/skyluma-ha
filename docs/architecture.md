@@ -558,13 +558,12 @@ the outdoor one.
 | 4c | −2 < d < 2 g/m³ | `no_recommendation` | `indoor_humidity_high`, `outdoor_air_not_drier` |
 | 4d | d ≥ 2 g/m³, outdoor PM2.5 above 15 μg/m³ | `no_recommendation` | `indoor_humidity_high`, `outdoor_pm25_moderate` |
 
-`continuing` is true when the decision before was `ventilate` because of
-humidity. 4a then also holds down to 5 points below the limit and to d = 1 g/m³.
-When it no longer holds, the situation is judged as if advice had never begun,
-so the same readings never give two verdicts in turn. `SkyLumaContext` keeps
-the flag in memory only: a restart or any other verdict in between, also one
-caused by a reading that dropped out, starts again from the limits for
-beginning.
+`continuing` is true while a recommendation because of humidity is going on,
+also across a missing reading (see [Adaptation](#adaptation)). 4a then also
+holds down to 5 points below the limit and to d = 1 g/m³. When it no longer
+holds, the situation is judged as if advice had never begun, so the same
+readings never give two verdicts in turn. A missing or old reading is never used
+itself: until the next one arrives there is no recommendation.
 
 The numbers are rules of thumb of this integration. 2 g/m³ is about what an
 hourly forecast can be off by; it is no physical minimum for drying a room.
@@ -614,9 +613,17 @@ has a running number. `track` is called after every decision:
   that reopens the same recommendation; later it starts a new one. This covers
   a sensor that drops out and the first moments after a restart, when the
   indoor sensor has no state yet.
-- Any other verdict closes it for good. That includes `no_action_needed` while
-  the humidity could not be checked: with a PM2.5 sensor, a recommendation
-  because of humidity ends for good when a humidity reading drops out.
+- Any other verdict closes it for good.
+- A recommendation because of humidity (`for_humidity`) is also only interrupted
+  by `no_action_needed` while the humidity could not be checked, and it can
+  resume for as long as it can be rated, one hour. Many humidity sensors report
+  every half hour or hour, longer than the 15 minutes a reading counts.
+  `airing_humidity` says whether it is going on or can resume; the engine's
+  `continuing` is that.
+- High indoor PM2.5 never continues a recommendation because of humidity. It
+  starts one of its own, which then goes on if humidity is left as the reason.
+- `for_humidity` is not stored. After a restart the 15 minutes apply, and a
+  humidity sensor that reports after the PM2.5 sensor starts a new one.
 - A closed recommendation can be rated for one hour.
 
 Rating compares the number of the recommendation with the one rated last, which

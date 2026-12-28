@@ -20,6 +20,7 @@ from .models import (
     Recommendation,
 )
 from .rules import (
+    airing_humidity,
     feedback_view,
     rebase,
     reset,
@@ -40,6 +41,7 @@ __all__ = [
     "FeedbackStatus",
     "FeedbackView",
     "Recommendation",
+    "airing_humidity",
     "feedback_view",
     "rebase",
     "reset",

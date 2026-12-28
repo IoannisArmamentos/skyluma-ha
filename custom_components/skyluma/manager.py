@@ -53,6 +53,7 @@ from .activities import (
 from .adaptation import (
     AdaptationState,
     FeedbackView,
+    airing_humidity,
     feedback_view,
     rebase,
     reset,
@@ -212,9 +213,6 @@ class SkyLumaContext:
         )
         self.snapshot: ContextSnapshot
         self.decision: Decision
-        # Whether the latest decision recommended ventilating because of
-        # humidity, which then goes on longer. In memory only.
-        self._airing_humidity = False
         self.weather: WeatherView
         self.readings: Readings
         self.laundry: LaundryPlan
@@ -403,11 +401,17 @@ class SkyLumaContext:
         """Build a new snapshot, decide again and follow the recommendation."""
         self.snapshot = self._build()
         self.decision = evaluate_ventilation(
-            self.snapshot, self.thresholds, continuing=self._airing_humidity
+            self.snapshot,
+            self.thresholds,
+            continuing=airing_humidity(self.adaptation, self.snapshot.created_at),
         )
-        self._airing_humidity = self.decision.airs_humidity
         self.adaptation = track(
-            self.adaptation, self.decision.verdict, self.snapshot.created_at
+            self.adaptation,
+            self.decision.verdict,
+            self.snapshot.created_at,
+            humidity=None
+            if self.decision.humidity_unchecked
+            else self.decision.airs_humidity,
         )
         # Made from the snapshot, never the other way round: nothing the
         # weather entity shows can reach the decision.

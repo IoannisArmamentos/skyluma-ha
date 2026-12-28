@@ -32,11 +32,10 @@ known then, and the dashboard reads *Not enough data*. It is not sent
 again when the reading returns; the recommendation can still be rated on
 the dashboard.
 
-This does not hold for a recommendation because of
-[humidity](recommendation.md#humidity) in a home that also has a PM2.5 sensor:
-when the humidity reading drops out PM2.5 decides alone, and its return is
-announced as a new recommendation. Make sure that the
-[sensor reports often enough](recommendation.md#sensors-that-report-rarely).
+For a recommendation because of
+[humidity](recommendation.md#sensors-that-report-rarely) the reading may be
+missing for up to an hour. If indoor PM2.5 becomes high meanwhile, that is
+announced on its own.
 
 If you imported the blueprint before, import it again to get the shorter
 text: Home Assistant keeps the copy it has.

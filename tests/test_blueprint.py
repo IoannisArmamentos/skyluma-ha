@@ -33,15 +33,19 @@ from pytest_homeassistant.common import (
 )
 
 from custom_components.skyluma.const import (
+    CONF_INDOOR_HUMIDITY,
+    CONF_INDOOR_HUMIDITY_THRESHOLD,
     CONF_INDOOR_PM25,
+    CONF_INDOOR_TEMPERATURE,
     CONF_MIN_OUTDOOR_TEMPERATURE,
     DOMAIN,
 )
 
-from .conftest import URL, advance, setup_integration
+from .conftest import URL, advance, make_entry, setup_integration
 from .test_feedback import (
     FEEDBACK,
     INDOOR,
+    MINIMUM,
     PM25_ATTRIBUTES,
     RATINGS,
     RECOMMENDATION,
@@ -739,3 +743,181 @@ async def test_recommendations_at_the_same_instant_in_two_locations(
 
     assert state(hass, RATINGS).state == "0"
     assert state(hass, "sensor.skyluma_cabin_too_cold_ratings").state == "1"
+
+
+# --- Humidity sensors that report rarely -------------------------------------------
+
+
+TEMPERATURE, HUMIDITY = "sensor.room_temperature", "sensor.room_humidity"
+
+
+async def report_climate(hass: HomeAssistant, humidity: float | str) -> None:
+    """Let the room's humidity and temperature sensors report."""
+    for entity_id, value, unit in ((TEMPERATURE, 22, "°C"), (HUMIDITY, humidity, "%")):
+        hass.states.async_set(
+            entity_id, str(value), {"unit_of_measurement": unit}, force_update=True
+        )
+    await hass.async_block_till_done()
+
+
+async def start_humid(hass: HomeAssistant, serve: Any, *, pm25: bool = True) -> None:
+    """Set up a humid room with drier air outside, a phone and the automation."""
+    serve(temperature=14)
+    await report_climate(hass, 50)
+    options: dict[str, Any] = {
+        CONF_INDOOR_TEMPERATURE: TEMPERATURE,
+        CONF_INDOOR_HUMIDITY: HUMIDITY,
+        CONF_INDOOR_HUMIDITY_THRESHOLD: 60.0,
+    }
+    if pm25:
+        await start(hass, indoor="10", **options)
+    else:
+        await setup_integration(hass, make_entry(options))
+    await automate(hass, {**HOME, "phone": await add_phone(hass)})
+    assert state(hass).state == "no_action_needed"
+
+
+async def silence(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, minutes: int
+) -> None:
+    """Let time pass in which only the PM2.5 sensor, if any, reports."""
+    for _ in range(minutes // 5):
+        await advance(hass, freezer, timedelta(minutes=5))
+        if (pm25 := hass.states.get(INDOOR)) is not None:
+            hass.states.async_set(
+                INDOOR, pm25.state, pm25.attributes, force_update=True
+            )
+            await hass.async_block_till_done()
+
+
+@pytest.mark.parametrize("pm25", [True, False])
+@pytest.mark.parametrize("every", [10, 20, 30, 60])
+async def test_rare_reports_of_a_humid_room_are_one_recommendation(
+    hass: HomeAssistant,
+    recorded_time: FrozenDateTimeFactory,
+    pushed: Pushed,
+    serve,
+    every: int,
+    pm25: bool,
+) -> None:
+    await start_humid(hass, serve, pm25=pm25)
+    await report_climate(hass, 70)
+    began = state(hass, FEEDBACK).attributes["recommended_at"]
+    await tap(hass, button(announcements(pushed)[0]))
+
+    for _ in range(120 // every):
+        await silence(hass, recorded_time, every)
+        # While the readings are too old nothing is recommended.
+        unknown = "no_action_needed" if pm25 else "insufficient_data"
+        assert state(hass).state == ("ventilate" if every <= 15 else unknown)
+        await report_climate(hass, 70)
+        assert state(hass).state == "ventilate"
+        await tap(hass, button(announcements(pushed)[-1]))
+
+    assert state(hass, FEEDBACK).attributes["recommended_at"] == began
+    assert len(announcements(pushed)) == 1
+    assert state(hass, RATINGS).state == "1"
+    assert state(hass, MINIMUM).state == "12.0"
+
+
+async def test_humidity_that_recovered_and_rose_again_is_announced(
+    hass: HomeAssistant, recorded_time: FrozenDateTimeFactory, pushed: Pushed, serve
+) -> None:
+    await start_humid(hass, serve)
+    await report_climate(hass, 70)
+
+    # The sensor is silent, and then reports that the room has recovered.
+    await silence(hass, recorded_time, 20)
+    await report_climate(hass, 50)
+    await silence(hass, recorded_time, 20)
+    await report_climate(hass, 70)
+
+    assert state(hass).state == "ventilate"
+    first, second = announcements(pushed)
+    assert button(first) != button(second)
+    await tap(hass, button(second))
+    assert state(hass, RATINGS).state == "1"
+
+
+async def test_humid_room_after_a_long_silence_is_announced(
+    hass: HomeAssistant, recorded_time: FrozenDateTimeFactory, pushed: Pushed, serve
+) -> None:
+    """More than an hour after the advice was lost it can no longer be rated."""
+    await start_humid(hass, serve)
+    await report_climate(hass, 70)
+
+    await silence(hass, recorded_time, 90)
+    await report_climate(hass, 70)
+
+    assert len(announcements(pushed)) == 2
+
+
+async def test_high_pm25_while_the_humidity_is_unknown_is_announced(
+    hass: HomeAssistant, recorded_time: FrozenDateTimeFactory, pushed: Pushed, serve
+) -> None:
+    await start_humid(hass, serve)
+    await report_climate(hass, 70)
+    await tap(hass, button(announcements(pushed)[0]))
+    await silence(hass, recorded_time, 20)
+
+    await set_indoor(hass, "40")
+
+    second = announcements(pushed)[-1]
+    assert len(announcements(pushed)) == 2
+    assert second["message"] == "High indoor PM2.5 · 40 μg/m³"
+    await tap(hass, button(second))
+    assert state(hass, RATINGS).state == "2"
+
+
+async def test_pm25_that_fell_and_rose_while_humidity_is_unknown_is_announced(
+    hass: HomeAssistant, recorded_time: FrozenDateTimeFactory, pushed: Pushed, serve
+) -> None:
+    """A recommendation because of PM2.5 ends with PM2.5, checked humidity or not."""
+    await start_humid(hass, serve)
+    await report_climate(hass, "unavailable")
+    await set_indoor(hass, "40")
+
+    await set_indoor(hass, "10")
+    await advance(hass, recorded_time, timedelta(minutes=1))
+    await set_indoor(hass, "40")
+
+    assert len(announcements(pushed)) == 2
+
+
+async def test_pm25_that_becomes_the_reason_is_announced(
+    hass: HomeAssistant, recorded_time: FrozenDateTimeFactory, pushed: Pushed, serve
+) -> None:
+    """The advice because of humidity can go on for hours; this is news."""
+    await start_humid(hass, serve)
+    await report_climate(hass, 70)
+    await tap(hass, button(announcements(pushed)[0]))
+    await advance(hass, recorded_time, timedelta(minutes=5))
+
+    await set_indoor(hass, "40")
+
+    first, second = announcements(pushed)
+    assert first["message"] == "High indoor humidity · 70%"
+    assert second["message"] == "High indoor PM2.5 · 40 μg/m³"
+    await tap(hass, button(second))
+    assert state(hass, RATINGS).state == "2"
+
+    # PM2.5 falls. The room is humid as before, which was told already.
+    await advance(hass, recorded_time, timedelta(minutes=5))
+    await set_indoor(hass, "10")
+    assert state(hass).state == "ventilate"
+    assert len(announcements(pushed)) == 2
+
+
+async def test_wandering_humidity_that_is_reported_rarely_is_announced_once(
+    hass: HomeAssistant, recorded_time: FrozenDateTimeFactory, pushed: Pushed, serve
+) -> None:
+    """Between the limits to begin and to end it goes on, over the gaps too."""
+    await start_humid(hass, serve)
+
+    for humidity in (62, 57, 63, 58, 56, 61):
+        await report_climate(hass, humidity)
+        assert state(hass).state == "ventilate"
+        await silence(hass, recorded_time, 20)
+        assert state(hass).state == "no_action_needed"
+
+    assert len(announcements(pushed)) == 1

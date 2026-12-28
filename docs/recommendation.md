@@ -92,20 +92,18 @@ ventilating dries a room with a smaller difference too, only less surely.
 
 ### Sensors that report rarely
 
-A reading counts for 15 minutes. A humidity or temperature sensor that reports
-less often drops out in between: the recommendation ends, and with a PM2.5
-sensor each return is a new recommendation with its own notification. One that
-reports every 20 minutes can announce the same humid room 72 times a day.
+A reading counts for 15 minutes. Many humidity sensors report less often, every
+half hour or hour. In between the humidity is not known, and the state says so:
+*No action needed* with "Humidity not checked", or *Insufficient data* without
+a PM2.5 sensor. The next report continues the same recommendation when it comes
+within an hour, so a humid room is announced and can be rated once. It ends
+when a reading says that the room has recovered.
 
-Before you use the notification with a humidity limit, check in the sensor's
-history or your integration's settings that it reports at least every
-15 minutes. For an MQTT sensor in Home Assistant a message with an unchanged
-value does not count as a report unless the sensor has the option
-[`force_update`](https://www.home-assistant.io/integrations/sensor.mqtt/#force_update).
-It is off by default, and Home Assistant advises against it in general because
-every message is then written to its history; set it only for the one or two
-sensors selected here. Zigbee2MQTT sets such options per device under
-[`homeassistant`](https://www.zigbee2mqtt.io/guide/usage/integrations/home_assistant.html#overriding-discovery-properties).
+After more than an hour without a reading the next one starts a new
+recommendation, with a notification of its own. That affects sensors that report
+less often than about every 75 minutes. It can also affect sensors that send
+only changes: Home Assistant's MQTT sensors, for example, do not count a
+message with an unchanged value as a report.
 
 ## Feedback
 
@@ -151,7 +149,10 @@ What counts as a recommendation:
   rated once.
 - If data is lost for up to 15 minutes, for instance while a sensor is offline
   or Home Assistant restarts, and the state then returns to *Ventilate
-  briefly*, it is still the same recommendation.
+  briefly*, it is still the same recommendation. For one because of
+  [humidity](#humidity) this time is an hour.
+- When indoor PM2.5 reaches its limit during a recommendation because of
+  humidity, that is a new recommendation.
 - A recommendation can still be rated for one hour after it ended, because you
   usually notice the cold after airing. Without a recommendation in that time,
   the button answers with a message and nothing is counted.
@@ -208,8 +209,8 @@ sensors that have the device class. A sensor that is offline at the moment
 can still be selected.
 
 A reading counts as current for 15 minutes after the sensor last reported it,
-even when the value did not change (for MQTT sensors see
-[above](#sensors-that-report-rarely)). A sensor that stays silent longer is treated
+even when the value did not change (see also
+[Sensors that report rarely](#sensors-that-report-rarely)). A sensor that stays silent longer is treated
 as stale. "Reported" means the time Home Assistant received the state from the
 sensor's integration, which is not necessarily the time the device measured.
 See [Architecture](architecture.md#freshness) for the details and their

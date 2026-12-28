@@ -158,7 +158,9 @@ async def test_steady_humidity_between_the_limits_of_a_low_threshold(
     assert state(hass, FEEDBACK).attributes["recommended_at"] == began
 
 
-async def test_dropout_ends_the_advice_and_is_named(hass: HomeAssistant, serve) -> None:
+async def test_dropout_interrupts_the_advice_and_is_named(
+    hass: HomeAssistant, serve
+) -> None:
     await start(hass, serve)
     began = state(hass, FEEDBACK).attributes["recommended_at"]
     assert await say(hass, humidity=57) == "ventilate"
@@ -173,10 +175,14 @@ async def test_dropout_ends_the_advice_and_is_named(hass: HomeAssistant, serve) 
     assert attributes["indoor_humidity"] is None
     assert attributes["indoor_humidity_status"] == "missing"
 
-    # It does not go on below the limit, and begins anew at the limit.
+    # The next reading is judged as if none had been missing.
+    assert await say(hass, humidity=57) == "ventilate"
+    assert state(hass, FEEDBACK).attributes["recommended_at"] == began
+
+    # Once a reading says that it is over, the lower limits no longer hold.
+    assert await say(hass, humidity=54) == "no_action_needed"
+    assert await say(hass, humidity="unavailable") == "no_action_needed"
     assert await say(hass, humidity=57) == "no_action_needed"
-    assert await say(hass, humidity=65) == "ventilate"
-    assert state(hass, FEEDBACK).attributes["recommended_at"] >= began
 
 
 async def test_reading_that_grows_old_ends_the_advice(
