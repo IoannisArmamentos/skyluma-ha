@@ -12,6 +12,7 @@ from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.skyluma.const import (
     CONF_INDOOR_HUMIDITY,
+    CONF_INDOOR_HUMIDITY_THRESHOLD,
     CONF_INDOOR_PM25,
     CONF_INDOOR_PM25_THRESHOLD,
     CONF_INDOOR_PRESSURE,
@@ -607,6 +608,7 @@ async def test_form_shows_the_sensors_and_folds_the_limits_away(
         CONF_OUTDOOR_PM25_CLEAN_THRESHOLD,
         CONF_OUTDOOR_PM25_POLLUTED_THRESHOLD,
         CONF_MIN_OUTDOOR_TEMPERATURE,
+        CONF_INDOOR_HUMIDITY_THRESHOLD,
     ]
     assert parts["limits"].options == {"collapsed": True}
 

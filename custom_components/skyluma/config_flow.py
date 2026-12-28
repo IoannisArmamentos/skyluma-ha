@@ -23,6 +23,7 @@ from homeassistant.const import (
     CONF_LOCATION,
     CONF_LONGITUDE,
     CONF_URL,
+    PERCENTAGE,
     Platform,
 )
 from homeassistant.core import HomeAssistant, callback
@@ -54,6 +55,7 @@ from .api import (
 )
 from .const import (
     CONF_CONFIRM_REPLACED,
+    CONF_INDOOR_HUMIDITY_THRESHOLD,
     CONF_INDOOR_PM25,
     CONF_INDOOR_PM25_THRESHOLD,
     CONF_MIN_OUTDOOR_TEMPERATURE,
@@ -203,6 +205,17 @@ def _options_schema(
                     max=degrees(MIN_OUTDOOR_TEMPERATURE_HIGHEST),
                     step=0.1,
                     unit_of_measurement=temperature_unit,
+                    mode=NumberSelectorMode.BOX,
+                )
+            ),
+            # Empty means off. Nothing is filled in, or saving the form for
+            # another reason would switch it on.
+            probatio.Optional(CONF_INDOOR_HUMIDITY_THRESHOLD): NumberSelector(
+                NumberSelectorConfig(
+                    min=40,
+                    max=90,
+                    step=1,
+                    unit_of_measurement=PERCENTAGE,
                     mode=NumberSelectorMode.BOX,
                 )
             ),

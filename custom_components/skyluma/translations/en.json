@@ -104,7 +104,7 @@
     "step": {
       "init": {
         "title": "Sensors and limits",
-        "description": "Outdoor weather and air quality need no settings. Everything here is about ventilation recommendations, and all of it is optional.\n\n**Indoor sensors.** Indoor PM2.5 is the one sensor recommendations need. Temperature and humidity only add context to the details and never change a recommendation. Pressure is not used yet. Clear a field to stop using a sensor. Readings stay in Home Assistant and are never sent to SkyLuma.",
+        "description": "Outdoor weather and air quality need no settings. Everything here is about ventilation recommendations, and all of it is optional.\n\n**Indoor sensors.** Recommendations need indoor PM2.5, or temperature and humidity together with a limit for indoor humidity. Without that limit, temperature and humidity only add context to the details. Pressure is not used yet. Clear a field to stop using a sensor. Readings stay in Home Assistant and are never sent to SkyLuma.",
         "data": {
           "indoor_pm25": "Indoor PM2.5",
           "indoor_temperature": "Indoor temperature",
@@ -112,9 +112,9 @@
           "indoor_pressure": "Indoor atmospheric pressure"
         },
         "data_description": {
-          "indoor_pm25": "Needed for recommendations. A reading counts as current for 15 minutes after the sensor last reported it.",
-          "indoor_temperature": "Context only. With humidity it gives the indoor absolute humidity.",
-          "indoor_humidity": "Context only.",
+          "indoor_pm25": "A reading counts as current for 15 minutes after the sensor last reported it.",
+          "indoor_temperature": "With humidity it gives how much moisture the indoor air holds.",
+          "indoor_humidity": "Context only, unless you set \"Indoor humidity that calls for ventilation\" under the limits below. That also needs the indoor temperature.",
           "indoor_pressure": "Not used yet. Its reading appears only in the diagnostics download."
         },
         "sections": {
@@ -135,13 +135,15 @@
               "indoor_pm25_threshold": "Indoor PM2.5 that calls for ventilation",
               "outdoor_pm25_clean_threshold": "Highest outdoor PM2.5 for ventilating",
               "outdoor_pm25_polluted_threshold": "Outdoor PM2.5 that speaks against ventilating",
-              "min_outdoor_temperature": "Minimum outdoor temperature"
+              "min_outdoor_temperature": "Minimum outdoor temperature",
+              "indoor_humidity_threshold": "Indoor humidity that calls for ventilation"
             },
             "data_description": {
               "indoor_pm25_threshold": "Ventilation is considered when indoor PM2.5 is at or above this value.",
               "outdoor_pm25_clean_threshold": "Ventilation is recommended only when outdoor PM2.5 is at or below this value.",
               "outdoor_pm25_polluted_threshold": "Ventilation is advised against when outdoor PM2.5 is at or above this value. Between the two outdoor limits no recommendation is made.",
-              "min_outdoor_temperature": "Ventilation is advised against when it is colder outside than this. \"Too cold\" feedback raises the value in use above it. Changing this value discards what was learned from feedback."
+              "min_outdoor_temperature": "Ventilation is advised against when it is colder outside than this. \"Too cold\" feedback raises the value in use above it. Changing this value discards what was learned from feedback.",
+              "indoor_humidity_threshold": "Optional. Empty means humidity plays no part; 60% is a common choice. Ventilation is then also recommended when indoor humidity is at or above this value and the outdoor air holds clearly less moisture. Needs the indoor temperature and humidity sensors."
             }
           }
         }
@@ -339,6 +341,18 @@
           "outdoor_absolute_humidity": {
             "name": "Outdoor absolute humidity"
           },
+          "indoor_humidity": {
+            "name": "Indoor humidity"
+          },
+          "indoor_humidity_status": {
+            "name": "Indoor humidity reading",
+            "state": {
+              "fresh": "Current",
+              "stale": "Outdated",
+              "missing": "Missing",
+              "invalid": "Invalid"
+            }
+          },
           "indoor_pm25_threshold": {
             "name": "Indoor PM2.5 that calls for ventilation"
           },
@@ -350,6 +364,9 @@
           },
           "min_outdoor_temperature": {
             "name": "Minimum outdoor temperature in use"
+          },
+          "indoor_humidity_threshold": {
+            "name": "Indoor humidity that calls for ventilation"
           },
           "temperature_unit": {
             "name": "Temperature unit"

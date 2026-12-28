@@ -57,6 +57,8 @@ CONF_INDOOR_PM25_THRESHOLD = "indoor_pm25_threshold"
 CONF_OUTDOOR_PM25_CLEAN_THRESHOLD = "outdoor_pm25_clean_threshold"
 CONF_OUTDOOR_PM25_POLLUTED_THRESHOLD = "outdoor_pm25_polluted_threshold"
 CONF_MIN_OUTDOOR_TEMPERATURE = "min_outdoor_temperature"
+# Relative humidity in %. Without it humidity plays no part in the advice.
+CONF_INDOOR_HUMIDITY_THRESHOLD = "indoor_humidity_threshold"
 
 # The range in which the minimum outdoor temperature may be set, and the
 # highest value feedback may raise it to.

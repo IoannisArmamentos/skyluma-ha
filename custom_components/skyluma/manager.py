@@ -60,6 +60,7 @@ from .adaptation import (
     track,
 )
 from .const import (
+    CONF_INDOOR_HUMIDITY_THRESHOLD,
     CONF_INDOOR_PM25_THRESHOLD,
     CONF_INDOOR_SENSOR_IDS,
     CONF_MIN_OUTDOOR_TEMPERATURE,
@@ -131,6 +132,7 @@ def thresholds_from_options(options: Mapping[str, Any]) -> VentilationThresholds
         outdoor_temperature_min=options.get(
             CONF_MIN_OUTDOOR_TEMPERATURE, DEFAULT_THRESHOLDS.outdoor_temperature_min
         ),
+        indoor_humidity=options.get(CONF_INDOOR_HUMIDITY_THRESHOLD),
     )
 
 
@@ -210,6 +212,9 @@ class SkyLumaContext:
         )
         self.snapshot: ContextSnapshot
         self.decision: Decision
+        # Whether the latest decision recommended ventilating because of
+        # humidity, which then goes on longer. In memory only.
+        self._airing_humidity = False
         self.weather: WeatherView
         self.readings: Readings
         self.laundry: LaundryPlan
@@ -397,7 +402,10 @@ class SkyLumaContext:
     def _update(self) -> None:
         """Build a new snapshot, decide again and follow the recommendation."""
         self.snapshot = self._build()
-        self.decision = evaluate_ventilation(self.snapshot, self.thresholds)
+        self.decision = evaluate_ventilation(
+            self.snapshot, self.thresholds, continuing=self._airing_humidity
+        )
+        self._airing_humidity = self.decision.airs_humidity
         self.adaptation = track(
             self.adaptation, self.decision.verdict, self.snapshot.created_at
         )
@@ -690,6 +698,8 @@ class SkyLumaContext:
             decision.indoor_pm25.status,
             decision.indoor_pm25.reason,
             decision.indoor_pm25.value,
+            decision.indoor_humidity.status,
+            decision.indoor_humidity.value,
             self.adaptation,
             self.feedback,
             self._coordinator.endpoints,

@@ -520,12 +520,15 @@ class VentilationRecommendationSensor(SkyLumaEntity, SensorEntity):
             ],
             "indoor_absolute_humidity": decision.indoor_absolute_humidity,
             "outdoor_absolute_humidity": decision.outdoor_absolute_humidity,
+            "indoor_humidity": _value(decision.indoor_humidity),
+            "indoor_humidity_status": decision.indoor_humidity.status.value,
             "indoor_pm25_threshold": thresholds.indoor_pm25,
             "outdoor_pm25_clean_threshold": thresholds.outdoor_pm25_clean,
             "outdoor_pm25_polluted_threshold": thresholds.outdoor_pm25_polluted,
             "min_outdoor_temperature": _degrees(
                 thresholds.effective_outdoor_temperature_min, unit
             ),
+            "indoor_humidity_threshold": thresholds.indoor_humidity,
             "temperature_unit": unit,
         }
 
