@@ -60,28 +60,35 @@ def test_fresh_reading() -> None:
     assert result.unit == "μg/m³"
     assert result.source is Source.SENSOR
     assert result.measured_at == NOW - timedelta(minutes=5)
-    assert result.valid_until == NOW + timedelta(minutes=10)
+    assert result.valid_until == NOW + timedelta(minutes=115)
 
 
 @pytest.mark.parametrize(
     ("reported_ago", "status"),
     [
         (timedelta(0), Status.FRESH),
-        (timedelta(minutes=14, seconds=59), Status.FRESH),
-        (timedelta(minutes=15), Status.FRESH),
-        (timedelta(minutes=15, microseconds=1), Status.STALE),
-        (timedelta(minutes=16), Status.STALE),
+        (timedelta(minutes=61), Status.FRESH),
+        (timedelta(hours=1, minutes=59, seconds=59), Status.FRESH),
+        (timedelta(hours=2), Status.FRESH),
+        (timedelta(hours=2, microseconds=1), Status.STALE),
+        (timedelta(minutes=121), Status.STALE),
         (timedelta(days=3), Status.STALE),
     ],
 )
-def test_fifteen_minute_boundary(reported_ago: timedelta, status: Status) -> None:
-    result = evaluate(reading(reported_ago=reported_ago))
+@pytest.mark.parametrize(
+    ("quantity", "unit"),
+    [(Quantity.PM25, "μg/m³"), (Quantity.TEMPERATURE, "°C"), (Quantity.HUMIDITY, "%")],
+)
+def test_two_hour_boundary(
+    quantity: Quantity, unit: str, reported_ago: timedelta, status: Status
+) -> None:
+    result = evaluate(reading(unit=unit, reported_ago=reported_ago), quantity)
 
     assert result.status is status
 
 
 def test_stale_reading_keeps_its_last_value() -> None:
-    result = evaluate(reading("40", reported_ago=timedelta(minutes=20)))
+    result = evaluate(reading("40", reported_ago=timedelta(minutes=130)))
 
     assert result.status is Status.STALE
     assert result.reason is Reason.TOO_OLD
@@ -274,19 +281,19 @@ def test_times_in_other_zones_are_compared_as_instants() -> None:
     assert result.status is Status.FRESH
     assert result.measured_at == datetime(2026, 12, 26, 11, 50, tzinfo=UTC)
     assert result.measured_at.tzinfo is UTC
-    assert result.valid_until == datetime(2026, 12, 26, 12, 5, tzinfo=UTC)
+    assert result.valid_until == datetime(2026, 12, 26, 13, 50, tzinfo=UTC)
 
 
 def test_daylight_saving_change_does_not_shift_the_age() -> None:
-    """In Athens, 03:50 UTC+3 is 20 minutes before 03:10 UTC+2 on the same night."""
-    before = datetime(2026, 10, 25, 3, 50, tzinfo=timezone(timedelta(hours=3)))
-    after = datetime(2026, 10, 25, 3, 10, tzinfo=timezone(timedelta(hours=2)))
+    """In Athens, 02:50 UTC+3 is 130 minutes before 04:00 UTC+2 on the same night."""
+    before = datetime(2026, 10, 25, 2, 50, tzinfo=timezone(timedelta(hours=3)))
+    after = datetime(2026, 10, 25, 4, 0, tzinfo=timezone(timedelta(hours=2)))
     value = SensorReading(
         state="40", unit="μg/m³", reported_at=before, changed_at=before
     )
 
     assert evaluate(value, now=after).status is Status.STALE
-    assert evaluate(value, now=before + timedelta(minutes=15)).status is Status.FRESH
+    assert evaluate(value, now=before + timedelta(hours=2)).status is Status.FRESH
 
 
 def test_times_without_offset_are_rejected() -> None:

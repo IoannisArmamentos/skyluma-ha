@@ -112,8 +112,8 @@
           "indoor_pressure": "Indoor atmospheric pressure"
         },
         "data_description": {
-          "indoor_pm25": "A reading counts as current for 15 minutes after the sensor last reported it.",
-          "indoor_temperature": "Compared with the heat outside. With humidity it also gives how much moisture the indoor air holds.",
+          "indoor_pm25": "A reading counts for two hours after its last report, for temperature and humidity too. While this sensor is unavailable there is no recommendation.",
+          "indoor_temperature": "Compared with the heat outside. From 35 °C (95 °F) outside on, only a reading from the last 15 minutes can allow ventilating. With humidity it also gives how much moisture the indoor air holds.",
           "indoor_humidity": "Context only, unless you set \"Indoor humidity that calls for ventilation\" under the limits below. That also needs the indoor temperature.",
           "indoor_pressure": "Not used yet. Its reading appears only in the diagnostics download."
         },

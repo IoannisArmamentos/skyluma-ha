@@ -310,8 +310,8 @@ class _Explainer:
         forecast = decision.outdoor_temperature.source is Source.WEATHER_FORECAST
         value = self._value(decision.outdoor_temperature)
         room, last = decision.indoor_temperature, decision.last_indoor_temperature
-        fresh = room.is_fresh and room.value is not None
-        known = room if fresh else last
+        present = decision.room_is_present
+        known = room if room.is_fresh else last
         inside = None if known is None else known.value
         outside_said = _degrees(value, self._unit)
         inside_said = "" if inside is None else _degrees(inside, self._unit)
@@ -324,14 +324,14 @@ class _Explainer:
             unit=self._unit,
         )
         difference = decision.last_difference
-        if not fresh and (difference is None or difference < HOTTER_BY):
+        if not present and (difference is None or difference < HOTTER_BY):
             return self._say(
                 "hot_room_unknown",
                 outside=outside,
                 limit=_degrees(VERY_HOT, self._unit),
             )
         return self._say(
-            "hotter_than_room" if fresh else "hotter_than_last",
+            "hotter_than_room" if present else "hotter_than_last",
             outside=outside,
             room=inside_said,
             unit=self._unit,

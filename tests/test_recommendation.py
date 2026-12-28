@@ -20,6 +20,7 @@ from custom_components.skyluma.diagnostics import async_get_config_entry_diagnos
 from .conftest import (
     advance,
     make_entry,
+    reported_earlier,
     setup_integration,
 )
 
@@ -229,6 +230,7 @@ async def test_recommendation_expires_with_the_indoor_reading(
 ) -> None:
     serve()
     await start(hass, "40")
+    reported_earlier(hass, INDOOR, 105)
 
     await advance(hass, recorded_time, timedelta(minutes=14, seconds=59))
     assert state(hass).state == "ventilate"
@@ -298,6 +300,7 @@ async def test_cold_gives_no_verdict_once_the_indoor_reading_is_stale(
     serve(outdoor_pm25=8, temperature=5)
     await start(hass, "40")
     assert state(hass).state == "do_not_ventilate"
+    reported_earlier(hass, INDOOR, 105)
 
     await advance(hass, recorded_time, timedelta(minutes=15, seconds=2))
 

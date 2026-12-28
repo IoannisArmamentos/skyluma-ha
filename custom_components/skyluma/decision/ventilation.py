@@ -193,11 +193,12 @@ def _too_hot(decision: Decision, airing: Airing | None) -> bool:
         return False
     if difference is not None and difference >= HOTTER_BY + margin:
         return True
-    if difference is not None and decision.indoor_temperature.is_fresh:
+    if difference is not None and decision.room_is_present:
         return degrees >= VERY_HOT + margin and difference > margin
     # An old reading can speak against ventilating, as above, but not for it.
-    # Once interrupted, advice does not come back on the strength of one either.
-    if airing is not None and airing.interrupted:
+    # Once interrupted, advice does not come back on the strength of one either,
+    # and advice against humidity could not go on at all without a reading.
+    if airing is not None and (airing.interrupted or airing.for_humidity):
         margin = 0.0
     return degrees >= VERY_HOT + margin
 

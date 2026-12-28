@@ -1,5 +1,6 @@
 """Tests for the heat outside, which holds advice to ventilate back."""
 
+from dataclasses import replace
 from datetime import timedelta
 from itertools import product
 from typing import Any
@@ -19,7 +20,7 @@ from custom_components.skyluma.decision import (
     summarize_decision,
 )
 
-from .conftest import NOW, snapshot, unusable
+from .conftest import NOW, fresh, snapshot, unusable
 
 VENTILATE = Verdict.VENTILATE
 AVOID = Verdict.DO_NOT_VENTILATE
@@ -171,6 +172,87 @@ def test_an_old_reading_is_never_more_permissive_than_none() -> None:
         for airing in (None, FOR_PM25, INTERRUPTED):
             if judge(outside, last=last, airing=airing).verdict is VENTILATE:
                 assert judge(outside, airing=airing).verdict is VENTILATE
+
+
+def aged(value: float, minutes: float = 15.1) -> Measurement:
+    """Return a reading that still counts, but is not of the present."""
+    measured_at = NOW - timedelta(minutes=minutes)
+    return replace(fresh(Quantity.TEMPERATURE, value), measured_at=measured_at)
+
+
+@pytest.mark.parametrize(
+    ("minutes", "verdict"), [(0, VENTILATE), (15, VENTILATE), (15.1, NO_ADVICE)]
+)
+def test_only_a_present_reading_allows_advice_in_great_heat(
+    minutes: float, verdict: Verdict
+) -> None:
+    assert judge(36, room=aged(39, minutes)).verdict is verdict
+
+
+@pytest.mark.parametrize("minutes", [15.1, 60, 120])
+def test_a_reading_that_still_counts_is_never_more_permissive_than_none(
+    minutes: float,
+) -> None:
+    """It gives the very advice a remembered one gives."""
+    temperatures = [value / 2 for value in range(50, 90)]
+    for inside, outside in product(temperatures, temperatures):
+        for airing in (None, FOR_PM25, INTERRUPTED):
+            old = judge(outside, room=aged(inside, minutes), airing=airing)
+            assert old.verdict is judge(outside, last=inside, airing=airing).verdict
+            if old.verdict is VENTILATE:
+                assert judge(outside, airing=airing).verdict is VENTILATE
+
+
+def test_words_about_a_reading_that_is_not_of_the_present() -> None:
+    unknown = judge(36, room=aged(39))
+    assert "present temperature of the room is not known" in unknown.explanation
+    assert "39" not in unknown.explanation
+
+    cooler = judge(36, room=aged(25))
+    assert "the room was at 25 °C at its last report" in cooler.explanation
+    assert "hotter than the room" not in cooler.explanation
+
+
+HUMID_ROOM = {"indoor": 8, "indoor_humidity": 70}
+
+
+@pytest.mark.parametrize(
+    ("outside", "airing", "verdict"),
+    [
+        # Below 35 °C the reading counts for two hours, as any other.
+        (34, None, VENTILATE),
+        (34, FOR_HUMIDITY, VENTILATE),
+        # From there on nothing begins or goes on without a present one.
+        (35, None, AVOID),
+        (35, FOR_HUMIDITY, AVOID),
+    ],
+)
+def test_humidity_in_great_heat_needs_a_present_reading(
+    outside: float, airing: Airing | None, verdict: Verdict
+) -> None:
+    old = judge(outside, room=aged(39), airing=airing, **HUMID_ROOM)
+    assert old.verdict is verdict
+    assert old.heat_unchecked is (verdict is AVOID)
+    present = judge(outside, room=39, airing=airing, **HUMID_ROOM)
+    assert present.verdict is VENTILATE
+
+
+@pytest.mark.parametrize(
+    "given",
+    [
+        # What else is known speaks against ventilating as well.
+        {"outdoor": 20},
+        {"outdoor_humidity": 95},
+        # The room is known to be much cooler.
+        {"room": aged(25), "indoor_humidity": 90},
+    ],
+)
+def test_advice_against_humidity_ends_in_the_heat_when_more_is_known(
+    given: dict[str, Any],
+) -> None:
+    decision = judge(36, airing=FOR_HUMIDITY, **{"room": aged(39)} | HUMID_ROOM | given)
+    assert decision.verdict is not VENTILATE
+    assert not decision.heat_unchecked
 
 
 def test_state_of_a_silent_sensor_counts_only_while_it_is_remembered() -> None:

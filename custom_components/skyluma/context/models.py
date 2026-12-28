@@ -86,7 +86,9 @@ class FreshnessPolicy:
     """How long each kind of data may be used."""
 
     # A local sensor reading is stale once its last report is older than this.
-    indoor_max_age: timedelta = timedelta(minutes=15)
+    # Many sensors report every hour, or only when the value changes, and many
+    # integrations do not pass on a report of the same value at all.
+    indoor_max_age: timedelta = timedelta(hours=2)
     # What a room was like is remembered this long to judge whether it is hotter
     # outside, and for nothing else. It never counts as a present reading.
     last_temperature_max_age: timedelta = timedelta(hours=6)

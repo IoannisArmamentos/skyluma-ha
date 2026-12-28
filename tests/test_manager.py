@@ -27,6 +27,7 @@ from .conftest import (
     WEATHER_URL,
     advance,
     make_entry,
+    reported_earlier,
     setup_integration,
 )
 from .inventory import AT_MOST
@@ -66,8 +67,9 @@ async def test_snapshot_after_setup(
     assert snapshot.indoor.humidity.reason is Reason.NOT_CONFIGURED
     assert snapshot.outdoor.pm25.value == 4.3
     assert snapshot.outdoor.temperature.value == 11.3
-    # The sensors' readings expire first, 15 minutes after their report.
-    assert snapshot.next_change_at == RECORDED_AT + timedelta(minutes=15)
+    # The next forecast hour begins before the sensors' readings expire.
+    assert snapshot.next_change_at == RECORDED_AT.replace(hour=13, minute=0, second=0)
+    assert snapshot.indoor.pm25.valid_until == RECORDED_AT + timedelta(hours=2)
 
 
 async def test_no_entities_are_added_for_indoor_sensors(
@@ -114,6 +116,7 @@ async def test_unchanged_report_renews_freshness_but_not_the_change_time(
     mock_skyluma: AiohttpClientMocker,
     entry: MockConfigEntry,
 ) -> None:
+    reported_earlier(hass, TEMPERATURE, 105)
     await setup_integration(hass, entry)
 
     recorded_time.tick(timedelta(minutes=12))
@@ -123,7 +126,7 @@ async def test_unchanged_report_renews_freshness_but_not_the_change_time(
     pm25 = context(entry).snapshot.indoor.pm25
     assert pm25.measured_at == RECORDED_AT + timedelta(minutes=12)
     assert pm25.changed_at == RECORDED_AT
-    assert pm25.valid_until == RECORDED_AT + timedelta(minutes=27)
+    assert pm25.valid_until == RECORDED_AT + timedelta(minutes=132)
 
     # Seven minutes later only the sensor that kept silent is stale.
     await advance(hass, recorded_time, timedelta(minutes=7))
@@ -138,13 +141,14 @@ async def test_reading_expires_without_any_update(
     mock_skyluma: AiohttpClientMocker,
     entry: MockConfigEntry,
 ) -> None:
+    reported_earlier(hass, PM25, 105)
     await setup_integration(hass, entry)
     notified: list[Status] = []
     context(entry).async_add_listener(
         lambda: notified.append(context(entry).snapshot.indoor.pm25.status)
     )
 
-    # 14:59 after the report: one poll has run in between, the reading holds.
+    # A second before it is two hours old the reading holds.
     await advance(hass, recorded_time, timedelta(minutes=14, seconds=59))
     assert context(entry).snapshot.indoor.pm25.status is Status.FRESH
     requests = mock_skyluma.call_count

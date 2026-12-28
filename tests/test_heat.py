@@ -117,11 +117,17 @@ async def test_last_temperature_is_kept_for_six_hours(
 
     shown = state(hass)
     assert shown.state == "no_recommendation"
-    # Named as what it was, and nothing is calculated from it.
+    # Named as what it was.
+    assert "was at 25 °C at its last report" in shown.attributes["explanation"]
+
+    await pass_time(hass, recorded_time, 105)
+    shown = state(hass)
+    assert shown.state == "no_recommendation"
+    # After two hours nothing is calculated from it either.
     assert "was at 25 °C at its last report" in shown.attributes["explanation"]
     assert shown.attributes["indoor_absolute_humidity"] is None
 
-    await pass_time(hass, recorded_time, 335)
+    await pass_time(hass, recorded_time, 230)
     await advance(hass, recorded_time, timedelta(minutes=4, seconds=59))
     assert state(hass).state == "no_recommendation"
     # Then nothing is known of the room, which is said: advised up to 35 °C.

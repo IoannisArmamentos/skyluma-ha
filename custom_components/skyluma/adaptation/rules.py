@@ -17,7 +17,6 @@ from .models import (
     FEEDBACK_WINDOW,
     MAX_EVENTS,
     RATINGS_NEEDED,
-    RESUME_WINDOW,
     STEP,
     AdaptationEvent,
     AdaptationState,
@@ -36,11 +35,7 @@ def _continues(current: Recommendation, now: datetime, *, for_humidity: bool) ->
         return False
     if current.ended_at is None:
         return True
-    # Climate sensors often report only every half hour or hour. As long as
-    # the recommendation can be rated, their next report continues it.
-    patient = current.for_humidity or current.awaits_temperature
-    window = FEEDBACK_WINDOW if patient else RESUME_WINDOW
-    return current.resumable and now - current.ended_at <= window
+    return current.resumable and now - current.ended_at <= FEEDBACK_WINDOW
 
 
 def _next(
@@ -59,7 +54,6 @@ def _next(
                 ended_at=None,
                 resumable=False,
                 for_humidity=for_humidity,
-                awaits_temperature=False,
             )
         return Recommendation(
             number=1 if current is None else current.number + 1,
@@ -80,14 +74,11 @@ def _next(
             ended_at=now,
             resumable=interrupted,
             for_humidity=current.for_humidity and interrupted,
-            awaits_temperature=heat_unchecked,
         )
     if interrupted:
         return current
     # Conditions changed while the data was back: it will not resume.
-    return replace(
-        current, resumable=False, for_humidity=False, awaits_temperature=False
-    )
+    return replace(current, resumable=False, for_humidity=False)
 
 
 def track(

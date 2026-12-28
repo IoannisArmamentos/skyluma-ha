@@ -32,6 +32,7 @@ from .conftest import (
     configure_options,
     form_fields,
     make_entry,
+    reported_earlier,
     setup_integration,
 )
 
@@ -598,6 +599,7 @@ async def test_explanations_tell_the_cases_apart(
     await note("no value", "unknown")
     await note("invalid", "not a number")
     hass.states.async_set(MONITOR, "40", PM25_ATTRIBUTES)
+    reported_earlier(hass, MONITOR, 105)
     await advance(hass, recorded_time, timedelta(minutes=16))
     await note("stale")
     entity_registry.async_update_entity(
