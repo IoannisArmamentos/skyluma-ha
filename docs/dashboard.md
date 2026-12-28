@@ -445,7 +445,6 @@ sections:
         content: |-
           {% set r = 'sensor.skyluma_home_ventilation_recommendation' %}
           {% set why = {
-            'ventilate': 'All three values are within the limits for ventilating.',
             'no_action_needed': 'The indoor PM2.5 is below its limit, so there is nothing to air out.',
             'do_not_ventilate': 'An outdoor value is beyond its limit, whatever the indoor air is like.'
           } %}

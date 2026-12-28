@@ -85,10 +85,14 @@ What to know about the limits:
 
 - **Without an indoor temperature sensor** a cooled home can still be advised to
   ventilate up to 35 °C outside.
-- **When the sensor is silent**, its last temperature is used for up to two hours,
+- **When the sensor is silent**, its last temperature is used for up to six hours,
   for this comparison only. It can hold advice back. It cannot make advice begin
-  from 35 °C on, or keep it going from 36 °C on. After two hours, or after a
+  from 35 °C on, or keep it going from 36 °C on. After six hours, or after a
   restart with the sensor unavailable, the temperature counts as not known.
+- **When the selected sensor gives no reading** and ventilating is still
+  recommended from 30 °C outside on, the summary says so, as in "Indoors: PM2.5
+  40 μg/m³ · Temp. unknown". Check yourself whether the room is much cooler than
+  it is outside before you open a window.
 - **The outdoor temperature is an estimate** for the area, and one sensor stands
   for the whole home. A sunny wall or a street can be hotter.
 - **Cool cellars:** a cellar at 18 °C is not advised to ventilate at 31 °C

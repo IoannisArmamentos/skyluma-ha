@@ -397,6 +397,50 @@ def test_humidity_in_the_heat() -> None:
     assert summarize_decision(decision) == "Too hot outside · 42 °C"
 
 
+NOT_SELECTED = unusable(Quantity.TEMPERATURE, Status.MISSING, Reason.NOT_CONFIGURED)
+UNREADABLE = unusable(Quantity.TEMPERATURE, Status.INVALID, Reason.NOT_NUMERIC)
+OLD = unusable(Quantity.TEMPERATURE, Status.STALE, Reason.TOO_OLD, value=25.0)
+
+
+@pytest.mark.parametrize(
+    ("given", "why"),
+    [
+        ({"room": SILENT}, "is missing (the sensor is unavailable)"),
+        ({"room": SILENT, "last": 32}, "is missing (the sensor is unavailable)"),
+        ({"room": UNREADABLE}, "is invalid (the value is not a number)"),
+        # What was remembered of it has expired.
+        ({"room": OLD}, "is stale (the last value is too old)"),
+        # Nothing to disclose: checked, not wanted, or not hot.
+        ({"room": 32}, None),
+        ({"room": last_reading(32), "last": 32}, None),
+        ({"room": NOT_SELECTED}, None),
+        ({"room": SILENT, "outside": 29.9}, None),
+    ],
+)
+def test_advice_in_the_heat_discloses_an_unchecked_room(
+    given: dict[str, Any], why: str | None
+) -> None:
+    decision = judge(**{"outside": 33, "airing": FOR_PM25, **given})
+
+    assert decision.verdict is VENTILATE
+    if why is None:
+        assert summarize_decision(decision) == "High indoor PM2.5 · 40 μg/m³"
+        assert "could not be checked" not in decision.explanation
+        return
+    assert summarize_decision(decision) == "Indoors: PM2.5 40 μg/m³ · Temp. unknown"
+    assert decision.explanation.endswith(
+        " Whether the room is much cooler than the heat outside could not be "
+        f"checked: the indoor temperature {why}."
+    )
+
+
+def test_disclosure_begins_at_30_degrees() -> None:
+    assert "unknown" in summarize_decision(judge(30))
+    assert "unknown" in summarize_decision(judge(34.9))
+    # From 35 °C there is no advice to qualify.
+    assert summarize_decision(judge(35)) == "Indoor PM2.5 40 μg/m³ · Hot outside"
+
+
 def test_heat_in_fahrenheit() -> None:
     decision = judge(42, room=25)
     unknown = judge(36)
@@ -418,3 +462,4 @@ def test_lines_fit_a_narrow_tile() -> None:
     for indoor, humidity in ((8, 100), (1000, 50)):
         decision = judge(42.4, room=25, indoor=indoor, indoor_humidity=humidity)
         assert len(summarize_decision(decision, temperature_unit=FAHRENHEIT)) <= 42
+    assert len(summarize_decision(judge(33, indoor=1000))) <= 42

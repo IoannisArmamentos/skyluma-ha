@@ -936,7 +936,9 @@ async def report_room(hass: HomeAssistant, value: float | str) -> None:
     await hass.async_block_till_done()
 
 
-async def start_hot(hass: HomeAssistant, serve: Any, outside: float, room: float):
+async def start_hot(
+    hass: HomeAssistant, serve: Any, outside: float, room: float | str
+) -> None:
     """Set up a home on a hot day, a phone and the automation, then cook."""
     serve(temperature=outside)
     await report_room(hass, room)
@@ -995,6 +997,32 @@ async def test_silent_sensor_announces_nothing_while_the_heat_is_known(
     await report_room(hass, 25)
 
     assert pushed.all == [] or announcements(pushed) == []
+
+
+async def test_notification_says_that_the_room_could_not_be_checked(
+    hass: HomeAssistant, recorded_time: FrozenDateTimeFactory, pushed: Pushed, serve
+) -> None:
+    await start_hot(hass, serve, outside=33, room="unavailable")
+
+    (sent,) = announcements(pushed)
+    assert sent["title"] == "Ventilate now"
+    assert sent["message"] == "Indoors: PM2.5 40 μg/m³ · Temp. unknown"
+    began = state(hass, FEEDBACK).attributes["recommended_at"]
+    await tap(hass, button(sent))
+
+    # A room that turns out to be nearly as hot changes the words only.
+    await report_room(hass, 32)
+    await silence(hass, recorded_time, 10)
+    await report_room(hass, "unavailable")
+    assert state(hass, FEEDBACK).attributes["recommended_at"] == began
+    assert len(announcements(pushed)) == 1
+    assert state(hass, RATINGS).state == "1"
+
+    # One that turns out to be cool ends it.
+    await report_room(hass, 25)
+    assert state(hass).state == "no_recommendation"
+    assert pushed.all[-1]["message"] == "clear_notification"
+    assert state(hass, MINIMUM).state == "12.0"
 
 
 async def test_temperatures_around_a_limit_are_announced_once(

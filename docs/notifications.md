@@ -45,6 +45,10 @@ then reads "Indoor PM2.5 40 μg/m³ · Hot outside". To hear about smoke in any
 weather, add the *Smoke indoors* automation from the table
 [below](#other-things-worth-a-notification).
 
+From 30 °C outside on, "Temp. unknown" in the message means that the selected
+indoor temperature sensor gave no reading, so the room could not be compared
+with the heat.
+
 If you imported the blueprint before, import it again to get the shorter
 text: Home Assistant keeps the copy it has.
 

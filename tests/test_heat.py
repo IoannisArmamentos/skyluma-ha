@@ -96,7 +96,7 @@ async def test_explanation_follows_the_temperature_of_the_room(
 
 
 @pytest.mark.parametrize("gone", ["unavailable", "unknown", "silent"])
-async def test_last_temperature_is_kept_for_two_hours(
+async def test_last_temperature_is_kept_for_six_hours(
     hass: HomeAssistant,
     recorded_time: FrozenDateTimeFactory,
     live: LiveServer,
@@ -121,13 +121,20 @@ async def test_last_temperature_is_kept_for_two_hours(
     assert "was at 25 °C at its last report" in shown.attributes["explanation"]
     assert shown.attributes["indoor_absolute_humidity"] is None
 
-    await pass_time(hass, recorded_time, 95)
+    await pass_time(hass, recorded_time, 335)
+    await advance(hass, recorded_time, timedelta(minutes=4, seconds=59))
     assert state(hass).state == "no_recommendation"
-    # Then it is as if there were no sensor: advised up to 35 °C.
-    await pass_time(hass, recorded_time, 10)
-    assert state(hass).state == "ventilate"
+    # Then nothing is known of the room, which is said: advised up to 35 °C.
+    await advance(hass, recorded_time, timedelta(seconds=3))
+    shown = state(hass)
+    assert shown.state == "ventilate"
+    assert shown.attributes["summary"] == "Indoors: PM2.5 40 μg/m³ · Temp. unknown"
+    assert "could not be checked" in shown.attributes["explanation"]
+    assert "25 °C" not in shown.attributes["explanation"]
 
     assert await say(hass, temperature=25.1) == "no_recommendation"
+    assert await say(hass, temperature=32) == "ventilate"
+    assert state(hass).attributes["summary"] == "High indoor PM2.5 · 40 μg/m³"
 
 
 async def test_old_temperature_does_not_allow_advice_in_great_heat(
@@ -153,6 +160,8 @@ async def test_nothing_is_kept_over_a_reload(hass: HomeAssistant, serve) -> None
     await hass.async_block_till_done()
 
     assert state(hass).state == "ventilate"
+    assert "Temp. unknown" in state(hass).attributes["summary"]
+    assert await say(hass, temperature=25) == "no_recommendation"
 
 
 async def test_fahrenheit(hass: HomeAssistant, serve) -> None:

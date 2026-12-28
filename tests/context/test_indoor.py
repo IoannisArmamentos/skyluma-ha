@@ -315,7 +315,7 @@ def remember(
     )
 
 
-@pytest.mark.parametrize("ago", [1, 15, 16, 120])
+@pytest.mark.parametrize("ago", [1, 15, 16, 120, 360])
 def test_last_temperature_is_never_fresh(ago: float) -> None:
     last = remember(None, temperature("77", ago, "°F"))
 
@@ -323,7 +323,7 @@ def test_last_temperature_is_never_fresh(ago: float) -> None:
     assert last.value == pytest.approx(25)
     assert last.status is Status.STALE
     assert not last.is_fresh
-    assert last.valid_until == NOW + timedelta(minutes=120 - ago)
+    assert last.valid_until == NOW + timedelta(minutes=360 - ago)
 
 
 @pytest.mark.parametrize("state", ["unavailable", "unknown", "broken", "999"])
@@ -332,8 +332,8 @@ def test_last_temperature_outlives_a_sensor_without_a_value(state: str) -> None:
     gone = temperature(state, 0)
 
     assert remember(last, gone) == last
-    assert remember(last, gone, later=110) == last
-    assert remember(last, gone, later=110.1) is None
+    assert remember(last, gone, later=350) == last
+    assert remember(last, gone, later=350.1) is None
 
 
 def test_last_temperature_is_replaced_by_the_next_and_forgotten() -> None:
@@ -341,5 +341,5 @@ def test_last_temperature_is_replaced_by_the_next_and_forgotten() -> None:
     assert last is not None
     assert last.value == 27
 
-    assert remember(None, temperature("25", 121)) is None
+    assert remember(None, temperature("25", 360.1)) is None
     assert remember(None, temperature("unavailable", 0)) is None

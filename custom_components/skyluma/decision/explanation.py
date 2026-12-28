@@ -144,6 +144,10 @@ ENGLISH: Mapping[str, str] = {
     ),
     "pm25_not_measured": " Indoor PM2.5 is not measured.",
     "humidity_not_checked": " Indoor humidity was not checked: {problems}.",
+    "room_not_checked": (
+        " Whether the room is much cooler than the heat outside could not be "
+        "checked: {problem}."
+    ),
     "drier_but_cold": (
         " Indoor humidity is high and outdoor air holds less moisture, but it is "
         "colder outside than your minimum."
@@ -155,6 +159,7 @@ ENGLISH: Mapping[str, str] = {
     "brief_no_recommendation": "Outdoor PM2.5 · {outdoor} μg/m³",
     "brief_outdoor_pm25_high": "High outdoor PM2.5 · {outdoor} μg/m³",
     "brief_outdoor_temperature_too_low": "Too cold outside · {temperature}",
+    "brief_room_unchecked": "Indoors: PM2.5 {indoor} μg/m³ · Temp. unknown",
     "brief_too_hot_for_pm25": "Indoor PM2.5 {indoor} μg/m³ · Hot outside",
     "brief_outdoor_temperature_too_high": "Too hot outside · {temperature}",
     "brief_ventilate_humidity": "High indoor humidity · {humidity}%",
@@ -401,6 +406,8 @@ class _Explainer:
             limit = decision.thresholds.indoor_humidity or 0.0
             begun = self._value(decision.indoor_humidity) < limit
             key = "continuing" if begun else "ventilate_humidity"
+        elif decision.room_unchecked:
+            key = "room_unchecked"
         elif decision.verdict is Verdict.NO_RECOMMENDATION and decision.too_hot_outside:
             key = "too_hot_for_pm25"
         elif decision.verdict is Verdict.DO_NOT_VENTILATE:
@@ -514,6 +521,16 @@ class _Explainer:
                 temperature=temperature,
             )
             + self._moisture()
+            + self._room_unchecked()
+        )
+
+    def _room_unchecked(self) -> str:
+        decision = self._decision
+        if not decision.room_unchecked:
+            return ""
+        return self._say(
+            "room_not_checked",
+            problem=self._unusable("indoor_temperature", decision.indoor_temperature),
         )
 
     def _no_advice(self) -> str:

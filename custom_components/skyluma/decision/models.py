@@ -5,7 +5,7 @@ from datetime import datetime
 from enum import StrEnum
 import math
 
-from ..context import Measurement
+from ..context import Measurement, Reason, Status
 
 
 class Verdict(StrEnum):
@@ -150,7 +150,7 @@ class Decision:
     indoor_temperature: Measurement
     indoor_humidity: Measurement
     outdoor_humidity: Measurement
-    # The last valid temperature of the room, however old within two hours. It is
+    # The last valid temperature of the room, however old within six hours. It is
     # only ever compared with the heat outside.
     last_indoor_temperature: Measurement | None = None
     # Water vapour in g/m³ where temperature and humidity are fresh. Without a
@@ -190,6 +190,26 @@ class Decision:
         if room is None or room.value is None or outside is None:
             return None
         return round(outside - room.value, 2)
+
+    @property
+    def room_unchecked(self) -> bool:
+        """Return whether ventilating is advised in heat without knowing the room.
+
+        A sensor is selected, but it gives no usable reading or its last one is
+        too old even to be remembered.
+        """
+        room, outside = self.indoor_temperature, self.outdoor_temperature.value
+        silent_for_a_while = (
+            room.status is Status.STALE and self.last_indoor_temperature is not None
+        )
+        return (
+            self.verdict is Verdict.VENTILATE
+            and outside is not None
+            and outside >= HOT
+            and not room.is_fresh
+            and room.reason is not Reason.NOT_CONFIGURED
+            and not silent_for_a_while
+        )
 
     @property
     def heat_unchecked(self) -> bool:

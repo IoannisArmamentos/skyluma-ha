@@ -546,7 +546,7 @@ temperature `T` minus that of the room.
 | Temperature of the room | Too hot for a new recommendation | Too hot for one that goes on |
 | --- | --- | --- |
 | Fresh | T ≥ 30 and Δ ≥ 5, or T ≥ 35 and Δ > 0 | T ≥ 31 and Δ ≥ 6, or T ≥ 36 and Δ > 1 |
-| Last valid one, up to 2 h old | T ≥ 30 and Δ ≥ 5, or T ≥ 35 | T ≥ 31 and Δ ≥ 6, or T ≥ 36 |
+| Last valid one, up to 6 h old | T ≥ 30 and Δ ≥ 5, or T ≥ 35 | T ≥ 31 and Δ ≥ 6, or T ≥ 36 |
 | None | T ≥ 35 | T ≥ 36 |
 
 `remember_temperature` in `context/` keeps the last valid temperature, also while
@@ -556,6 +556,10 @@ old reading is thereby never more permissive than none. `Airing` says which
 recommendation goes on: high PM2.5 is a new one where humidity was the reason,
 and one that is interrupted does not come back at 35 °C or more until the room's
 temperature is known again.
+
+`room_unchecked` is true when ventilating is recommended from 30 °C on although a
+selected sensor gives no usable reading, or its last one has expired. Summary and
+explanation then say so.
 
 `heat_unchecked` is true when only the missing present reading is in the way.
 `track` then interrupts the recommendation and does not end it.
