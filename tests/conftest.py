@@ -3,6 +3,8 @@
 from datetime import UTC, datetime, timedelta
 import json
 from pathlib import Path
+import sys
+from types import ModuleType
 from typing import Any
 
 from freezegun.api import FrozenDateTimeFactory
@@ -116,6 +118,23 @@ async def advance(
 def storage(hass_storage: dict[str, Any]) -> dict[str, Any]:
     """Keep everything Home Assistant stores in memory instead of on disk."""
     return hass_storage
+
+
+@pytest.fixture(scope="session")
+def frontend_files(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Return a folder that stands for the built frontend, which is not installed."""
+    return tmp_path_factory.mktemp("hass_frontend")
+
+
+@pytest.fixture(autouse=True)
+def frontend(frontend_files: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Let Home Assistant set up its frontend integration without the frontend.
+
+    SkyLuma depends on it to load the dashboard card.
+    """
+    package = ModuleType("hass_frontend")
+    package.where = lambda: frontend_files  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "hass_frontend", package)
 
 
 @pytest.fixture

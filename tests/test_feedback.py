@@ -735,6 +735,8 @@ async def test_storage_that_cannot_be_read_is_left_untouched(
     hass: HomeAssistant, serve, issue_registry: ir.IssueRegistry
 ) -> None:
     serve(temperature=18)
+    # Home Assistant's own files are read before, so that only SkyLuma's fails.
+    assert await async_setup_component(hass, "frontend", {})
     with patch.object(Store, "async_load", side_effect=HomeAssistantError("no disk")):
         entry = await start(hass)
 
@@ -818,6 +820,8 @@ async def test_removing_the_entry_removes_its_repair_notice(
     hass: HomeAssistant, serve, issue_registry: ir.IssueRegistry
 ) -> None:
     serve(temperature=18)
+    # Home Assistant's own files are read before, so that only SkyLuma's fails.
+    assert await async_setup_component(hass, "frontend", {})
     with patch.object(Store, "async_load", side_effect=HomeAssistantError("no disk")):
         entry = await start(hass)
     issue_id = f"feedback_storage_{entry.entry_id}"
