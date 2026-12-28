@@ -374,7 +374,21 @@
           "outdoor_pm25_invalid": "Outdoor PM2.5 is invalid",
           "outdoor_temperature_missing": "Outdoor temperature is missing",
           "outdoor_temperature_stale": "Outdoor temperature is outdated",
-          "outdoor_temperature_invalid": "Outdoor temperature is invalid"
+          "outdoor_temperature_invalid": "Outdoor temperature is invalid",
+          "indoor_humidity_high": "Indoor humidity is high",
+          "indoor_humidity_acceptable": "Indoor humidity is not high",
+          "outdoor_air_drier": "Outdoor air holds less moisture",
+          "outdoor_air_not_drier": "Outdoor air is not clearly drier",
+          "outdoor_air_more_humid": "Outdoor air holds more moisture",
+          "indoor_humidity_missing": "Indoor humidity is missing",
+          "indoor_humidity_stale": "Indoor humidity is outdated",
+          "indoor_humidity_invalid": "Indoor humidity is invalid",
+          "indoor_temperature_missing": "Indoor temperature is missing",
+          "indoor_temperature_stale": "Indoor temperature is outdated",
+          "indoor_temperature_invalid": "Indoor temperature is invalid",
+          "outdoor_humidity_missing": "Outdoor humidity is missing",
+          "outdoor_humidity_stale": "Outdoor humidity is outdated",
+          "outdoor_humidity_invalid": "Outdoor humidity is invalid"
         }
       },
       "laundry_drying": {
