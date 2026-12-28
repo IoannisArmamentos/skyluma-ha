@@ -492,14 +492,16 @@ class _Explainer:
             decisive = [one for one in hour.findings if one.level == start.level]
             if decisive:
                 first = min(decisive, key=lambda one: _BRIEF_ORDER.index(one.kind))
+                if first.kind == "dark" and plan.earliest is None:
+                    break
                 return (
                     self._brief_finding(first, hour, plan),
                     self._brief_value(first),
                 )
             if hour.night and start.night:
                 break
-        # Only the hours of the night are in the way. Without a later time,
-        # "too early" and "too late" would promise that waiting helps.
+        # Only darkness or the hours of the night are in the way. Without a
+        # later time, naming them would promise that waiting helps.
         if plan.earliest is None:
             key = "brief_none_uncertain" if self._uncertain(plan) else "brief_none"
             return self._say(key), None

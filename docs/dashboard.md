@@ -65,9 +65,12 @@ move to the two new ones:
 2. Compare. Whatever you changed or added in the old view, such as cards of
    your own, names or colours, exists only there: copy those cards into the
    new views.
-3. Delete the old view when nothing is missing: open it while editing the
-   dashboard, choose its pencil icon and then **Delete view**. Until then you
-   can go back at any time.
+3. Delete the old view when nothing is missing. Open the dashboard, choose
+   **Edit dashboard**, select the old view's tab, and choose the pencil on that
+   tab, not the one that belongs to the dashboard's title. Then choose
+   **Delete view**. This removes only that view. Do not delete the dashboard
+   itself under **Settings → Dashboards**: that would remove all its views, the
+   new ones included. Until you delete the old view you can go back at any time.
 
 The old view had no `path`, so nothing collides. If you add the new views a
 second time, for example after an update of this page, replace the YAML of the

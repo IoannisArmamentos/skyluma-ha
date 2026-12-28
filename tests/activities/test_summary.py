@@ -279,6 +279,57 @@ def test_evening_and_night_without_a_later_time() -> None:
     assert line(hours=33, now=evening, **few) == "No suitable time in forecast"
 
 
+# Brussels in the middle of November: light from 08:00 to 16:45.
+NOVEMBER = [sun(date(2026, 11, day), "07:00", "15:45") for day in (15, 16, 17)]
+
+
+def test_darkness_without_a_later_time_says_so() -> None:
+    late = NOW + 10 * HOUR  # 23:10
+    wet = {f"h{index}": RAIN for index in range(11, 35)}
+    wet_tomorrow = {f"h{index}": RAIN for index in range(17, 35)}
+    # Rain through the whole of tomorrow, and a forecast that ends at 03:00.
+    complete = {"hours": 35, "now": late, "daylight": NOVEMBER, **wet_tomorrow}
+    short = {"hours": 14, "now": late, "daylight": NOVEMBER}
+    assert line(**complete) == "No suitable time in forecast"
+    assert line(**short) == "No time found · Partial forecast"
+    assert "is suitable in the forecast" in explain_laundry(plan(**complete), now=late)
+    assert "does not have the data to rule one out" in explain_laundry(
+        plan(**short), now=late
+    )
+    # Before dawn, and in the afternoon when darkness is what is ahead.
+    dawn, afternoon = NOW + 15 * HOUR, NOW + 2 * HOUR
+    assert line(**{**complete, "now": dawn}) == "No suitable time in forecast"
+    assert line(**{**complete, "now": afternoon}) == "No suitable time in forecast"
+    # Rain in the same hour is the graver reason and stays.
+    assert line(hours=35, now=late, daylight=NOVEMBER, h10=RAIN, **wet) == (
+        "Rain this hour · 70%"
+    )
+    # Darkness hides a merely humid hour, with and without a later time.
+    humid = {"h10": {"humidity": 90}}
+    assert line(**complete, **humid) == "No suitable time in forecast"
+
+
+def test_darkness_with_a_later_time_keeps_the_reason() -> None:
+    late = NOW + 10 * HOUR
+    given = {"hours": 35, "daylight": NOVEMBER}
+    assert line(now=late, **given) == "Dark outside · Tomorrow 08:00"
+    assert line(now=late, h10={"humidity": 90}, **given) == (
+        "Dark outside · Tomorrow 08:00"
+    )
+    assert line(now=late, h10=RAIN, **given) == "Rain this hour · Tomorrow 08:00"
+    humid = {f"h{index}": {"humidity": 70} for index in range(17, 35)}
+    assert line(now=late, **given, **humid) == "Dark outside · OK tomorrow 08:00"
+
+
+def test_by_day_the_reason_is_named_as_before() -> None:
+    wet = {f"h{index}": RAIN for index in range(2, 35)}
+    given = {"hours": 35, "daylight": NOVEMBER}
+    assert line(**given) == "Dark at 17:00 · Tomorrow 08:00"
+    assert line(now=NOW - HOUR / 6, **given) == "Dry for 4 hours · Start by 13:00"
+    # A reason of its own is named even when no suitable time follows.
+    assert line(**given, **wet) == "Rain at 15:00 · 70%"
+
+
 @pytest.mark.parametrize(
     ("millimetres", "metric", "imperial"),
     [

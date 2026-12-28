@@ -151,10 +151,10 @@ Tomorrow 08:00".
   only at that moment.
 - **Rain data missing** means that neither an amount nor a chance was
   delivered. It does not mean that it stays dry.
-- **No suitable time in forecast** is said in the evening and at night when the
-  forecast was looked through and holds none. **No time found · Partial
-  forecast** means that data is missing for hours that could have been one, or
-  that the forecast is too short to tell.
+- **No suitable time in forecast** is said when only darkness or the late hour
+  is in the way and the forecast was looked through and holds no later time.
+  **No time found · Partial forecast** means that data is missing for hours that
+  could have been one, or that the forecast is too short to tell.
 
 ## When there is not enough data
 
