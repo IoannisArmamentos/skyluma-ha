@@ -91,13 +91,17 @@ attributes and examples for automations.
 ### Indoor sensors
 
 Weather and outdoor air quality need nothing but a location. The recommendation
-needs **one indoor PM2.5 sensor** that is already an entity in Home Assistant,
+normally needs **one indoor PM2.5 sensor** that is already an entity in Home Assistant,
 from any integration, with the device class PM2.5 and a unit of μg/m³ or mg/m³.
 It has to report at least every 15 minutes; a reading older than that counts as
 stale and the recommendation reads *Insufficient data*.
 
 Indoor temperature and humidity sensors are optional. Together they add the
-indoor absolute humidity to the details and never change the recommendation.
+indoor absolute humidity to the details. If you also set a limit for indoor
+humidity, SkyLuma recommends ventilating against high humidity when the air
+outside holds clearly less moisture, with or without a PM2.5 sensor. This is
+off until you set the limit; see
+[Humidity](docs/recommendation.md#humidity).
 
 ## Requirements
 
@@ -266,8 +270,9 @@ Reloading the integration does not get data sooner.
   `data_kind` attribute whether it shows a `forecast` or an `estimate`.
 - **Pollen** is available only inside the area of the European CAMS model.
   Elsewhere the pollen sensors stay *Unknown*.
-- **The ventilation recommendation looks at PM2.5 and temperature only.**
-  Wind, rain, humidity, CO₂, noise and security are not considered.
+- **The ventilation recommendation looks at PM2.5, temperature and, if you
+  set a limit, humidity.** Wind, rain, CO₂, noise and security are not
+  considered. It does not detect or prevent mould.
 - **Laundry drying uses fixed rules of thumb.** Its limits cannot be changed,
   and it does not consider pollen.
 - **Motorcycle riding judges the weather at one place.** Road conditions,
@@ -286,6 +291,7 @@ Reloading the integration does not get data sooner.
 | Symptom | What to check |
 | --- | --- |
 | The recommendation reads *Insufficient data* | Its `reasons` attribute names the missing value. Usually no indoor PM2.5 sensor is selected, or it has not reported for 15 minutes. |
+| "Ventilate now" is sent again and again, or the summary often says *Humidity not checked* | The humidity or temperature sensor reports less often than every 15 minutes. See [Sensors that report rarely](docs/recommendation.md#sensors-that-report-rarely). |
 | Setup says the source cannot be checked | The form gives the time when the same source and location can be tried again. Check that Home Assistant can reach the source you chose. |
 | Entities are *Unavailable* | Look at **Service status** and the two connection sensors; `retry_at` tells when the source is asked next. See [Is the data source being reached?](docs/entities.md#is-the-data-source-being-reached) |
 | A sensor is *Unknown* | The forecast has no value for it at this place. Its `value_status` attribute says why. |
