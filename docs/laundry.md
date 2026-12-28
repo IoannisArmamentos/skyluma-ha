@@ -90,6 +90,9 @@ that lasts at least **four hours**; of one under way only what is left counts.
   a wholly favourable stretch of four hours or more is offered as well.
 - Favourable comes before less favourable, then the longer one, then the
   earlier one. The three best are kept, and the first of them is `best_*`.
+- `today_summary` and `tomorrow_summary` name the first of these in the order
+  above for one day alone. A favourable time around noon is found there even
+  when the day begins with less favourable hours, which `next_*` then names.
 - `next_*` is the earliest of all times that are long enough, whether or not
   it is among the three best. A less favourable time this afternoon stays in
   `next_*` when tomorrow and the day after hold three better ones.
@@ -106,8 +109,8 @@ is over as a time to start the moment it begins: at 14:00:00 the hours until
 18:00 are just enough, and a moment later they are not. The state then goes
 by the hour after 18:00 as well. If that hour is unfavourable, the state does
 not become *Favourable* for such a time, and an automation that waits for
-*Favourable* does not fire for it. To be told ahead of a short time, use
-`next_start` as in the [morning message](#examples) below.
+*Favourable* does not fire for it. To be told ahead of a short time, use the
+[daily message](notifications.md#good-times-outdoors-once-a-day).
 
 The forecast reaches about 48 hours. Times and the hours of the night follow
 the location's time zone, also across a change of the clocks.
@@ -118,6 +121,8 @@ the location's time zone, also across a change of the clocks.
 | --- | --- |
 | `summary` | One line: the main reason, then when to start, or else the value behind the reason. See [below](#the-short-line). Not stored in the history. |
 | `explanation` | The state, the reasons and the best time in sentences, in the units your unit system converts sensors to, such as km/h for wind. A unit chosen for a single entity does not change them. Not stored in the history. |
+| `today_date` | The date of today at the location, as `2026-12-28`: the day `today_summary` is about. Not stored in the history. |
+| `today_summary`, `tomorrow_summary` | The best time to start on that day in one line, such as "Start between 10:00 and 14:00 · Dry". A less favourable time reads "Not ideal" with its main reasons. What has passed is not named, and a check that was not made is. Empty when that day has none, or without a forecast. Not stored in the history. |
 | `reasons` | Why the state is what it is, as codes: those of the table above, `outside_suggested_hours`, `missing_temperature`, `missing_precipitation`, `missing_wind`, `missing_humidity`, `forecast_incomplete` or `no_forecast`. Empty when favourable. |
 | `current_conditions` | The present hour alone: `favourable`, `less_favourable`, `unfavourable` or `unknown`. |
 | `current_reasons` | Everything that is not favourable about the present hour, unfavourable first. |
@@ -206,34 +211,10 @@ actions:
         {{ state_attr('sensor.skyluma_home_laundry_drying', 'summary') }}
 ```
 
-A morning message with the first suitable time of the day, if there is one
-today. It names the moments between which to *start*, not the end of the
-suitable time:
-
-```yaml
-alias: Time for laundry today
-triggers:
-  - trigger: time
-    at: "07:30:00"
-conditions:
-  - condition: template
-    value_template: >-
-      {% set start = state_attr('sensor.skyluma_home_laundry_drying', 'next_start') %}
-      {{ start is not none and as_local(as_datetime(start)).date() == now().date() }}
-actions:
-  - action: notify.notify
-    data:
-      title: Hang laundry out today
-      message: >-
-        {% set s = 'sensor.skyluma_home_laundry_drying' %}
-        {% set first = as_local(as_datetime(state_attr(s, 'next_start'))) %}
-        {% set last = as_local(as_datetime(state_attr(s, 'next_end')))
-           - timedelta(hours=state_attr(s, 'minimum_hours')) %}
-        {% if first <= now() %}Start by {{ last.strftime('%H:%M') }}
-        {% elif first == last %}Start at {{ first.strftime('%H:%M') }}
-        {% else %}Start between {{ first.strftime('%H:%M') }} and {{ last.strftime('%H:%M') }}
-        {% endif %}{{ '· Not ideal' if is_state_attr(s, 'next_level', 'less_favourable') }}
-```
+To be told ahead, once a day, use the
+[daily message](notifications.md#good-times-outdoors-once-a-day): a blueprint
+that names when to start today or tomorrow, also for a time of exactly four
+hours. There is nothing to write.
 
 A message to take the laundry in, using a helper
 `input_boolean.laundry_outside` that you switch on yourself. It fires when the
