@@ -61,7 +61,7 @@ laundry, riding a motorcycle or both:
 > 🧺 Laundry: Start between 10:00 and 14:00 · Dry<br>
 > 🏍️ Riding: 09:00–19:00 · Gusts up to 32 km/h
 
-It needs a SkyLuma version later than 0.2.0; with an older one no message comes.
+It needs SkyLuma 0.3.0 or newer; with an older version no message comes.
 
 1. In **Settings → Automations & scenes → Blueprints**, choose **Import
    blueprint** and enter
