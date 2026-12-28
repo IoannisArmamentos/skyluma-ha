@@ -26,7 +26,7 @@ and never favourable by default. Otherwise it is less favourable when
 - 0.1 mm of precipitation or more is forecast, or its chance is 30 % or more,
 - 0.1 mm or more, or snow or freezing rain, was forecast for one of the three
   hours before,
-- gusts reach 14 m/s,
+- gusts reach 14 m/s, or the sustained wind 9 m/s while the gust is not known,
 - the visibility is below 1000 m, or is not known and the weather type is fog
   or mist,
 - the air quality is "poor" on the European index or "unhealthy" on the US
@@ -41,7 +41,9 @@ What differs from the application, on purpose, uses its limits and no others;
 `docs/motorcycle.md` gives the reasons. The limits for gusts apply to the gust
 or the sustained wind of the hour, whichever is higher: a gust is never weaker
 than the wind it belongs to, so a sustained wind of 16 m/s reaches the limit
-of 14 m/s also when the forecast has no gust.
+of 14 m/s also when the forecast has no gust. Below that, wind from 9 m/s
+without a gust is less favourable, as a careful assumption: the gust that is
+not known could be above the limit. It is never estimated.
 """
 
 from collections.abc import Mapping
@@ -84,6 +86,9 @@ RAIN_AMOUNT_LESS: Final = 0.1
 RAIN_CHANCE_LESS: Final = 30.0
 GUSTS_UNFAVOURABLE: Final = 17.0
 GUSTS_LESS: Final = 14.0
+# Sustained wind that counts while the gust is not known. The application's step
+# for cycling.
+WIND_WITHOUT_GUSTS_LESS: Final = 9.0
 VISIBILITY_UNFAVOURABLE: Final = 100.0
 VISIBILITY_LESS: Final = 1000.0
 # How many hours before an hour are looked at for precipitation.
@@ -269,6 +274,8 @@ def rate_hour(  # noqa: PLR0912, PLR0913, PLR0915 - one rule after the other
                 value=strongest,
             )
         )
+    elif gusts is None and strongest >= WIND_WITHOUT_GUSTS_LESS:
+        findings.append(Finding(kind="wind_gusts_unknown", level=less, value=speed))
 
     visibility = hour.visibility
     if visibility is None:

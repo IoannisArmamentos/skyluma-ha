@@ -48,14 +48,30 @@ def test_strong_wind_is_never_called_light() -> None:
     assert not any("light wind" in said for said in MOTORCYCLE_PHRASES["en"].values())
 
 
+def test_wind_that_counts_only_without_a_gust_is_named_as_the_wind() -> None:
+    windy: dict[str, Any] = {"every": {"windSpeed": 13.9, "windGusts": None}}
+    assert line(**windy) == "Gusts unknown · Wind 13.9 m/s"
+    assert text(**windy).startswith(
+        "Less favourable weather for riding now: wind 13.9 m/s with unknown "
+        "gusts, which can be stronger. Best time"
+    )
+    # Next to the limit in the units of the sensors: 9 m/s is 32.4 km/h.
+    nine: dict[str, Any] = {"every": {"windSpeed": 9, "windGusts": None}}
+    assert line(**nine, units=KMH) == "Gusts unknown · Wind 32.4 km/h"
+    # Where the time needs the room, the value is in the explanation alone.
+    assert line(**spell(0, 3, {"windSpeed": 12, "windGusts": None})) == (
+        "Gusts unknown · Better at 16:00"
+    )
+
+
 def test_gusts_that_are_not_known_are_said_to_be() -> None:
-    given = {"h1": {"windSpeed": 12, "windGusts": None}}
-    assert line(**given) == "Wind 12 m/s, gusts unknown · Start by 16:00"
+    given = {"h1": {"windSpeed": 8.9, "windGusts": None}}
+    assert line(**given) == "Wind 8.9 m/s, gusts unknown · Start by 16:00"
     said = text(**given)
     assert "as far as it could be checked" in said
     assert "passes every check" not in said
     assert (
-        "Forecast wind up to 12 m/s. The gusts are not known and can be stronger."
+        "Forecast wind up to 8.9 m/s. The gusts are not known and can be stronger."
         in said
     )
 

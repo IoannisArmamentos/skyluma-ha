@@ -382,9 +382,10 @@ async def test_openweather_without_gusts(
     await setup_integration(hass, mock_config_entry)
 
     found = state(hass, RIDING)
-    assert found.state == "favourable"
+    assert found.state == "less_favourable"
+    assert found.attributes["reasons"] == ["wind_gusts_unknown"]
     assert found.attributes["not_checked"] == ["gusts"]
-    assert found.attributes["summary"] == "Wind 43 km/h, gusts unknown · Start by 16:00"
+    assert found.attributes["summary"] == "Gusts unknown · Wind 43 km/h"
     assert found.attributes["attribution"] == (
         f"Weather data by OpenWeather, provided through SkyLuma. {AIR_CREDIT}"
     )

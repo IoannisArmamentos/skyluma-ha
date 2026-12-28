@@ -71,6 +71,7 @@ def test_riding_cases_without_a_difference_and_with_each() -> None:
         "ice_possible",
         "rain_uncertain",
         "recent_rain",
+        "wind_gusts_unknown",
     }
 
 

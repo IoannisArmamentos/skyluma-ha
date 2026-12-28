@@ -65,7 +65,15 @@ def test_limits(values: dict[str, Any], expected: list[str]) -> None:
         # named by its value.
         (16, None, [f"wind:{LESS}"]),
         (12, 13.9, []),
-        (13.9, None, []),
+        # Without a gust less wind counts, from 9 m/s on.
+        (8.9, None, []),
+        (9, None, [f"wind_gusts_unknown:{LESS}"]),
+        (13.9, None, [f"wind_gusts_unknown:{LESS}"]),
+        # A value no gust can have is no gust.
+        (9, -1, [f"wind_gusts_unknown:{LESS}"]),
+        # With one it does not, however weak the gust.
+        (9, 9, []),
+        (13.9, 0, []),
         (14, None, [f"wind:{LESS}"]),
         (17, None, [f"wind:{UNFAVOURABLE}"]),
         # A forecast that contradicts itself is taken at its stronger value.
@@ -79,8 +87,10 @@ def test_wind_is_as_strong_as_the_higher_of_the_two(
 ) -> None:
     verdict = rate(windSpeed=wind, windGusts=gusts)
     assert kinds(verdict) == expected
-    assert verdict.unchecked == (("gusts",) if gusts is None else ())
-    assert (verdict.wind, verdict.gusts) == (wind, gusts)
+    known = None if gusts == -1 else gusts
+    assert verdict.unchecked == (("gusts",) if known is None else ())
+    # No gust is made up.
+    assert (verdict.wind, verdict.gusts) == (wind, known)
 
 
 @pytest.mark.parametrize(

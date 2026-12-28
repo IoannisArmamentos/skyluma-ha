@@ -57,6 +57,7 @@ ENGLISH: Mapping[str, str] = {
         "the three hours before"
     ),
     "rain_uncertain": "the weather type is rain, but hardly any is forecast",
+    "wind_gusts_unknown": "wind {value} with unknown gusts, which can be stronger",
     "recent_rain": "precipitation forecast for the hours before",
     "visibility": "visibility {value}",
     "air_quality": "air quality {category} ({scale})",
@@ -77,6 +78,8 @@ ENGLISH: Mapping[str, str] = {
     # The line under the advice.
     "brief_good": "Low rain risk",
     "brief_wind": "Strong wind",
+    "brief_wind_gusts_unknown": "Gusts unknown",
+    "brief_wind_up_to": "Wind {wind}",
     "brief_wind_only": "Wind {wind}, gusts unknown",
     "brief_gusts_up_to": "Gusts {gusts}",
     "brief_valued": "{reason} · {value} · {detail}",
@@ -118,7 +121,11 @@ class _Explainer(Explainer):
             rules.COLD_AIR,
             rules.HEAT + OVER,
         ),
-        "speed": (rules.GUSTS_LESS, rules.GUSTS_UNFAVOURABLE),
+        "speed": (
+            rules.WIND_WITHOUT_GUSTS_LESS,
+            rules.GUSTS_LESS,
+            rules.GUSTS_UNFAVOURABLE,
+        ),
         "chance": (rules.RAIN_CHANCE_LESS,),
         "amount": (rules.RAIN_AMOUNT_LESS, rules.RAIN_AMOUNT_UNFAVOURABLE),
         "distance": (rules.VISIBILITY_UNFAVOURABLE, rules.VISIBILITY_LESS),
@@ -136,6 +143,7 @@ class _Explainer(Explainer):
         "frostbite",
         "gusts",
         "wind",
+        "wind_gusts_unknown",
         "near_freezing",
         "squall",
         "visibility",
@@ -165,6 +173,7 @@ class _Explainer(Explainer):
             "near_freezing": self._temperature,
             "ice_possible": self._temperature,
             "visibility": self._distance,
+            "wind_gusts_unknown": self._speed,
         }
         self._shown |= own
         self._brief_shown |= own
@@ -208,7 +217,7 @@ class _Explainer(Explainer):
         sentences = []
         wind, gusts = self._strongest(plan)
         said = {finding.kind for finding in plan.start.findings}
-        if wind is not None and "gusts" not in said:
+        if wind is not None and not said & {"gusts", "wind_gusts_unknown"}:
             shown = self._speed(wind)
             if gusts is not None:
                 strongest = self._speed(gusts)
@@ -231,6 +240,9 @@ class _Explainer(Explainer):
         amount = finding.amount
         if finding.kind == "rain" and amount is not None and amount >= 0.1:
             return self._amount(amount)
+        if finding.kind == "wind_gusts_unknown" and finding.value is not None:
+            # Said to be the wind, so that it is not read as the gust.
+            return self._say("brief_wind_up_to", wind=self._speed(finding.value))
         return super()._brief_value(finding)
 
     def _brief_finding(self, finding: Finding, hour: HourVerdict, plan: Plan) -> str:

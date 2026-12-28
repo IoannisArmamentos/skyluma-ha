@@ -50,6 +50,7 @@ unfavourable rule makes the hour unfavourable.
 | Rain or rain showers as weather type, with hardly any forecast | yes | | `rain_uncertain` |
 | Gusts | 14 m/s (50.4 km/h, 31.3 mph) or more | 17 m/s (61.2 km/h, 38.0 mph) or more | `gusts` |
 | Sustained wind, where it is above the gust or the gust is not known | 14 m/s or more | 17 m/s or more | `wind` |
+| Sustained wind below those limits, only while the gust is not known | 9 m/s (32.4 km/h, 20.1 mph) or more | | `wind_gusts_unknown` |
 | Air temperature | below 8 °C | | `cold_air` |
 | Air temperature | 3 °C or below | | `near_freezing` |
 | Air temperature with precipitation of 0.1 mm or more, snow or freezing rain, in the hour or the three before | | 3 °C or below | `ice_possible` |
@@ -77,7 +78,7 @@ apparent temperature falls back on the air temperature.
 **Wind is given in numbers.** The line under the advice names the gust, such
 as "Dry · Gusts 32 km/h", and never calls the wind light: a gust just below the
 limit is felt on a motorcycle. When the forecast has no gust it says so:
-"Wind 43 km/h, gusts unknown".
+"Wind 29 km/h, gusts unknown", and from 9 m/s on that is a drawback of its own.
 
 **Units.** The rules work in °C, m/s, mm and metres. The texts use the units
 Home Assistant converts sensors to in your unit system: °C, km/h, mm and m, or
@@ -98,6 +99,7 @@ application says of each what it rests on:
 | Feels like −28 °C | Safety guidance: Environment and Climate Change Canada, [wind chill](https://www.canada.ca/en/services/environment/weather/severeweather/wind-chill-index.html), high risk of frostbite |
 | US index | Safety guidance: US EPA, [AirNow](https://www.airnow.gov/aqi/aqi-basics/) |
 | Gusts 14 and 17 m/s | The application's choice of steps on the [Beaufort scale](https://weather.metoffice.gov.uk/guides/coast-and-sea/beaufort-scale): near gale and gale |
+| Wind of 9 m/s without a gust | A careful assumption of this integration, see [below](#wind-without-a-gust) |
 | Visibility 1000 m and 100 m | A rule of thumb on published definitions: [fog](https://weather.metoffice.gov.uk/learn-about/weather/types-of-weather/fog) (Met Office), seriously reduced visibility ([Highway Code, rule 226](https://www.gov.uk/guidance/the-highway-code/driving-in-adverse-weather-conditions-226-to-237)) |
 | 3 °C, three hours after rain, snow, darkness, European index | Rules of thumb of the application |
 | 8 °C, 30 °C, rain amounts and chance | Comfort: the application's defaults |
@@ -110,6 +112,7 @@ make an hour better than it is there.
 | Here | In the application | Why |
 | --- | --- | --- |
 | The gust limits apply to the sustained wind as well, when it is above the gust or the gust is not known. | The gust alone counts: 16 m/s of wind without a gust in the forecast is favourable. | A gust is never weaker than the wind it belongs to. |
+| Sustained wind from 9 m/s is less favourable while the gust is not known (`wind_gusts_unknown`). | Favourable; the gust is listed as not checked. | The gust that is missing could be above the limit. See [below](#wind-without-a-gust). |
 | Air at 3 °C or below **with known precipitation** now or in the three hours before is unfavourable (`ice_possible`). Snow and freezing rain count by their weather type. | Less favourable for riding. For cycling the same combination is unfavourable, at 2 °C and with six hours. | The application's own reason for cycling holds for two wheels with an engine too. The US National Weather Service says that [black ice](https://www.weather.gov/safety/winter-ice-frost) can form when wet roads freeze, and that bridges freeze first; it names no air temperature. The margin of 3 °C and the three hours are the application's rules of thumb for riding. |
 | Rain or rain showers as weather type while less than 0.1 mm and less than 30 % are forecast is less favourable (`rain_uncertain`). | Favourable: only the amount and the chance count. | The data contradict each other. Open-Meteo gives a rain code from 1.3 mm in the hour on, OpenWeather leaves the amount out when there is none. Which of the two is wrong is not known, so the hour does not pass. |
 | Precipitation in the hours before counts from every hour that is known, also beyond a gap. | A gap ends what is looked at. | Rain two hours ago stays known when the hour after it is missing. |
@@ -121,6 +124,31 @@ make an hour better than it is there.
 **`ice_possible` detects nothing.** It says that near-freezing air and
 precipitation come together in the forecast. There can be ice without it, from
 rain longer ago, frost or melting snow, and no ice with it.
+
+### Wind without a gust
+
+Some forecasts have no gust; OpenWeather gives one only where it is available.
+A wind of 13.9 m/s would then pass as favourable, although its gusts are likely
+above the 14 m/s and even the 17 m/s limit. So while the gust is not known,
+wind from 9 m/s on is less favourable.
+
+This is a careful assumption, not a safety limit. 9 m/s is the step from which
+the application rates wind as less favourable for cycling. It also fits
+published gust factors: over land the strongest gust is about 1.5 to 1.7 times
+the mean wind ([Harper and others, 2008](https://ams.confex.com/ams/pdfpapers/138064.pdf)),
+which puts gusts of 14 m/s at a wind of about 8.4 to 9.2 m/s.
+
+- The factors were worked out for tropical cyclones. Hills, buildings and
+  showers change them, so the gusts can be stronger, also below 9 m/s, or
+  weaker.
+- No gust is estimated or shown. The texts name the wind and say that the gust
+  is unknown.
+- It never makes an hour unfavourable. Only a known gust or wind of 17 m/s
+  does.
+- With a source that often leaves out the gust, windy hours are less
+  favourable more often than with one that has it.
+
+As soon as the forecast has a gust, only the limits for gusts apply.
 
 ### What "feels like" leaves out
 
@@ -182,7 +210,8 @@ rain, and at the end air quality, cold, heat and darkness.
 | --- | --- |
 | Dry · Gusts 32 km/h · Start by 17:00 | No precipitation is forecast for the ride. 17:00 is the last start for which the whole hour is forecast to stay favourable. "Dry" is about the weather, not the road. |
 | Low rain risk · Start by 17:00 | Favourable, with a small chance or trace of rain. |
-| Wind 43 km/h, gusts unknown · Start by 17:00 | Favourable as far as known; the forecast has no gust. |
+| Wind 29 km/h, gusts unknown · Start by 17:00 | Favourable as far as known; the forecast has no gust. |
+| Gusts unknown · Wind 43 km/h | Less favourable: with this much wind an unknown gust could be above the limit. |
 | Dry, recent rain unchecked · Start by 17:00 | Favourable as far as known; one check could not be made. |
 | Cold · 7 °C · Better from 12:00 | Less favourable; the first favourable time begins at 12:00. |
 | Strong gusts · 68 km/h · Good from 15:00 | Unfavourable; the next favourable time begins at 15:00. |
@@ -287,9 +316,8 @@ actions:
   can differ from the forecast for the same hour. They are not mixed in.
 - **The hours before are forecast, not measured.** `recent_rain` rests on
   what the forecast said about those hours.
-- **Strong wind without a gust.** When the forecast has no gust, wind just
-  below the limit, such as 49 km/h, still counts as favourable, although gusts
-  are then likely above it. The line says "gusts unknown".
+- **Wind without a gust** is judged by a [careful assumption](#wind-without-a-gust):
+  below 9 m/s it counts as favourable, though single gusts can be strong.
 - **Fixed rules.** The limits and the one hour cannot be changed yet, and
   there is no feedback for this sensor. Protective clothing, experience and
   the motorcycle are not considered.

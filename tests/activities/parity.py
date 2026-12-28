@@ -219,6 +219,9 @@ def divergence(
         "wind": {"wind", "gusts"}
         if wind is not None and wind >= 14 and (gusts is None or gusts < wind)
         else set(),
+        "wind_gusts_unknown": {"wind_gusts_unknown"}
+        if wind is not None and 9 <= wind < 14 and gusts is None
+        else set(),
         "ice_possible": {"near_freezing", "ice_possible"}
         if cold and (True in before or _rainy(entry))
         else set(),
