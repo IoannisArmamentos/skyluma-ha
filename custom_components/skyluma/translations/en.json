@@ -297,6 +297,23 @@
               "invalid": "Invalid"
             }
           },
+          "indoor_sensor_problem": {
+            "name": "Problem with an indoor sensor",
+            "state": {
+              "not_configured": "No sensor selected",
+              "entity_not_found": "Sensor not found",
+              "entity_removed": "Sensor removed",
+              "entity_disabled": "Sensor disabled",
+              "entity_replaced": "Sensor replaced",
+              "unavailable": "Sensor unavailable",
+              "unknown": "No reading yet",
+              "not_numeric": "Reading is not a number",
+              "unsupported_unit": "Unit not supported",
+              "out_of_range": "Reading out of range",
+              "future_timestamp": "Reading from the future",
+              "too_old": "No report for two hours"
+            }
+          },
           "outdoor_pm25": {
             "name": "Outdoor PM2.5"
           },

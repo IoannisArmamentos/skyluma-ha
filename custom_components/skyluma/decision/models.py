@@ -172,6 +172,28 @@ class Decision:
         return self.reasons[0]
 
     @property
+    def indoor_sensor_problem(self) -> Reason | None:
+        """Return why an indoor reading the advice waits for cannot be used.
+
+        A sensor that was never chosen comes before one that gives nothing,
+        because without choosing one there is no advice at all.
+        """
+        if self.verdict is not Verdict.INSUFFICIENT_DATA:
+            return None
+        problems = [
+            measurement.reason or Reason.UNKNOWN
+            for name, measurement in (
+                ("indoor_pm25", self.indoor_pm25),
+                ("indoor_temperature", self.indoor_temperature),
+                ("indoor_humidity", self.indoor_humidity),
+            )
+            if any(code.startswith(f"{name}_") for code in self.reasons)
+        ]
+        if Reason.NOT_CONFIGURED in problems:
+            return Reason.NOT_CONFIGURED
+        return problems[0] if problems else None
+
+    @property
     def airs_humidity(self) -> bool:
         """Return whether ventilating is recommended because of humidity."""
         return (
