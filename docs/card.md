@@ -76,7 +76,9 @@ minimum outdoor temperature, and the card shows the new minimum. See
 | Insufficient data · Old indoor PM2.5 data | The sensor has not reported for two hours. |
 | Unavailable | The data source did not answer and there is no earlier answer that may still be used. It returns by itself. |
 | There are several SkyLuma locations | Choose one in the card's settings. |
-| The chosen SkyLuma location no longer exists | It was deleted. Choose another one. |
+| The chosen SkyLuma location was not found | It is disabled or was removed. Enable it again, or choose another one. |
+| The advice is not there yet | Home Assistant is still starting. It appears by itself. |
+| Nothing to show | Every kind of advice is switched off in the card's settings, or its entity is disabled. |
 | Configuration error | The page could not load the card. Load it again; if that does not help, restart Home Assistant. |
 
 Administrators get a button that leads to the integration, where **Configure**
@@ -89,10 +91,10 @@ An entity that you disabled is left out of the card.
 ## Credits
 
 The last line names whose data the card shows, with links to the providers and
-the licence. It follows from what is shown, not from the entities you keep
-enabled. If every entity that names the weather provider is disabled, the line
-names both possible ones, Open-Meteo and OpenWeather. It cannot be switched off,
-because the licences ask for it.
+the licences. It follows from what is shown, not from the entities you keep
+enabled. With a SkyLuma server that takes its weather from OpenWeather, the
+OpenWeather logo stands above it. The line cannot be switched off, because the
+licences ask for it.
 
 ## What stays in English
 

@@ -320,9 +320,15 @@ feedback data (see [Privacy](#privacy)), so review it first.
 
 - Weather: [Open-Meteo](https://open-meteo.com/), licensed under
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- Weather from a SkyLuma server that uses OpenWeather: weather data provided by
+  [OpenWeather](https://openweathermap.org/), licensed under the
+  [Open Database Licence (ODbL)](https://opendatacommons.org/licenses/odbl/).
+  Its logo in the dashboard card belongs to OpenWeather and is
+  [not covered by this project's licence](custom_components/skyluma/www/NOTICE.md).
 - Air quality, UV index and pollen: the Copernicus Atmosphere Monitoring
   Service (CAMS) forecast, provided through Open-Meteo under CC BY 4.0.
-  Contains modified Copernicus Atmosphere Monitoring Service information 2026.
+  Contains modified Copernicus Atmosphere Monitoring Service information of the
+  current year, because the forecast is always a present one.
   Neither the European Commission nor ECMWF is responsible for any use that may
   be made of the information it contains.
 

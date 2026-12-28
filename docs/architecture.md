@@ -1296,12 +1296,12 @@ Renaming one of these, or changing what it means, breaks the card.
 
 | Entity (translation key) | Used for |
 | --- | --- |
-| `ventilation_recommendation` | State; attributes `summary`, `explanation`, `indoor_sensor_problem`, `indoor_pm25`, `outdoor_pm25` with `…_status` and `outdoor_pm25_kind` |
+| `ventilation_recommendation` | State; attributes `summary`, `explanation`, `indoor_sensor_problem`, `indoor_pm25`, `outdoor_pm25` and `outdoor_temperature` with `…_status`, `outdoor_pm25_kind`, `weather_provider` |
 | `laundry_drying`, `motorcycle_riding` | State; attributes `summary`, `explanation`, `today_summary`, `tomorrow_summary`, the translation of `current_conditions` for "not enough data" |
 | `feedback_status` | State; attributes `ratings`, `ratings_needed` |
 | `too_cold` | Pressed with `button.press` |
 | `min_outdoor_temperature` | State, shown after the rating that raised it |
-| Every entity of the location | `attribution`: which provider the weather is from |
+| Every entity of the location | `attribution`: which provider the weather is from, where `weather_provider` is not told |
 
 Whether a rating counts is told by `feedback_status` alone: `active` and
 `previous` mean yes. The `too_cold` button is no sign of it. It is available
@@ -1318,12 +1318,23 @@ for both.
 
 The credit follows from what the card shows. The ventilation advice holds outdoor
 values but no `attribution`, so outdoor PM2.5 is always credited to Copernicus
-CAMS and Open-Meteo, the only source there is. `WEATHER_SOURCES` in the card
-holds the beginnings of the sentences in `attribution.py`; a test compares the two.
-The credit has what the providers ask for: a link to
-[Open-Meteo](https://open-meteo.com/en/licence), the licence, that the data was
-changed, and [CAMS](https://open-meteo.com/en/docs/air-quality-api) by name.
-The full Copernicus notice is in the README.
+CAMS and Open-Meteo, the only source there is.
+
+The provider of the weather is `weather_provider`: `openmeteo`, `openweather`, the
+name another server gives, or empty without usable weather. The attribute is
+missing when the ventilation entity is disabled. The card then recognises the
+provider by how the `attribution` of any other entity begins; `WEATHER_SOURCES`
+holds these beginnings, and a test compares them with `attribution.py`.
+
+| Source | What it asks for |
+| --- | --- |
+| [Open-Meteo](https://open-meteo.com/en/licence) | A link, the licence (CC BY 4.0), and that the data was changed |
+| [CAMS](https://open-meteo.com/en/docs/air-quality-api), through Open-Meteo | Its name. The full Copernicus notice is in the README |
+| OpenWeather ([FAQ](https://openweathermap.org/faq), [guide](https://openweathermap.org/guide), [brand](https://openweather.co.uk/brand_guidelines)) | "Weather data provided by OpenWeather", a link, the logo, and the licence (ODbL) |
+
+The two OpenWeather logos are in `www/`, with their origin in `NOTICE.md`. They
+are served by Home Assistant itself, and a browser fetches one only when it is
+shown. The negative one is for a dark theme.
 
 ## Testing
 
