@@ -171,7 +171,11 @@ notice under **Settings → Repairs** says what to do.
 
 ### Dashboard and notifications
 
-- [Example dashboard](docs/dashboard.md): two views to paste once. The first
+- [SkyLuma card](docs/card.md): the advice in one card, with the reasons, the
+  PM2.5 indoors and outdoors and the feedback button. It comes with the
+  integration: choose **Add card** on a dashboard and search for **SkyLuma**.
+- [Example dashboard](docs/dashboard.md), built from Home Assistant's own cards:
+  two views to paste once. The first
   shows each advice as one coloured tile, such as "Ventilate now", "Hang
   laundry out now" or "Good weather for riding", with the forecast and the air quality beside it. A tap
   opens the second, with the explanations, the limits and your feedback.
@@ -304,7 +308,8 @@ Reloading the integration does not get data sooner.
 | Entities are *Unavailable* | Look at **Service status** and the two connection sensors; `retry_at` tells when the source is asked next. See [Is the data source being reached?](docs/entities.md#is-the-data-source-being-reached) |
 | A sensor is *Unknown* | The forecast has no value for it at this place. Its `value_status` attribute says why. |
 | **Too cold** answers with a message | The **Feedback** sensor says what can be rated at the moment. |
-| The dashboard shows "Entity not found" | The view uses the entity IDs of a location named "Home". See [Entity IDs](docs/dashboard.md#entity-ids). |
+| SkyLuma is not among the cards, or its card reads *Configuration error* | Restart Home Assistant after installing or updating, then load the page again. |
+| The example dashboard shows "Entity not found" | The view uses the entity IDs of a location named "Home". See [Entity IDs](docs/dashboard.md#entity-ids). |
 
 For a bug report, [open an issue](https://github.com/IoannisArmamentos/skyluma-ha/issues).
 The diagnostics download from the integration's entry helps, but attaching
@@ -335,6 +340,7 @@ Assistant.
 - [Laundry drying](docs/laundry.md)
 - [Motorcycle riding](docs/motorcycle.md)
 - [Notifications](docs/notifications.md)
+- [SkyLuma card](docs/card.md)
 - [Example dashboard](docs/dashboard.md)
 - [Architecture](docs/architecture.md)
 - [Contributing](CONTRIBUTING.md)

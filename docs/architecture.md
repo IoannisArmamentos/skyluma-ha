@@ -58,6 +58,8 @@ custom_components/skyluma/
   binary_sensor.py connection to each endpoint
   button.py        "Too cold" and reset
   diagnostics.py   redacted diagnostics
+  card.py          serving the dashboard card to the frontend
+  www/skyluma-card.js  the dashboard card
 ```
 
 Data collection (`api.py`, `open_meteo.py`, `models.py`, `coordinator.py`),
@@ -1256,6 +1258,60 @@ gives the attributes and the diagnostics the same values. The explanation
 follows the unit system (°C or °F, km/h or mph, mm or in, m or ft) and is not
 recorded; the same holds for the summary and the lines about a day.
 
+## Dashboard card
+
+`www/skyluma-card.js` is one file of plain JavaScript without a library or a
+build step. `card.py` serves it and has every page load it, as Home
+Assistant's guide for integrations describes. It is a part of the integration, so
+card and integration always have the same version.
+
+- The file is registered in `async_setup`, once per run. Its address has the
+  integration's version, so browsers fetch it again after an update.
+- Pages are told to load it at the very start of an entry's setup, before the
+  source is asked. A card without its code is an error on the dashboard; with it
+  the card can say that there is no data at the moment.
+- This ends when the last entry is removed, not when one is unloaded. A page
+  opened during a reload would otherwise be without the card.
+
+### Principles
+
+- **The integration decides, the card shows.** The card compares no value with a
+  limit, works out no age and keeps no copy of a rule. It never reads a sentence to
+  find out what to do: `summary`, `explanation`, `today_summary` and
+  `tomorrow_summary` are shown as they are.
+- **No entity IDs.** A location is a device. The card finds its entities in
+  `hass.entities` by `platform` and `device_id`; their role is the
+  `translation_key`. A role can be missing, because every entity can be disabled.
+- **Words come from Home Assistant** (`formatEntityState`,
+  `formatEntityAttributeValue`, `formatEntityAttributeName`,
+  `formatEntityName`), except for the few in `TEXT`.
+- **Two styles, one description.** `describe()` turns the states into what is
+  said and offered. The styles only put the same parts together differently.
+- Of Home Assistant's own elements only `ha-card` is used, because the others can
+  change in any release.
+
+### What the card relies on
+
+Renaming one of these, or changing what it means, breaks the card.
+
+| Entity (translation key) | Used for |
+| --- | --- |
+| `ventilation_recommendation` | State; attributes `summary`, `explanation`, `reasons` (whether the deciding one begins with `indoor_`), `indoor_pm25`, `outdoor_pm25` with `…_status` and `outdoor_pm25_kind` |
+| `laundry_drying`, `motorcycle_riding` | State; attributes `summary`, `explanation`, `today_summary`, `tomorrow_summary`, the translation of `current_conditions` for "not enough data" |
+| `feedback_status` | State; attributes `ratings`, `ratings_needed` |
+| `too_cold` | Pressed with `button.press` |
+| `min_outdoor_temperature` | State, shown after the rating that raised it |
+| `motorcycle_riding`, `outdoor_temperature`, `outdoor_pm25`, `laundry_drying` | `attribution` |
+
+Whether a rating counts is told by `feedback_status` alone: `active` and
+`previous` mean yes. The `too_cold` button is no sign of it. It is available
+whenever the integration is, and answers a press that does not count with a
+message.
+
+`indoor_pm25_status` is `missing` both without a sensor and with one that is
+silent. Which of the two it is stands only in the texts, so the card shows the text
+and offers the same way to the settings for both.
+
 ## Testing
 
 The context snapshot, the decision engine and the adaptation rules are tested
@@ -1285,3 +1341,11 @@ sources and the unit system. `tests/test_good_times_blueprint.py` runs the
 daily message: either day at any time of the day, silence, zones, changes of the
 clocks, restarts and several locations. The automations of the two pages are run as they
 are written there.
+
+The dashboard card is tested in `tests/frontend/card.test.mjs` with the test
+runner that comes with Node, without further packages: what is said and offered
+in every state, that both styles say the same, and the element on a small
+stand-in for a page. `tests/test_card.py` runs these tests as a part of
+pytest and tests how the file is served. Without Node they are skipped, except on
+a build server. How the card looks and what the visual editor does is checked in
+a real Home Assistant.

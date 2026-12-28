@@ -23,6 +23,10 @@ uv run mypy              # type-check the integration
 uv run pytest --cov      # tests, with a 95 % coverage floor
 ```
 
+The tests of the dashboard card run as a part of pytest when
+[Node](https://nodejs.org/) is installed and are skipped otherwise. Nothing has to be
+installed with npm.
+
 To validate the integration's metadata the way Home Assistant does:
 
 ```shell

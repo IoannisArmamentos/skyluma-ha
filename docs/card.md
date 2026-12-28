@@ -1,0 +1,91 @@
+# SkyLuma card
+
+A dashboard card with the three kinds of advice: ventilation, laundry drying
+and motorcycle riding. It comes with the integration, so there is nothing else
+to install, no YAML to copy and no entity ID to adjust.
+
+![The two styles, Compact on the left and Tiles on the right](images/card.png)
+
+## Adding it
+
+1. Open a dashboard that you edit yourself and choose **Edit dashboard**
+   (pencil icon), then **Add card**.
+2. Choose **By card**, search for **SkyLuma** and select it.
+3. Choose a **Location** if you have several. The only one is already chosen.
+4. Choose **Save**.
+
+If SkyLuma is not in the list right after an update of the integration, restart
+Home Assistant and load the page again.
+
+The card shows the advice only. For the weather put Home Assistant's own
+**Weather forecast** card with the SkyLuma weather entity next to it.
+
+## Settings
+
+| Setting | YAML | Meaning |
+| --- | --- | --- |
+| Location | `device_id` | The SkyLuma location. Without it the card uses the only one. With several it asks you to choose and never picks one itself. |
+| Card style | `card_style` | `compact` (default) or `tiles`. Both show the same and work the same. |
+| Ventilation, Laundry drying, Motorcycle riding | `ventilation`, `laundry`, `riding` | `true` (default) or `false` |
+
+The settings belong to one card, so two cards can show two locations or two
+styles on the same dashboard. Colours follow the theme, light or dark.
+
+```yaml
+type: custom:skyluma-card
+card_style: tiles
+riding: false
+```
+
+## Reading it
+
+Ventilation comes first and is the largest. Below the advice stands its main
+reason, and below that the indoor and outdoor PM2.5 that were compared. While
+one of the two is missing, the card says so instead of showing a number.
+The outdoor value is a forecast and is marked as one.
+
+Laundry and riding have one line with the reason and the time that matters. When now
+is not a good time, a second line gives the times of today, or else of
+tomorrow, if there are any.
+
+Tap an advice for the full explanation. **History and details** there opens
+the entity.
+
+| Colour | Meaning |
+| --- | --- |
+| Green | Favourable |
+| Red | Unfavourable |
+| Amber | In between, or uncertain |
+| Blue | Nothing to do |
+| Grey | Not enough data |
+
+### Feedback
+
+**It was too cold** appears only while a rating counts. For an hour after a
+recommendation has ended it reads **Last time was too cold**. The card then
+confirms the rating with the number of ratings so far; the third one raises the
+minimum outdoor temperature, and the card shows the new minimum. See
+[Feedback](recommendation.md#feedback).
+
+### When data is missing
+
+| The card says | Meaning |
+| --- | --- |
+| Insufficient data · No indoor PM2.5 sensor | No sensor is selected. |
+| Insufficient data · No indoor PM2.5 data | A sensor is selected, but has no value at the moment. |
+| Insufficient data · Old indoor PM2.5 data | The sensor has not reported for two hours. |
+| Unavailable | The data source did not answer and there is no earlier answer that may still be used. It returns by itself. |
+| There are several SkyLuma locations | Choose one in the card's settings. |
+| The chosen SkyLuma location no longer exists | It was deleted. Choose another one. |
+| Configuration error | The page could not load the card. Load it again; if that does not help, restart Home Assistant. |
+
+**Check indoor sensors** leads administrators to the integration, where
+**Configure** has the sensors.
+
+An entity that you disabled is left out of the card.
+
+## What stays in English
+
+The advice, the names and the states are those of the integration and follow
+your language as far as it is translated. The reasons, the explanations and the
+card's own few words are in English, as is the integration today.
