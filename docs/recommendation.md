@@ -142,7 +142,8 @@ ventilating dries a room with a smaller difference too, only less surely.
   still gives *Insufficient data*.
 - **When the humidity cannot be checked**, because a reading is missing or
   outdated, PM2.5 decides alone. *No action needed* then says "Humidity not
-  checked", and the explanation names the reading.
+  checked", and the explanation names the reading. Without a PM2.5 sensor there is
+  nothing left to decide on, and the state is *Insufficient data*.
 - **The minimum outdoor temperature is shared.** "Too cold" on a recommendation
   because of humidity raises the same minimum. In a cold climate the default of
   12 °C holds back this advice for most of the winter, when outdoor air is
@@ -153,9 +154,15 @@ ventilating dries a room with a smaller difference too, only less surely.
 ### Sensors that report rarely
 
 A reading of an indoor sensor counts for two hours, so a sensor that reports
-every hour is enough. After that it is no longer used: the state becomes
-*Insufficient data*, or *No action needed* with "Humidity not checked" when only
-the humidity is missing.
+every hour is enough. After that it is no longer used. Without a current PM2.5
+reading the state becomes *Insufficient data*. When only the humidity cannot be
+checked, PM2.5 decides alone, and *No action needed* says "Humidity not checked".
+If no PM2.5 sensor is selected and humidity alone decides, a missing humidity or
+temperature gives *Insufficient data* as well.
+
+The two hours also hold for the indoor temperature that the humidity is
+calculated from. Only in [great heat](#heat), where an unknown temperature
+would hold the advice back, does it take one from the last 15 minutes to allow it.
 
 When a reading goes missing during a recommendation, the next one continues the
 same recommendation if it comes within a further hour. It is announced once and

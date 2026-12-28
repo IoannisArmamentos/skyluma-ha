@@ -565,7 +565,7 @@ the sensor is unavailable. `SkyLumaContext` holds it in memory and passes it as
 `last_indoor_temperature`, marked as stale; the humidity rules never see it. An
 old reading is thereby never more permissive than none. Without any reading the
 humidity cannot be judged, so from 35 °C on advice against it does not go on with
-an old one. `Airing` says which
+an old one, also when it began because of PM2.5. `Airing` says which
 recommendation goes on: high PM2.5 is a new one where humidity was the reason,
 and one that is interrupted does not come back at 35 °C or more until the room's
 temperature is known again.
@@ -679,7 +679,9 @@ restart. The third rating leaves the count at 0 but keeps the rated number.
 `reset` and `rebase` keep it too. Raising the minimum can end the very
 recommendation that was rated; if a reset or a lower baseline brings the same
 advice back within an hour, `reset` and `rebase` have marked it resumable,
-so it continues as the same, already rated recommendation.
+so it continues as the same, already rated recommendation. `reset` does so only
+when there is a learned adjustment to remove: otherwise the minimum stays the
+same and did not end the recommendation.
 
 The minimum is not raised when the result would be above 40 °C, the upper end
 of the range the options accept.

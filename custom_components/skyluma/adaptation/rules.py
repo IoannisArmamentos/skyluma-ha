@@ -222,7 +222,8 @@ def reset(state: AdaptationState, *, now: datetime) -> AdaptationState:
     """Return the state with the learned adjustment and the ratings removed.
 
     The recommendation that was rated last stays rated: a reset is no reason
-    to count the same recommendation again.
+    to count the same recommendation again. Without an adjustment the minimum
+    stays as it is, and a recommendation that has ended has ended for good.
     """
     events = state.events
     if state.adjustment and state.baseline is not None:
@@ -237,7 +238,7 @@ def reset(state: AdaptationState, *, now: datetime) -> AdaptationState:
         state,
         adjustment=0.0,
         ratings=0,
-        recommendation=_continuing(state),
+        recommendation=_continuing(state) if state.adjustment else state.recommendation,
         events=events,
     )
 

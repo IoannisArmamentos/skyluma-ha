@@ -255,6 +255,39 @@ def test_advice_against_humidity_ends_in_the_heat_when_more_is_known(
     assert not decision.heat_unchecked
 
 
+@pytest.mark.parametrize("airing", [FOR_PM25, FOR_HUMIDITY, INTERRUPTED])
+@pytest.mark.parametrize(
+    ("room", "outside", "verdict"),
+    [
+        # A present reading keeps the limits of advice that goes on.
+        (35, 35.9, VENTILATE),
+        (35, 36.0, VENTILATE),
+        (35, 36.1, AVOID),
+        (39, 36.0, VENTILATE),
+        (aged(39, 15), 35.9, VENTILATE),
+        # From 35 °C on an older one does not keep it going.
+        (aged(39), 34.9, VENTILATE),
+        (aged(39), 35.0, AVOID),
+        (aged(39), 35.9, AVOID),
+        (aged(39), 36.0, AVOID),
+        (aged(39, 120), 35.5, AVOID),
+        # Without one the humidity is not known.
+        (SILENT, 34.9, Verdict.NO_ACTION_NEEDED),
+        (SILENT, 35.5, Verdict.NO_ACTION_NEEDED),
+    ],
+)
+def test_humidity_left_as_the_reason_when_pm25_falls(
+    airing: Airing, room: float | Measurement, outside: float, verdict: Verdict
+) -> None:
+    decision = judge(outside, room=room, last=39, airing=airing, **HUMID_ROOM)
+
+    assert decision.verdict is verdict
+    # What only an old reading holds back is interrupted and not ended.
+    assert decision.heat_unchecked is (
+        verdict is AVOID and isinstance(room, Measurement)
+    )
+
+
 def test_state_of_a_silent_sensor_counts_only_while_it_is_remembered() -> None:
     old = last_reading(25)
 

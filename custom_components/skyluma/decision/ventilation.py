@@ -233,7 +233,10 @@ def _judge_humidity(decision: Decision, airing: Airing | None) -> _Judgement | N
     if limit is None or humidity is None or drier_by is None:
         return None
     clean, high = _outdoor_air_is_clean(decision), humidity >= limit
-    too_hot = _too_hot(decision, airing)
+    # Whatever the reason was so far, it would go on because of humidity.
+    too_hot = _too_hot(
+        decision, None if airing is None else replace(airing, for_humidity=True)
+    )
     begins = high and drier_by >= MOISTURE_MARGIN
     goes_on = (
         airing is not None

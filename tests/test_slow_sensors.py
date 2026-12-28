@@ -232,6 +232,40 @@ async def test_reset_brings_back_the_rated_advice_and_no_new_one(
     assert len(announcements(pushed)) == announced
 
 
+@pytest.mark.parametrize(
+    ("clean_before", "announced", "feedback"),
+    [(True, 1, "active"), (False, 0, "already_rated")],
+)
+async def test_reset_with_nothing_learned_while_a_reading_is_missing(
+    hass: HomeAssistant,
+    recorded_time: FrozenDateTimeFactory,
+    pushed: Pushed,  # noqa: F811
+    clean_before: bool,
+    announced: int,
+    feedback: str,
+) -> None:
+    await start(hass, indoor="10")
+    await automate(hass, {**HOME, "phone": await add_phone(hass)})
+    await rate_new_recommendations(hass, 1)
+    pushed.clear()
+
+    if clean_before:
+        await set_indoor(hass, "10")
+    await set_indoor(hass, "unavailable")
+    await press(hass, RESET)
+    await advance(hass, recorded_time, timedelta(minutes=20))
+    await set_indoor(hass, "40")
+
+    assert state(hass).state == "ventilate"
+    assert len(announcements(pushed)) == announced
+    assert state(hass, FEEDBACK).state == feedback
+    assert state(hass, RATINGS).state == "0"
+
+    if announced:
+        await tap(hass, button(announcements(pushed)[-1]))
+    assert state(hass, RATINGS).state == str(announced)
+
+
 # --- The heat -----------------------------------------------------------------------
 
 
@@ -313,4 +347,41 @@ async def test_humid_room_in_great_heat_is_announced_once(
         await report_room(hass, 39)
         assert state(hass).state == "ventilate"
 
+    assert len(announcements(pushed)) == 1
+
+
+async def test_pm25_falls_in_great_heat_while_the_room_stays_humid(
+    hass: HomeAssistant,
+    recorded_time: FrozenDateTimeFactory,
+    pushed: Pushed,  # noqa: F811
+    serve,
+) -> None:
+    serve(temperature=35.5)
+    await report_climate(hass, 50)
+    await start(
+        hass,
+        indoor="10",
+        **{
+            CONF_INDOOR_TEMPERATURE: TEMPERATURE,
+            CONF_INDOOR_HUMIDITY: HUMIDITY,
+            CONF_INDOOR_HUMIDITY_THRESHOLD: 60.0,
+        },
+    )
+    await automate(hass, {**HOME, "phone": await add_phone(hass)})
+    await report_room(hass, 45)
+    await set_indoor(hass, "40")
+    hass.states.async_set(HUMIDITY, "95", {"unit_of_measurement": "%"})
+    await hass.async_block_till_done()
+    await silence(hass, recorded_time, 20)
+    # High PM2.5 may go on up to 36 °C, as before.
+    assert state(hass).state == "ventilate"
+
+    await set_indoor(hass, "10")
+
+    assert state(hass).state == "do_not_ventilate"
+    assert "not known" in state(hass).attributes["explanation"]
+    assert pushed.all[-1]["message"] == "clear_notification"
+
+    await report_room(hass, 45)
+    assert state(hass).state == "ventilate"
     assert len(announcements(pushed)) == 1
