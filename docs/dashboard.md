@@ -301,7 +301,7 @@ sections:
           columns: 12
       - type: tile
         entity: sensor.skyluma_home_motorcycle_riding
-        name: Fair weather for riding
+        name: Less favourable for riding
         icon: mdi:motorbike
         color: '#d98200'
         state_content: summary
@@ -489,7 +489,7 @@ sections:
           {% set e = 'sensor.skyluma_home_motorcycle_riding' %}
           {{ (state_attr(e, 'explanation') or 'No assessment at the moment.') | replace('. ', '.\n\n') }}
 
-          Weather only: the state of the road and official warnings are not known.
+          From the hourly forecast, which can differ from *Outdoors now*. Weather only: the state of the road and official warnings are not known.
   - type: grid
     cards:
       - type: heading

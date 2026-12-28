@@ -5,10 +5,11 @@ ventilation decision. The rules work in °C, m/s and mm; values are shown in
 the units asked for, and times in the time zone the hours were counted in.
 """
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta, tzinfo
 
+from . import laundry as rules
 from .activity import ActivityPlan
 from .laundry import LaundryPlan
 from .plan import (
@@ -24,18 +25,19 @@ from .plan import (
 
 CELSIUS = "°C"
 FAHRENHEIT = "°F"
+KILOMETRES_PER_HOUR = "km/h"
 MILES_PER_HOUR = "mph"
 INCHES = "in"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Units:
-    """The units values are shown in: °C or °F, m/s or mph, mm or in, km or mi."""
+    """The units values are shown in: °C or °F, m/s, km/h or mph, mm or in, m or ft."""
 
     temperature: str = CELSIUS
     wind_speed: str = "m/s"
     precipitation: str = "mm"
-    distance: str = "km"
+    distance: str = "m"
 
 
 ENGLISH: Mapping[str, str] = {
@@ -184,7 +186,7 @@ ENGLISH: Mapping[str, str] = {
 # The catalogue of each supported language, by language code.
 PHRASES: Mapping[str, Mapping[str, str]] = {"en": ENGLISH}
 
-_MPH_PER_METRE_PER_SECOND = 2.236936
+_PER_METRE_PER_SECOND = {KILOMETRES_PER_HOUR: 3.6, MILES_PER_HOUR: 2.236936}
 _MM_PER_INCH = 25.4
 _MENTIONED_CHANCE = 20
 _MENTIONED_AMOUNT = 0.1
@@ -211,8 +213,22 @@ _BRIEF_ORDER = (
 )
 
 
-def _number(value: float, digits: int = 1) -> str:
-    return f"{round(value, digits) + 0:g}"
+# Added to a limit that a value has to pass, not only to reach.
+OVER = 0.001
+
+
+def _number(value: float, digits: int = 1, limits: Iterable[float] = ()) -> str:
+    """Return a rounded value, never on the other side of a limit than the value.
+
+    49.6 beside a limit of 50 is not "50": it gets the digits it needs.
+    """
+    limits = tuple(limits)
+    shown = round(value, digits)
+    for more in range(digits + 1, digits + 4):
+        if all((shown >= limit) == (value >= limit) for limit in limits):
+            break
+        shown = round(value, more)
+    return f"{shown + 0:g}"
 
 
 class Explainer:
@@ -221,6 +237,17 @@ class Explainer:
     # What a catalogue does not have is said in these words.
     _english: Mapping[str, str] = ENGLISH
     _order: tuple[str, ...] = _BRIEF_ORDER
+    # The limits of the rules by what they are compared with, in the units of
+    # the rules. No value is shown on the other side of one.
+    _limits: Mapping[str, tuple[float, ...]] = {
+        "temperature": (rules.FREEZING_AIR + OVER, rules.COLD_AIR),
+        "speed": (rules.CALM, rules.WIND_LESS, rules.GUSTS_LESS),
+        "chance": (rules.RAIN_CHANCE_LESS, rules.RAIN_CHANCE_UNFAVOURABLE),
+        "amount": (rules.RAIN_AMOUNT_UNFAVOURABLE,),
+        "humidity": (rules.HUMIDITY_LESS + OVER, rules.HUMIDITY_UNFAVOURABLE + OVER),
+        "spread": (rules.DEW_SPREAD_LESS + OVER,),
+        "radiation": (rules.RADIATION_LESS,),
+    }
 
     def __init__(
         self,
@@ -243,11 +270,11 @@ class Explainer:
             "calm": self._speed,
             "gusts": self._speed,
             "near_dew": self._difference,
-            "humidity": self._whole,
-            "low_sun": self._whole,
+            "humidity": lambda value: self._near("humidity", value, 0),
+            "low_sun": lambda value: self._near("radiation", value, 0),
         }
         self._brief_shown: dict[str, Callable[[float], str]] = {
-            "humidity": lambda value: f"{self._whole(value)}%",
+            "humidity": lambda value: f"{self._near('humidity', value, 0)}%",
             "freezing_air": self._temperature,
             "cold_air": self._temperature,
             "wind": self._speed,
@@ -258,36 +285,44 @@ class Explainer:
     def _say(self, key: str, **values: str) -> str:
         return self._phrases.get(key, self._english[key]).format(**values)
 
-    def _whole(self, value: float) -> str:
-        return _number(value, 0)
+    def _near(
+        self, what: str, value: float, digits: int, factor: float = 1, zero: float = 0
+    ) -> str:
+        """Return a value in another unit, on its own side of the rules' limits."""
+        return _number(
+            value * factor + zero,
+            digits,
+            [limit * factor + zero for limit in self._limits[what]],
+        )
 
     def _temperature(self, celsius: float) -> str:
         unit = self._units.temperature
-        shown = celsius * 9 / 5 + 32 if unit == FAHRENHEIT else celsius
-        return f"{_number(shown, 0)} {unit}"
+        scale = (9 / 5, 32) if unit == FAHRENHEIT else (1, 0)
+        return f"{self._near('temperature', celsius, 0, *scale)} {unit}"
 
     def _difference(self, celsius: float) -> str:
         unit = self._units.temperature
-        return f"{_number(celsius * 9 / 5 if unit == FAHRENHEIT else celsius)} {unit}"
+        factor = 9 / 5 if unit == FAHRENHEIT else 1
+        return f"{self._near('spread', celsius, 1, factor)} {unit}"
 
     def _speed(self, metres_per_second: float) -> str:
-        if self._units.wind_speed == MILES_PER_HOUR:
-            mph = _number(metres_per_second * _MPH_PER_METRE_PER_SECOND, 0)
-            return f"{mph} {MILES_PER_HOUR}"
-        return f"{_number(metres_per_second)} m/s"
+        unit = self._units.wind_speed
+        factor = _PER_METRE_PER_SECOND.get(unit)
+        if factor is None:
+            return f"{self._near('speed', metres_per_second, 1)} m/s"
+        return f"{self._near('speed', metres_per_second, 0, factor)} {unit}"
+
+    def _chance(self, percent: float) -> str:
+        return self._near("chance", percent, 0)
 
     def _amount(self, millimetres: float) -> str:
         inches = self._units.precipitation == INCHES
-        value, digits, unit = (
-            (millimetres / _MM_PER_INCH, 2, INCHES)
-            if inches
-            else (millimetres, 1, "mm")
-        )
+        factor, digits, unit = (1 / _MM_PER_INCH, 2, INCHES) if inches else (1, 1, "mm")
         # An amount too small to show is still not none.
-        if value > 0 and round(value, digits) == 0:
+        if millimetres > 0 and round(millimetres * factor, digits) == 0:
             smallest = f"{_number(10**-digits, digits)} {unit}"
             return self._say("less_than", amount=smallest)
-        return f"{_number(value, digits)} {unit}"
+        return f"{self._near('amount', millimetres, digits, factor)} {unit}"
 
     def _clock(self, moment: datetime) -> str:
         local = moment.astimezone(self._zone)
@@ -314,7 +349,7 @@ class Explainer:
     def _rain(self, finding: Finding) -> str:
         parts = []
         if finding.chance is not None and finding.chance >= _MENTIONED_CHANCE:
-            parts.append(self._say("rain_chance", chance=_number(finding.chance, 0)))
+            parts.append(self._say("rain_chance", chance=self._chance(finding.chance)))
         if finding.amount is not None and finding.amount >= _MENTIONED_AMOUNT:
             parts.append(self._say("rain_amount", amount=self._amount(finding.amount)))
         # One of the two is always there: a finding is made of nothing less.
@@ -471,7 +506,7 @@ class Explainer:
         """Return the forecast value behind a reason, if it says something."""
         if finding.kind == "rain":
             if finding.chance is not None and finding.chance >= _MENTIONED_CHANCE:
-                return f"{_number(finding.chance, 0)}%"
+                return f"{self._chance(finding.chance)}%"
             return None if finding.amount is None else self._amount(finding.amount)
         shown = self._brief_shown.get(finding.kind)
         return None if shown is None or finding.value is None else shown(finding.value)

@@ -7,27 +7,28 @@ import pytest
 
 from custom_components.skyluma.activities import (
     MOTORCYCLE_PHRASES,
+    Level,
     Units,
     explain_motorcycle,
     summarize_motorcycle,
 )
 
-from .data import HOUR, NOW, START
+from .data import BRUSSELS, HOUR, NOW, START
 from .riding import COLD, DRY_BEFORE, LATE, RAIN, environment, line, ride, spell, text
 
-US = Units(temperature="°F", wind_speed="mph", precipitation="in", distance="mi")
+US = Units(temperature="°F", wind_speed="mph", precipitation="in", distance="ft")
 NO_RAIN_DATA = {"precipitationProbability": None, "precipitationAmount": None}
 
 
 def test_favourable_names_the_gust_and_until_when() -> None:
-    assert line() == "Dry, gusts 6 m/s · Until 17:00"
-    assert line(h2=RAIN) == "Dry, gusts 6 m/s · Until 15:00"
-    assert line(units=US) == "Dry, gusts 13 mph · Until 17:00"
+    assert line() == "Dry · Gusts 6 m/s · Start by 16:00"
+    assert line(h2=RAIN) == "Dry · Gusts 6 m/s · Start by 14:00"
+    assert line(units=US) == "Dry · Gusts 13 mph · Start by 16:00"
     assert text().startswith(
         "Favourable weather for riding now: the next hour passes every check. "
         "Forecast wind up to 3 m/s, gusts up to 6 m/s. Best time in the "
         "forecast: tomorrow 08:00 to 17:00, favourable. Earlier: now until "
-        "17:00, favourable."
+        "17:00 (start by 16:00), favourable."
     )
 
 
@@ -42,14 +43,14 @@ def test_strong_wind_is_never_called_light() -> None:
     assert text(**sixteen).endswith("Not checked: gusts.")
 
     just_below = {"every": {"windSpeed": 12, "windGusts": 13.9}}
-    assert line(**just_below) == "Dry, gusts 13.9 m/s · Until 17:00"
+    assert line(**just_below) == "Dry · Gusts 13.9 m/s · Start by 16:00"
     assert "Forecast wind up to 12 m/s, gusts up to 13.9 m/s." in text(**just_below)
     assert not any("light wind" in said for said in MOTORCYCLE_PHRASES["en"].values())
 
 
 def test_gusts_that_are_not_known_are_said_to_be() -> None:
     given = {"h1": {"windSpeed": 12, "windGusts": None}}
-    assert line(**given) == "Wind 12 m/s, gusts unknown · Until 17:00"
+    assert line(**given) == "Wind 12 m/s, gusts unknown · Start by 16:00"
     said = text(**given)
     assert "as far as it could be checked" in said
     assert "passes every check" not in said
@@ -84,7 +85,7 @@ def test_gusts_that_are_not_known_are_said_to_be() -> None:
 def test_checks_that_were_not_made_are_never_left_out(
     given: dict[str, Any], said: str, sentence: str
 ) -> None:
-    assert line(**given) == f"{said} · Until 17:00"
+    assert line(**given) == f"{said} · Start by 16:00"
     assert text(**given).startswith(
         "Favourable weather for riding now as far as it could be checked"
     )
@@ -98,27 +99,52 @@ def test_checks_that_were_not_made_are_never_left_out(
 def test_a_trace_or_small_chance_of_rain_is_not_called_dry(
     values: dict[str, Any],
 ) -> None:
-    assert line(h1=values) == "Low rain risk, gusts 6 m/s · Until 17:00"
+    assert line(h1=values) == "Low rain risk · Start by 16:00"
 
 
-def test_until_is_no_end_of_the_forecast_and_no_gap() -> None:
-    # The forecast ends at 16:00, before anything changes.
-    assert line(hours=3) == "Dry, gusts 6 m/s"
-    assert line(skip=(3,)) == "Dry, gusts 6 m/s"
-    assert line(h3={"windSpeed": None}) == "Dry, gusts 6 m/s"
+@pytest.mark.parametrize(
+    ("given", "last"),
+    [
+        # It is dark from 17:00, or wet from 15:00.
+        ({}, "16:00"),
+        ({"h2": RAIN}, "14:00"),
+        # A later start is not known to be favourable.
+        ({"hours": 3}, "15:00"),
+        ({"h3": {"windSpeed": None}}, "15:00"),
+    ],
+)
+def test_last_start_leaves_a_whole_favourable_ride(
+    given: dict[str, Any], last: str
+) -> None:
+    assert line(**given).endswith(f" · Start by {last}")
+    assert f"(start by {last}), favourable" in text(**given)
+    # So it is: at that moment it is favourable, and a moment later not.
+    hour, minute = map(int, last.split(":"))
+    moment = NOW.astimezone(BRUSSELS).replace(hour=hour, minute=minute, second=0)
+    again: dict[str, Any] = {"air_quality": environment(fetched=NOW + 2 * HOUR)}
+    for wait, level in (
+        (timedelta(0), Level.FAVOURABLE),
+        (timedelta(minutes=1), None),
+    ):
+        plan = ride(moment + wait, **given, **again).plan
+        assert plan is not None
+        assert (plan.start.level is Level.FAVOURABLE) is (level is not None)
 
 
-def test_until_a_time_tomorrow_names_the_day() -> None:
-    # No sun times: the night is not known to be dark.
+def test_last_start_the_next_day_or_at_midnight_names_the_day() -> None:
+    # No sun times: the night is not known to be dark, and no time is
+    # suggested at night, so the last start is a sentence of its own.
     given: dict[str, Any] = {
         "members": {"daylight": []},
         "air_quality": environment(fetched=LATE),
         "h20": RAIN,
     }
-    assert line(LATE, **given) == "Dry, daylight unchecked · Until tomorrow 09:00"
-    # Midnight still ends today.
-    midnight = {"members": {"daylight": []}, "h11": RAIN}
-    assert line(NOW, **midnight).endswith(" · Until 00:00")
+    assert line(LATE, **given) == ("Dry, daylight unchecked · Start by tomorrow 08:00")
+    assert "Start by tomorrow 08:00 for an hour of favourable weather." in text(
+        LATE, **given
+    )
+    midnight = {"members": {"daylight": []}, "h12": RAIN}
+    assert line(NOW, **midnight).endswith(" · Start by tomorrow 00:00")
 
 
 @pytest.mark.parametrize(
@@ -143,12 +169,11 @@ def test_until_a_time_tomorrow_names_the_day() -> None:
         ({"every": {"windGusts": 19}}, "Strong gusts · 19 m/s"),
         (
             spell(0, 9, {"windGusts": 19}),
-            "Strong gusts · 19 m/s · OK tomorrow 06:00",
+            "Strong gusts · Improves tomorrow 06:00",
         ),
-        ({"h0": RAIN}, "Rain this hour · 2.4 mm · OK from 14:00"),
-        ({"h1": RAIN}, "Rain at 14:00 · 2.4 mm · OK from 15:00"),
-        # Too long for a phone with its value.
-        (spell(0, 9, RAIN), "Rain this hour · OK tomorrow 06:00"),
+        ({"h0": RAIN}, "Rain this hour · Improves from 14:00"),
+        ({"h1": RAIN}, "Rain at 14:00 · Improves from 15:00"),
+        (spell(0, 9, RAIN), "Rain this hour · Improves tomorrow 06:00"),
         (
             {"h0": {"precipitationProbability": 45}},
             "Rain risk this hour · Better from 14:00",
@@ -160,7 +185,7 @@ def test_until_a_time_tomorrow_names_the_day() -> None:
             {"h0": {"icon": "45", "visibility": None}},
             "Fog this hour · Better from 14:00",
         ),
-        ({"every": {"visibility": 996}}, "Poor visibility · 990 m"),
+        ({"every": {"visibility": 996}}, "Poor visibility · 996 m"),
         ({"every": {"visibility": 7}}, "Poor visibility · 7 m"),
         ({"h0": {"windSpeed": None}}, "Wind data missing · Good from 14:00"),
         ({"h0": NO_RAIN_DATA}, "Rain data missing · Good from 14:00"),
@@ -182,7 +207,7 @@ def test_recent_rain_says_nothing_about_the_road() -> None:
 
 def test_nothing_is_said_of_safety_or_the_road() -> None:
     for said in MOTORCYCLE_PHRASES["en"].values():
-        for word in ("safe", "road", "surface", "icy", "warning"):
+        for word in ("safe", "road", "surface", "icy", "warning", "rideable"):
             assert word not in said.lower(), said
 
 
@@ -206,23 +231,71 @@ def test_poor_air() -> None:
     assert "air quality very unhealthy (US index)" in text(air_quality=american)
 
 
-def test_graver_reason_first_and_the_first_hour_before_a_later_one() -> None:
+def test_gravest_reason_first_whichever_hour_it_is_in() -> None:
     storm = {"icon": "95", "windGusts": 20, **RAIN}
     assert line(every=storm) == "Thunder this hour"
     assert line(h0={"windGusts": 20}, h1={"icon": "95"}) == (
-        "Strong gusts · 20 m/s · Good from 15:00"
+        "Thunder at 14:00 · Good from 15:00"
     )
     # What is less favourable is not what makes it unfavourable.
     assert line(h0=COLD, h1={"windGusts": 20}) == (
         "Strong gusts at 14:00 · Good from 15:00"
     )
+    # Of one kind the worst value, which the first hour need not have.
+    assert line(every={"windGusts": 18}, h1={"windGusts": 25}) == (
+        "Strong gusts · 25 m/s"
+    )
+    # Among drawbacks what can take the grip comes before the cold.
+    assert line(every={"temperature": 2, "visibility": 800}) == ("Near freezing · 2 °C")
 
 
-def test_every_unit() -> None:
-    given = {"every": {"visibility": 60, "temperature": 5}, "units": US}
-    assert "visibility <0.1 mi" in text(**given)
-    assert "air at 41 °F" in text(**given)
-    assert line(every={"visibility": 999}, units=US) == "Poor visibility · 0.6 mi"
+def test_unfavourable_now_and_only_less_so_later_is_no_promise() -> None:
+    icy_later = {
+        **spell(0, 3, {"windGusts": 19}),
+        **spell(3, 48, {"temperature": 1, "feelsLike": -2}),
+    }
+    assert line(**icy_later) == "Strong gusts · Improves from 16:00"
+    # Unknown now: there is nothing to improve on, and nothing good to name.
+    unknown = {**spell(1, 48, COLD), "h0": {"windSpeed": None}}
+    assert line(**unknown) == "Wind data missing"
+
+
+KMH = Units(wind_speed="km/h")
+
+
+@pytest.mark.parametrize(
+    ("values", "metric", "imperial"),
+    [
+        # Gusts, at 14 m/s (50.4 km/h, 31.3 mph) and 17 m/s (61.2, 38.0).
+        ({"windGusts": 13.96}, "Gusts 50 km/h", "Gusts 31 mph"),
+        ({"windGusts": 14}, "gusts · 50.4 km/h", "gusts · 31.32 mph"),
+        ({"windGusts": 16.95}, "gusts · 61 km/h", "gusts · 38 mph"),
+        ({"windGusts": 17}, "gusts · 61.2 km/h", "gusts · 38.03 mph"),
+        # Air, below 8 °C (46.4 °F) and at 3 °C (37.4 °F).
+        ({"temperature": 7.9}, "Cold · 7.9 °C", "Cold · 46 °F"),
+        ({"temperature": 3.1}, "Cold · 3.1 °C", "Cold · 38 °F"),
+        ({"temperature": 3}, "freezing · 3 °C", "freezing · 37 °F"),
+        ({"feelsLike": 30.1}, "Hot · 30.1 °C", "Hot · 86.2 °F"),
+        ({"feelsLike": -27.9, "temperature": 9}, "Gusts 22", "Gusts 13"),
+        ({"feelsLike": -28, "temperature": 9}, "cold · -28 °C", "cold · -18.4 °F"),
+        # Precipitation, at 2 mm (0.079 in) and a chance of 30 %.
+        ({"precipitationAmount": 1.97}, "hour · 1.97 mm", "hour · 0.078 in"),
+        ({"precipitationAmount": 2}, "hour · 2 mm", "hour · 0.08 in"),
+        # Visibility, below 1000 m (3281 ft) and 100 m (328 ft).
+        ({"visibility": 996}, "visibility · 996 m", "visibility · 3270 ft"),
+        ({"visibility": 104}, "visibility · 100 m", "visibility · 340 ft"),
+        ({"visibility": 99}, "visibility · 99 m", "visibility · 320 ft"),
+    ],
+)
+def test_no_value_is_shown_on_the_other_side_of_a_limit(
+    values: dict[str, Any], metric: str, imperial: str
+) -> None:
+    dark = {"every": values, "hours": 2}
+    assert metric.lower() in line(**dark, units=KMH).lower()
+    assert imperial.lower() in line(**dark, units=US).lower()
+
+
+def test_small_amounts_are_not_none() -> None:
     trace = {"precipitationProbability": None, "precipitationAmount": 0.1}
     assert line(every=trace, units=US) == "Rain this hour · <0.01 in"
 
@@ -265,5 +338,5 @@ def test_no_forecast() -> None:
 
 def test_a_phrase_another_language_lacks_is_said_in_english() -> None:
     assert summarize_motorcycle(
-        ride(), now=NOW, phrases={"brief_until": "Tot {time}"}
-    ) == ("Dry, gusts 6 m/s · Tot 17:00")
+        ride(), now=NOW, phrases={"brief_start_by": "Vertrek voor {time}"}
+    ) == ("Dry · Gusts 6 m/s · Vertrek voor 16:00")

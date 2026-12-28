@@ -80,9 +80,9 @@ wet or icy, and *Favourable* never means that riding is safe.
 
 | State | When |
 | --- | --- |
-| Favourable | No rain worth mentioning, gusts below 14 m/s, 8 °C or more, clear view, daylight. |
-| Less favourable | Some rain now or in the hours before, gusts from 14 m/s, cold or hot, reduced visibility, poor air or darkness. |
-| Unfavourable | 2 mm of rain or more in an hour, gusts from 17 m/s, a thunderstorm, snow, freezing rain, dense fog or very poor air. |
+| Favourable | No rain worth mentioning, gusts below 50 km/h (14 m/s), 8 °C or more, clear view, daylight. |
+| Less favourable | Some rain now or in the hours before, gusts from 50 km/h (14 m/s), cold or hot, reduced visibility, poor air or darkness. |
+| Unfavourable | 2 mm of rain or more in an hour, gusts from 61 km/h (17 m/s), a thunderstorm, snow, freezing rain, dense fog or very poor air. |
 | Unknown | The forecast lacks the data to judge the next hour. |
 
 [Motorcycle riding](docs/motorcycle.md) has all limits with their sources, the

@@ -6,7 +6,13 @@ from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import Any
 
-from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, EVENT_CORE_CONFIG_UPDATE
+from homeassistant.components.sensor import SensorDeviceClass
+from homeassistant.const import (
+    ATTR_UNIT_OF_MEASUREMENT,
+    EVENT_CORE_CONFIG_UPDATE,
+    UnitOfLength,
+    UnitOfSpeed,
+)
 from homeassistant.core import (
     CALLBACK_TYPE,
     CoreState,
@@ -275,11 +281,19 @@ class SkyLumaContext:
             activity,
             now=self.snapshot.created_at,
             phrases=catalogues.get(language, catalogues["en"]),
+            # The units Home Assistant converts the sensors of this location to.
+            # What a user sets for a single entity is that entity's alone.
             units=Units(
                 temperature=units.temperature_unit,
-                wind_speed=units.wind_speed_unit,
+                wind_speed=units.get_converted_unit(
+                    SensorDeviceClass.WIND_SPEED, UnitOfSpeed.METERS_PER_SECOND
+                )
+                or UnitOfSpeed.METERS_PER_SECOND,
                 precipitation=units.accumulated_precipitation_unit,
-                distance=units.length_unit,
+                distance=units.get_converted_unit(
+                    SensorDeviceClass.DISTANCE, UnitOfLength.METERS
+                )
+                or UnitOfLength.METERS,
             ),
         )
 

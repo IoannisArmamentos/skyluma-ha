@@ -66,7 +66,7 @@ def test_night_is_judged_by_its_weather_but_never_suggested() -> None:
     plan = plan_of(ride(LATE))
     assert plan.start.level is Level.LESS_FAVOURABLE
     assert plan.start.reasons == ("dark",)
-    # Rideable through the night, as the attribute says.
+    # No hour of the night is unfavourable, as the attribute says.
     assert plan.start.suitable_until == START + 48 * HOUR
     assert plan.earliest is not None
     assert plan.earliest.start == START + 17 * HOUR  # 06:00

@@ -5,13 +5,14 @@ that a road is dry, wet or icy: nothing here knows.
 """
 
 from collections.abc import Mapping
-from datetime import datetime, timedelta
+from datetime import datetime
 
-from .explanation import ENGLISH as SHARED, Explainer, Units
+from . import motorcycle as rules
+from .explanation import ENGLISH as SHARED, OVER, Explainer, Units
 from .motorcycle import MotorcyclePlan
 from .plan import HOUR, Finding, HourVerdict, Level, Plan
 
-MILES = "mi"
+FEET = "ft"
 
 ENGLISH: Mapping[str, str] = {
     **SHARED,
@@ -43,7 +44,8 @@ ENGLISH: Mapping[str, str] = {
         "but the forecast, which ends {day} at {time}, does not have the data "
         "to rule one out."
     ),
-    "now_until": "now until {time}",
+    # Where no time that is named says so: at night, or a day ahead.
+    "latest_start": "Start by {time} for an hour of favourable weather.",
     "too_wet": "{detail}",
     "frostbite": "feels like {value}, a high risk of frostbite",
     "heat": "feels like {value}, hot for riding",
@@ -70,10 +72,12 @@ ENGLISH: Mapping[str, str] = {
     "brief_good": "Low rain risk",
     "brief_wind": "Strong wind",
     "brief_wind_only": "Wind {wind}, gusts unknown",
-    "brief_gusts_up_to": "{verdict}, gusts {gusts}",
+    "brief_gusts_up_to": "Gusts {gusts}",
     "brief_valued": "{reason} · {value} · {detail}",
-    "brief_until": "Until {time}",
-    "brief_until_day": "Until {day} {time}",
+    # Not as bad as now, and not favourable. No promise that it will do.
+    "brief_improves_from": "Improves from {time}",
+    "brief_improves_at": "Improves at {time}",
+    "brief_improves_day": "Improves {day} {time}",
     "brief_check_visibility": "visibility",
     "brief_check_recent_rain": "recent rain",
     "brief_check_air_quality": "air quality",
@@ -90,14 +94,30 @@ ENGLISH: Mapping[str, str] = {
 # The catalogue of each supported language, by language code.
 PHRASES: Mapping[str, Mapping[str, str]] = {"en": ENGLISH}
 
-_METRES_PER_MILE = 1609.344
+_FEET_PER_METRE = 1 / 0.3048
+_WHOLE_TENS_FROM = 100
 # About as many characters as a dashboard tile has room for on a phone.
 _LINE = 42
 
 
 class _Explainer(Explainer):
     _english = ENGLISH
-    # Which of several reasons in the same hour is the one worth a line.
+    _limits: Mapping[str, tuple[float, ...]] = {
+        "temperature": (
+            rules.FROSTBITE + OVER,
+            0.0 + OVER,
+            rules.NEAR_FREEZING + OVER,
+            rules.COLD_AIR,
+            rules.HEAT + OVER,
+        ),
+        "speed": (rules.GUSTS_LESS, rules.GUSTS_UNFAVOURABLE),
+        "chance": (rules.RAIN_CHANCE_LESS,),
+        "amount": (rules.RAIN_AMOUNT_LESS, rules.RAIN_AMOUNT_UNFAVOURABLE),
+        "distance": (rules.VISIBILITY_UNFAVOURABLE, rules.VISIBILITY_LESS),
+    }
+    # Which of several reasons is worth the line: the gravest of the hours a
+    # ride takes, whichever comes first. What can take the grip or the balance
+    # comes before what is seen, breathed or felt.
     _order = (
         "tornado",
         "thunderstorm",
@@ -107,13 +127,13 @@ class _Explainer(Explainer):
         "frostbite",
         "gusts",
         "wind",
-        "visibility",
-        "rain",
-        "air_quality",
-        "squall",
-        "fog",
         "near_freezing",
+        "squall",
+        "visibility",
+        "fog",
+        "rain",
         "recent_rain",
+        "air_quality",
         "cold_air",
         "heat",
         "smoke",
@@ -139,13 +159,11 @@ class _Explainer(Explainer):
         self._brief_shown |= own
 
     def _distance(self, metres: float) -> str:
-        """Return a visibility, never rounded up to the limit it is below."""
-        if self._units.distance == MILES:
-            tenths = int(metres / _METRES_PER_MILE * 10)
-            if tenths == 0:
-                return self._say("less_than", amount=f"0.1 {MILES}")
-            return f"{tenths / 10:g} {MILES}"
-        return f"{int(metres) // 10 * 10 if metres >= 10 else int(metres)} m"
+        feet = self._units.distance == FEET
+        factor = _FEET_PER_METRE if feet else 1
+        digits = -1 if metres * factor >= _WHOLE_TENS_FROM else 0
+        shown = self._near("distance", metres, digits, factor)
+        return f"{shown} {FEET if feet else 'm'}"
 
     def _finding(self, finding: Finding) -> str:
         if finding.kind == "air_quality":
@@ -175,16 +193,27 @@ class _Explainer(Explainer):
         )
 
     def _facts(self, plan: Plan) -> list[str]:
-        """Return the forecast wind, as far as it was not named as a reason."""
+        """Return the forecast wind, unless it is a reason, and when to start by."""
+        sentences = []
         wind, gusts = self._strongest(plan)
         said = {finding.kind for finding in plan.start.findings}
-        if wind is None or "gusts" in said:
-            return []
-        shown = self._speed(wind)
-        if gusts is not None:
-            return [self._say("wind_and_gusts", wind=shown, gusts=self._speed(gusts))]
-        named = [] if "wind" in said else [self._say("wind_only", wind=shown)]
-        return [*named, self._say("gusts_unknown")]
+        if wind is not None and "gusts" not in said:
+            shown = self._speed(wind)
+            if gusts is not None:
+                strongest = self._speed(gusts)
+                sentences.append(
+                    self._say("wind_and_gusts", wind=shown, gusts=strongest)
+                )
+            else:
+                if "wind" not in said:
+                    sentences.append(self._say("wind_only", wind=shown))
+                sentences.append(self._say("gusts_unknown"))
+        if plan.start.level is Level.FAVOURABLE:
+            last, good = self._last_start(plan), plan.earliest_favourable
+            # A time under way is named with its last start further on.
+            if good is None or good.start > self._now or good.end - HOUR != last:
+                sentences.append(self._say("latest_start", time=self._when(last)))
+        return sentences
 
     def _brief_value(self, finding: Finding) -> str | None:
         """Return the value behind a reason, for rain its amount if one is forecast."""
@@ -199,60 +228,64 @@ class _Explainer(Explainer):
         return super()._brief_finding(finding, hour, plan)
 
     def _brief_obstacle(self, plan: Plan) -> tuple[str, str | None]:
-        """Return the first thing that gives the level of starting now."""
-        level = plan.start.level
-        hour, finding = next(
-            (
-                hour,
-                min(decisive, key=lambda one: self._order.index(one.kind)),
-            )
+        """Return the gravest reason, and the first hour it applies to."""
+        worst = min(plan.start.findings, key=lambda one: self._order.index(one.kind))
+        hour, first = next(
+            (hour, finding)
             for hour in plan.start.hours
-            if (decisive := [one for one in hour.findings if one.level == level])
+            for finding in hour.findings
+            if (finding.kind, finding.level) == (worst.kind, worst.level)
         )
-        return self._brief_finding(finding, hour, plan), self._brief_value(finding)
+        # Rain is named with its hour, so its value is that hour's as well.
+        value = first if worst.kind == "rain" else worst
+        return self._brief_finding(value, hour, plan), self._brief_value(value)
 
-    def _brief_favourable(self, plan: Plan) -> str:
-        """Return what is good, with the gust; or what is not known.
+    def _brief_reason(self, plan: Plan) -> tuple[str, str | None]:
+        """Return the reason and its value; when favourable, that of the gusts.
 
         A gust below the limit can still be strong, so its value is named
         and never called light.
         """
+        reason, value = super()._brief_reason(plan)
+        start = plan.start
+        if start.level is Level.FAVOURABLE and not start.unchecked:
+            _, gusts = self._strongest(plan)
+            if gusts is not None:
+                value = self._say("brief_gusts_up_to", gusts=self._speed(gusts))
+        return reason, value
+
+    def _brief_favourable(self, plan: Plan) -> str:
+        """Return what is good, or what is not known."""
         start = plan.start
         wind, gusts = self._strongest(plan)
         if gusts is None and wind is not None:
             return self._say("brief_wind_only", wind=self._speed(wind))
-        if start.unchecked or gusts is None:
+        if start.unchecked:
             return super()._brief_favourable(plan)
         dry = all(hour.dry for hour in start.hours)
-        return self._say(
-            "brief_gusts_up_to",
-            verdict=self._say("brief_dry" if dry else "brief_good"),
-            gusts=self._speed(gusts),
-        )
+        return self._say("brief_dry" if dry else "brief_good")
 
-    def _until(self, plan: Plan) -> str | None:
-        """Return until when it stays favourable, if the forecast says so.
+    def _last_start(self, plan: Plan) -> datetime:
+        """Return the last moment to start a ride that stays favourable throughout.
 
-        Not where it ends, or lacks the data for the hour after: that is no
-        change of the weather.
+        As far as the forecast can tell: a later one is less good, or takes
+        an hour that cannot be judged.
         """
         rated = {hour.time: hour for hour in plan.hours}
         moment = plan.start.hours[0].time
         while (hour := rated.get(moment)) and hour.level is Level.FAVOURABLE:
             moment += HOUR
-        if hour is None or hour.level is Level.UNKNOWN:
-            return None
-        day = self._day(moment - timedelta(microseconds=1))
-        time = self._clock(moment)
-        if day == self._say("today"):
-            return self._say("brief_until", time=time)
-        return self._say("brief_until_day", day=day, time=time)
+        return moment - plan.minimum
+
+    def _when(self, moment: datetime) -> str:
+        day, time = self._day(moment), self._clock(moment)
+        return time if day == self._say("today") else f"{day} {time}"
 
     def _brief_time(self, plan: Plan) -> str | None:
-        """Return until when it stays good, or when it next is."""
+        """Return by when to start while it is good, or when it next is."""
         level = plan.start.level
         if level is Level.FAVOURABLE:
-            return self._until(plan)
+            return self._say("brief_start_by", time=self._when(self._last_start(plan)))
         if level is Level.LESS_FAVOURABLE:
             # Another less favourable time would be no reason to wait.
             better = plan.earliest_favourable
@@ -260,8 +293,12 @@ class _Explainer(Explainer):
         first = plan.earliest
         if first is None:
             return None
-        key = "good" if first.level is Level.FAVOURABLE else "ok"
-        return self._brief_start(key, first, plan)
+        if first.level is Level.FAVOURABLE:
+            return self._brief_start("good", first, plan)
+        # What is not known now cannot be said to improve.
+        if level is Level.UNKNOWN:
+            return None
+        return self._brief_start("improves", first, plan)
 
     def brief(self, plan: Plan) -> str:
         reason, value = self._brief_reason(plan)

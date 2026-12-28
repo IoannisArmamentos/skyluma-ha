@@ -706,11 +706,18 @@ is added later follows the same order:
   gravest finding. A check that was not made is named here too.
 - Then comes a time to act on, else the value behind the reason. "Start by" is
   the last moment that leaves the activity's minimum, never the end of the
-  suitable time. A less favourable time is always called "OK".
+  suitable time. A less favourable time for laundry is always called "OK".
 - For riding the line has all three where they fit in about 42 characters:
-  the reason, its value and the time, which is until when it stays favourable
-  while it is. Wind that is no reason is named by its gust and never called
-  light.
+  the reason, its value and the time. The reason is the gravest of all the
+  hours a ride takes (`_order`), whichever hour it is in. A gust that is no
+  reason is named by its value and never called light. No time is "OK": from
+  unfavourable to less favourable it "improves".
+
+Wind, visibility and the other values are worded in the units Home Assistant
+converts these sensors to in its unit system (`get_converted_unit`), so in
+km/h, not m/s. The unit of a single entity can be changed by the user; the
+sentences do not follow it, as they belong to no entity. No value is shown on
+the other side of a rule's limit: `_number` adds digits until it is not.
 
 The colours are those of `docs/dashboard.md`: green favourable, red
 unfavourable, amber in between, blue nothing to do, grey not enough data.
@@ -1127,8 +1134,8 @@ why. It is never unavailable. The manager compares the plan, the provider and
 the unit system with what was last told and calls only the sensor concerned,
 through the same per-sensor listeners as the further sensors. `summarize()`
 gives the attributes and the diagnostics the same values. The explanation
-follows the unit system (°C or °F, m/s or mph, mm or in) and is not recorded;
-the same holds for the summary.
+follows the unit system (°C or °F, km/h or mph, mm or in, m or ft) and is not
+recorded; the same holds for the summary.
 
 ## Testing
 

@@ -28,7 +28,7 @@ from 15:00.
 | State | Meaning |
 | --- | --- |
 | Favourable | No rule speaks against any of these hours. Rules that could not be applied are named in `not_checked`. |
-| Less favourable | Rideable weather with a drawback: cold, heat, some rain, gusts, reduced visibility, poor air or darkness. |
+| Less favourable | Nothing unfavourable, but at least one drawback: cold, heat, some rain, gusts, reduced visibility, poor air or darkness. This is no statement that riding is advisable. |
 | Unfavourable | At least one of these hours has heavy rain, a storm, snow, very strong gusts or the like. |
 | Unknown | The forecast lacks data that is needed for one of these hours, does not cover them, or there is no usable forecast. |
 
@@ -47,7 +47,7 @@ unfavourable rule makes the hour unfavourable.
 | Precipitation amount | 0.1 mm or more in the hour | 2 mm or more | `rain` |
 | Chance of precipitation | 30 % or more | | `rain` |
 | Precipitation in the three hours before | 0.1 mm or more in one of them | | `recent_rain` |
-| Gusts | 14 m/s (50 km/h) or more | 17 m/s (61 km/h) or more | `gusts` |
+| Gusts | 14 m/s (50.4 km/h, 31.3 mph) or more | 17 m/s (61.2 km/h, 38.0 mph) or more | `gusts` |
 | Sustained wind, where it is above the gust or the gust is not known | 14 m/s or more | 17 m/s or more | `wind` |
 | Air temperature | below 8 °C | | `cold_air` |
 | Air temperature | 3 °C or below | | `near_freezing` |
@@ -73,15 +73,22 @@ and listed in `not_checked`, so that "not checked" never reads as "fine". The
 apparent temperature falls back on the air temperature.
 
 **Wind is given in numbers.** The line under the advice names the gust, such
-as "Dry, gusts 9 m/s", and never calls the wind light: a gust just below the
+as "Dry · Gusts 32 km/h", and never calls the wind light: a gust just below the
 limit is felt on a motorcycle. When the forecast has no gust it says so:
-"Wind 12 m/s, gusts unknown".
+"Wind 43 km/h, gusts unknown".
+
+**Units.** The rules work in °C, m/s, mm and metres. The texts use the units
+Home Assistant converts sensors to in your unit system: °C, km/h, mm and m, or
+°F, mph, in and ft. They do not follow a unit you choose for a single entity:
+the Wind gusts sensor can then show knots while the text says km/h. A value
+close to a limit is shown with more digits, so that 7.9 °C never reads as 8 °C.
 
 ## Where the limits come from
 
 The rules and limits are the defaults of the Activity planner of the
 [SkyLuma](https://skyluma.app) web application, so that both name the same
-times for the same forecast, apart from the differences below. The application says of each what it rests on:
+times for the same forecast, apart from the differences below. The
+application says of each what it rests on:
 
 | Limit | Basis |
 | --- | --- |
@@ -106,6 +113,22 @@ Three things differ from the application, on purpose:
   hour. The integration keeps the precipitation that was forecast for the last
   three hours, in memory only.
 
+### What "feels like" leaves out
+
+The apparent temperature is the provider's estimate, worked out with the
+forecast wind. **It does not include the wind of riding.** At speed the air
+takes far more heat from bare or thinly covered skin than the forecast value
+suggests, so the cold on a motorcycle is worse than "feels like" says, and
+nothing here estimates by how much: speed, screen and clothing are not known.
+
+The limit of −28 °C needs the same care. It comes from Canada's wind chill
+index, from which exposed skin can freeze in 10 to 30 minutes. The apparent
+temperature of a forecast is a different formula, which also counts humidity
+and sunshine, so −28 °C on one is not exactly −28 on the other. A state better
+than *Unfavourable* therefore does not mean that there is no risk of
+frostbite. In practice the rules for the air temperature, below 8 °C and at
+3 °C, apply long before.
+
 ## Suggested times
 
 A suggested time is a run of consecutive favourable and less favourable hours
@@ -127,7 +150,7 @@ the location's time zone, also across a change of the clocks.
 | Attribute | Content |
 | --- | --- |
 | `summary` | One line: the main reason and the next useful time. See [below](#the-short-line). Not stored in the history. |
-| `explanation` | The state, the reasons, the wind and the best time in sentences, in the units of your Home Assistant. Not stored in the history. |
+| `explanation` | The state, the reasons, the wind, the last start and the best time in sentences, in the units of your Home Assistant. Not stored in the history. |
 | `reasons` | Why the state is what it is, as codes: those of the table above, `missing_temperature`, `missing_precipitation`, `missing_wind`, `forecast_incomplete` or `no_forecast`. Empty when favourable. |
 | `current_conditions` | The present hour alone: `favourable`, `less_favourable`, `unfavourable` or `unknown`. |
 | `current_reasons` | Everything that is not favourable about the present hour, unfavourable first. |
@@ -141,16 +164,20 @@ the location's time zone, also across a change of the clocks.
 ### The short line
 
 `summary` is what the [example dashboard](dashboard.md) shows under the
-advice: the reason, its value and the next useful time.
+advice: the gravest reason of the hours a ride now takes, its value, and by
+when to start or when it changes. When several reasons apply, storms, ice and
+snow come first, then strong wind, near-freezing air, reduced visibility and
+rain, and at the end air quality, cold, heat and darkness.
 
 | Line | Meaning |
 | --- | --- |
-| Dry, gusts 9 m/s · Until 18:00 | No precipitation is forecast for the ride. The weather stays favourable until 18:00. "Dry" is about the weather, not the road. |
-| Low rain risk, gusts 9 m/s · Until 18:00 | Favourable, with a small chance or trace of rain. |
-| Wind 12 m/s, gusts unknown · Until 18:00 | Favourable as far as known; the forecast has no gust. |
-| Dry, recent rain unchecked · Until 18:00 | Favourable as far as known; one check could not be made. |
+| Dry · Gusts 32 km/h · Start by 17:00 | No precipitation is forecast for the ride. 17:00 is the last start for which the whole hour is forecast to stay favourable. "Dry" is about the weather, not the road. |
+| Low rain risk · Start by 17:00 | Favourable, with a small chance or trace of rain. |
+| Wind 43 km/h, gusts unknown · Start by 17:00 | Favourable as far as known; the forecast has no gust. |
+| Dry, recent rain unchecked · Start by 17:00 | Favourable as far as known; one check could not be made. |
 | Cold · 7 °C · Better from 12:00 | Less favourable; the first favourable time begins at 12:00. |
-| Strong gusts · 19 m/s · Good from 15:00 | Unfavourable; the next favourable time begins at 15:00. It reads **OK from** when that time is less favourable. |
+| Strong gusts · 68 km/h · Good from 15:00 | Unfavourable; the next favourable time begins at 15:00. |
+| Strong gusts · Improves from 15:00 | Unfavourable; from 15:00 it is less favourable. The explanation says why. |
 | Rain at 15:00 · 2.4 mm | Unfavourable, and the forecast holds no suitable time. |
 | Wind data missing · Good from 16:00 | Not enough data for now. |
 
@@ -202,7 +229,7 @@ actions:
   - action: notify.notify
     data:
       title: >-
-        {{ {'less_favourable': 'Fair weather for riding',
+        {{ {'less_favourable': 'Less favourable for riding',
             'unfavourable': 'Poor weather for riding'}.get(
            states('sensor.skyluma_home_motorcycle_riding'),
            'Riding weather unknown') }}
@@ -240,8 +267,14 @@ actions:
   something the forecast tells, and a favourable state says nothing about it.
 - **One place.** The forecast is for the configured location, an area of
   several kilometres. The weather along a route can differ.
-- **No official warnings.** Home Assistant has its own integrations for them,
+- **No official warnings.** The integration does not receive warnings of the
+  weather services, so a state never takes one into account, not even a red
+  one. Home Assistant has its own integrations for them,
   such as [MeteoAlarm](https://www.home-assistant.io/integrations/meteoalarm/).
+- **The hourly forecast, not the present weather.** The advice is worked out
+  from the forecast for the hours the ride takes. The current conditions, which
+  the dashboard shows under *Outdoors now*, are another part of the answer and
+  can differ from the forecast for the same hour. They are not mixed in.
 - **The hours before are forecast, not measured.** `recent_rain` rests on
   what the forecast said about those hours.
 - **Fixed rules.** The limits and the one hour cannot be changed yet, and

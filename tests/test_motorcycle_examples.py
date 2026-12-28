@@ -29,14 +29,14 @@ def page(monkeypatch: pytest.MonkeyPatch) -> None:
     [
         (
             {"h0": {"temperature": 7.0}},
-            [("Fair weather for riding", "Cold · 7 °C · Better from 15:00")],
+            [("Less favourable for riding", "Cold · 7 °C · Better from 15:00")],
         ),
         (
             {"h0": {"windGusts": 19.0}},
             [
                 (
                     "Poor weather for riding",
-                    "Strong gusts · 19 m/s · Good from 15:00",
+                    "Strong gusts · 68 km/h · Good from 15:00",
                 )
             ],
         ),
@@ -106,4 +106,6 @@ async def test_when_it_turns_favourable(
 
     await advance(hass, recorded_time, START + HOUR + timedelta(seconds=2) - NOW)
     assert state(hass, RIDING).state == "favourable"
-    assert [call.data["message"] for call in sent] == ["Dry, gusts 6 m/s · Until 17:00"]
+    assert [call.data["message"] for call in sent] == [
+        "Dry · Gusts 22 km/h · Start by 16:00"
+    ]

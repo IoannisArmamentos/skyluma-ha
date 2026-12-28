@@ -97,12 +97,12 @@ async def test_state_and_attributes(
     assert found.state == "favourable"
     assert dict(found.attributes) == {
         "options": ["favourable", "less_favourable", "unfavourable"],
-        "summary": "Dry, gusts 6 m/s · Until 17:00",
+        "summary": "Dry · Gusts 22 km/h · Start by 16:00",
         "explanation": (
             "Favourable weather for riding now: the next hour passes every "
-            "check. Forecast wind up to 3 m/s, gusts up to 6 m/s. Best time in "
+            "check. Forecast wind up to 11 km/h, gusts up to 22 km/h. Best time in "
             "the forecast: tomorrow 07:00 to 17:00, favourable. Earlier: now "
-            "until 17:00, favourable."
+            "until 17:00 (start by 16:00), favourable."
         ),
         "reasons": [],
         "current_conditions": "favourable",
@@ -144,19 +144,19 @@ async def test_state_and_attributes(
             {"h1": RAIN},
             "unfavourable",
             ["rain"],
-            "Rain at 15:00 · 2.4 mm · OK from 16:00",
+            "Rain at 15:00 · Improves from 16:00",
         ),
         (
             {"h0": {"windGusts": 19.0}},
             "unfavourable",
             ["gusts"],
-            "Strong gusts · 19 m/s · Good from 15:00",
+            "Strong gusts · 68 km/h · Good from 15:00",
         ),
         (
             {"h0": {"windSpeed": 16.0, "windGusts": None}},
             "less_favourable",
             ["wind"],
-            "Strong wind · 16 m/s · Better from 15:00",
+            "Strong wind · 58 km/h · Better from 15:00",
         ),
         (
             {"h0": {"windSpeed": None}},
@@ -234,7 +234,9 @@ async def test_rain_of_hours_a_new_answer_no_longer_has(
     await hass.async_block_till_done(wait_background_tasks=True)
     found = state(hass, RIDING)
     assert found.state == "favourable"
-    assert found.attributes["summary"] == ("Dry, recent rain unchecked · Until 17:00")
+    assert found.attributes["summary"] == (
+        "Dry, recent rain unchecked · Start by 16:00"
+    )
     assert "recent_rain" in found.attributes["not_checked"]
 
 
@@ -338,8 +340,35 @@ async def test_units_change_at_once(
 
     said = state(hass, RIDING).attributes["explanation"]
     assert "air at 41 °F" in said
-    assert "visibility 0.5 mi" in said
+    assert "visibility 2950 ft" in said
     assert "gusts up to 13 mph" in said
+
+
+@pytest.mark.parametrize(
+    ("system", "unit"), [("metric", "km/h"), ("us_customary", "mph")]
+)
+async def test_wind_is_worded_in_the_unit_of_the_wind_sensors(
+    hass: HomeAssistant,
+    server: Server,
+    mock_config_entry: MockConfigEntry,
+    system: str,
+    unit: str,
+) -> None:
+    await async_update_config(hass, {"unit_system": system, "update_units": False})
+    weather = riding_weather()
+    for hour in weather["hourly"]:
+        hour["windGusts"] = 20.0
+    weather["current"]["windGusts"] = 20.0
+    await serve(server, weather)
+    await setup_integration(hass, mock_config_entry)
+
+    sensor = state(hass, "sensor.skyluma_home_wind_gusts")
+    assert sensor.attributes["unit_of_measurement"] == unit
+    said = f"{float(sensor.state):.0f} {unit}"
+    # The same for riding and for laundry.
+    assert said in state(hass, RIDING).attributes["summary"]
+    for entity_id in (RIDING, LAUNDRY):
+        assert f"gusts {said}" in state(hass, entity_id).attributes["explanation"]
 
 
 async def test_openweather_without_gusts(
@@ -355,7 +384,7 @@ async def test_openweather_without_gusts(
     found = state(hass, RIDING)
     assert found.state == "favourable"
     assert found.attributes["not_checked"] == ["gusts"]
-    assert found.attributes["summary"] == "Wind 12 m/s, gusts unknown · Until 17:00"
+    assert found.attributes["summary"] == "Wind 43 km/h, gusts unknown · Start by 16:00"
     assert found.attributes["attribution"] == (
         f"Weather data by OpenWeather, provided through SkyLuma. {AIR_CREDIT}"
     )
