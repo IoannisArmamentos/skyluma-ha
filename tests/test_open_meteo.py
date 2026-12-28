@@ -208,7 +208,7 @@ async def test_weather_request(
         "precipitation_unit": "mm",
         "wind_speed_unit": "ms",
     }
-    assert headers["User-Agent"] == "SkyLuma-HA/0.1.0"
+    assert headers["User-Agent"] == "SkyLuma-HA/0.2.0"
     assert headers["Accept"] == "application/json"
 
 
@@ -249,7 +249,7 @@ async def test_air_quality_request(
         "domains": "auto",
         "cell_selection": "nearest",
     }
-    assert headers["User-Agent"] == "SkyLuma-HA/0.1.0"
+    assert headers["User-Agent"] == "SkyLuma-HA/0.2.0"
 
 
 async def test_time_zones_are_looked_up_off_the_event_loop(
