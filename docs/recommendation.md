@@ -10,14 +10,15 @@ The **Ventilation recommendation** sensor has one of these states:
 
 | State | When |
 | --- | --- |
-| Insufficient data | Indoor PM2.5, outdoor PM2.5 or the outdoor temperature is missing, outdated or invalid. Indoor readings count for 15 minutes, the air-quality forecast for two hours and the weather forecast for six. |
+| Insufficient data | A selected indoor PM2.5 sensor, outdoor PM2.5 or the outdoor temperature is missing, outdated or invalid, or no indoor PM2.5 sensor is selected. Indoor readings count for 15 minutes, the air-quality forecast for two hours and the weather forecast for six. |
 | Do not ventilate | Outdoor PM2.5 is 25 μg/m³ or more, or it is colder outside than the minimum outdoor temperature (12 °C unless configured or [learned](#feedback) otherwise). Either is enough, however clean the indoor air is. |
 | No action needed | Indoor PM2.5 is below 25 μg/m³. |
 | Ventilate briefly | Indoor PM2.5 is 25 μg/m³ or more and outdoor PM2.5 is 15 μg/m³ or less. |
 | No recommendation | Indoor PM2.5 is 25 μg/m³ or more and outdoor PM2.5 is between 15 and 25 μg/m³. |
 
 The rules are checked in this order and the first that applies decides. The
-limits can be changed under **Configure**.
+limits can be changed under **Configure**. With a limit for indoor humidity,
+further rules follow; see [Humidity](#humidity).
 
 Temperatures in the explanation, in the attributes and in the options are shown
 in the unit of your Home Assistant (°C or °F). Limits are stored and compared in
@@ -37,8 +38,72 @@ dashboards and automations.
 
 The recommendation also reports the absolute humidity outdoors and, where
 indoor temperature and humidity sensors are selected, indoors; a *Ventilate
-briefly* explanation then compares the two. It does not change the
-recommendation. Wind and rain are not considered.
+briefly* explanation because of PM2.5 then compares the two. Without a limit
+for indoor humidity it does not change the recommendation. Wind and rain are
+not considered.
+
+## Humidity
+
+Humidity can be a second reason to ventilate. It is off until you set
+**Indoor humidity that calls for ventilation** under **Configure**, and off
+again when you clear the field. It needs an indoor temperature and an indoor
+humidity sensor. 60 % is a common choice; a room that is always above your
+limit, as in many humid climates, needs a higher one to be of use.
+
+What counts is the water the air holds, in grams per cubic metre, and not the
+relative humidity outdoors: cold air at 90 % can hold far less water than a
+room at 60 %, and warm air at 60 % far more. SkyLuma calculates it from
+temperature and relative humidity on both sides.
+
+PM2.5 and the outdoor temperature come first, exactly as without the limit.
+Only when neither of them decides, that is when indoor PM2.5 is below its limit
+or no PM2.5 sensor is selected, and indoor humidity is at or above your limit:
+
+| Outdoor air holds | Recommendation |
+| --- | --- |
+| at least 2 g/m³ more water | Do not ventilate |
+| about as much, less than 2 g/m³ less | No recommendation |
+| at least 2 g/m³ less, but outdoor PM2.5 is above 15 μg/m³ | No recommendation |
+| at least 2 g/m³ less | Ventilate briefly |
+
+Once ventilating is recommended because of humidity it stays so until indoor
+humidity is more than 5 points below your limit (below 55 % for a limit of 60 %), or the
+outdoor air holds less than 1 g/m³ less water. Otherwise the advice would end
+and return with every small change.
+
+The 2 g/m³, the 1 g/m³ and the 5 points are choices of this integration and
+cannot be changed. The 2 g/m³ allow for the uncertainty of forecast and sensors;
+ventilating dries a room with a smaller difference too, only less surely.
+
+- **Without a PM2.5 sensor** humidity alone decides, and the explanation says
+  that indoor PM2.5 is not measured. A PM2.5 sensor that is selected but silent
+  still gives *Insufficient data*.
+- **When the humidity cannot be checked**, because a reading is missing or
+  outdated, PM2.5 decides alone. *No action needed* then says "Humidity not
+  checked", and the explanation names the reading.
+- **The minimum outdoor temperature is shared.** "Too cold" on a recommendation
+  because of humidity raises the same minimum. In a cold climate the default of
+  12 °C holds back this advice for most of the winter, when outdoor air is
+  driest; lower it if you air briefly in the cold.
+- **There is no upper temperature limit.** In hot, dry weather the advice can
+  be to ventilate although it is much hotter outside than in the room.
+- **It is no mould protection.** Mould depends on the humidity at cold
+  surfaces, which a sensor in the room does not measure.
+
+### Sensors that report rarely
+
+A reading counts for 15 minutes. Many humidity sensors report less often, every
+half hour or hour. In between the humidity is not known, and the state says so:
+*No action needed* with "Humidity not checked", or *Insufficient data* without
+a PM2.5 sensor. The next report continues the same recommendation when it comes
+within an hour, so a humid room is announced and can be rated once. It ends
+when a reading says that the room has recovered.
+
+After more than an hour without a reading the next one starts a new
+recommendation, with a notification of its own. That affects sensors that report
+less often than about every 75 minutes. It can also affect sensors that send
+only changes: Home Assistant's MQTT sensors, for example, do not count a
+message with an unchanged value as a report.
 
 ## Feedback
 
@@ -84,7 +149,10 @@ What counts as a recommendation:
   rated once.
 - If data is lost for up to 15 minutes, for instance while a sensor is offline
   or Home Assistant restarts, and the state then returns to *Ventilate
-  briefly*, it is still the same recommendation.
+  briefly*, it is still the same recommendation. For one because of
+  [humidity](#humidity) this time is an hour.
+- When indoor PM2.5 reaches its limit during a recommendation because of
+  humidity, that is a new recommendation.
 - A recommendation can still be rated for one hour after it ended, because you
   usually notice the cold after airing. Without a recommendation in that time,
   the button answers with a message and nothing is counted.
@@ -120,9 +188,10 @@ Open the integration's entry and choose **Configure** to select your indoor
 sensors and set the limits. You can change them at any time; the integration
 reloads itself.
 
-Only the indoor PM2.5 sensor is needed for recommendations. Indoor
+The indoor PM2.5 sensor is all that recommendations need. Indoor
 temperature and humidity together add the absolute humidity indoors to the
-details and never change a recommendation. An indoor pressure sensor can be
+details; with a limit for indoor humidity they can also
+[call for ventilation](#humidity), with or without a PM2.5 sensor. An indoor pressure sensor can be
 selected, but its reading appears only in the diagnostics download: it takes
 no part in any calculation or recommendation. The limits are in a section of
 their own that is folded away, because the defaults rarely need changing.
@@ -140,7 +209,8 @@ sensors that have the device class. A sensor that is offline at the moment
 can still be selected.
 
 A reading counts as current for 15 minutes after the sensor last reported it,
-even when the value did not change. A sensor that stays silent longer is treated
+even when the value did not change (see also
+[Sensors that report rarely](#sensors-that-report-rarely)). A sensor that stays silent longer is treated
 as stale. "Reported" means the time Home Assistant received the state from the
 sensor's integration, which is not necessarily the time the device measured.
 See [Architecture](architecture.md#freshness) for the details and their
@@ -152,10 +222,11 @@ limits.
 | Highest outdoor PM2.5 for ventilating | 15 μg/m³ | 0 to 500, not above the next limit |
 | Outdoor PM2.5 that speaks against ventilating | 25 μg/m³ | 1 to 500 |
 | Minimum outdoor temperature | 12 °C | −30 to 40 |
+| Indoor humidity that calls for ventilation | Empty: humidity is not considered | 40 to 90 % |
 
 Every sensor is optional, and a field can be cleared again. Without an indoor
 PM2.5 sensor the outdoor sensors work as usual and the recommendation reads
-*Insufficient data*; the limits can still be changed.
+*Insufficient data*, unless a limit for indoor humidity is set; the limits can still be changed.
 
 If you rename a selected sensor, the integration follows it. If a selected
 sensor is removed or disabled, a notice under **Settings → Repairs** names it;

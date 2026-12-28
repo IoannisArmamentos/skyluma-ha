@@ -7,8 +7,15 @@ shown in the unit asked for; the decision itself is always in °C.
 
 from collections.abc import Mapping
 
-from ..context import Measurement, Source, Status
-from .models import Decision, ReasonCode, Verdict
+from ..context import Measurement, Reason, Source, Status
+from .models import (
+    HUMIDITY_RELEASE,
+    MOISTURE_MARGIN,
+    MOISTURE_MARGIN_CONTINUING,
+    Decision,
+    ReasonCode,
+    Verdict,
+)
 
 CELSIUS = "°C"
 FAHRENHEIT = "°F"
@@ -21,6 +28,16 @@ ENGLISH: Mapping[str, str] = {
         "No recommendation: {indoor}, but outdoor PM2.5 is forecast at "
         "{value} μg/m³, between the limit for clean air ({clean}) and the "
         "limit for polluted air ({polluted})."
+    ),
+    "ventilate_humidity": (
+        "Ventilate briefly: {humidity}, {moisture}, {outdoor} and {temperature}."
+    ),
+    "outdoor_air_more_humid": (
+        "Avoid ventilating because of humid outdoor air: {humidity} and {moisture}."
+    ),
+    "outdoor_air_not_drier": (
+        "No recommendation: {humidity}, but ventilating would hardly lower it, "
+        "because {moisture}."
     ),
     "insufficient_data": "Not enough data for a recommendation: {problems}.",
     "and": " and ",
@@ -37,6 +54,20 @@ ENGLISH: Mapping[str, str] = {
     "outdoor_temperature_forecast": (
         "the outdoor temperature is forecast at {value} {unit} ({comparison} {limit})"
     ),
+    "indoor_humidity": "indoor humidity is {value}% ({comparison} {limit})",
+    # Below the limit advice begins at, but not yet at the one it ends at.
+    "indoor_humidity_continuing": (
+        "indoor humidity is {value}% (advice began at {limit} and ends below {end})"
+    ),
+    "drier": "outdoor air holds {value} g/m³ less moisture ({comparison} {limit})",
+    "more_humid": (
+        "outdoor air holds {value} g/m³ more moisture ({comparison} {limit})"
+    ),
+    "hardly_drier": (
+        "outdoor air holds only {value} g/m³ less moisture ({comparison} {limit})"
+    ),
+    "similar_moisture": "outdoor air holds about as much moisture",
+    "not_drier": "outdoor air holds no less moisture",
     "limit_raised": "{limit}, raised from {configured} by your feedback",
     "at_or_above": "at or above",
     "at_or_below": "at or below",
@@ -45,6 +76,9 @@ ENGLISH: Mapping[str, str] = {
     "cause_outdoor_pm25_high": "outdoor air pollution",
     "cause_outdoor_temperature_too_low": "the low outdoor temperature",
     "name_indoor_pm25": "indoor PM2.5",
+    "name_indoor_temperature": "the indoor temperature",
+    "name_indoor_humidity": "indoor humidity",
+    "name_outdoor_humidity": "outdoor humidity",
     "name_outdoor_pm25": "outdoor PM2.5",
     "name_outdoor_temperature": "the outdoor temperature",
     "unusable": "{name} is {status}",
@@ -84,6 +118,12 @@ ENGLISH: Mapping[str, str] = {
         " Outdoor air holds no less moisture than indoor air "
         "({outdoor} against {indoor} g/m³)."
     ),
+    "pm25_not_measured": " Indoor PM2.5 is not measured.",
+    "humidity_not_checked": " Indoor humidity was not checked: {problems}.",
+    "drier_but_cold": (
+        " Indoor humidity is high and outdoor air holds less moisture, but it is "
+        "colder outside than your minimum."
+    ),
     # The line under the advice on a dashboard and in a notification. The
     # reason comes first: what does not fit on a narrow screen is cut off.
     "brief_ventilate": "High indoor PM2.5 · {indoor} μg/m³",
@@ -91,6 +131,12 @@ ENGLISH: Mapping[str, str] = {
     "brief_no_recommendation": "Outdoor PM2.5 · {outdoor} μg/m³",
     "brief_outdoor_pm25_high": "High outdoor PM2.5 · {outdoor} μg/m³",
     "brief_outdoor_temperature_too_low": "Too cold outside · {temperature}",
+    "brief_ventilate_humidity": "High indoor humidity · {humidity}%",
+    "brief_continuing": "Indoor humidity still raised · {humidity}%",
+    "brief_outdoor_air_more_humid": "More humid outside than inside",
+    "brief_outdoor_air_not_drier": "High indoor humidity · Not clearly drier",
+    "brief_humidity_acceptable": "Indoor humidity not high · {humidity}%",
+    "brief_humidity_not_checked": "Low indoor PM2.5 · Humidity not checked",
     "brief_both": "High outdoor PM2.5 · Too cold",
     "brief_more": "{problem} · {count} more",
     "brief_missing": "No {name} data",
@@ -102,6 +148,7 @@ ENGLISH: Mapping[str, str] = {
     "brief_entity_disabled": "{name} sensor disabled",
     "brief_entity_replaced": "{name} sensor replaced",
     "brief_name_outdoor_temperature": "outdoor temperature",
+    "brief_name_indoor_temperature": "indoor temperature",
 }
 
 # The catalogue of each supported language, by language code.
@@ -119,6 +166,12 @@ DIRECT_PHRASES: Mapping[str, Mapping[str, str]] = {
 
 def _number(value: float) -> str:
     return f"{round(value, 1):g}"
+
+
+def _number_beside(value: float, limit: float) -> str:
+    """Return the value with the digits it takes to tell it from the limit."""
+    said = _number(value)
+    return said if value == limit or float(said) != limit else f"{round(value, 2):g}"
 
 
 def _degrees(celsius: float, unit: str) -> str:
@@ -142,8 +195,8 @@ class _Explainer:
         return self._phrases.get(key, ENGLISH[key]).format(**values)
 
     def _value(self, measurement: Measurement) -> float:
-        # The engine reaches a verdict other than "insufficient data" only
-        # when all three inputs have a value.
+        # The engine names a value in a verdict other than "insufficient data"
+        # only when there is one.
         return measurement.value if measurement.value is not None else float("nan")
 
     def _indoor(self, comparison: str) -> str:
@@ -159,6 +212,44 @@ class _Explainer:
         return self._say(
             "outdoor_pm25",
             value=_number(self._value(self._decision.outdoor_pm25)),
+            comparison=self._say(comparison),
+            limit=_number(limit),
+        )
+
+    def _humidity(self) -> str:
+        value = self._value(self._decision.indoor_humidity)
+        limit = self._decision.thresholds.indoor_humidity or 0.0
+        if self._decision.airs_humidity and value < limit:
+            return self._say(
+                "indoor_humidity_continuing",
+                value=_number(value),
+                limit=_number(limit),
+                end=_number(limit - HUMIDITY_RELEASE),
+            )
+        return self._say(
+            "indoor_humidity",
+            value=_number_beside(value, limit),
+            comparison=self._say("at_or_above" if value >= limit else "below"),
+            limit=_number(limit),
+        )
+
+    def _moisture_difference(self) -> str:
+        drier_by = self._decision.moisture_difference or 0.0
+        if self._decision.airs_humidity:
+            enough = drier_by >= MOISTURE_MARGIN
+            key, comparison = "drier", "at_least"
+            limit = MOISTURE_MARGIN if enough else MOISTURE_MARGIN_CONTINUING
+        elif drier_by <= -MOISTURE_MARGIN:
+            key, comparison, limit = "more_humid", "at_least", MOISTURE_MARGIN
+        elif drier_by > 0 and _number(drier_by) == "0":
+            return self._say("similar_moisture")
+        elif drier_by > 0:
+            key, comparison, limit = "hardly_drier", "below", MOISTURE_MARGIN
+        else:
+            return self._say("not_drier")
+        return self._say(
+            key,
+            value=_number_beside(abs(drier_by), limit),
             comparison=self._say(comparison),
             limit=_number(limit),
         )
@@ -203,17 +294,27 @@ class _Explainer:
         )
 
     def _unusable_inputs(self) -> dict[str, Measurement]:
+        """Return the inputs the decision names as unusable, in its order."""
         decision = self._decision
         inputs = {
             "indoor_pm25": decision.indoor_pm25,
+            "indoor_temperature": decision.indoor_temperature,
+            "indoor_humidity": decision.indoor_humidity,
+            "outdoor_humidity": decision.outdoor_humidity,
             "outdoor_pm25": decision.outdoor_pm25,
             "outdoor_temperature": decision.outdoor_temperature,
         }
         return {
             name: measurement
             for name, measurement in inputs.items()
-            if not measurement.is_fresh or measurement.value is None
+            if f"{name}_{_status(measurement)}" in decision.reasons
         }
+
+    def _problems(self) -> str:
+        return self._say("next_problem").join(
+            self._unusable(name, measurement)
+            for name, measurement in self._unusable_inputs().items()
+        )
 
     def _brief_problem(self) -> str:
         problems = self._unusable_inputs()
@@ -222,83 +323,149 @@ class _Explainer:
         key = f"brief_{measurement.reason}"
         if key not in ENGLISH:
             key = f"brief_{_status(measurement)}"
-        named = (
-            "brief_name_outdoor_temperature"
-            if name == "outdoor_temperature"
-            else f"name_{name}"
+        named = f"brief_name_{name}"
+        said = self._say(
+            key, name=self._say(named if named in ENGLISH else f"name_{name}")
         )
-        said = self._say(key, name=self._say(named))
         said = said[:1].upper() + said[1:]
         if len(problems) == 1:
             return said
         return self._say("brief_more", problem=said, count=str(len(problems) - 1))
 
+    def _brief_key(self) -> str:
+        decision, reasons = self._decision, self._decision.reasons
+        key = str(decision.verdict)
+        if ReasonCode.OUTDOOR_AIR_NOT_DRIER in reasons:
+            key = "outdoor_air_not_drier"
+        elif decision.airs_humidity:
+            limit = decision.thresholds.indoor_humidity or 0.0
+            begun = self._value(decision.indoor_humidity) < limit
+            key = "continuing" if begun else "ventilate_humidity"
+        elif decision.verdict is Verdict.DO_NOT_VENTILATE:
+            two_blockers = ReasonCode.OUTDOOR_TEMPERATURE_TOO_LOW in reasons[1:]
+            key = "both" if two_blockers else str(decision.reason)
+        elif decision.reason is ReasonCode.INDOOR_HUMIDITY_ACCEPTABLE:
+            key = "humidity_acceptable"
+        elif self._unusable_inputs():
+            key = "humidity_not_checked"
+        return key
+
     def brief(self) -> str:
         decision = self._decision
         if decision.verdict is Verdict.INSUFFICIENT_DATA:
             return self._brief_problem()
-        if decision.verdict is Verdict.DO_NOT_VENTILATE:
-            key = "both" if len(decision.reasons) > 1 else str(decision.reason)
-        else:
-            key = str(decision.verdict)
         degrees = _degrees(self._value(decision.outdoor_temperature), self._unit)
         return self._say(
-            f"brief_{key}",
+            f"brief_{self._brief_key()}",
             indoor=_number(self._value(decision.indoor_pm25)),
             outdoor=_number(self._value(decision.outdoor_pm25)),
+            humidity=_number(self._value(decision.indoor_humidity)),
             temperature=f"{degrees} {self._unit}",
         )
 
     def text(self) -> str:
-        decision, thresholds = self._decision, self._decision.thresholds
-        match decision.verdict:
-            case Verdict.INSUFFICIENT_DATA:
-                return self._say(
-                    "insufficient_data",
-                    problems=self._say("next_problem").join(
-                        self._unusable(name, measurement)
-                        for name, measurement in self._unusable_inputs().items()
-                    ),
-                )
+        decision = self._decision
+        if decision.verdict is Verdict.INSUFFICIENT_DATA:
+            return self._say("insufficient_data", problems=self._problems())
+        said = self._advice()
+        if decision.verdict is Verdict.NO_ACTION_NEEDED and self._unusable_inputs():
+            said += self._say("humidity_not_checked", problems=self._problems())
+        if decision.indoor_pm25.reason is Reason.NOT_CONFIGURED:
+            said += self._say("pm25_not_measured")
+        return said
+
+    def _advice(self) -> str:
+        match self._decision.verdict:
             case Verdict.DO_NOT_VENTILATE:
-                facts = {
-                    ReasonCode.OUTDOOR_PM25_HIGH: lambda: self._outdoor(
-                        "at_or_above", thresholds.outdoor_pm25_polluted
-                    ),
-                    ReasonCode.OUTDOOR_TEMPERATURE_TOO_LOW: lambda: self._temperature(
-                        "below"
-                    ),
-                }
-                joiner = self._say("and")
-                return self._say(
-                    "do_not_ventilate",
-                    causes=joiner.join(
-                        self._say(f"cause_{code}") for code in decision.reasons
-                    ),
-                    facts=joiner.join(facts[code]() for code in decision.reasons),
-                )
-            case Verdict.NO_ACTION_NEEDED:
-                return self._say("no_action_needed", indoor=self._indoor("below"))
+                return self._advice_against()
             case Verdict.VENTILATE:
-                return (
-                    self._say(
-                        "ventilate",
-                        indoor=self._indoor("at_or_above"),
-                        outdoor=self._outdoor(
-                            "at_or_below", thresholds.outdoor_pm25_clean
-                        ),
-                        temperature=self._temperature("at_least"),
-                    )
-                    + self._moisture()
-                )
+                return self._advice_for()
             case Verdict.NO_RECOMMENDATION:
-                return self._say(
-                    "no_recommendation",
-                    indoor=self._indoor("at_or_above"),
-                    value=_number(self._value(decision.outdoor_pm25)),
-                    clean=_number(thresholds.outdoor_pm25_clean),
-                    polluted=_number(thresholds.outdoor_pm25_polluted),
-                )
+                return self._no_advice()
+            case _:
+                return self._say("no_action_needed", indoor=self._indoor_fine())
+
+    def _indoor_fine(self) -> str:
+        said = {
+            ReasonCode.INDOOR_PM25_ACCEPTABLE: lambda: self._indoor("below"),
+            ReasonCode.INDOOR_HUMIDITY_ACCEPTABLE: self._humidity,
+        }
+        return self._say("and").join(
+            said[code]() for code in self._decision.reasons if code in said
+        )
+
+    def _advice_against(self) -> str:
+        decision, thresholds = self._decision, self._decision.thresholds
+        if decision.reason is ReasonCode.OUTDOOR_AIR_MORE_HUMID:
+            return self._say(
+                "outdoor_air_more_humid",
+                humidity=self._humidity(),
+                moisture=self._moisture_difference(),
+            )
+        facts = {
+            ReasonCode.OUTDOOR_PM25_HIGH: lambda: self._outdoor(
+                "at_or_above", thresholds.outdoor_pm25_polluted
+            ),
+            ReasonCode.OUTDOOR_TEMPERATURE_TOO_LOW: lambda: self._temperature("below"),
+        }
+        joiner = self._say("and")
+        said = self._say(
+            "do_not_ventilate",
+            causes=joiner.join(self._say(f"cause_{code}") for code in decision.reasons),
+            facts=joiner.join(facts[code]() for code in decision.reasons),
+        )
+        if (
+            decision.reasons == (ReasonCode.OUTDOOR_TEMPERATURE_TOO_LOW,)
+            and thresholds.indoor_humidity is not None
+            and decision.indoor_humidity.is_fresh
+            and self._value(decision.indoor_humidity) >= thresholds.indoor_humidity
+            and (decision.moisture_difference or 0.0) >= MOISTURE_MARGIN
+        ):
+            said += self._say("drier_but_cold")
+        return said
+
+    def _advice_for(self) -> str:
+        outdoor = self._outdoor(
+            "at_or_below", self._decision.thresholds.outdoor_pm25_clean
+        )
+        temperature = self._temperature("at_least")
+        if self._decision.airs_humidity:
+            return self._say(
+                "ventilate_humidity",
+                humidity=self._humidity(),
+                moisture=self._moisture_difference(),
+                outdoor=outdoor,
+                temperature=temperature,
+            )
+        return (
+            self._say(
+                "ventilate",
+                indoor=self._indoor("at_or_above"),
+                outdoor=outdoor,
+                temperature=temperature,
+            )
+            + self._moisture()
+        )
+
+    def _no_advice(self) -> str:
+        decision, thresholds = self._decision, self._decision.thresholds
+        if ReasonCode.OUTDOOR_AIR_NOT_DRIER in decision.reasons:
+            return self._say(
+                "outdoor_air_not_drier",
+                humidity=self._humidity(),
+                moisture=self._moisture_difference(),
+            )
+        return self._say(
+            "no_recommendation",
+            indoor=(
+                self._humidity()
+                if decision.reason is ReasonCode.INDOOR_HUMIDITY_HIGH
+                else self._indoor("at_or_above")
+            ),
+            value=_number(self._value(decision.outdoor_pm25)),
+            clean=_number(thresholds.outdoor_pm25_clean),
+            polluted=_number(thresholds.outdoor_pm25_polluted),
+        )
 
 
 def explain(

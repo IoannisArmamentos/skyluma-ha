@@ -13,6 +13,7 @@ from custom_components.skyluma.adaptation import (
     FeedbackError,
     FeedbackStatus,
     FeedbackView,
+    airing_humidity,
     feedback_view,
     rebase,
     reset,
@@ -117,6 +118,76 @@ def test_short_loss_of_data_does_not_create_a_new_recommendation(
 
     assert back.recommendation is not None
     assert (back.recommendation == before.recommendation) is same
+
+
+def humid(state: AdaptationState, at: float) -> AdaptationState:
+    return track(state, Verdict.VENTILATE, minutes(at), humidity=True)
+
+
+def unchecked(state: AdaptationState, at: float) -> AdaptationState:
+    """PM2.5 alone needs no action, and the humidity is not known."""
+    return track(state, Verdict.NO_ACTION_NEEDED, minutes(at), humidity=None)
+
+
+def number(state: AdaptationState) -> int:
+    assert state.recommendation is not None
+    return state.recommendation.number
+
+
+@pytest.mark.parametrize(("gap", "same"), [(45, True), (60, True), (60.1, False)])
+@pytest.mark.parametrize("verdict", ["unchecked", "insufficient"])
+def test_unknown_humidity_interrupts_a_recommendation_because_of_it(
+    verdict: str, gap: float, same: bool
+) -> None:
+    state = humid(START, 0)
+    assert airing_humidity(state, minutes(0))
+    # Reports of other sensors meanwhile change nothing.
+    for minute in (15, 20, 30):
+        state = (
+            unchecked(state, minute)
+            if verdict == "unchecked"
+            else track(state, Verdict.INSUFFICIENT_DATA, minutes(minute))
+        )
+
+    assert airing_humidity(state, minutes(15 + gap)) is same
+    assert number(humid(state, 15 + gap)) == (1 if same else 2)
+
+
+def test_known_end_of_the_humidity_is_final() -> None:
+    state = unchecked(humid(START, 0), 15)
+    state = track(state, Verdict.NO_ACTION_NEEDED, minutes(20))
+    state = unchecked(state, 35)
+
+    assert not airing_humidity(state, minutes(36))
+    assert number(humid(state, 40)) == 2
+
+
+@pytest.mark.parametrize("interrupted", [False, True])
+def test_pm25_during_a_recommendation_because_of_humidity_is_a_new_one(
+    interrupted: bool,
+) -> None:
+    state = humid(START, 0)
+    if interrupted:
+        state = unchecked(state, 15)
+
+    state = track(state, Verdict.VENTILATE, minutes(16))
+    assert number(state) == 2
+    assert not airing_humidity(state, minutes(16))
+
+    # The humidity that is left when PM2.5 has fallen is no news.
+    assert number(humid(state, 30)) == 2
+
+
+def test_unknown_humidity_does_not_keep_a_recommendation_because_of_pm25() -> None:
+    state = unchecked(track(START, Verdict.VENTILATE, minutes(0)), 10)
+
+    assert number(track(state, Verdict.VENTILATE, minutes(11))) == 2
+
+
+def test_reason_is_not_stored() -> None:
+    state = humid(START, 0)
+
+    assert not airing_humidity(AdaptationState.from_dict(state.as_dict()), minutes(1))
 
 
 def test_other_verdict_after_lost_data_ends_the_recommendation_for_good() -> None:

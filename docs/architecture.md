@@ -393,6 +393,9 @@ This has limits that cannot be removed from inside Home Assistant:
 - Sensors that only report on change and whose value is steady for more than
   15 minutes are treated as stale, although the value may still be right. This
   is the cautious side of the trade-off.
+- Home Assistant's MQTT sensors belong to them, however often the device sends:
+  a message with an unchanged value does not write the state, and so does not
+  move `last_reported`, unless the sensor has `force_update`.
 
 **Outdoor air quality: two hours since it was obtained.** The age is
 measured from the older of `fetchedAt` and the time the answer arrived, so an
@@ -501,10 +504,11 @@ is ever sent.
 
 ## Ventilation decision
 
-`evaluate_ventilation(snapshot, thresholds)` is a pure function. It has no clock
-and no state, so the same snapshot and thresholds always give the same
-`Decision`. Its inputs are indoor PM2.5, outdoor PM2.5 and outdoor temperature.
-Only fresh measurements are used; a stale value never counts.
+`evaluate_ventilation(snapshot, thresholds, continuing=False)` is a pure
+function. It has no clock and no state, so the same arguments always give the
+same `Decision`. Its inputs are indoor PM2.5, outdoor PM2.5 and outdoor
+temperature and, with a limit for indoor humidity, temperature and humidity on
+both sides. Only fresh measurements are used; a stale value never counts.
 
 The rules, in order. The first that applies decides:
 
@@ -512,27 +516,67 @@ The rules, in order. The first that applies decides:
 | --- | --- | --- | --- |
 | 1 | One of the three inputs is not fresh | `insufficient_data` | `<input>_missing`, `<input>_stale` or `<input>_invalid` for each |
 | 2 | Outdoor PM2.5 ≥ 25 μg/m³, or outdoor temperature < 12 °C | `do_not_ventilate` | `outdoor_pm25_high`, `outdoor_temperature_too_low` (both when both apply, pollution first) |
-| 3 | Indoor PM2.5 < 25 μg/m³ | `no_action_needed` | `indoor_pm25_acceptable` |
-| 4 | Outdoor PM2.5 ≤ 15 μg/m³ | `ventilate` | `indoor_pm25_elevated`, `outdoor_pm25_low`, `outdoor_temperature_acceptable` |
-| 5 | Otherwise (outdoor PM2.5 between 15 and 25 μg/m³) | `no_recommendation` | `indoor_pm25_elevated`, `outdoor_pm25_moderate` |
+| 3a | Indoor PM2.5 ≥ 25 μg/m³ and outdoor PM2.5 ≤ 15 μg/m³ | `ventilate` | `indoor_pm25_elevated`, `outdoor_pm25_low`, `outdoor_temperature_acceptable` |
+| 3b | Indoor PM2.5 ≥ 25 μg/m³ (outdoor PM2.5 between 15 and 25 μg/m³) | `no_recommendation` | `indoor_pm25_elevated`, `outdoor_pm25_moderate` |
+| 4 | Indoor humidity at or above its limit, where one is set | See [Humidity](#humidity) | |
+| 5 | Otherwise | `no_action_needed` | `indoor_pm25_acceptable`, `indoor_humidity_acceptable` where checked; `<input>_missing`, `<input>_stale` or `<input>_invalid` for what kept the humidity from being checked |
 
 Notes on the order:
 
 - Rule 1 comes first without exception. All three inputs are critical: while
   one of them is missing, stale or invalid, no verdict is given, even when the
-  others alone would advise against ventilating.
+  others alone would advise against ventilating. The one case with other inputs:
+  where no indoor PM2.5 sensor is selected (`not_configured`) and a humidity
+  limit is set, the three humidity inputs take its place.
 - Rule 2 does not depend on how clean the indoor air is. With clean indoor air
   and polluted outdoor air the verdict is `do_not_ventilate`, not
   `no_action_needed`.
-- Rule 5 exists because the limits leave a gap: between 15 and 25 μg/m³ the
+- Rule 3b exists because the limits leave a gap: between 15 and 25 μg/m³ the
   outdoor air is neither clean enough to recommend ventilating nor polluted
   enough to advise against it. The engine says so instead of picking a side.
 
+### Humidity
+
+`VentilationThresholds.indoor_humidity` is `None` unless the user sets a limit,
+and then none of this applies. Relative humidity `U` (%) at `t` (°C) becomes
+absolute humidity in g/m³:
+
+```text
+e = U/100 · 6.112 · exp(17.62 · t / (243.12 + t))   hPa
+a = 216.7 · e / (273.15 + t)                        g/m³
+```
+
+The first line is equation 4.B.1 of the WMO *Guide to Instruments and Methods of
+Observation* (WMO-No. 8), the second the ideal gas law for water vapour. Air
+pressure, altitude, place and date play no part. `d` is the indoor value minus
+the outdoor one.
+
+| # | Condition, with indoor humidity ≥ the limit | Verdict | Reason codes |
+| --- | --- | --- | --- |
+| 4a | d ≥ 2 g/m³ and outdoor PM2.5 ≤ 15 μg/m³ | `ventilate` | `indoor_humidity_high`, `outdoor_air_drier`, `outdoor_pm25_low`, `outdoor_temperature_acceptable` |
+| 4b | d ≤ −2 g/m³ | `do_not_ventilate` | `outdoor_air_more_humid`, `indoor_humidity_high` |
+| 4c | −2 < d < 2 g/m³ | `no_recommendation` | `indoor_humidity_high`, `outdoor_air_not_drier` |
+| 4d | d ≥ 2 g/m³, outdoor PM2.5 above 15 μg/m³ | `no_recommendation` | `indoor_humidity_high`, `outdoor_pm25_moderate` |
+
+`continuing` is true while a recommendation because of humidity is going on,
+also across a missing reading (see [Adaptation](#adaptation)). 4a then also
+holds down to 5 points below the limit and to d = 1 g/m³. When it no longer
+holds, the situation is judged as if advice had never begun, so the same
+readings never give two verdicts in turn. A missing or old reading is never used
+itself: until the next one arrives there is no recommendation.
+
+The numbers are product heuristics. 2 g/m³ leaves room for errors of forecast
+and sensors, but how large those are differs with place, season and sensor: it
+is no measure of forecast accuracy, and no physical minimum for drying a room.
+
+### What a decision holds
+
 A `Decision` holds the verdict, the reason codes (the deciding one first), an
-English explanation, the time of the snapshot, the thresholds, and the three
+English explanation, the time of the snapshot, the thresholds, and the
 input measurements with their value, status, source and times. It also holds
 the absolute humidity indoors and outdoors where temperature and humidity are
-fresh; this is reported and does not change the verdict. Wind and precipitation
+fresh; without a humidity limit this is reported and does not change the
+verdict. Wind and precipitation
 are in the snapshot but are not used, because no limits are defined for them.
 
 `SkyLumaContext` evaluates the decision each time it rebuilds the snapshot, so
@@ -571,6 +615,16 @@ has a running number. `track` is called after every decision:
   a sensor that drops out and the first moments after a restart, when the
   indoor sensor has no state yet.
 - Any other verdict closes it for good.
+- A recommendation because of humidity (`for_humidity`) is also only interrupted
+  by `no_action_needed` while the humidity could not be checked, and it can
+  resume for as long as it can be rated, one hour. Many humidity sensors report
+  every half hour or hour, longer than the 15 minutes a reading counts.
+  `airing_humidity` says whether it is going on or can resume; the engine's
+  `continuing` is that.
+- High indoor PM2.5 never continues a recommendation because of humidity. It
+  starts one of its own, which then goes on if humidity is left as the reason.
+- `for_humidity` is not stored. After a restart the 15 minutes apply, and a
+  humidity sensor that reports after the PM2.5 sensor starts a new one.
 - A closed recommendation can be rated for one hour.
 
 Rating compares the number of the recommendation with the one rated last, which

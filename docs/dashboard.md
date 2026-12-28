@@ -450,7 +450,7 @@ sections:
             'no_recommendation': 'The outdoor PM2.5 is between its two limits: not clean enough to advise ventilating, not polluted enough to advise against it.',
             'do_not_ventilate': 'An outdoor value is beyond its limit, whatever the indoor air is like.'
           } %}
-          {{ why.get(states(r)) or state_attr(r, 'explanation') or 'No recommendation at the moment. It returns by itself when the data source answers.' }}
+          {{ (why.get(states(r)) if state_attr(r, 'indoor_humidity_threshold') is none) or state_attr(r, 'explanation') or 'No recommendation at the moment. It returns by itself when the data source answers.' }}
       - type: markdown
         content: |-
           {% set r = 'sensor.skyluma_home_ventilation_recommendation' %}
@@ -462,11 +462,14 @@ sections:
           | Indoor PM2.5 | {{ v(state_attr(r, 'indoor_pm25')) }} | ≥ {{ v(state_attr(r, 'indoor_pm25_threshold')) }} | |
           | Outdoor PM2.5 | {{ v(state_attr(r, 'outdoor_pm25')) }} | ≤ {{ v(state_attr(r, 'outdoor_pm25_clean_threshold')) }} | ≥ {{ v(state_attr(r, 'outdoor_pm25_polluted_threshold')) }} |
           | Outdoor {{ u }} | {{ v(state_attr(r, 'outdoor_temperature')) }} | ≥ {{ v(states(m)) }} | < {{ v(states(m)) }} |
+          {%- if state_attr(r, 'indoor_humidity_threshold') is not none %}
+          | Indoor humidity % | {{ v(state_attr(r, 'indoor_humidity')) }} | ≥ {{ state_attr(r, 'indoor_humidity_threshold') }} | |
+          {%- endif %}
 
           PM2.5 in μg/m³. Indoors from your sensor; outdoor PM2.5 is a {{ state_attr(r, 'outdoor_pm25_kind') or 'forecast' }}, the temperature {{ 'a forecast' if state_attr(r, 'outdoor_temperature_kind') == 'forecast' else 'an estimate' }}.
           {% set inside, outside = state_attr(r, 'indoor_absolute_humidity'), state_attr(r, 'outdoor_absolute_humidity') %}
           {% if inside is not none and outside is not none %}
-          Moisture in the air: {{ outside }} g/m³ outdoors, {{ inside }} g/m³ indoors. It does not change the advice.
+          Moisture in the air: {{ outside }} g/m³ outdoors, {{ inside }} g/m³ indoors. {{ 'It does not change the advice.' if state_attr(r, 'indoor_humidity_threshold') is none else 'Against humidity, ventilating is advised when it is at least 2 g/m³ less outdoors.' }}
           {% endif %}
   - type: grid
     cards:

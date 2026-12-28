@@ -375,10 +375,13 @@ async def test_attributes_describe_inputs_and_limits(
         "outdoor_temperature_kind": "estimate",
         "indoor_absolute_humidity": 10.07,
         "outdoor_absolute_humidity": 12.26,
+        "indoor_humidity": 52.0,
+        "indoor_humidity_status": "fresh",
         "indoor_pm25_threshold": 25.0,
         "outdoor_pm25_clean_threshold": 15.0,
         "outdoor_pm25_polluted_threshold": 25.0,
         "min_outdoor_temperature": 14.0,
+        "indoor_humidity_threshold": None,
         "temperature_unit": "°C",
         "device_class": "enum",
         "options": [

@@ -39,14 +39,42 @@ class ReasonCode(StrEnum):
     OUTDOOR_TEMPERATURE_MISSING = "outdoor_temperature_missing"
     OUTDOOR_TEMPERATURE_STALE = "outdoor_temperature_stale"
     OUTDOOR_TEMPERATURE_INVALID = "outdoor_temperature_invalid"
+    # Only with a limit for indoor humidity.
+    INDOOR_HUMIDITY_HIGH = "indoor_humidity_high"
+    INDOOR_HUMIDITY_ACCEPTABLE = "indoor_humidity_acceptable"
+    OUTDOOR_AIR_DRIER = "outdoor_air_drier"
+    OUTDOOR_AIR_NOT_DRIER = "outdoor_air_not_drier"
+    OUTDOOR_AIR_MORE_HUMID = "outdoor_air_more_humid"
+    INDOOR_HUMIDITY_MISSING = "indoor_humidity_missing"
+    INDOOR_HUMIDITY_STALE = "indoor_humidity_stale"
+    INDOOR_HUMIDITY_INVALID = "indoor_humidity_invalid"
+    INDOOR_TEMPERATURE_MISSING = "indoor_temperature_missing"
+    INDOOR_TEMPERATURE_STALE = "indoor_temperature_stale"
+    INDOOR_TEMPERATURE_INVALID = "indoor_temperature_invalid"
+    OUTDOOR_HUMIDITY_MISSING = "outdoor_humidity_missing"
+    OUTDOOR_HUMIDITY_STALE = "outdoor_humidity_stale"
+    OUTDOOR_HUMIDITY_INVALID = "outdoor_humidity_invalid"
+
+
+# How much less water, in g/m³, outdoor air must hold for ventilating to be
+# recommended against humidity, and how much more for it to be advised against.
+# It covers the uncertainty of forecast and sensors; it is no physical limit.
+MOISTURE_MARGIN = 2.0
+# Advice against humidity that has begun goes on until the humidity is this
+# many percentage points below its limit, or the outdoor air holds less than
+# this many g/m³ less water. Otherwise a room that is being aired would end
+# and renew the advice again and again.
+HUMIDITY_RELEASE = 5.0
+MOISTURE_MARGIN_CONTINUING = 1.0
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class VentilationThresholds:
     """The limits the ventilation rules compare against.
 
-    PM2.5 limits are in μg/m³ and the temperature limit is in °C. All limits
-    are inclusive on the side their name suggests.
+    PM2.5 limits are in μg/m³, the temperature limit is in °C and the humidity
+    limit in % relative humidity. All limits are inclusive on the side their
+    name suggests.
     """
 
     # Indoor PM2.5 at or above this calls for ventilation.
@@ -60,11 +88,15 @@ class VentilationThresholds:
     outdoor_temperature_min: float = 12.0
     # What feedback has added to the configured minimum.
     outdoor_temperature_adjustment: float = 0.0
+    # Indoor humidity at or above this calls for ventilation when the outdoor
+    # air is drier. None: humidity is not considered.
+    indoor_humidity: float | None = None
 
     def __post_init__(self) -> None:
         """Reject limits that cannot be applied."""
         for name in self.__slots__:
-            if not math.isfinite(getattr(self, name)):
+            value = getattr(self, name)
+            if value is not None and not math.isfinite(value):
                 raise ValueError(f"{name} is not a finite number")
         if self.indoor_pm25 < 0 or self.outdoor_pm25_clean < 0:
             raise ValueError("PM2.5 limits cannot be negative")
@@ -93,8 +125,11 @@ class Decision:
     indoor_pm25: Measurement
     outdoor_pm25: Measurement
     outdoor_temperature: Measurement
-    # Water vapour in g/m³ where temperature and humidity are fresh. It is
-    # reported with the decision but does not change the verdict.
+    indoor_temperature: Measurement
+    indoor_humidity: Measurement
+    outdoor_humidity: Measurement
+    # Water vapour in g/m³ where temperature and humidity are fresh. Without a
+    # limit for indoor humidity it is reported and changes no verdict.
     indoor_absolute_humidity: float | None = None
     outdoor_absolute_humidity: float | None = None
     # The first moment an input that is fresh now must be judged again.
@@ -107,3 +142,30 @@ class Decision:
     def reason(self) -> ReasonCode:
         """Return the deciding factor."""
         return self.reasons[0]
+
+    @property
+    def airs_humidity(self) -> bool:
+        """Return whether ventilating is recommended because of humidity."""
+        return (
+            self.verdict is Verdict.VENTILATE
+            and ReasonCode.INDOOR_HUMIDITY_HIGH in self.reasons
+        )
+
+    @property
+    def humidity_unchecked(self) -> bool:
+        """Return whether PM2.5 alone said that nothing is to be done."""
+        return (
+            self.verdict is Verdict.NO_ACTION_NEEDED
+            and self.thresholds.indoor_humidity is not None
+            and ReasonCode.INDOOR_HUMIDITY_ACCEPTABLE not in self.reasons
+        )
+
+    @property
+    def moisture_difference(self) -> float | None:
+        """Return how much less water, in g/m³, outdoor air holds than indoor air."""
+        if (
+            self.indoor_absolute_humidity is None
+            or self.outdoor_absolute_humidity is None
+        ):
+            return None
+        return round(self.indoor_absolute_humidity - self.outdoor_absolute_humidity, 2)

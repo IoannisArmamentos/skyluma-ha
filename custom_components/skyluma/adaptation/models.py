@@ -144,6 +144,9 @@ class Recommendation:
     ended_at: datetime | None = None
     # Whether it ended only because the data became insufficient.
     resumable: bool = False
+    # Whether humidity is what calls for ventilation, also while a reading is
+    # missing. In memory only: a restart forgets it.
+    for_humidity: bool = False
 
     def as_dict(self) -> dict[str, Any]:
         """Return the recommendation in a form that can be stored as JSON."""

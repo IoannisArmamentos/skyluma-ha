@@ -58,9 +58,9 @@ def snapshot(
     indoor: float | Measurement | None = 40.0,
     outdoor: float | Measurement | None = 8.0,
     temperature: float | Measurement | None = 18.0,
-    indoor_temperature: float | None = None,
-    indoor_humidity: float | None = None,
-    outdoor_humidity: float | None = None,
+    indoor_temperature: float | Measurement | None = None,
+    indoor_humidity: float | Measurement | None = None,
+    outdoor_humidity: float | Measurement | None = None,
 ) -> ContextSnapshot:
     """Return a snapshot with the given PM2.5 values (μg/m³) and temperature (°C).
 

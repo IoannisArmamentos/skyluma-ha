@@ -53,6 +53,7 @@ from .activities import (
 from .adaptation import (
     AdaptationState,
     FeedbackView,
+    airing_humidity,
     feedback_view,
     rebase,
     reset,
@@ -60,6 +61,7 @@ from .adaptation import (
     track,
 )
 from .const import (
+    CONF_INDOOR_HUMIDITY_THRESHOLD,
     CONF_INDOOR_PM25_THRESHOLD,
     CONF_INDOOR_SENSOR_IDS,
     CONF_MIN_OUTDOOR_TEMPERATURE,
@@ -131,6 +133,7 @@ def thresholds_from_options(options: Mapping[str, Any]) -> VentilationThresholds
         outdoor_temperature_min=options.get(
             CONF_MIN_OUTDOOR_TEMPERATURE, DEFAULT_THRESHOLDS.outdoor_temperature_min
         ),
+        indoor_humidity=options.get(CONF_INDOOR_HUMIDITY_THRESHOLD),
     )
 
 
@@ -397,9 +400,18 @@ class SkyLumaContext:
     def _update(self) -> None:
         """Build a new snapshot, decide again and follow the recommendation."""
         self.snapshot = self._build()
-        self.decision = evaluate_ventilation(self.snapshot, self.thresholds)
+        self.decision = evaluate_ventilation(
+            self.snapshot,
+            self.thresholds,
+            continuing=airing_humidity(self.adaptation, self.snapshot.created_at),
+        )
         self.adaptation = track(
-            self.adaptation, self.decision.verdict, self.snapshot.created_at
+            self.adaptation,
+            self.decision.verdict,
+            self.snapshot.created_at,
+            humidity=None
+            if self.decision.humidity_unchecked
+            else self.decision.airs_humidity,
         )
         # Made from the snapshot, never the other way round: nothing the
         # weather entity shows can reach the decision.
@@ -690,6 +702,8 @@ class SkyLumaContext:
             decision.indoor_pm25.status,
             decision.indoor_pm25.reason,
             decision.indoor_pm25.value,
+            decision.indoor_humidity.status,
+            decision.indoor_humidity.value,
             self.adaptation,
             self.feedback,
             self._coordinator.endpoints,
