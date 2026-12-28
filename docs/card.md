@@ -79,10 +79,20 @@ minimum outdoor temperature, and the card shows the new minimum. See
 | The chosen SkyLuma location no longer exists | It was deleted. Choose another one. |
 | Configuration error | The page could not load the card. Load it again; if that does not help, restart Home Assistant. |
 
-**Check indoor sensors** leads administrators to the integration, where
-**Configure** has the sensors.
+Administrators get a button that leads to the integration, where **Configure**
+has the sensors: **Choose a sensor** when none was ever selected, **Check
+indoor sensors** when a selected one gives nothing usable. A recommendation that
+ended when the sensor went silent can still be rated, so both buttons can be there.
 
 An entity that you disabled is left out of the card.
+
+## Credits
+
+The last line names whose data the card shows, with links to the providers and
+the licence. It follows from what is shown, not from the entities you keep
+enabled. If every entity that names the weather provider is disabled, the line
+names both possible ones, Open-Meteo and OpenWeather. It cannot be switched off,
+because the licences ask for it.
 
 ## What stays in English
 

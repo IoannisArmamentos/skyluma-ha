@@ -1296,21 +1296,34 @@ Renaming one of these, or changing what it means, breaks the card.
 
 | Entity (translation key) | Used for |
 | --- | --- |
-| `ventilation_recommendation` | State; attributes `summary`, `explanation`, `reasons` (whether the deciding one begins with `indoor_`), `indoor_pm25`, `outdoor_pm25` with `…_status` and `outdoor_pm25_kind` |
+| `ventilation_recommendation` | State; attributes `summary`, `explanation`, `indoor_sensor_problem`, `indoor_pm25`, `outdoor_pm25` with `…_status` and `outdoor_pm25_kind` |
 | `laundry_drying`, `motorcycle_riding` | State; attributes `summary`, `explanation`, `today_summary`, `tomorrow_summary`, the translation of `current_conditions` for "not enough data" |
 | `feedback_status` | State; attributes `ratings`, `ratings_needed` |
 | `too_cold` | Pressed with `button.press` |
 | `min_outdoor_temperature` | State, shown after the rating that raised it |
-| `motorcycle_riding`, `outdoor_temperature`, `outdoor_pm25`, `laundry_drying` | `attribution` |
+| Every entity of the location | `attribution`: which provider the weather is from |
 
 Whether a rating counts is told by `feedback_status` alone: `active` and
 `previous` mean yes. The `too_cold` button is no sign of it. It is available
 whenever the integration is, and answers a press that does not count with a
 message.
 
-`indoor_pm25_status` is `missing` both without a sensor and with one that is
-silent. Which of the two it is stands only in the texts, so the card shows the text
-and offers the same way to the settings for both.
+`indoor_sensor_problem` is empty unless the advice waits for an indoor
+reading. Then it says why the reading cannot be used: `not_configured` when no
+sensor was ever selected, otherwise what is wrong with the selected one, such as
+`unavailable`, `too_old` or `entity_removed`. The values are those of `Reason` in
+`context/models.py`. If several readings are waited for, a sensor that was never
+selected comes first. `indoor_pm25_status` cannot tell these apart: it is `missing`
+for both.
+
+The credit follows from what the card shows. The ventilation advice holds outdoor
+values but no `attribution`, so outdoor PM2.5 is always credited to Copernicus
+CAMS and Open-Meteo, the only source there is. `WEATHER_SOURCES` in the card
+holds the beginnings of the sentences in `attribution.py`; a test compares the two.
+The credit has what the providers ask for: a link to
+[Open-Meteo](https://open-meteo.com/en/licence), the licence, that the data was
+changed, and [CAMS](https://open-meteo.com/en/docs/air-quality-api) by name.
+The full Copernicus notice is in the README.
 
 ## Testing
 

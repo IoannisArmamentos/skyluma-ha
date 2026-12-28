@@ -322,6 +322,9 @@ feedback data (see [Privacy](#privacy)), so review it first.
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - Air quality, UV index and pollen: the Copernicus Atmosphere Monitoring
   Service (CAMS) forecast, provided through Open-Meteo under CC BY 4.0.
+  Contains modified Copernicus Atmosphere Monitoring Service information 2026.
+  Neither the European Commission nor ECMWF is responsible for any use that may
+  be made of the information it contains.
 
 A SkyLuma server reshapes the data on the way, and the credit then adds
 "adapted by SkyLuma". Categories, the leading pollutant and pollen levels are
