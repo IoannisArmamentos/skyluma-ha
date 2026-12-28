@@ -34,7 +34,10 @@ class FakeNode {
     if (!this.html.includes(selector.replace(/^\[(.*)\]$/, "$1").replace(/^#(.*)$/, 'id="$1"'))) return null;
     const found = (this.found[selector] ??= { attributes: {} });
     found.setAttribute = (name, value) => (found.attributes[name] = String(value));
-    found.focus = () => (this.focused = selector);
+    found.focus = (options) => {
+      this.focused = selector;
+      this.focusOptions = options;
+    };
     return found;
   }
   querySelectorAll() {
@@ -54,6 +57,8 @@ globalThis.HTMLElement = class {
 const defined = new Map();
 globalThis.customElements = { get: (name) => defined.get(name), define: (name, element) => defined.set(name, element) };
 globalThis.window = {};
+globalThis.document = { body: {} };
+document.activeElement = document.body;
 
 // As a data URL, because Node takes a .js file for a module only in newer versions.
 const { ADVICE, STYLES, WEATHER_SOURCES, checkConfig, describe, render, resolveLocation } = await import(
@@ -169,7 +174,7 @@ test("of several locations none is taken without being asked", () => {
 });
 
 test("a location that is gone is not replaced by the one that is left", () => {
-  assert.match(describe(home(), { device_id: "gone" }).problem, /no longer exists/);
+  assert.match(describe(home(), { device_id: "gone" }).problem, /was not found.*disabled or removed/);
   assert.match(describe(home({}), { device_id: "gone" }).problem, /No SkyLuma location/);
 });
 
@@ -458,13 +463,66 @@ test("only what the card shows is credited", () => {
   assert.equal(credit({ [RECOMMENDATION]: noWeather, ...down }).said, air);
 });
 
+const OPEN_WEATHER = "Weather data by OpenWeather, provided through SkyLuma";
+const CAMS_AIR = "Air quality from Copernicus CAMS by Open-Meteo.com, CC BY 4.0";
+const OPEN_WEATHER_SHOWN = `Weather data provided by OpenWeather, ODbL · ${CAMS_AIR} · Adapted by SkyLuma`;
+const from = (weather_provider, all = sources()) => ({
+  ...all,
+  [RECOMMENDATION]: { attributes: { ...all[RECOMMENDATION]?.attributes, weather_provider } },
+});
+const LOGO = /<img[^>]*src="\/skyluma_card\/openweather-logo(-negative)?\.png"[^>]*>/g;
+
 test("weather from another provider is not credited to Open-Meteo", () => {
-  const air = "Air quality from Copernicus CAMS by Open-Meteo.com, CC BY 4.0 · Adapted by SkyLuma";
-  const openWeather = "Weather data by OpenWeather, provided through SkyLuma";
-  assert.equal(credit(sources({ weather: openWeather })).said, `Weather data by OpenWeather · ${air}`);
-  assert.equal(credit(sources({ weather: "Weather data provided through SkyLuma" })).said, `Weather data provided through SkyLuma · ${air}`);
+  const all = sources({ weather: OPEN_WEATHER });
+  // By the provider itself, and by the sentences where that is not told.
+  for (const changes of [all, from("openweather", all), from("openweather")]) {
+    const { html, said } = credit(changes);
+    assert.equal(said, OPEN_WEATHER_SHOWN);
+    assert.equal(html.match(LOGO).length, 1);
+    for (const link of ["https://openweathermap.org/", "https://opendatacommons.org/licenses/odbl/"]) {
+      assert.equal(html.split(`href="${link}"`).length, 2, link);
+    }
+  }
+  const other = `Weather data provided through SkyLuma · ${CAMS_AIR} · Adapted by SkyLuma`;
+  assert.equal(credit(sources({ weather: "Weather data provided through SkyLuma" })).said, other);
+  assert.equal(credit(from("a-new-one")).said, other);
   // A source that is added later is shown in the integration's own words.
-  assert.equal(credit(sources({ weather: "Weather data by <New>" })).said, `Weather data by &lt;New&gt;. · ${air}`);
+  assert.equal(credit(sources({ weather: "Weather data by <New>" })).said, `Weather data by &lt;New&gt;. · ${CAMS_AIR} · Adapted by SkyLuma`);
+});
+
+test("the provider is known whichever entities are disabled", () => {
+  const roles = [RIDING, LAUNDRY, "outdoor_pm25", "outdoor_temperature", "wind_speed"];
+  for (let mask = 0; mask < 2 ** roles.length; mask += 1) {
+    const gone = roles.filter((_, at) => mask & (2 ** at));
+    assert.equal(credit(without(from("openmeteo"), ...gone)).said, BOTH_SHOWN, String(gone));
+    const open = credit(without(from("openweather", sources({ weather: OPEN_WEATHER })), ...gone));
+    assert.equal(open.said, OPEN_WEATHER_SHOWN, String(gone));
+  }
+  const weather = sources({ weather: OPEN_WEATHER });
+  assert.equal(credit(without(weather, RECOMMENDATION)).said, OPEN_WEATHER_SHOWN);
+  assert.equal(credit(without(weather, RECOMMENDATION, RIDING)).said, "Weather data provided by OpenWeather, ODbL · Adapted by SkyLuma");
+});
+
+test("the logo is there for OpenWeather alone, in the ink of the theme", () => {
+  assert.doesNotMatch(credit(from("openmeteo")).html, /openweather/i);
+  const hass = home({ one: from("openweather") });
+  const drawn = (darkMode) => render(describe({ ...hass, themes: { darkMode } }, {}), "tiles").match(LOGO).join();
+  assert.match(drawn(false), /openweather-logo\.png/);
+  assert.match(drawn(true), /openweather-logo-negative\.png/);
+  for (const name of ["openweather-logo.png", "openweather-logo-negative.png"]) {
+    assert.ok(readFileSync(new URL(`www/${name}`, COMPONENT)).length);
+  }
+});
+
+test("a change of the provider or of the theme changes the credit at once", () => {
+  const hass = home({ one: from("openmeteo") });
+  const card = place(hass);
+  assert.doesNotMatch(card._view.html, LOGO);
+  const later = { ...hass, states: { ...hass.states, ...home({ one: from("openweather") }).states } };
+  card.hass = later;
+  assert.match(card._view.html, /openweather-logo\.png/);
+  card.hass = { ...later, themes: { darkMode: true } };
+  assert.match(card._view.html, /openweather-logo-negative\.png/);
 });
 
 test("the credits the card knows are those of the integration", () => {
@@ -556,6 +614,74 @@ test("a rating is sent once, confirmed aloud, and the focus stays in the card", 
   assert.equal(card.shadowRoot.getElementById("said").textContent, "Already rated · 1/3");
   await new Promise(setImmediate);
   assert.equal(card._view.focused, `[data-key="${RECOMMENDATION}"]`);
+  assert.deepEqual(card._view.focusOptions, { preventScroll: true });
+});
+
+/** A card whose advice was tapped, as it stands after the next new value. */
+async function updated(during = () => {}) {
+  const hass = home();
+  const card = place(hass);
+  card.shadowRoot.activeElement = { dataset: { key: LAUNDRY } };
+  card.hass = change(hass, { [RECOMMENDATION]: { attributes: { indoor_pm25: 39 } } });
+  card.shadowRoot.activeElement = null;
+  during(card, hass);
+  await new Promise(setImmediate);
+  return card;
+}
+
+test("a new value gives the focus back without scrolling to it", async () => {
+  const card = await updated();
+  assert.equal(card._view.focused, `[data-key="${LAUNDRY}"]`);
+  assert.deepEqual(card._view.focusOptions, { preventScroll: true });
+});
+
+test("a new value never takes the focus from something else", async () => {
+  try {
+    const card = await updated(() => (document.activeElement = { id: "another control" }));
+    assert.equal(card._view.focused, undefined);
+  } finally {
+    document.activeElement = document.body;
+  }
+  const hass = home();
+  const idle = place(hass);
+  idle.hass = change(hass, { [RECOMMENDATION]: { attributes: { indoor_pm25: 39 } } });
+  await new Promise(setImmediate);
+  assert.equal(idle._view.focused, undefined);
+});
+
+test("of two values in a row the last one gives the focus back", async () => {
+  const card = await updated((drawn, hass) => {
+    drawn._view.focused = undefined;
+    drawn.hass = change(hass, { [RECOMMENDATION]: { attributes: { indoor_pm25: 40 } } });
+  });
+  assert.equal(card._view.focused, `[data-key="${LAUNDRY}"]`);
+  assert.equal(card._focus, undefined);
+});
+
+test("everything that can have the focus has a name to find it again", () => {
+  const html = render(describe(home({ one: from("openweather") }), {}), "compact", new Set(Object.keys(ADVICE)));
+  for (const [tag] of html.matchAll(/<(?:a|button) [^>]*>/g)) assert.match(tag, /data-key="[^"]+"/);
+});
+
+test("a card that has nothing yet says so, and one set to show nothing says that", () => {
+  const hass = home();
+  const waits = /not there yet/;
+  // After a restart the entities are known before they have a state.
+  assert.match(describe({ ...hass, states: {} }, {}).problem, waits);
+  for (const missing of ["entities", "devices"]) {
+    const early = { ...hass, [missing]: null };
+    assert.match(describe(early, { device_id: "one" }).problem, waits);
+    assert.match(place(early)._view.html, waits);
+    assert.doesNotThrow(() => Card.getStubConfig(early));
+  }
+  const none = { ventilation: false, laundry: false, riding: false };
+  assert.match(describe({ ...hass, states: {} }, none).problem, /Nothing to show/);
+  const disabled = home({ one: without({}, RECOMMENDATION, LAUNDRY, RIDING) });
+  assert.match(describe(disabled, {}).problem, /Nothing to show/);
+});
+
+test("a long name wraps in both styles", () => {
+  assert.match(SOURCE, /\.place \{ overflow-wrap: anywhere; \}/);
 });
 
 test("a rating that is refused can be given again and is not confirmed", async () => {

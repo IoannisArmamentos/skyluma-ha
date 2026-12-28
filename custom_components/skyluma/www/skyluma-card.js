@@ -39,7 +39,8 @@ const TEXT = {
   ridingLimits: "Weather only: the state of the road and official warnings are not known.",
   noLocation: "No SkyLuma location is set up.",
   chooseLocation: "There are several SkyLuma locations. Choose one in the settings of this card.",
-  goneLocation: "The chosen SkyLuma location no longer exists. Choose another one in the settings of this card.",
+  goneLocation: "The chosen SkyLuma location was not found. It may be disabled or removed. Enable it again, or choose another one in the settings of this card.",
+  waiting: "The advice is not there yet. It appears by itself.",
   nothingShown: "Nothing to show. Switch something on in the settings of this card, or enable the entities of this location.",
 };
 
@@ -86,11 +87,12 @@ export const ADVICE = {
 };
 const VENTILATION = "ventilation_recommendation";
 
-// The weather sources by the words the integration credits them with, and how
-// the card does. One it does not know is credited in the integration's words.
+// The weather sources by the provider the ventilation advice names, and by how
+// the attribution of every other entity begins. The last one is any other
+// provider. A sentence that is not here is shown as it is.
 export const WEATHER_SOURCES = [
-  { sentence: "Weather data by Open-Meteo.com", openMeteo: true },
-  { sentence: "Weather data by OpenWeather", name: "OpenWeather", link: "https://openweathermap.org/" },
+  { provider: "openmeteo", sentence: "Weather data by Open-Meteo.com" },
+  { provider: "openweather", sentence: "Weather data by OpenWeather" },
   { sentence: "Weather data provided through SkyLuma" },
 ];
 
@@ -102,7 +104,7 @@ const known = (value) => value !== null && value !== undefined && value !== "";
 /** The devices that are SkyLuma locations. */
 export function findLocations(hass) {
   const found = new Set();
-  for (const entry of Object.values(hass.entities)) {
+  for (const entry of Object.values(hass.entities ?? {})) {
     if (entry.platform === "skyluma" && entry.device_id) found.add(entry.device_id);
   }
   return [...found];
@@ -214,8 +216,10 @@ function describeSensors(hass, ventilation) {
  * `weather` with its source, or null.
  *
  * What is shown decides, not which entities are enabled: the ventilation
- * advice holds outdoor values but names no source. The source of the weather
- * is taken from any entity of the location that names it.
+ * advice holds outdoor values without an attribution. It does name the
+ * provider of the weather. Where that is not told, because the entity is
+ * disabled or its state is an older one, any other entity of the location that
+ * credits the source is asked.
  */
 function describeCredits(states, shown) {
   const has = (role) => shown.includes(role) && known(states[role].attributes.attribution);
@@ -225,6 +229,10 @@ function describeCredits(states, shown) {
   const air = outdoors("outdoor_pm25") || has("motorcycle_riding");
   if (!outdoors("outdoor_temperature") && !has("laundry_drying") && !has("motorcycle_riding")) {
     return { air, weather: null };
+  }
+  const provider = states[VENTILATION]?.attributes.weather_provider;
+  if (known(provider)) {
+    return { air, weather: WEATHER_SOURCES.find((one) => one.provider === provider) ?? WEATHER_SOURCES.at(-1) };
   }
   const named = Object.values(states)
     .map((state) => state.attributes.attribution)
@@ -268,17 +276,19 @@ function describeAdvice(hass, role, state) {
 
 /** Everything both styles show, or `{ problem }`. */
 export function describe(hass, config) {
+  if (!hass.entities || !hass.devices) return { problem: TEXT.waiting };
   const { deviceId, problem } = resolveLocation(hass, config);
   if (problem) return { problem };
 
   const states = {};
-  for (const [role, entityId] of Object.entries(findRoles(hass, deviceId))) {
+  const roles = findRoles(hass, deviceId);
+  for (const [role, entityId] of Object.entries(roles)) {
     if (hass.states[entityId]) states[role] = hass.states[entityId];
   }
-  const shown = Object.keys(ADVICE).filter(
-    (role) => config[ADVICE[role].option] !== false && states[role],
-  );
-  if (!shown.length) return { problem: TEXT.nothingShown };
+  const wanted = Object.keys(ADVICE).filter((role) => config[ADVICE[role].option] !== false && roles[role]);
+  const shown = wanted.filter((role) => states[role]);
+  // While Home Assistant starts, an entity is known before it has a state.
+  if (!shown.length) return { problem: wanted.length ? TEXT.waiting : TEXT.nothingShown };
 
   const device = hass.devices[deviceId];
   const place = device?.name_by_user || device?.name || "";
@@ -294,7 +304,7 @@ export function describe(hass, config) {
     advice,
     feedback: ventilation ? describeFeedback(hass, states) : null,
     sensors: describeSensors(hass, ventilation),
-    credits: describeCredits(states, shown),
+    credits: { ...describeCredits(states, shown), dark: Boolean(hass.themes?.darkMode) },
   };
 }
 
@@ -373,24 +383,37 @@ function renderOffline({ said, text }) {
     <span class="text"><span class="title">${esc(said)}</span>${line("reason", text)}</span></div></div>`;
 }
 
-const link = (href, text) => `<a href="${href}" target="_blank" rel="noreferrer">${text}</a>`;
+const link = (href, text) => `<a data-key="${text}" href="${href}" target="_blank" rel="noreferrer">${text}</a>`;
 const OPEN_METEO = link("https://open-meteo.com/", "Open-Meteo.com");
 const LICENCE = link("https://creativecommons.org/licenses/by/4.0/", "CC BY 4.0");
+const OPEN_WEATHER = link("https://openweathermap.org/", "OpenWeather");
+const ODBL = link("https://opendatacommons.org/licenses/odbl/", "ODbL");
 const CAMS = link("https://atmosphere.copernicus.eu/", "Copernicus CAMS");
 
-/** Each source, its licence and that the data was changed, each said once. */
-function renderCredits({ air, weather }) {
+/**
+ * Each source, its licence and that the data was changed, each said once.
+ *
+ * OpenWeather asks for its logo as well. The name is in the line, so the logo
+ * is not read aloud.
+ */
+function renderCredits({ air, weather, dark }) {
   const said = [];
-  if (air && weather?.openMeteo) {
+  const openMeteo = weather?.provider === "openmeteo";
+  const openWeather = weather?.provider === "openweather";
+  if (air && openMeteo) {
     said.push(`Data by ${OPEN_METEO}, ${LICENCE}`, `Air quality from ${CAMS}`);
   } else {
-    if (weather?.openMeteo) said.push(`Weather data by ${OPEN_METEO}, ${LICENCE}`);
+    if (openMeteo) said.push(`Weather data by ${OPEN_METEO}, ${LICENCE}`);
+    else if (openWeather) said.push(`Weather data provided by ${OPEN_WEATHER}, ${ODBL}`);
     else if (weather?.unnamed) said.push(`Weather data by ${OPEN_METEO}${air ? "" : ` (${LICENCE})`} or OpenWeather`);
-    else if (weather) said.push(weather.link ? `Weather data by ${link(weather.link, weather.name)}` : esc(weather.sentence));
+    else if (weather) said.push(esc(weather.sentence));
     if (air) said.push(`Air quality from ${CAMS} by ${OPEN_METEO}, ${LICENCE}`);
   }
   if (!said.length) return "";
-  return `<div class="credits">${said.map((one) => `<span class="part">${one}\u00a0·</span>`).join(" ")} <span class="part">Adapted by SkyLuma</span></div>`;
+  const logo = openWeather
+    ? `<img class="logo" src="/skyluma_card/openweather-logo${dark ? "-negative" : ""}.png" width="91" height="40" alt="">`
+    : "";
+  return `<div class="credits">${logo}${said.map((one) => `<span class="part">${one}\u00a0·</span>`).join(" ")} <span class="part">Adapted by SkyLuma</span></div>`;
 }
 
 /** The two styles differ in how the same parts are put together, not in the parts. */
@@ -482,8 +505,10 @@ const CSS = `
   .action svg, .rated svg { width: 20px; height: 20px; }
   .rated { display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 1.4; }
   .credits { font-size: 12px; line-height: 1.4; color: var(--secondary-text-color); }
+  .credits .logo { display: block; margin-bottom: 6px; }
   .credits a { color: inherit; white-space: nowrap; }
 
+  .place { overflow-wrap: anywhere; }
   .compact .place { padding: 12px 16px 0; font-size: 14px; color: var(--secondary-text-color); }
   .compact .main { display: flow-root; margin: 12px; border-radius: 14px;
     background: color-mix(in srgb, var(--tone) 13%, var(--ha-card-background, var(--card-background-color, #fff))); }
@@ -585,16 +610,16 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
 
     /** Whether anything the card shows can have changed since the last look. */
     _changed() {
-      const { entities, devices, states, user, formatEntityState } = this._hass;
+      const { entities, devices, states, user, themes, formatEntityState } = this._hass;
       if (this._entities !== entities) {
         this._entities = entities;
-        this._own = Object.values(entities)
+        this._own = Object.values(entities ?? {})
           .filter((entry) => entry.platform === "skyluma")
           .map((entry) => entry.entity_id);
       }
       // The formatters are new functions after a change of the language or the
       // number format, and once the translations have arrived.
-      const seen = [entities, devices, user, formatEntityState, ...this._own.map((id) => states[id])];
+      const seen = [entities, devices, user, themes, formatEntityState, ...this._own.map((id) => states[id])];
       const same = this._seen?.length === seen.length && seen.every((one, at) => one === this._seen[at]);
       this._seen = seen;
       return !same;
@@ -617,13 +642,24 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
       if (this._focus) this._restoreFocus();
     }
 
-    /** What had the focus keeps it. When it is gone, the advice gets it. */
+    /**
+     * What had the focus keeps it. When it is gone, the advice gets it.
+     *
+     * The page stays where it is: somebody who tapped an advice and scrolled on
+     * must not be taken back to it by the next value of a sensor.
+     */
     async _restoreFocus() {
       // What is in a new ha-card cannot have the focus before that is drawn.
+      const drawing = (this._drawing = {});
       await Promise.all([...this._view.querySelectorAll("ha-card")].map((card) => card.updateComplete));
-      const find = (key) => this._view.querySelector(`[data-key="${key}"]`);
-      (find(this._focus) ?? find(VENTILATION))?.focus();
+      // Drawn again meanwhile: that drawing gives the focus back.
+      if (drawing !== this._drawing) return;
+      const key = this._focus;
       this._focus = undefined;
+      // Something else was given the focus meanwhile.
+      if (document.activeElement && document.activeElement !== document.body) return;
+      const find = (key) => this._view.querySelector(`[data-key="${key}"]`);
+      (find(key) ?? find(VENTILATION))?.focus({ preventScroll: true });
     }
 
     /** In place, so that the focus and the position on the page stay. */

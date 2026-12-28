@@ -45,6 +45,24 @@ async def test_the_card_is_served_and_loaded(
     assert await response.read() == CARD_PATH.read_bytes()
 
 
+@pytest.mark.parametrize("name", ["openweather-logo", "openweather-logo-negative"])
+async def test_the_logos_are_served(
+    hass: HomeAssistant,
+    hass_client_no_auth: Any,
+    mock_skyluma: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+    name: str,
+) -> None:
+    await setup_integration(hass, mock_config_entry)
+    client = await hass_client_no_auth()
+    response = await client.get(f"/skyluma_card/{name}.png")
+    assert response.status == HTTPStatus.OK
+    assert response.headers["Content-Type"] == "image/png"
+    # Only files are given out, not what there is.
+    folder = await client.get("/skyluma_card/")
+    assert folder.status in (HTTPStatus.FORBIDDEN, HTTPStatus.NOT_FOUND)
+
+
 async def test_the_card_is_loaded_while_the_source_is_down(
     hass: HomeAssistant,
     aioclient_mock: AiohttpClientMocker,

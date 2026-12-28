@@ -15,15 +15,17 @@ from homeassistant.util.hass_dict import HassKey
 from .const import DOMAIN
 
 CARD_PATH = Path(__file__).parent / "www" / "skyluma-card.js"
-CARD_URL = "/skyluma_card/skyluma-card.js"
+# The logos beside the card have the same address with their own name.
+FOLDER_URL = "/skyluma_card"
+CARD_URL = f"{FOLDER_URL}/{CARD_PATH.name}"
 
 _LOADED: HassKey[str] = HassKey(f"{DOMAIN}_card")
 
 
 async def async_serve_card(hass: HomeAssistant) -> None:
-    """Make the file available. A path cannot be taken back, so once per run."""
+    """Make the files available. A path cannot be taken back, so once per run."""
     await hass.http.async_register_static_paths(
-        [StaticPathConfig(CARD_URL, str(CARD_PATH), cache_headers=False)]
+        [StaticPathConfig(FOLDER_URL, str(CARD_PATH.parent), cache_headers=False)]
     )
 
 
