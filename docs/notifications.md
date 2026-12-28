@@ -25,17 +25,17 @@ already at its upper limit.
 Use one automation per location and per phone. A button on an older
 notification never rates a newer recommendation, and a second tap changes
 nothing. Each recommendation is announced once: not again after a restart
-of Home Assistant, and not again when a sensor reading was missing for a
-few minutes and the same recommendation goes on. While the reading is
+of Home Assistant, and not again when a sensor reading was missing for up
+to an hour and the same recommendation goes on. While the reading is
 missing the notification is taken away, because "ventilate now" is not
 known then, and the dashboard reads *Not enough data*. It is not sent
 again when the reading returns; the recommendation can still be rated on
 the dashboard.
 
-For a recommendation because of
-[humidity](recommendation.md#sensors-that-report-rarely) the reading may be
-missing for up to an hour. If indoor PM2.5 becomes high meanwhile, that is
-announced on its own.
+If indoor PM2.5 becomes high during a recommendation because of humidity,
+that is announced on its own. What to expect of a sensor that reports only
+now and then is under
+[Sensors that report rarely](recommendation.md#sensors-that-report-rarely).
 
 When ventilating is not recommended because of the
 [heat outside](recommendation.md#heat), no notification is sent, and one that is

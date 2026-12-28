@@ -98,8 +98,10 @@ attributes and examples for automations.
 Weather and outdoor air quality need nothing but a location. The recommendation
 normally needs **one indoor PM2.5 sensor** that is already an entity in Home Assistant,
 from any integration, with the device class PM2.5 and a unit of μg/m³ or mg/m³.
-It has to report at least every 15 minutes; a reading older than that counts as
-stale and the recommendation reads *Insufficient data*.
+A reading counts for two hours. Most sensors report far more often; one that
+stays silent longer gives *Insufficient data* until its next report. A sensor
+that sends only changes can be silent that long in steady, clean air: see
+[Sensors that report rarely](docs/recommendation.md#sensors-that-report-rarely).
 
 Indoor temperature and humidity sensors are optional. Together they add the
 indoor absolute humidity to the details. If you also set a limit for indoor
@@ -295,8 +297,8 @@ Reloading the integration does not get data sooner.
 
 | Symptom | What to check |
 | --- | --- |
-| The recommendation reads *Insufficient data* | Its `reasons` attribute names the missing value. Usually no indoor PM2.5 sensor is selected, or it has not reported for 15 minutes. |
-| The summary often says *Humidity not checked* | The humidity or temperature sensor reports less often than every 15 minutes. The advice returns with its next report; see [Sensors that report rarely](docs/recommendation.md#sensors-that-report-rarely). |
+| The recommendation reads *Insufficient data* | Its `reasons` attribute names the missing value. Usually no indoor PM2.5 sensor is selected, or Home Assistant has received no report from it for two hours. At night, in steady clean air, that can be a sensor that sends only changes; see [Sensors that report rarely](docs/recommendation.md#sensors-that-report-rarely). |
+| The summary often says *Humidity not checked* | Home Assistant has received no report from the humidity or temperature sensor for two hours. The advice returns with its next report; see [Sensors that report rarely](docs/recommendation.md#sensors-that-report-rarely). |
 | Setup says the source cannot be checked | The form gives the time when the same source and location can be tried again. Check that Home Assistant can reach the source you chose. |
 | Entities are *Unavailable* | Look at **Service status** and the two connection sensors; `retry_at` tells when the source is asked next. See [Is the data source being reached?](docs/entities.md#is-the-data-source-being-reached) |
 | A sensor is *Unknown* | The forecast has no value for it at this place. Its `value_status` attribute says why. |
