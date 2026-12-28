@@ -5,7 +5,13 @@ asks for nothing: everything is worked out from the forecasts already here.
 """
 
 from .activity import ActivityPlan, summarize
-from .explanation import PHRASES, Units, explain_laundry, summarize_laundry
+from .explanation import (
+    PHRASES,
+    Units,
+    explain_laundry,
+    laundry_on,
+    summarize_laundry,
+)
 from .laundry import LaundryPlan, plan_laundry
 from .motorcycle import (
     MotorcyclePlan,
@@ -16,6 +22,7 @@ from .motorcycle import (
 from .motorcycle_explanation import (
     PHRASES as MOTORCYCLE_PHRASES,
     explain_motorcycle,
+    motorcycle_on,
     summarize_motorcycle,
 )
 from .plan import Finding, HourVerdict, Level, Plan, StartNow, Window
@@ -36,6 +43,8 @@ __all__ = [
     "Window",
     "explain_laundry",
     "explain_motorcycle",
+    "laundry_on",
+    "motorcycle_on",
     "plan_laundry",
     "plan_motorcycle",
     "remember_precipitation",

@@ -275,6 +275,7 @@ class ActivitySensorEntityDescription(SensorEntityDescription):
     activity_fn: Callable[[SkyLumaContext], ActivityPlan]
     summary_fn: Callable[[SkyLumaContext], str]
     explanation_fn: Callable[[SkyLumaContext], str]
+    days_fn: Callable[[SkyLumaContext], dict[str, str | None]]
 
 
 ACTIVITIES: tuple[ActivitySensorEntityDescription, ...] = (
@@ -284,6 +285,7 @@ ACTIVITIES: tuple[ActivitySensorEntityDescription, ...] = (
         activity_fn=lambda context: context.laundry,
         summary_fn=lambda context: context.laundry_summary,
         explanation_fn=lambda context: context.laundry_explanation,
+        days_fn=lambda context: context.laundry_days,
     ),
     ActivitySensorEntityDescription(
         key=MOTORCYCLE_KEY,
@@ -291,6 +293,7 @@ ACTIVITIES: tuple[ActivitySensorEntityDescription, ...] = (
         activity_fn=lambda context: context.motorcycle,
         summary_fn=lambda context: context.motorcycle_summary,
         explanation_fn=lambda context: context.motorcycle_explanation,
+        days_fn=lambda context: context.motorcycle_days,
     ),
 )
 REASON = SensorEntityDescription(
@@ -542,7 +545,9 @@ class ActivitySensor(SkyLumaEntity, SensorEntity):
     """
 
     entity_description: ActivitySensorEntityDescription
-    _unrecorded_attributes = frozenset({"summary", "explanation"})
+    _unrecorded_attributes = frozenset(
+        {"summary", "explanation", "today_date", "today_summary", "tomorrow_summary"}
+    )
 
     def __init__(
         self, entry: SkyLumaConfigEntry, description: ActivitySensorEntityDescription
@@ -590,6 +595,7 @@ class ActivitySensor(SkyLumaEntity, SensorEntity):
         return {
             "summary": self.entity_description.summary_fn(self._snapshots),
             "explanation": self.entity_description.explanation_fn(self._snapshots),
+            **self.entity_description.days_fn(self._snapshots),
             **summary,
         }
 

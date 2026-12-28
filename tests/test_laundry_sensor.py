@@ -106,6 +106,11 @@ async def test_state_and_attributes(
             "17:00, less favourable (air at 10 °C, laundry dries slowly; "
             "humidity 70%; little sunshine (0 W/m²))."
         ),
+        "today_date": "2026-12-26",
+        "today_summary": None,
+        "tomorrow_summary": (
+            "Start between 07:00 and 13:00 · Not ideal: humid, cool air"
+        ),
         "reasons": ["dark"],
         "current_conditions": "less_favourable",
         "current_reasons": ["cold_air", "humidity", "low_sun"],

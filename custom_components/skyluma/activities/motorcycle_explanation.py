@@ -4,13 +4,13 @@ The words speak of the weather only. They never say that riding is safe, nor
 that a road is dry, wet or icy: nothing here knows.
 """
 
-from collections.abc import Mapping
-from datetime import datetime
+from collections.abc import Mapping, Sequence
+from datetime import date, datetime
 
 from . import motorcycle as rules
 from .explanation import ENGLISH as SHARED, OVER, Explainer, Units
 from .motorcycle import MotorcyclePlan
-from .plan import HOUR, Finding, HourVerdict, Level, Plan
+from .plan import HOUR, Finding, HourVerdict, Level, Plan, Window
 
 FEET = "ft"
 
@@ -100,6 +100,13 @@ ENGLISH: Mapping[str, str] = {
     "brief_recent_rain": "Recent rain",
     "brief_visibility": "Poor visibility",
     "brief_air_quality": "Poor air quality",
+    # The line about one day, for a message sent ahead.
+    "day_range": "{start}–{end}",  # noqa: RUF001 - a range
+    "day_until": "Until {end}",
+    "day_two": "{first} and {second}",
+    "day_until_two": "{first}, then {second}",
+    "day_gusts": "Gusts up to {gusts}",
+    "day_wind_only": "Wind up to {wind}, gusts unknown",
 }
 
 # The catalogue of each supported language, by language code.
@@ -107,6 +114,8 @@ PHRASES: Mapping[str, Mapping[str, str]] = {"en": ENGLISH}
 
 _FEET_PER_METRE = 1 / 0.3048
 _WHOLE_TENS_FROM = 100
+# How many times of a day the line about it names.
+_DAY_TIMES = 2
 # About as many characters as a dashboard tile has room for on a phone.
 _LINE = 42
 
@@ -195,7 +204,15 @@ class _Explainer(Explainer):
         return super()._finding(finding)
 
     def _strongest(self, plan: Plan) -> tuple[float | None, float | None]:
-        """Return the highest wind and gust of the hours a ride now takes.
+        """Return the highest wind and gust of the hours a ride now takes."""
+        if "forecast" in plan.start.missing:
+            return None, None
+        return self._strongest_of(plan.start.hours)
+
+    def _strongest_of(
+        self, hours: Sequence[HourVerdict]
+    ) -> tuple[float | None, float | None]:
+        """Return the highest wind and gust of these hours.
 
         None when an hour lacks one: the highest known is not the highest.
         """
@@ -204,13 +221,47 @@ class _Explainer(Explainer):
             known = [value for value in values if value is not None]
             return max(known) if known and len(known) == len(values) else None
 
-        hours = plan.start.hours
-        if "forecast" in plan.start.missing:
-            return None, None
         return (
             highest([hour.wind for hour in hours]),
             highest([hour.gusts for hour in hours]),
         )
+
+    def _day_parts(self, plan: Plan, windows: Sequence[Window]) -> list[str]:
+        """Return the favourable times, the wind in them and what is not known.
+
+        Less favourable is no statement that riding is advisable, so it is
+        no reason to announce a time.
+        """
+        good = [one for one in windows if one.level is Level.FAVOURABLE]
+        if not good:
+            return []
+        times = sorted(good[:_DAY_TIMES], key=lambda one: one.start)
+        said = [
+            self._say("day_until", end=self._clock(one.end))
+            if one.start <= self._now
+            else self._say(
+                "day_range", start=self._clock(one.start), end=self._clock(one.end)
+            )
+            for one in times
+        ]
+        if len(said) > 1:
+            key = "day_until_two" if times[0].start <= self._now else "day_two"
+            said = [self._say(key, first=said[0], second=said[1])]
+        if not all(one.dry for one in times):
+            said.append(self._say("day_hardly_wet"))
+        hours = [
+            hour
+            for hour in plan.hours
+            if any(one.start <= hour.time < one.end for one in times)
+        ]
+        unchecked = dict.fromkeys(name for one in times for name in one.unchecked)
+        wind, gusts = self._strongest_of(hours)
+        if gusts is not None:
+            said.append(self._say("day_gusts", gusts=self._speed(gusts)))
+        elif wind is not None:
+            said.append(self._say("day_wind_only", wind=self._speed(wind)))
+            unchecked.pop("gusts", None)
+        return said + self._day_unchecked(tuple(unchecked))
 
     def _facts(self, plan: Plan) -> list[str]:
         """Return the forecast wind, unless it is a reason, and when to start by."""
@@ -361,3 +412,16 @@ def summarize_motorcycle(
     """Return the main reason and the next useful time, for one line."""
     explainer = _Explainer(motorcycle, now, phrases, units or Units())
     return explainer.summarize(motorcycle.plan)
+
+
+def motorcycle_on(
+    motorcycle: MotorcyclePlan,
+    *,
+    day: date,
+    now: datetime,
+    phrases: Mapping[str, str] = ENGLISH,
+    units: Units | None = None,
+) -> str | None:
+    """Return the favourable times of that day with their wind, None if none."""
+    explainer = _Explainer(motorcycle, now, phrases, units or Units())
+    return explainer.on(motorcycle.plan, day)

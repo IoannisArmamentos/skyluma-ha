@@ -104,6 +104,9 @@ async def test_state_and_attributes(
             "the forecast: tomorrow 07:00 to 17:00, favourable. Earlier: now "
             "until 17:00 (start by 16:00), favourable."
         ),
+        "today_date": "2026-12-26",
+        "today_summary": "Until 17:00 · Gusts up to 22 km/h",
+        "tomorrow_summary": "07:00–17:00 · Gusts up to 22 km/h",  # noqa: RUF001
         "reasons": [],
         "current_conditions": "favourable",
         "current_reasons": [],
