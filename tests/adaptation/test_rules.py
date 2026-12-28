@@ -101,15 +101,16 @@ def test_changed_conditions_end_the_recommendation(verdict: Verdict) -> None:
     ("gap", "same"),
     [
         (timedelta(seconds=5), True),
-        (timedelta(minutes=15), True),
-        (timedelta(minutes=15, seconds=1), False),
+        (timedelta(minutes=16), True),
+        (timedelta(hours=1), True),
+        (timedelta(hours=1, seconds=1), False),
         (timedelta(hours=8), False),
     ],
 )
-def test_short_loss_of_data_does_not_create_a_new_recommendation(
+def test_loss_of_data_for_an_hour_does_not_create_a_new_recommendation(
     gap: timedelta, same: bool
 ) -> None:
-    """A sensor that drops out briefly, or a restart, is the same recommendation."""
+    """A sensor that drops out, or a restart, is the same recommendation."""
     before = track(START, Verdict.VENTILATE, minutes(0))
     lost = track(before, Verdict.INSUFFICIENT_DATA, minutes(10))
     assert lost.recommendation is not None
@@ -226,12 +227,13 @@ def test_known_heat_ends_a_recommendation() -> None:
     assert number(track(state, Verdict.VENTILATE, minutes(21))) == 2
 
 
-def test_dropout_after_a_resumed_recommendation_has_the_usual_time() -> None:
+def test_dropout_after_a_resumed_recommendation_has_an_hour_of_its_own() -> None:
     state = hot(track(START, Verdict.VENTILATE, minutes(0)), 15, unchecked=True)
     state = track(state, Verdict.VENTILATE, minutes(60))
     state = track(state, Verdict.INSUFFICIENT_DATA, minutes(70))
 
-    assert number(track(state, Verdict.VENTILATE, minutes(86))) == 2
+    assert number(track(state, Verdict.VENTILATE, minutes(130))) == 1
+    assert number(track(state, Verdict.VENTILATE, minutes(130.1))) == 2
 
 
 def test_heat_teaches_nothing() -> None:
@@ -496,13 +498,37 @@ def test_reset_after_an_adaptation_does_not_offer_the_same_advice_for_rating() -
     assert back.recommendation.ended_at is None
     assert problem(back, 33) is FeedbackStatus.ALREADY_RATED
     # Later, or after the advice changed for another reason, it is a new one.
-    late = track(state, Verdict.VENTILATE, minutes(46) + timedelta(seconds=1))
+    late = track(state, Verdict.VENTILATE, minutes(91) + timedelta(seconds=1))
     assert late.recommendation is not None
     assert late.recommendation.number == 4
     other = track(state, Verdict.NO_ACTION_NEEDED, minutes(32))
     again = track(other, Verdict.VENTILATE, minutes(33))
     assert again.recommendation is not None
     assert again.recommendation.number == 4
+
+
+def test_reset_with_nothing_learned_does_not_reopen_what_has_ended() -> None:
+    """Clean air ended it, so the next smoke is a new recommendation."""
+    ended = track(rate(START, 10), Verdict.NO_ACTION_NEEDED, minutes(20))
+
+    state = reset(ended, now=minutes(21))
+    assert (state.ratings, state.recommendation) == (0, ended.recommendation)
+
+    missing = track(state, Verdict.INSUFFICIENT_DATA, minutes(22))
+    again = track(missing, Verdict.VENTILATE, minutes(40))
+    assert again.recommendation is not None
+    assert again.recommendation.number == 2
+    assert problem(again, 41) is None
+
+
+def test_reset_with_nothing_learned_keeps_an_interrupted_recommendation() -> None:
+    missing = track(rate(START, 10), Verdict.INSUFFICIENT_DATA, minutes(20))
+
+    back = track(reset(missing, now=minutes(21)), Verdict.VENTILATE, minutes(40))
+
+    assert back.recommendation is not None
+    assert back.recommendation.number == 1
+    assert problem(back, 41) is FeedbackStatus.ALREADY_RATED
 
 
 def test_reset_leaves_an_unrated_ended_recommendation_as_it_is() -> None:

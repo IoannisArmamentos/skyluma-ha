@@ -17,7 +17,6 @@ from .models import (
     FEEDBACK_WINDOW,
     MAX_EVENTS,
     RATINGS_NEEDED,
-    RESUME_WINDOW,
     STEP,
     AdaptationEvent,
     AdaptationState,
@@ -36,11 +35,7 @@ def _continues(current: Recommendation, now: datetime, *, for_humidity: bool) ->
         return False
     if current.ended_at is None:
         return True
-    # Climate sensors often report only every half hour or hour. As long as
-    # the recommendation can be rated, their next report continues it.
-    patient = current.for_humidity or current.awaits_temperature
-    window = FEEDBACK_WINDOW if patient else RESUME_WINDOW
-    return current.resumable and now - current.ended_at <= window
+    return current.resumable and now - current.ended_at <= FEEDBACK_WINDOW
 
 
 def _next(
@@ -59,7 +54,6 @@ def _next(
                 ended_at=None,
                 resumable=False,
                 for_humidity=for_humidity,
-                awaits_temperature=False,
             )
         return Recommendation(
             number=1 if current is None else current.number + 1,
@@ -80,14 +74,11 @@ def _next(
             ended_at=now,
             resumable=interrupted,
             for_humidity=current.for_humidity and interrupted,
-            awaits_temperature=heat_unchecked,
         )
     if interrupted:
         return current
     # Conditions changed while the data was back: it will not resume.
-    return replace(
-        current, resumable=False, for_humidity=False, awaits_temperature=False
-    )
+    return replace(current, resumable=False, for_humidity=False)
 
 
 def track(
@@ -231,7 +222,8 @@ def reset(state: AdaptationState, *, now: datetime) -> AdaptationState:
     """Return the state with the learned adjustment and the ratings removed.
 
     The recommendation that was rated last stays rated: a reset is no reason
-    to count the same recommendation again.
+    to count the same recommendation again. Without an adjustment the minimum
+    stays as it is, and a recommendation that has ended has ended for good.
     """
     events = state.events
     if state.adjustment and state.baseline is not None:
@@ -246,7 +238,7 @@ def reset(state: AdaptationState, *, now: datetime) -> AdaptationState:
         state,
         adjustment=0.0,
         ratings=0,
-        recommendation=_continuing(state),
+        recommendation=_continuing(state) if state.adjustment else state.recommendation,
         events=events,
     )
 

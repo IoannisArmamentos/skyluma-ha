@@ -10,7 +10,7 @@ The **Ventilation recommendation** sensor has one of these states:
 
 | State | When |
 | --- | --- |
-| Insufficient data | A selected indoor PM2.5 sensor, outdoor PM2.5 or the outdoor temperature is missing, outdated or invalid, or no indoor PM2.5 sensor is selected. Indoor readings count for 15 minutes, the air-quality forecast for two hours and the weather forecast for six. |
+| Insufficient data | A selected indoor PM2.5 sensor, outdoor PM2.5 or the outdoor temperature is missing, outdated or invalid, or no indoor PM2.5 sensor is selected. Indoor readings count for two hours, the air-quality forecast for two hours and the weather forecast for six. |
 | Do not ventilate | Outdoor PM2.5 is 25 μg/m³ or more, or it is colder outside than the minimum outdoor temperature (12 °C unless configured or [learned](#feedback) otherwise). Either is enough, however clean the indoor air is. |
 | No action needed | Indoor PM2.5 is below 25 μg/m³. |
 | Ventilate briefly | Indoor PM2.5 is 25 μg/m³ or more and outdoor PM2.5 is 15 μg/m³ or less. |
@@ -85,10 +85,13 @@ What to know about the limits:
 
 - **Without an indoor temperature sensor** a cooled home can still be advised to
   ventilate up to 35 °C outside.
-- **When the sensor is silent**, its last temperature is used for up to six hours,
-  for this comparison only. It can hold advice back. It cannot make advice begin
-  from 35 °C on, or keep it going from 36 °C on. After six hours, or after a
-  restart with the sensor unavailable, the temperature counts as not known.
+- **When the sensor has not reported for 15 minutes**, the room may have been
+  cooled meanwhile. Its last temperature is then used for up to six hours to hold
+  advice back. It cannot make advice begin from 35 °C on, or keep it going from
+  36 °C on (from 35 °C on for advice against humidity). With a sensor that reports
+  every hour, advice in such heat therefore pauses until the next report. After
+  six hours, or after a restart with the sensor unavailable, the temperature
+  counts as not known.
 - **When the selected sensor gives no reading** and ventilating is still
   recommended from 30 °C outside on, the summary says so, as in "Indoors: PM2.5
   40 μg/m³ · Temp. unknown". Check yourself whether the room is much cooler than
@@ -139,7 +142,8 @@ ventilating dries a room with a smaller difference too, only less surely.
   still gives *Insufficient data*.
 - **When the humidity cannot be checked**, because a reading is missing or
   outdated, PM2.5 decides alone. *No action needed* then says "Humidity not
-  checked", and the explanation names the reading.
+  checked", and the explanation names the reading. Without a PM2.5 sensor there is
+  nothing left to decide on, and the state is *Insufficient data*.
 - **The minimum outdoor temperature is shared.** "Too cold" on a recommendation
   because of humidity raises the same minimum. In a cold climate the default of
   12 °C holds back this advice for most of the winter, when outdoor air is
@@ -149,18 +153,44 @@ ventilating dries a room with a smaller difference too, only less surely.
 
 ### Sensors that report rarely
 
-A reading counts for 15 minutes. Many humidity sensors report less often, every
-half hour or hour. In between the humidity is not known, and the state says so:
-*No action needed* with "Humidity not checked", or *Insufficient data* without
-a PM2.5 sensor. The next report continues the same recommendation when it comes
-within an hour, so a humid room is announced and can be rated once. It ends
-when a reading says that the room has recovered.
+A reading of an indoor sensor counts for two hours, so a sensor that reports
+every hour is enough. After that it is no longer used. Without a current PM2.5
+reading the state becomes *Insufficient data*. When only the humidity cannot be
+checked, PM2.5 decides alone, and *No action needed* says "Humidity not checked".
+If no PM2.5 sensor is selected and humidity alone decides, a missing humidity or
+temperature gives *Insufficient data* as well.
 
-After more than an hour without a reading the next one starts a new
-recommendation, with a notification of its own. That affects sensors that report
-less often than about every 75 minutes. It can also affect sensors that send
-only changes: Home Assistant's MQTT sensors, for example, do not count a
-message with an unchanged value as a report.
+The two hours also hold for the indoor temperature that the humidity is
+calculated from. Only in [great heat](#heat), where an unknown temperature
+would hold the advice back, does it take one from the last 15 minutes to allow it.
+
+When a reading goes missing during a recommendation, the next one continues the
+same recommendation if it comes within a further hour. It is announced once and
+can be rated once. A reading that says the air is fine ends it, and high values
+after that are a new recommendation.
+
+What SkyLuma cannot know:
+
+- **A silent sensor looks the same whether it is broken or has nothing new to
+  say.** If a sensor stops working and Home Assistant does not mark it
+  *unavailable*, its last value is believed for up to two hours. *Ventilate
+  briefly* can stay that long after a last high value, and new smoke goes
+  unnoticed that long after a last low one. A sensor that Home Assistant does mark
+  *unavailable* gives no reading from that moment on; only the last temperature
+  is remembered, to hold advice back in the [heat](#heat).
+- **Some sensors are heard only when the value changes.** They send nothing in
+  between, or Home Assistant drops the repeated value: MQTT (also used by
+  Zigbee2MQTT), ESPHome and ZHA do so. In steady air, typically on a quiet night
+  with very little PM2.5, such a sensor can work well and still reach the two
+  hours. The next change brings the recommendation back. For your own MQTT or
+  ESPHome sensors, `force_update: true` in the sensor's configuration makes every
+  report count.
+- **What happened between two reports is not known.** With a report every hour,
+  smoke can be noticed an hour late, and so can its end.
+- **After more than about three hours without a report**, a reading that is still
+  high starts a new recommendation, with a notification of its own.
+
+SkyLuma is no alarm. Do not rely on it to warn you of smoke or fire.
 
 ## Feedback
 
@@ -204,10 +234,9 @@ What counts as a recommendation:
   until it becomes something else. Refreshed data and repeated sensor reports
   during that time do not create a new one, and each recommendation can be
   rated once.
-- If data is lost for up to 15 minutes, for instance while a sensor is offline
+- If data is lost for up to an hour, for instance while a sensor is offline
   or Home Assistant restarts, and the state then returns to *Ventilate
-  briefly*, it is still the same recommendation. For one because of
-  [humidity](#humidity) this time is an hour.
+  briefly*, it is still the same recommendation.
 - When indoor PM2.5 reaches its limit during a recommendation because of
   humidity, that is a new recommendation.
 - When it gets too hot outside the recommendation ends, and a later one is new.
@@ -229,7 +258,7 @@ Limits and interaction with the configuration:
 - Each configured location learns on its own.
 - A recommendation counts once. Resetting, or changing the configured minimum,
   does not make a recommendation you already rated rateable again, also not
-  when the reset itself brings the same advice back within 15 minutes.
+  when the reset itself brings the same advice back within an hour.
 
 The count, the learned value and a log of the latest 50 changes (time, previous
 value, new value, reason) are stored in Home Assistant's own storage. They
@@ -269,10 +298,9 @@ anything else), except SkyLuma's own outdoor sensors. The form offers the
 sensors that have the device class. A sensor that is offline at the moment
 can still be selected.
 
-A reading counts as current for 15 minutes after the sensor last reported it,
-even when the value did not change (see also
-[Sensors that report rarely](#sensors-that-report-rarely)). A sensor that stays silent longer is treated
-as stale. "Reported" means the time Home Assistant received the state from the
+A reading counts for two hours after the sensor last reported it, even when the
+value did not change. A sensor that stays silent longer is treated as stale; see
+[Sensors that report rarely](#sensors-that-report-rarely). "Reported" means the time Home Assistant received the state from the
 sensor's integration, which is not necessarily the time the device measured.
 See [Architecture](architecture.md#freshness) for the details and their
 limits.

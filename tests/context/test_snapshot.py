@@ -47,7 +47,7 @@ def test_snapshot_combines_indoor_and_outdoor(outdoor: OutdoorData) -> None:
             Quantity.PM25: sensor("40", "μg/m³", 2),
             Quantity.TEMPERATURE: sensor("21.5", "°C", 4),
             Quantity.HUMIDITY: sensor("48", "%", 4),
-            Quantity.PRESSURE: sensor("1009", "hPa", 9),
+            Quantity.PRESSURE: sensor("1009", "hPa", 114),
         },
         outdoor=outdoor,
     )
@@ -70,7 +70,7 @@ def test_each_measurement_is_judged_on_its_own(outdoor: OutdoorData) -> None:
     snapshot = build_snapshot(
         now=NOW,
         indoor={
-            Quantity.PM25: sensor("40", "μg/m³", 20),
+            Quantity.PM25: sensor("40", "μg/m³", 130),
             Quantity.TEMPERATURE: sensor("unavailable", "°C", 1),
             Quantity.HUMIDITY: None,
         },

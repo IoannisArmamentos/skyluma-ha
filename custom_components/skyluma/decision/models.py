@@ -1,7 +1,7 @@
 """Data models of the decision engine."""
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from enum import StrEnum
 import math
 
@@ -78,6 +78,9 @@ HOT = 30.0
 HOTTER_BY = 5.0
 VERY_HOT = 35.0
 HEAT_RELEASE = 1.0
+# A reading of the room is its present temperature for this long. An older one
+# can hold advice back in the heat, but not allow what an unknown one would not.
+ROOM_PRESENT_FOR = timedelta(minutes=15)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -182,6 +185,20 @@ class Decision:
         return ReasonCode.OUTDOOR_TEMPERATURE_TOO_HIGH in self.reasons
 
     @property
+    def room_present_until(self) -> datetime | None:
+        """Return how long the present temperature of the room is known, if it is."""
+        room = self.indoor_temperature
+        if not room.is_fresh or room.measured_at is None:
+            return None
+        until = room.measured_at + ROOM_PRESENT_FOR
+        return until if self.decided_at <= until else None
+
+    @property
+    def room_is_present(self) -> bool:
+        """Return whether the present temperature of the room is known."""
+        return self.room_present_until is not None
+
+    @property
     def last_difference(self) -> float | None:
         """Return how much hotter than the room, as last known, it is outside."""
         inside = self.indoor_temperature
@@ -219,10 +236,16 @@ class Decision:
         itself make it too hot outside, and nothing else is in the way.
         """
         difference = self.last_difference
+        outdoor = self.outdoor_pm25.value
         return (
             self.too_hot_outside
-            and ReasonCode.OUTDOOR_PM25_MODERATE not in self.reasons
-            and not self.indoor_temperature.is_fresh
+            and outdoor is not None
+            and outdoor <= self.thresholds.outdoor_pm25_clean
+            and (
+                ReasonCode.INDOOR_PM25_ELEVATED in self.reasons
+                or (self.moisture_difference or 0.0) >= MOISTURE_MARGIN_CONTINUING
+            )
+            and not self.room_is_present
             and difference is not None
             and difference < HOTTER_BY
         )

@@ -13,12 +13,11 @@ RATINGS_NEEDED = 3
 STEP = 1.0
 # The log keeps this many of the latest changes.
 MAX_EVENTS = 50
-# A recommendation that was interrupted by insufficient data continues as the
-# same recommendation when it returns within this time. A sensor that drops
-# out for a moment, or a restart, does not create a new one.
-RESUME_WINDOW = timedelta(minutes=15)
 # A recommendation can still be rated for this long after it has ended, so
-# that somebody can air the room first and answer afterwards.
+# that somebody can air the room first and answer afterwards. One that was only
+# interrupted by missing data continues as the same recommendation when it
+# returns within this time: a late report, a sensor that drops out or a restart
+# does not create a new one to announce and rate.
 FEEDBACK_WINDOW = timedelta(hours=1)
 
 
@@ -142,14 +141,11 @@ class Recommendation:
     started_at: datetime
     # None while ventilation is recommended.
     ended_at: datetime | None = None
-    # Whether it ended only because the data became insufficient.
+    # Whether it ended only because a reading is missing.
     resumable: bool = False
     # Whether humidity is what calls for ventilation, also while a reading is
     # missing. In memory only: a restart forgets it.
     for_humidity: bool = False
-    # Whether it is interrupted only because the room's temperature is not known
-    # in the heat. In memory only as well.
-    awaits_temperature: bool = False
 
     def as_dict(self) -> dict[str, Any]:
         """Return the recommendation in a form that can be stored as JSON."""

@@ -23,6 +23,7 @@ from .conftest import (
     configure_options,
     form_fields,
     make_entry,
+    reported_earlier,
     setup_integration,
 )
 
@@ -189,6 +190,7 @@ async def test_reading_that_grows_old_ends_the_advice(
     hass: HomeAssistant, serve, freezer: FrozenDateTimeFactory
 ) -> None:
     await start(hass, serve)
+    reported_earlier(hass, HUMIDITY, 105)
 
     await advance(hass, freezer, timedelta(minutes=10))
     report(hass, pm25=8, temperature=22)

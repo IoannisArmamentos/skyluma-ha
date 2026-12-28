@@ -662,9 +662,9 @@ async def test_recommendation_after_a_long_interruption_is_a_new_one(
     await set_indoor(hass, "40")
     began = state(hass, FEEDBACK).attributes["recommended_at"]
 
-    # Sixteen minutes without a reading: more than a recommendation lasts.
+    # An hour without a reading: more than a recommendation lasts.
     await set_indoor(hass, "unavailable")
-    await advance(hass, recorded_time, timedelta(minutes=16))
+    await advance(hass, recorded_time, timedelta(hours=1, seconds=2))
     await set_indoor(hass, "40")
 
     assert state(hass).state == "ventilate"
@@ -809,9 +809,7 @@ async def test_rare_reports_of_a_humid_room_are_one_recommendation(
 
     for _ in range(120 // every):
         await silence(hass, recorded_time, every)
-        # While the readings are too old nothing is recommended.
-        unknown = "no_action_needed" if pm25 else "insufficient_data"
-        assert state(hass).state == ("ventilate" if every <= 15 else unknown)
+        assert state(hass).state == "ventilate"
         await report_climate(hass, 70)
         assert state(hass).state == "ventilate"
         await tap(hass, button(announcements(pushed)[-1]))
@@ -848,7 +846,8 @@ async def test_humid_room_after_a_long_silence_is_announced(
     await start_humid(hass, serve)
     await report_climate(hass, 70)
 
-    await silence(hass, recorded_time, 90)
+    await report_climate(hass, "unavailable")
+    await silence(hass, recorded_time, 65)
     await report_climate(hass, 70)
 
     assert len(announcements(pushed)) == 2
@@ -910,8 +909,13 @@ async def test_pm25_that_becomes_the_reason_is_announced(
     assert len(announcements(pushed)) == 2
 
 
+@pytest.mark.parametrize("missing", [False, True])
 async def test_wandering_humidity_that_is_reported_rarely_is_announced_once(
-    hass: HomeAssistant, recorded_time: FrozenDateTimeFactory, pushed: Pushed, serve
+    hass: HomeAssistant,
+    recorded_time: FrozenDateTimeFactory,
+    pushed: Pushed,
+    serve,
+    missing: bool,
 ) -> None:
     """Between the limits to begin and to end it goes on, over the gaps too."""
     await start_humid(hass, serve)
@@ -919,8 +923,10 @@ async def test_wandering_humidity_that_is_reported_rarely_is_announced_once(
     for humidity in (62, 57, 63, 58, 56, 61):
         await report_climate(hass, humidity)
         assert state(hass).state == "ventilate"
+        if missing:
+            await report_climate(hass, "unavailable")
         await silence(hass, recorded_time, 20)
-        assert state(hass).state == "no_action_needed"
+        assert state(hass).state == ("no_action_needed" if missing else "ventilate")
 
     assert len(announcements(pushed)) == 1
 

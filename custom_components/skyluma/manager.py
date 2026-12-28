@@ -670,6 +670,7 @@ class SkyLumaContext:
             moment
             for moment in (
                 self.snapshot.next_change_at,
+                self.decision.room_present_until,
                 self.weather.next_change_at,
                 self.readings.next_change_at,
                 self.laundry.next_change_at,

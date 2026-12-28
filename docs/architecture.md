@@ -369,12 +369,12 @@ forecast hour. The outdoor sensors pass this on as `data_kind` (`forecast` or
 
 ### Freshness
 
-All limits are inclusive: a reading that is exactly 15 minutes old is still
+All limits are inclusive: a reading that is exactly two hours old is still
 fresh. Times are compared as instants, so time zones and daylight saving changes
 do not matter; a time without a UTC offset is rejected. A time more than one
 minute in the future is not trusted and makes the measurement `invalid`.
 
-**Indoor sensors: 15 minutes since the last report.** Home Assistant keeps three
+**Indoor sensors: two hours since the last report.** Home Assistant keeps three
 times for a state. `last_changed` moves only when the value changes,
 `last_updated` when the value or an attribute changes, and `last_reported`
 whenever the providing integration writes the state, even with the same value.
@@ -391,11 +391,18 @@ This has limits that cannot be removed from inside Home Assistant:
 - After a Home Assistant restart, a restored or retained state gets a new
   report time.
 - Sensors that only report on change and whose value is steady for more than
-  15 minutes are treated as stale, although the value may still be right. This
-  is the cautious side of the trade-off.
-- Home Assistant's MQTT sensors belong to them, however often the device sends:
-  a message with an unchanged value does not write the state, and so does not
-  move `last_reported`, unless the sensor has `force_update`.
+  two hours are treated as stale, although the value may still be right.
+- MQTT (Zigbee2MQTT included), ESPHome and ZHA sensors belong to them, however
+  often the device sends: an unchanged value does not write the state, and so
+  does not move `last_reported`. MQTT and ESPHome sensors with `force_update`
+  are the exception.
+- Whether such a sensor is steady or broken cannot be told apart, and many
+  integrations never mark a silent device `unavailable`. Two hours is the
+  compromise: hourly reports leave no gap, one missed report hardly any, and a
+  broken sensor is not believed for long. An unusable state counts at once.
+
+The one exception is the comparison with the [heat](#heat): there a temperature
+is of the present for 15 minutes only.
 
 **Outdoor air quality: two hours since it was obtained.** The age is
 measured from the older of `fetchedAt` and the time the answer arrived, so an
@@ -493,7 +500,7 @@ explanation gives the same cause in a few words, so the two agree:
 | Unavailable | missing (the sensor is unavailable) |
 | No value | missing (the sensor has no value yet) |
 | Not a number, unknown unit, implausible | invalid (the value is not a number / the unit is not supported / the value is implausible) |
-| Older than 15 minutes | stale (the last value is too old) |
+| Older than two hours | stale (the last value is too old) |
 | No state and nothing known about it | missing (the selected sensor does not exist) |
 
 The verdict is `insufficient_data` in all of them.
@@ -545,14 +552,20 @@ temperature `T` minus that of the room.
 
 | Temperature of the room | Too hot for a new recommendation | Too hot for one that goes on |
 | --- | --- | --- |
-| Fresh | T ≥ 30 and Δ ≥ 5, or T ≥ 35 and Δ > 0 | T ≥ 31 and Δ ≥ 6, or T ≥ 36 and Δ > 1 |
-| Last valid one, up to 6 h old | T ≥ 30 and Δ ≥ 5, or T ≥ 35 | T ≥ 31 and Δ ≥ 6, or T ≥ 36 |
+| Present: fresh and at most 15 min old | T ≥ 30 and Δ ≥ 5, or T ≥ 35 and Δ > 0 | T ≥ 31 and Δ ≥ 6, or T ≥ 36 and Δ > 1 |
+| Last valid one, up to 6 h old | T ≥ 30 and Δ ≥ 5, or T ≥ 35 | T ≥ 31 and Δ ≥ 6, or T ≥ 36; against humidity T ≥ 35 |
 | None | T ≥ 35 | T ≥ 36 |
+
+`Decision.room_is_present` is the one place that tells the first row from the
+second (`ROOM_PRESENT_FOR`); rules, `heat_unchecked` and explanation all ask it.
+`SkyLumaContext` decides again when `room_present_until` has passed.
 
 `remember_temperature` in `context/` keeps the last valid temperature, also while
 the sensor is unavailable. `SkyLumaContext` holds it in memory and passes it as
 `last_indoor_temperature`, marked as stale; the humidity rules never see it. An
-old reading is thereby never more permissive than none. `Airing` says which
+old reading is thereby never more permissive than none. Without any reading the
+humidity cannot be judged, so from 35 °C on advice against it does not go on with
+an old one, also when it began because of PM2.5. `Airing` says which
 recommendation goes on: high PM2.5 is a new one where humidity was the reason,
 and one that is interrupted does not come back at 35 °C or more until the room's
 temperature is known again.
@@ -561,7 +574,8 @@ temperature is known again.
 selected sensor gives no usable reading, or its last one has expired. Summary and
 explanation then say so.
 
-`heat_unchecked` is true when only the missing present reading is in the way.
+`heat_unchecked` is true when only the missing present reading is in the way: the
+outdoor air is clean, and indoor PM2.5 or the humidity still calls for ventilating.
 `track` then interrupts the recommendation and does not end it.
 
 ### Humidity
@@ -640,23 +654,23 @@ has a running number. `track` is called after every decision:
 
 - `ventilate` while a recommendation is open changes nothing, so polls and
   sensor reports do not create recommendations.
-- `insufficient_data` closes it as resumable. `ventilate` within 15 minutes of
+- `insufficient_data` closes it as resumable. `ventilate` within an hour of
   that reopens the same recommendation; later it starts a new one. This covers
   a sensor that drops out and the first moments after a restart, when the
   indoor sensor has no state yet.
 - Any other verdict closes it for good.
 - A recommendation because of humidity (`for_humidity`) is also only interrupted
-  by `no_action_needed` while the humidity could not be checked, and it can
-  resume for as long as it can be rated, one hour. Many humidity sensors report
-  every half hour or hour, longer than the 15 minutes a reading counts.
-- Any recommendation is likewise only interrupted, for up to an hour, while
-  `heat_unchecked` holds (`awaits_temperature`).
+  by `no_action_needed` while the humidity could not be checked, and any
+  recommendation while `heat_unchecked` holds. The same hour applies.
 - `airing` returns the recommendation that is going on or can resume, which is
   what the engine takes.
 - High indoor PM2.5 never continues a recommendation because of humidity. It
   starts one of its own, which then goes on if humidity is left as the reason.
-- `for_humidity` and `awaits_temperature` are not stored. After a restart the 15 minutes apply, and a
-  humidity sensor that reports after the PM2.5 sensor starts a new one.
+- The hour is `FEEDBACK_WINDOW`: as long as a recommendation can be rated, it can
+  also resume. A shorter time would count one episode with a late report as
+  several, each announced and each rateable.
+- `for_humidity` is not stored. After a restart a humidity sensor that reports
+  after the PM2.5 sensor starts a new one.
 - A closed recommendation can be rated for one hour.
 
 Rating compares the number of the recommendation with the one rated last, which
@@ -664,8 +678,10 @@ is why a recommendation cannot be counted twice, also not after a reload or a
 restart. The third rating leaves the count at 0 but keeps the rated number.
 `reset` and `rebase` keep it too. Raising the minimum can end the very
 recommendation that was rated; if a reset or a lower baseline brings the same
-advice back within 15 minutes, `reset` and `rebase` have marked it resumable,
-so it continues as the same, already rated recommendation.
+advice back within an hour, `reset` and `rebase` have marked it resumable,
+so it continues as the same, already rated recommendation. `reset` does so only
+when there is a learned adjustment to remove: otherwise the minimum stays the
+same and did not end the recommendation.
 
 The minimum is not raised when the result would be above 40 °C, the upper end
 of the range the options accept.

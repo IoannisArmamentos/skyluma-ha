@@ -9,6 +9,7 @@ from freezegun.api import FrozenDateTimeFactory
 from homeassistant.const import CONF_LATITUDE, CONF_LONGITUDE, CONF_URL
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import section
+from homeassistant.util import dt as dt_util
 import pytest
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
@@ -86,6 +87,19 @@ async def setup_integration(hass: HomeAssistant, entry: MockConfigEntry) -> None
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
+
+
+def reported_earlier(hass: HomeAssistant, entity_id: str, minutes: float) -> None:
+    """Make a sensor's last report this many minutes old, as if silent since then."""
+    state = hass.states.get(entity_id)
+    assert state is not None
+    reported_at = dt_util.utcnow() - timedelta(minutes=minutes)
+    hass.states.async_set(
+        entity_id,
+        state.state,
+        state.attributes,
+        timestamp=reported_at.timestamp(),
+    )
 
 
 async def advance(

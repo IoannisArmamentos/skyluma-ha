@@ -668,14 +668,14 @@ def test_indoor_temperature_in_fahrenheit_is_normalized_for_humidity(
 def test_recommendation_becomes_insufficient_data_when_the_indoor_reading_expires(
     outdoor: OutdoorData,
 ) -> None:
-    indoor = {Quantity.PM25: reading("40", "μg/m³", minutes_ago=0)}
+    indoor = {Quantity.PM25: reading("40", "μg/m³", minutes_ago=60)}
 
     def verdict_after(age: timedelta) -> Verdict:
         built = build_snapshot(now=NOW + age, indoor=indoor, outdoor=outdoor)
         return evaluate_ventilation(built).verdict
 
-    assert verdict_after(timedelta(minutes=15)) is Verdict.VENTILATE
-    assert verdict_after(timedelta(minutes=15, seconds=1)) is Verdict.INSUFFICIENT_DATA
+    assert verdict_after(timedelta(hours=1)) is Verdict.VENTILATE
+    assert verdict_after(timedelta(hours=1, seconds=1)) is Verdict.INSUFFICIENT_DATA
 
 
 def test_recommendation_becomes_insufficient_data_when_air_quality_expires(
