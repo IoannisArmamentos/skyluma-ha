@@ -10,6 +10,7 @@ import pytest
 from custom_components.skyluma.context import Quantity, Reason, Source, Status
 from custom_components.skyluma.decision import (
     FAHRENHEIT,
+    Airing,
     Decision,
     ReasonCode,
     VentilationThresholds,
@@ -51,7 +52,7 @@ def judge(
         VentilationThresholds(
             indoor_humidity=limit, outdoor_temperature_adjustment=learned
         ),
-        continuing=continuing,
+        airing=Airing(for_humidity=True) if continuing else None,
     )
 
 

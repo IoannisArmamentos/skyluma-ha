@@ -6,6 +6,7 @@ import pytest
 
 from custom_components.skyluma.context import (
     FreshnessPolicy,
+    Measurement,
     Quantity,
     Reason,
     SensorProblem,
@@ -13,6 +14,7 @@ from custom_components.skyluma.context import (
     Source,
     Status,
     evaluate_indoor,
+    remember_temperature,
 )
 from custom_components.skyluma.context.indoor import supported_units
 
@@ -295,3 +297,49 @@ def test_times_without_offset_are_rejected() -> None:
         evaluate(value)
     with pytest.raises(ValueError, match="no UTC offset"):
         evaluate(reading(), now=naive)
+
+
+# The last temperature of the room
+
+
+def temperature(state: str, ago: float, unit: str = "°C") -> Measurement:
+    given = reading(state, unit, reported_ago=timedelta(minutes=ago))
+    return evaluate(given, Quantity.TEMPERATURE)
+
+
+def remember(
+    known: Measurement | None, latest: Measurement, *, later: float = 0
+) -> Measurement | None:
+    return remember_temperature(
+        known, latest, now=NOW + timedelta(minutes=later), policy=POLICY
+    )
+
+
+@pytest.mark.parametrize("ago", [1, 15, 16, 120])
+def test_last_temperature_is_never_fresh(ago: float) -> None:
+    last = remember(None, temperature("77", ago, "°F"))
+
+    assert last is not None
+    assert last.value == pytest.approx(25)
+    assert last.status is Status.STALE
+    assert not last.is_fresh
+    assert last.valid_until == NOW + timedelta(minutes=120 - ago)
+
+
+@pytest.mark.parametrize("state", ["unavailable", "unknown", "broken", "999"])
+def test_last_temperature_outlives_a_sensor_without_a_value(state: str) -> None:
+    last = remember(None, temperature("25", 10))
+    gone = temperature(state, 0)
+
+    assert remember(last, gone) == last
+    assert remember(last, gone, later=110) == last
+    assert remember(last, gone, later=110.1) is None
+
+
+def test_last_temperature_is_replaced_by_the_next_and_forgotten() -> None:
+    last = remember(remember(None, temperature("25", 10)), temperature("27", 1))
+    assert last is not None
+    assert last.value == 27
+
+    assert remember(None, temperature("25", 121)) is None
+    assert remember(None, temperature("unavailable", 0)) is None

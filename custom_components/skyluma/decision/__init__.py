@@ -13,7 +13,7 @@ from .explanation import (
     explain,
     summarize_decision,
 )
-from .models import Decision, ReasonCode, VentilationThresholds, Verdict
+from .models import Airing, Decision, ReasonCode, VentilationThresholds, Verdict
 from .ventilation import absolute_humidity, evaluate_ventilation
 
 __all__ = [
@@ -21,6 +21,7 @@ __all__ = [
     "DIRECT_PHRASES",
     "FAHRENHEIT",
     "PHRASES",
+    "Airing",
     "Decision",
     "ReasonCode",
     "VentilationThresholds",

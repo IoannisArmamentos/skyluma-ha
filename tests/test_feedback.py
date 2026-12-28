@@ -27,6 +27,7 @@ from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.skyluma.const import (
     CONF_INDOOR_PM25,
+    CONF_INDOOR_TEMPERATURE,
     CONF_MIN_OUTDOOR_TEMPERATURE,
     DOMAIN,
 )
@@ -73,6 +74,12 @@ async def press(hass: HomeAssistant, entity_id: str = TOO_COLD) -> None:
         "button", "press", {ATTR_ENTITY_ID: entity_id}, blocking=True
     )
     await hass.async_block_till_done()
+
+
+def overheated_room(hass: HomeAssistant) -> dict[str, Any]:
+    """Return the option for a room at 50 °C: only then is 40 °C outside fine."""
+    hass.states.async_set("sensor.attic", "50", {"unit_of_measurement": "°C"})
+    return {CONF_INDOOR_TEMPERATURE: "sensor.attic"}
 
 
 async def set_indoor(hass: HomeAssistant, value: str) -> None:
@@ -322,7 +329,7 @@ async def test_minimum_is_not_raised_above_the_supported_range(
     hass: HomeAssistant, serve
 ) -> None:
     serve(temperature=40.5)
-    await start(hass, **{CONF_MIN_OUTDOOR_TEMPERATURE: 39.5})
+    await start(hass, **{CONF_MIN_OUTDOOR_TEMPERATURE: 39.5}, **overheated_room(hass))
     assert overview(hass) == ("ventilate", "39.5", "0")
     assert state(hass, FEEDBACK).state == "limit_reached"
 
@@ -335,7 +342,7 @@ async def test_highest_step_inside_the_range_is_allowed(
     hass: HomeAssistant, serve
 ) -> None:
     serve(temperature=45)
-    await start(hass, **{CONF_MIN_OUTDOOR_TEMPERATURE: 39.0})
+    await start(hass, **{CONF_MIN_OUTDOOR_TEMPERATURE: 39.0}, **overheated_room(hass))
 
     await rate_new_recommendations(hass, 3)
     assert overview(hass) == ("ventilate", "40.0", "0")

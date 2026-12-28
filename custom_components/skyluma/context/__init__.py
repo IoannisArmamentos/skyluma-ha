@@ -4,7 +4,12 @@ This package is plain Python. It imports nothing from Home Assistant, so every
 rule in it can be tested with fixed inputs and a fixed clock.
 """
 
-from .indoor import SensorProblem, SensorReading, evaluate_indoor
+from .indoor import (
+    SensorProblem,
+    SensorReading,
+    evaluate_indoor,
+    remember_temperature,
+)
 from .models import (
     ContextSnapshot,
     FreshnessPolicy,
@@ -45,5 +50,6 @@ __all__ = [
     "build_snapshot",
     "evaluate_indoor",
     "plausible",
+    "remember_temperature",
     "weather_in_use",
 ]

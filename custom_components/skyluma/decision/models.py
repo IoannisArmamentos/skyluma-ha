@@ -30,6 +30,7 @@ class ReasonCode(StrEnum):
     OUTDOOR_PM25_HIGH = "outdoor_pm25_high"
     OUTDOOR_TEMPERATURE_ACCEPTABLE = "outdoor_temperature_acceptable"
     OUTDOOR_TEMPERATURE_TOO_LOW = "outdoor_temperature_too_low"
+    OUTDOOR_TEMPERATURE_TOO_HIGH = "outdoor_temperature_too_high"
     INDOOR_PM25_MISSING = "indoor_pm25_missing"
     INDOOR_PM25_STALE = "indoor_pm25_stale"
     INDOOR_PM25_INVALID = "indoor_pm25_invalid"
@@ -66,6 +67,27 @@ MOISTURE_MARGIN = 2.0
 # and renew the advice again and again.
 HUMIDITY_RELEASE = 5.0
 MOISTURE_MARGIN_CONTINUING = 1.0
+
+
+# It is too hot outside for ventilating to be recommended from HOT on when it is
+# also HOTTER_BY or more above the room, and from VERY_HOT on when it is above
+# the room at all or the room's present temperature is not known. Advice that
+# has begun goes on until each of these is exceeded by HEAT_RELEASE. In °C;
+# rules of thumb, no health limits.
+HOT = 30.0
+HOTTER_BY = 5.0
+VERY_HOT = 35.0
+HEAT_RELEASE = 1.0
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Airing:
+    """A recommendation to ventilate that is going on."""
+
+    # Whether humidity is the reason, and not indoor PM2.5.
+    for_humidity: bool
+    # Whether a missing reading interrupts it at the moment.
+    interrupted: bool = False
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -128,6 +150,9 @@ class Decision:
     indoor_temperature: Measurement
     indoor_humidity: Measurement
     outdoor_humidity: Measurement
+    # The last valid temperature of the room, however old within two hours. It is
+    # only ever compared with the heat outside.
+    last_indoor_temperature: Measurement | None = None
     # Water vapour in g/m³ where temperature and humidity are fresh. Without a
     # limit for indoor humidity it is reported and changes no verdict.
     indoor_absolute_humidity: float | None = None
@@ -149,6 +174,37 @@ class Decision:
         return (
             self.verdict is Verdict.VENTILATE
             and ReasonCode.INDOOR_HUMIDITY_HIGH in self.reasons
+        )
+
+    @property
+    def too_hot_outside(self) -> bool:
+        """Return whether the heat outside is why ventilating is not recommended."""
+        return ReasonCode.OUTDOOR_TEMPERATURE_TOO_HIGH in self.reasons
+
+    @property
+    def last_difference(self) -> float | None:
+        """Return how much hotter than the room, as last known, it is outside."""
+        inside = self.indoor_temperature
+        room = inside if inside.is_fresh else self.last_indoor_temperature
+        outside = self.outdoor_temperature.value
+        if room is None or room.value is None or outside is None:
+            return None
+        return round(outside - room.value, 2)
+
+    @property
+    def heat_unchecked(self) -> bool:
+        """Return whether a present reading of the room could lift the heat.
+
+        The sensor is only silent for a while, what it said last does not by
+        itself make it too hot outside, and nothing else is in the way.
+        """
+        difference = self.last_difference
+        return (
+            self.too_hot_outside
+            and ReasonCode.OUTDOOR_PM25_MODERATE not in self.reasons
+            and not self.indoor_temperature.is_fresh
+            and difference is not None
+            and difference < HOTTER_BY
         )
 
     @property

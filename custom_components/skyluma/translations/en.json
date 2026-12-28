@@ -113,7 +113,7 @@
         },
         "data_description": {
           "indoor_pm25": "A reading counts as current for 15 minutes after the sensor last reported it.",
-          "indoor_temperature": "With humidity it gives how much moisture the indoor air holds.",
+          "indoor_temperature": "Compared with the heat outside. With humidity it also gives how much moisture the indoor air holds.",
           "indoor_humidity": "Context only, unless you set \"Indoor humidity that calls for ventilation\" under the limits below. That also needs the indoor temperature.",
           "indoor_pressure": "Not used yet. Its reading appears only in the diagnostics download."
         },
@@ -383,6 +383,7 @@
           "outdoor_pm25_high": "Outdoor PM2.5 is high",
           "outdoor_temperature_acceptable": "Outdoor temperature is acceptable",
           "outdoor_temperature_too_low": "Outdoor temperature is too low",
+          "outdoor_temperature_too_high": "Outdoor temperature is too high",
           "indoor_pm25_missing": "Indoor PM2.5 is missing",
           "indoor_pm25_stale": "Indoor PM2.5 is outdated",
           "indoor_pm25_invalid": "Indoor PM2.5 is invalid",

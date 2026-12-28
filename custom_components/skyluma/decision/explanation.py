@@ -9,9 +9,11 @@ from collections.abc import Mapping
 
 from ..context import Measurement, Reason, Source, Status
 from .models import (
+    HOTTER_BY,
     HUMIDITY_RELEASE,
     MOISTURE_MARGIN,
     MOISTURE_MARGIN_CONTINUING,
+    VERY_HOT,
     Decision,
     ReasonCode,
     Verdict,
@@ -38,6 +40,28 @@ ENGLISH: Mapping[str, str] = {
     "outdoor_air_not_drier": (
         "No recommendation: {humidity}, but ventilating would hardly lower it, "
         "because {moisture}."
+    ),
+    "too_hot_for_pm25": (
+        "No recommendation: {indoor}, but ventilating would let heat in, because "
+        "{heat}.{moderate} Reduce the source if you can, and use an extractor hood "
+        "or an air cleaner if you have one."
+    ),
+    "too_hot_for_humidity": (
+        "Avoid ventilating because of the heat outside: {heat}. {humidity}."
+    ),
+    "hotter_than_room": "{outside}, hotter than the room at {room} {unit}",
+    "hotter_than_last": (
+        "{outside}, and the room was at {room} {unit} at its last report"
+    ),
+    "hot_room_unknown": (
+        "{outside} (at or above {limit}) and the present temperature of the room "
+        "is not known"
+    ),
+    "outside_estimate": "the outdoor temperature is estimated at {value} {unit}",
+    "outside_forecast": "the outdoor temperature is forecast at {value} {unit}",
+    "and_moderate": (
+        " Outdoor PM2.5 is forecast at {value} μg/m³, above the limit for clean "
+        "air ({clean})."
     ),
     "insufficient_data": "Not enough data for a recommendation: {problems}.",
     "and": " and ",
@@ -131,6 +155,8 @@ ENGLISH: Mapping[str, str] = {
     "brief_no_recommendation": "Outdoor PM2.5 · {outdoor} μg/m³",
     "brief_outdoor_pm25_high": "High outdoor PM2.5 · {outdoor} μg/m³",
     "brief_outdoor_temperature_too_low": "Too cold outside · {temperature}",
+    "brief_too_hot_for_pm25": "Indoor PM2.5 {indoor} μg/m³ · Hot outside",
+    "brief_outdoor_temperature_too_high": "Too hot outside · {temperature}",
     "brief_ventilate_humidity": "High indoor humidity · {humidity}%",
     "brief_continuing": "Indoor humidity still raised · {humidity}%",
     "brief_outdoor_air_more_humid": "More humid outside than inside",
@@ -174,8 +200,9 @@ def _number_beside(value: float, limit: float) -> str:
     return said if value == limit or float(said) != limit else f"{round(value, 2):g}"
 
 
-def _degrees(celsius: float, unit: str) -> str:
-    return _number(celsius * 9 / 5 + 32 if unit == FAHRENHEIT else celsius)
+def _degrees(celsius: float, unit: str, *, digits: int = 1) -> str:
+    value = celsius * 9 / 5 + 32 if unit == FAHRENHEIT else celsius
+    return f"{round(value, digits):g}"
 
 
 def _status(measurement: Measurement) -> Status:
@@ -272,6 +299,39 @@ class _Explainer:
             limit=limit,
         )
 
+    def _heat(self) -> str:
+        """Say how hot it is outside, and what is known of the room."""
+        decision = self._decision
+        forecast = decision.outdoor_temperature.source is Source.WEATHER_FORECAST
+        value = self._value(decision.outdoor_temperature)
+        room, last = decision.indoor_temperature, decision.last_indoor_temperature
+        fresh = room.is_fresh and room.value is not None
+        known = room if fresh else last
+        inside = None if known is None else known.value
+        outside_said = _degrees(value, self._unit)
+        inside_said = "" if inside is None else _degrees(inside, self._unit)
+        if inside is not None and inside_said == outside_said:
+            outside_said = _degrees(value, self._unit, digits=2)
+            inside_said = _degrees(inside, self._unit, digits=2)
+        outside = self._say(
+            "outside_" + ("forecast" if forecast else "estimate"),
+            value=outside_said,
+            unit=self._unit,
+        )
+        difference = decision.last_difference
+        if not fresh and (difference is None or difference < HOTTER_BY):
+            return self._say(
+                "hot_room_unknown",
+                outside=outside,
+                limit=_degrees(VERY_HOT, self._unit),
+            )
+        return self._say(
+            "hotter_than_room" if fresh else "hotter_than_last",
+            outside=outside,
+            room=inside_said,
+            unit=self._unit,
+        )
+
     def _unusable(self, name: str, measurement: Measurement) -> str:
         values = {
             "name": self._say(f"name_{name}"),
@@ -341,6 +401,8 @@ class _Explainer:
             limit = decision.thresholds.indoor_humidity or 0.0
             begun = self._value(decision.indoor_humidity) < limit
             key = "continuing" if begun else "ventilate_humidity"
+        elif decision.verdict is Verdict.NO_RECOMMENDATION and decision.too_hot_outside:
+            key = "too_hot_for_pm25"
         elif decision.verdict is Verdict.DO_NOT_VENTILATE:
             two_blockers = ReasonCode.OUTDOOR_TEMPERATURE_TOO_LOW in reasons[1:]
             key = "both" if two_blockers else str(decision.reason)
@@ -402,6 +464,13 @@ class _Explainer:
                 humidity=self._humidity(),
                 moisture=self._moisture_difference(),
             )
+        if decision.too_hot_outside:
+            humidity = self._humidity()
+            return self._say(
+                "too_hot_for_humidity",
+                heat=self._heat(),
+                humidity=humidity[:1].upper() + humidity[1:],
+            )
         facts = {
             ReasonCode.OUTDOOR_PM25_HIGH: lambda: self._outdoor(
                 "at_or_above", thresholds.outdoor_pm25_polluted
@@ -454,6 +523,20 @@ class _Explainer:
                 "outdoor_air_not_drier",
                 humidity=self._humidity(),
                 moisture=self._moisture_difference(),
+            )
+        if decision.too_hot_outside:
+            moderate = ReasonCode.OUTDOOR_PM25_MODERATE in decision.reasons
+            return self._say(
+                "too_hot_for_pm25",
+                indoor=self._indoor("at_or_above"),
+                heat=self._heat(),
+                moderate=self._say(
+                    "and_moderate",
+                    value=_number(self._value(decision.outdoor_pm25)),
+                    clean=_number(thresholds.outdoor_pm25_clean),
+                )
+                if moderate
+                else "",
             )
         return self._say(
             "no_recommendation",
