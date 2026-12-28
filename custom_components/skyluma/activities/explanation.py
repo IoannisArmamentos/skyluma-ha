@@ -60,11 +60,17 @@ ENGLISH: Mapping[str, str] = {
     ),
     "best": "Best time in the forecast: {window}, {level}.",
     "best_because": "Best time in the forecast: {window}, {level} ({reasons}).",
+    "first_favourable": "First favourable time: {window}.",
     "earlier": "Earlier: {window}, {level}.",
     "earlier_because": "Earlier: {window}, {level} ({reasons}).",
     "none": (
         "No time of at least {hours} hours between {start} and {end} is "
         "suitable in the forecast, which ends {day} at {time}."
+    ),
+    "none_uncertain": (
+        "No time of at least {hours} hours between {start} and {end} was found, "
+        "but the forecast, which ends {day} at {time}, does not have the data "
+        "to rule one out."
     ),
     "limits": "Main limits: {reasons}.",
     "not_checked": "Not checked: {checks}.",
@@ -87,6 +93,7 @@ ENGLISH: Mapping[str, str] = {
     "too_wet": "too wet ({detail})",
     "rain_chance": "{chance}% chance of precipitation",
     "rain_amount": "up to {amount} per hour",
+    "less_than": "<{amount}",
     "wind": "wind {value}",
     "calm": "little wind ({value})",
     "gusts": "gusts {value}",
@@ -95,7 +102,7 @@ ENGLISH: Mapping[str, str] = {
     "low_sun": "little sunshine ({value} W/m²)",
     "dark": "after dark",
     "outside_suggested_hours": "outside the hours from {start} to {end}",
-    "missing": "no {name} forecast",
+    "missing": "{name} data missing",
     # A gap inside the forecast and a forecast that ends too soon.
     "missing_forecast": "the forecast does not cover all of the next {hours} hours",
     "name_temperature": "temperature",
@@ -124,18 +131,19 @@ ENGLISH: Mapping[str, str] = {
     # reason comes first: what does not fit on a narrow screen is cut off.
     "brief": "{reason} · {detail}",
     "brief_dry": "Dry",
-    "brief_suitable": "Suitable",
+    "brief_good": "Good",
     "brief_hours": "{verdict} for {hours} hours",
     "brief_unchecked": "{verdict}, {check} unchecked",
-    "brief_unchecked_several": "{verdict}, {count} checks skipped",
+    "brief_unchecked_several": "{verdict}, {count} unchecked",
     "brief_check_condition": "weather type",
     "brief_check_gusts": "gusts",
     "brief_check_dew_point": "dew point",
     "brief_check_solar_radiation": "sun",
     "brief_check_daylight": "daylight",
     "brief_no_forecast": "No current forecast",
-    "brief_missing": "No {name} forecast",
-    "brief_missing_several": "Forecast incomplete",
+    "brief_missing": "{name} data missing",
+    "brief_missing_several": "Partial forecast",
+    "brief_name_precipitation": "rain",
     "brief_thunderstorm": "Thunder",
     "brief_rain": "Rain",
     "brief_rain_risk": "Rain risk",
@@ -145,20 +153,27 @@ ENGLISH: Mapping[str, str] = {
     "brief_calm": "Little wind",
     "brief_gusts": "Strong gusts",
     "brief_too_humid": "Too humid",
-    "brief_humidity": "High humidity",
+    "brief_humidity": "Humid",
     "brief_near_dew": "Damp air",
     "brief_low_sun": "Little sun",
     "brief_dark": "Dark outside",
     "brief_dark_later": "Dark",
     "brief_too_early": "Too early",
     "brief_too_late": "Too late today",
+    "brief_none": "No suitable time in forecast",
+    "brief_none_uncertain": "No time found · Partial forecast",
     "brief_this_hour": "{reason} this hour",
     "brief_at": "{reason} at {time}",
     # The last moment that leaves enough time, not the end of that time.
     "brief_start_by": "Start by {time}",
+    # A less favourable time is always "OK". The others are favourable, and
+    # "better" only where the present would do as well.
     "brief_better_from": "Better from {time}",
     "brief_better_at": "Better at {time}",
     "brief_better_day": "Better {day} {time}",
+    "brief_good_from": "Good from {time}",
+    "brief_good_at": "Good at {time}",
+    "brief_good_day": "{day} {time}",
     "brief_ok_from": "OK from {time}",
     "brief_ok_at": "OK at {time}",
     "brief_ok_day": "OK {day} {time}",
@@ -230,9 +245,17 @@ class _Explainer:
         return f"{_number(metres_per_second)} m/s"
 
     def _amount(self, millimetres: float) -> str:
-        if self._units.precipitation == INCHES:
-            return f"{_number(millimetres / _MM_PER_INCH, 2)} {INCHES}"
-        return f"{_number(millimetres)} mm"
+        inches = self._units.precipitation == INCHES
+        value, digits, unit = (
+            (millimetres / _MM_PER_INCH, 2, INCHES)
+            if inches
+            else (millimetres, 1, "mm")
+        )
+        # An amount too small to show is still not none.
+        if value > 0 and round(value, digits) == 0:
+            smallest = f"{_number(10**-digits, digits)} {unit}"
+            return self._say("less_than", amount=smallest)
+        return f"{_number(value, digits)} {unit}"
 
     def _clock(self, moment: datetime) -> str:
         local = moment.astimezone(self._zone)
@@ -366,10 +389,39 @@ class _Explainer:
         reasons = self._say("next_reason").join(map(self._finding, window.findings))
         return self._say(f"{key}_because", reasons=reasons, **values)
 
+    def _uncertain(self, plan: Plan) -> bool:
+        """Return whether missing data could hide a suitable time.
+
+        So it is when hours that cannot be judged, or are not there, would
+        make one if they were suitable, and when the forecast is too short to
+        hold one at all.
+        """
+        rated = {hour.time: hour for hour in plan.hours}
+        end = plan.hours[-1].time + HOUR
+        moment = plan.hours[0].time
+        possible = whole = max(moment, self._now)
+        held = False
+        while moment < end:
+            hour = rated.get(moment)
+            moment += HOUR
+            local = (moment - HOUR).astimezone(self._zone).hour
+            if not SUGGESTED_FROM <= local < SUGGESTED_UNTIL:
+                possible = whole = moment
+                continue
+            held = held or moment - whole >= plan.minimum
+            if hour is not None and hour.level is Level.UNFAVOURABLE:
+                possible = moment
+            elif moment - possible >= plan.minimum:
+                return True
+        return not held
+
     def _best(self, plan: Plan) -> list[str]:
         if (best := plan.best) is not None:
             sentences = [self._suggested("best", best, plan)]
-            first = plan.earliest
+            first, good = plan.earliest, plan.earliest_favourable
+            if good is not None and good not in (first, best):
+                window = self._window(good, plan.minimum)
+                sentences.append(self._say("first_favourable", window=window))
             if first is not None and first != best:
                 sentences.append(self._suggested("earlier", first, plan))
             return sentences
@@ -378,7 +430,7 @@ class _Explainer:
         end = plan.hours[-1].time + HOUR
         sentences = [
             self._say(
-                "none",
+                "none_uncertain" if self._uncertain(plan) else "none",
                 hours=self._hours(plan.minimum),
                 start=self._hour_of_day(SUGGESTED_FROM),
                 end=self._hour_of_day(SUGGESTED_UNTIL),
@@ -446,7 +498,11 @@ class _Explainer:
                 )
             if hour.night and start.night:
                 break
-        # Only the hours of the night are in the way.
+        # Only the hours of the night are in the way. Without a later time,
+        # "too early" and "too late" would promise that waiting helps.
+        if plan.earliest is None:
+            key = "brief_none_uncertain" if self._uncertain(plan) else "brief_none"
+            return self._say(key), None
         local = self._now.astimezone(self._zone).hour
         early = local < SUGGESTED_FROM
         return self._say("brief_too_early" if early else "brief_too_late"), None
@@ -456,13 +512,16 @@ class _Explainer:
         start = plan.start
         if start.level is Level.UNKNOWN:
             if len(start.missing) == 1 and start.missing != ("forecast",):
-                name = self._say(f"name_{start.missing[0]}")
-                return self._say("brief_missing", name=name), None
+                name = start.missing[0]
+                rain = name == "precipitation"
+                said = self._say("brief_name_precipitation" if rain else f"name_{name}")
+                said = self._say("brief_missing", name=said)
+                return said[:1].upper() + said[1:], None
             return self._say("brief_missing_several"), None
         if start.level is not Level.FAVOURABLE:
             return self._brief_obstacle(plan)
         dry = all(hour.dry for hour in start.hours)
-        verdict = self._say("brief_dry" if dry else "brief_suitable")
+        verdict = self._say("brief_dry" if dry else "brief_good")
         # What was not looked at is said here too, not only in the sentences.
         if len(start.unchecked) == 1:
             check = self._say(f"brief_check_{start.unchecked[0]}")
@@ -481,20 +540,19 @@ class _Explainer:
         first = plan.earliest
         if first is None:
             return None
-        key = "ok" if plan.start.level is Level.UNKNOWN else "better"
         if first.start <= self._now:
-            better = [
-                window
-                for window in plan.windows
-                if window.level is Level.FAVOURABLE and window.start > self._now
-            ]
-            if plan.start.level is Level.FAVOURABLE or not better:
+            good = plan.earliest_favourable
+            if good is None or good.start <= self._now:
                 last = self._clock(first.end - plan.minimum)
                 return self._say("brief_start_by", time=last)
-            first = better[0]
+            first = good
+        key = "good" if first.level is Level.FAVOURABLE else "ok"
+        if key == "good" and plan.start.level is Level.LESS_FAVOURABLE:
+            key = "better"
         day, time = self._day(first.start), self._clock(first.start)
         if day != self._say("today"):
-            return self._say(f"brief_{key}_day", day=day, time=time)
+            said = self._say(f"brief_{key}_day", day=day, time=time)
+            return said[:1].upper() + said[1:]
         # A time of just the minimum can be started at one moment only.
         only = first.end - first.start <= plan.minimum
         return self._say(f"brief_{key}_{'at' if only else 'from'}", time=time)

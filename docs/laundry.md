@@ -134,8 +134,8 @@ in your own time zone.
 ### The short line
 
 `summary` is what the [example dashboard](dashboard.md) shows under the
-advice, such as "Dry for 4 hours · Start by 18:00" or "Rain at 12:00 · Better
-tomorrow 08:00".
+advice, such as "Dry for 4 hours · Start by 18:00" or "Rain at 12:00 ·
+Tomorrow 08:00".
 
 - **The reason** is the first obstacle ahead, with the hour it begins. "Rain"
   is said when an amount is forecast, "Rain risk" when only its chance is high
@@ -143,11 +143,18 @@ tomorrow 08:00".
   hours. A check that was not made is named: "Dry, sun unchecked".
 - **Start by** is the last moment that leaves four hours, not the end of the
   suitable time, which is `next_end` or `suitable_until`.
-- **Better from**, **Better at** or **Better** with a day is when the next
-  suitable time begins. It can still be less favourable: `next_level` tells.
-  While the state is *Less favourable* only a favourable time is called
-  better. When there is not enough data for the present it reads **OK**
-  instead, because there is nothing to compare it with.
+- **Good from**, **Good at** or just a day and a time, such as "Tomorrow
+  08:00", is when the next favourable time begins. It reads **OK from**, **OK
+  at** or "OK tomorrow 08:00" when that time is less favourable. While the
+  state is *Less favourable* the line names the first favourable time ahead, if
+  there is one, as **Better from** or "Better tomorrow 08:00". "At" means that the time is just long enough and can be started
+  only at that moment.
+- **Rain data missing** means that neither an amount nor a chance was
+  delivered. It does not mean that it stays dry.
+- **No suitable time in forecast** is said in the evening and at night when the
+  forecast was looked through and holds none. **No time found · Partial
+  forecast** means that data is missing for hours that could have been one, or
+  that the forecast is too short to tell.
 
 ## When there is not enough data
 

@@ -160,6 +160,8 @@ class Plan:
     # The earliest of all that are long enough, also when three better ones
     # keep it out of `windows`. Of two that start together the better one.
     earliest: Window | None
+    # The same among the favourable ones alone.
+    earliest_favourable: Window | None
     # When there is no window: the main reasons in the hours that could be
     # suggested, worst and most frequent first.
     limiting: tuple[Finding, ...]
@@ -334,6 +336,10 @@ def _start_now(
     )
 
 
+def _earliest(ranked: Iterable[Window], now: datetime) -> Window | None:
+    return min(ranked, key=lambda window: max(window.start, now), default=None)
+
+
 def plan_windows(
     hours: Iterable[HourVerdict], *, now: datetime, minimum: timedelta
 ) -> Plan:
@@ -379,7 +385,10 @@ def plan_windows(
         windows=windows,
         best=ranked[0] if ranked else None,
         # Sorting keeps the ranking among those that start together.
-        earliest=min(ranked, key=lambda window: max(window.start, now), default=None),
+        earliest=_earliest(ranked, now),
+        earliest_favourable=_earliest(
+            [window for window in ranked if window.level is Level.FAVOURABLE], now
+        ),
         limiting=() if windows else _limiting(suggestable),
         hours_considered=len(suggestable),
         unknown_hours=len(unknown),

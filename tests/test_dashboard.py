@@ -18,6 +18,7 @@ from .inventory import ACTIVITY_ENTITY_IDS, EARLIER_ENTITY_IDS, ENABLED_READINGS
 PAGE = Path(__file__).parents[1] / "docs" / "dashboard.md"
 RECOMMENDATION = "sensor.skyluma_home_ventilation_recommendation"
 LAUNDRY = "sensor.skyluma_home_laundry_drying"
+FEEDBACK = "sensor.skyluma_home_feedback"
 TOO_COLD = "button.skyluma_home_too_cold"
 GREEN, RED, AMBER = "#2e9e4f", "#db4437", "#d98200"
 BLUE, GREY = "#0288d1", "#8a8a8a"
@@ -90,9 +91,16 @@ def test_every_state_of_an_advice_has_one_tile(
 
 def test_too_cold_is_offered_only_while_it_can_be_rated() -> None:
     for view in views():
-        (tile,) = tiles(view, TOO_COLD)
-        assert states(tile) == [FeedbackStatus.ACTIVE, FeedbackStatus.PREVIOUS]
-        assert tile["visibility"][0]["entity"] == "sensor.skyluma_home_feedback"
+        (now,) = tiles(view, TOO_COLD)
+        (earlier,) = tiles(view, FEEDBACK)
+        assert states(now) == [FeedbackStatus.ACTIVE]
+        assert states(earlier) == [FeedbackStatus.PREVIOUS]
+        # About an earlier recommendation, and it says so.
+        assert earlier["name"] == "Last time was too cold"
+        for tile in (now, earlier):
+            assert tile["visibility"][0]["entity"] == FEEDBACK
+            assert tile["tap_action"]["perform_action"] == "button.press"
+            assert tile["tap_action"]["target"] == {"entity_id": TOO_COLD}
 
 
 def test_explanations_and_limits_are_only_in_the_details() -> None:

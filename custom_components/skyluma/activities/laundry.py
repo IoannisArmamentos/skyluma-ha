@@ -28,7 +28,7 @@ when one is missing its rule is left out and named as not checked, so that
 """
 
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta, tzinfo
+from datetime import UTC, datetime, time as clock, timedelta, tzinfo
 from typing import Any, Final
 
 from ..context import (
@@ -300,7 +300,11 @@ def plan_laundry(
     days = sun_times(weather, zone)
     hours_zone = zone or local_zone
     rated: dict[datetime, HourVerdict] = {}
-    changes = [in_use.expires_at]
+    # The wording names days, and a day need not begin with a forecast hour:
+    # hours of UTC begin at half past where the offset is five and a half.
+    tomorrow = now.astimezone(hours_zone).date() + timedelta(days=1)
+    midnight = datetime.combine(tomorrow, clock.min, hours_zone).astimezone(UTC)
+    changes = [in_use.expires_at, midnight]
     for hour in weather.hourly:
         time = hour.time
         if time is None or time in rated or time + HOUR <= now:

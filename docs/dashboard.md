@@ -31,8 +31,9 @@ laundry, when to start.
 | Grey | Not enough data |
 
 **It was too cold** appears only while a recommendation can be rated, and one
-tap rates it. A recommendation that has ended can still be rated for an hour;
-the details say which one a rating is about.
+tap rates it. A recommendation that has ended can still be rated for an hour.
+The tile then reads **Last time was too cold**, because a rating is about that
+earlier recommendation and not about the present advice.
 
 A line that is too long for a narrow screen or a large font is cut off at its
 end. The reason comes first, and the details have the rest.
@@ -53,6 +54,28 @@ already have one.
 5. Do the same once more with [the details](#the-details), then choose **Done**.
 
 A new dashboard starts with an empty view, which you can delete.
+
+### Coming from the earlier single view
+
+The earlier version of this page had one view with everything in it. An update
+of the integration never changes a dashboard, so that view goes on working. To
+move to the two new ones:
+
+1. Add both views as above, beside the old one. Use the same prefix.
+2. Compare. Whatever you changed or added in the old view, such as cards of
+   your own, names or colours, exists only there: copy those cards into the
+   new views.
+3. Delete the old view when nothing is missing: open it while editing the
+   dashboard, choose its pencil icon and then **Delete view**. Until then you
+   can go back at any time.
+
+The old view had no `path`, so nothing collides. If you add the new views a
+second time, for example after an update of this page, replace the YAML of the
+existing ones instead of adding more: two views with the same `path` make the
+tiles open only the first.
+
+To keep the old view and only gain the short advice, copy the advice tiles of
+the main view into it and add the details view.
 
 ### Entity IDs
 
@@ -184,9 +207,20 @@ sections:
         visibility:
           - condition: state
             entity: sensor.skyluma_home_feedback
-            state:
-              - active
-              - previous
+            state: active
+        grid_options:
+          columns: 12
+      - type: tile
+        entity: sensor.skyluma_home_feedback
+        name: Last time was too cold
+        icon: mdi:snowflake-alert
+        color: light-blue
+        tap_action: *too_cold
+        icon_tap_action: *too_cold
+        visibility:
+          - condition: state
+            entity: sensor.skyluma_home_feedback
+            state: previous
         grid_options:
           columns: 12
       - type: tile
@@ -347,19 +381,31 @@ sections:
         icon: mdi:window-open-variant
       - type: markdown
         content: |-
-          {% set e = 'sensor.skyluma_home_ventilation_recommendation' %}
-          {{ (state_attr(e, 'explanation') or 'No recommendation at the moment. It returns by itself when the data source answers.') | replace('. ', '.\n\n') }}
+          {% set r = 'sensor.skyluma_home_ventilation_recommendation' %}
+          {% set why = {
+            'ventilate': 'All three values are within the limits for ventilating.',
+            'no_action_needed': 'The indoor PM2.5 is below its limit, so there is nothing to air out.',
+            'no_recommendation': 'The outdoor PM2.5 is between its two limits: not clean enough to advise ventilating, not polluted enough to advise against it.',
+            'do_not_ventilate': 'An outdoor value is beyond its limit, whatever the indoor air is like.'
+          } %}
+          {{ why.get(states(r)) or state_attr(r, 'explanation') or 'No recommendation at the moment. It returns by itself when the data source answers.' }}
       - type: markdown
         content: |-
           {% set r = 'sensor.skyluma_home_ventilation_recommendation' %}
           {% set m = 'sensor.skyluma_home_minimum_outdoor_temperature' %}
           {% set u = state_attr(m, 'temperature_unit') or '' %}
           {% macro v(x) %}{{ x if x is not none and x not in ['unknown', 'unavailable'] else '–' }}{% endmacro %}
-          | | Now | To ventilate |
-          | :-- | --: | --: |
-          | Indoor PM2.5 (μg/m³) | {{ v(state_attr(r, 'indoor_pm25')) }} | from {{ v(state_attr(r, 'indoor_pm25_threshold')) }} |
-          | Outdoor PM2.5 (μg/m³) | {{ v(state_attr(r, 'outdoor_pm25')) }} | up to {{ v(state_attr(r, 'outdoor_pm25_clean_threshold')) }} |
-          | Outdoors ({{ u }}) | {{ v(state_attr(r, 'outdoor_temperature')) }} | from {{ v(states(m)) }} |
+          | | Now | Ventilate | Avoid |
+          | :-- | --: | --: | --: |
+          | Indoor PM2.5 | {{ v(state_attr(r, 'indoor_pm25')) }} | ≥ {{ v(state_attr(r, 'indoor_pm25_threshold')) }} | |
+          | Outdoor PM2.5 | {{ v(state_attr(r, 'outdoor_pm25')) }} | ≤ {{ v(state_attr(r, 'outdoor_pm25_clean_threshold')) }} | ≥ {{ v(state_attr(r, 'outdoor_pm25_polluted_threshold')) }} |
+          | Outdoor {{ u }} | {{ v(state_attr(r, 'outdoor_temperature')) }} | ≥ {{ v(states(m)) }} | < {{ v(states(m)) }} |
+
+          PM2.5 in μg/m³. Indoors from your sensor; outdoor PM2.5 is a {{ state_attr(r, 'outdoor_pm25_kind') or 'forecast' }}, the temperature {{ 'a forecast' if state_attr(r, 'outdoor_temperature_kind') == 'forecast' else 'an estimate' }}.
+          {% set inside, outside = state_attr(r, 'indoor_absolute_humidity'), state_attr(r, 'outdoor_absolute_humidity') %}
+          {% if inside is not none and outside is not none %}
+          Moisture in the air: {{ outside }} g/m³ outdoors, {{ inside }} g/m³ indoors. It does not change the advice.
+          {% endif %}
   - type: grid
     cards:
       - type: heading
@@ -385,9 +431,9 @@ sections:
           {% macro t(x) %}{{ (x | as_datetime | as_local).strftime('%H:%M') }}{% endmacro %}
           {% set s = states(f) %}
           {% if s == 'active' %}
-          Recommended since **{{ t(at) }}**. If you aired the room and it was too cold, say so:
+          Recommended since **{{ t(at) }}**. Was the room too cold when you aired it?
           {% elif s == 'previous' %}
-          The recommendation from {{ t(at) }} to {{ t(ended) }} can be rated until **{{ t(until) }}**. A rating now is about that one, not about the present advice.
+          The recommendation from {{ t(at) }} to {{ t(ended) }} can be rated until **{{ t(until) }}**. A rating is about that one, not the present advice.
           {% elif s == 'already_rated' %}
           Thanks, the recommendation of {{ t(at) }} is rated. The next rating counts when ventilation is recommended again.
           {% elif s == 'expired' %}
@@ -412,9 +458,20 @@ sections:
         visibility:
           - condition: state
             entity: sensor.skyluma_home_feedback
-            state:
-              - active
-              - previous
+            state: active
+        grid_options:
+          columns: 12
+      - type: tile
+        entity: sensor.skyluma_home_feedback
+        name: Last time was too cold
+        icon: mdi:snowflake-alert
+        color: light-blue
+        tap_action: *too_cold
+        icon_tap_action: *too_cold
+        visibility:
+          - condition: state
+            entity: sensor.skyluma_home_feedback
+            state: previous
         grid_options:
           columns: 12
       - type: markdown
@@ -423,11 +480,9 @@ sections:
           {% set needed = state_attr(c, 'ratings_needed') | int(3) %}
           {% set m = 'sensor.skyluma_home_minimum_outdoor_temperature' %}
           {% set u = state_attr(m, 'temperature_unit') or '' %}
-          **"Too cold" ratings: {{ states(c) ~ ' of ' ~ needed if has_value(c) else '–' }}**
-
-          After {{ needed }}, each on a different recommendation, the minimum outdoor temperature rises by one step.
+          **{{ states(c) ~ ' of ' ~ needed if has_value(c) else '–' }}** ratings towards one step up of the minimum outdoor temperature. Each must be about a different recommendation.
           {% if has_value(m) %}
-          It is **{{ states(m) }} {{ u }}** now: {{ state_attr(m, 'configured_minimum') }} {{ u }} configured + {{ state_attr(m, 'learned_adjustment') }} {{ u }} learned.
+          Minimum: {{ state_attr(m, 'configured_minimum') }} {{ u }} configured + {{ state_attr(m, 'learned_adjustment') }} {{ u }} learned.
           {% endif %}
       - type: tile
         entity: button.skyluma_home_reset_learned_temperature
@@ -473,8 +528,9 @@ sections:
   categories, and the particulate values. The last card credits the sources of
   the data, in the words the entities give in their `attribution` attribute,
   with links to Open-Meteo and to the licence.
-- **Details**: both explanations in full, with what could not be checked; the
-  present values beside the limits; what a rating would be about and how many
+- **Details**: why the advice is what it is; for ventilation the present values
+  beside the limits and where they come from, for laundry the explanation with
+  the times and what could not be checked; what a rating would be about and how many
   count so far; how the minimum outdoor temperature is composed, and the reset,
   which asks before it acts; and whether the data source is working.
 

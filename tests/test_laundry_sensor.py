@@ -1,6 +1,6 @@
 """The laundry sensor in Home Assistant: states, attributes and when it is written."""
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -10,6 +10,7 @@ from homeassistant.const import STATE_UNKNOWN
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_state_change_event
+from homeassistant.util import dt as dt_util
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
@@ -97,7 +98,7 @@ async def test_state_and_attributes(
     assert found.state == "unfavourable"
     assert dict(found.attributes) == {
         "options": ["favourable", "less_favourable", "unfavourable"],
-        "summary": "Dark at 17:00 · Better tomorrow 07:00",
+        "summary": "Dark at 17:00 · OK tomorrow 07:00",
         "explanation": (
             "Unfavourable for hanging laundry out now: after dark, from 17:00. "
             "This hour alone is less favourable, but laundry needs 4 suitable "
@@ -212,6 +213,53 @@ async def test_follows_the_clock_between_answers_without_a_request(
     found = state(hass, LAUNDRY)
     assert found.attributes["reasons"] == ["rain"]
     assert found.attributes["current_conditions"] == "favourable"
+
+
+@pytest.mark.parametrize(
+    ("name", "midnight"),
+    [
+        # 18:30 and 18:15 UTC: inside a forecast hour.
+        ("Asia/Kolkata", START + timedelta(hours=6, minutes=30)),
+        ("Asia/Kathmandu", START + timedelta(hours=6, minutes=15)),
+    ],
+)
+async def test_tomorrow_becomes_today_at_the_locations_midnight(
+    hass: HomeAssistant,
+    recorded_time: FrozenDateTimeFactory,
+    server: Server,
+    mock_config_entry: MockConfigEntry,
+    name: str,
+    midnight: datetime,
+) -> None:
+    zone = ZoneInfo(name)
+    weather = drying_weather()
+    weather["timezone"] = name
+    weather["utcOffsetSeconds"] = int(NOW.astimezone(zone).utcoffset().total_seconds())
+    today = START.astimezone(zone).date()
+    weather["daylight"] = [
+        sun_entry(today + timedelta(days=ahead), zone, (7, 0), (21, 0))
+        for ahead in range(5)
+    ]
+    server.weather = weather
+    server.serve()
+    await setup_integration(hass, mock_config_entry)
+    # The regular requests go on until a minute before midnight.
+    while (left := midnight - timedelta(minutes=1) - dt_util.utcnow()) > REFRESH:
+        await advance(hass, recorded_time, REFRESH)
+    await advance(hass, recorded_time, left)
+    before = state(hass, LAUNDRY).attributes
+    assert " Tomorrow 0" in before["summary"]
+    assert "Best time in the forecast: tomorrow" in before["explanation"]
+    requests = server.requests
+
+    await advance(hass, recorded_time, timedelta(minutes=1, seconds=2))
+
+    after = state(hass, LAUNDRY).attributes
+    assert " from 0" in after["summary"]
+    assert "tomorrow" not in after["summary"].lower()
+    assert "today" in after["explanation"]
+    assert after["next_start"] == before["next_start"]
+    assert server.requests == requests
 
 
 async def test_new_forecast_changes_it_at_once(

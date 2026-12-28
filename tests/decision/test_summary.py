@@ -20,7 +20,7 @@ from .conftest import snapshot, unusable
         (40, 20, 18, "no_recommendation", "Outdoor PM2.5 · 20 μg/m³"),
         (40, 31.5, 18, "do_not_ventilate", "High outdoor PM2.5 · 31.5 μg/m³"),
         (40, 8, 8, "do_not_ventilate", "Too cold outside · 8 °C"),
-        (40, 31, 8, "do_not_ventilate", "High outdoor PM2.5 · Too cold outside"),
+        (40, 31, 8, "do_not_ventilate", "High outdoor PM2.5 · Too cold"),
     ],
 )
 def test_deciding_factor_with_its_value(
@@ -49,11 +49,11 @@ def problem(status: Status, reason: Reason) -> Measurement:
 @pytest.mark.parametrize(
     ("status", "reason", "expected"),
     [
-        (Status.MISSING, Reason.NOT_CONFIGURED, "No indoor PM2.5 sensor selected"),
+        (Status.MISSING, Reason.NOT_CONFIGURED, "No indoor PM2.5 sensor"),
         (Status.MISSING, Reason.ENTITY_NOT_FOUND, "Indoor PM2.5 sensor not found"),
-        (Status.MISSING, Reason.ENTITY_REMOVED, "Indoor PM2.5 sensor was removed"),
-        (Status.MISSING, Reason.ENTITY_DISABLED, "Indoor PM2.5 sensor is disabled"),
-        (Status.MISSING, Reason.ENTITY_REPLACED, "Indoor PM2.5 sensor was replaced"),
+        (Status.MISSING, Reason.ENTITY_REMOVED, "Indoor PM2.5 sensor removed"),
+        (Status.MISSING, Reason.ENTITY_DISABLED, "Indoor PM2.5 sensor disabled"),
+        (Status.MISSING, Reason.ENTITY_REPLACED, "Indoor PM2.5 sensor replaced"),
         (Status.MISSING, Reason.UNAVAILABLE, "No indoor PM2.5 data"),
         (Status.STALE, Reason.TOO_OLD, "Old indoor PM2.5 data"),
         (Status.INVALID, Reason.NOT_NUMERIC, "Invalid indoor PM2.5 data"),
@@ -71,5 +71,5 @@ def test_further_problems_are_counted() -> None:
     )
     no_temperature = evaluate_ventilation(snapshot(temperature=None))
 
-    assert summarize_decision(nothing) == "No indoor PM2.5 sensor selected · 2 more"
+    assert summarize_decision(nothing) == "No indoor PM2.5 sensor · 2 more"
     assert summarize_decision(no_temperature) == "No outdoor temperature data"

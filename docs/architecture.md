@@ -701,7 +701,7 @@ is added later follows the same order:
   gravest finding. A check that was not made is named here too.
 - Then comes a time to act on, else the value behind the reason. "Start by" is
   the last moment that leaves the activity's minimum, never the end of the
-  suitable time.
+  suitable time. A less favourable time is always called "OK".
 
 The colours are those of `docs/dashboard.md`: green favourable, red
 unfavourable, amber in between, blue nothing to do, grey not enough data.
@@ -1081,7 +1081,9 @@ so that a favourable hour before rain is not mistaken for a time to start.
 ### Time
 
 A plan holds no "now": its times are the starts of forecast hours. It changes
-when a forecast hour begins or the forecast's six hours of use end, and
+when a forecast hour begins, the forecast's six hours of use end or a new day
+begins at the location (the texts name days, and midnight lies inside a
+forecast hour where the offset from UTC is not a whole hour), and
 `LaundryPlan.next_change_at` names that moment. The manager adds it to the
 moments it wakes up for, so the sensor follows the clock between answers
 without a request. The minimum is strict, so a run of exactly four hours is

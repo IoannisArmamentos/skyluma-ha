@@ -71,8 +71,8 @@ def test_less_favourable_now_and_a_better_time_later() -> None:
 
 def test_missing_data_and_a_forecast_that_ends() -> None:
     assert said(hours=9, h1={"humidity": None}) == (
-        "Not enough data to judge hanging laundry out now: no humidity "
-        "forecast. This hour alone is favourable, but laundry needs 4 suitable "
+        "Not enough data to judge hanging laundry out now: humidity data "
+        "missing. This hour alone is favourable, but laundry needs 4 suitable "
         "hours in a row. Best time in the forecast: today 15:00 to 22:00, "
         "favourable."
     )
@@ -80,8 +80,8 @@ def test_missing_data_and_a_forecast_that_ends() -> None:
         "Not enough data to judge hanging laundry out now: the forecast does "
         "not cover all of the next 4 hours. This hour alone is favourable, but "
         "laundry needs 4 suitable hours in a row. No time of at least 4 hours "
-        "between 06:00 and 22:00 is suitable in the forecast, which ends today "
-        "at 16:00."
+        "between 06:00 and 22:00 was found, but the forecast, which ends today "
+        "at 16:00, does not have the data to rule one out."
     )
 
 
@@ -296,6 +296,7 @@ def test_earlier_time_that_is_not_among_the_three_best_is_named() -> None:
     text = said(hours=49, h23=wet, h28=wet, **changed)
     assert text == (
         "Less favourable for hanging laundry out now: humidity 70%. Best time "
-        "in the forecast: Tuesday 06:00 to 14:00, favourable. Earlier: now "
+        "in the forecast: Tuesday 06:00 to 14:00, favourable. First favourable "
+        "time: tomorrow 07:00 to 12:00. Earlier: now "
         "until 22:00 (start by 18:00), less favourable. Not checked: daylight."
     )
