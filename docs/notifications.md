@@ -37,6 +37,14 @@ For a recommendation because of
 missing for up to an hour. If indoor PM2.5 becomes high meanwhile, that is
 announced on its own.
 
+When ventilating is not recommended because of the
+[heat outside](recommendation.md#heat), no notification is sent, and one that is
+there goes away, although indoor PM2.5 may still be high. A notification that
+disappears therefore does not mean that the air is clean again: the dashboard
+then reads "Indoor PM2.5 40 μg/m³ · Hot outside". To hear about smoke in any
+weather, add the *Smoke indoors* automation from the table
+[below](#other-things-worth-a-notification).
+
 If you imported the blueprint before, import it again to get the shorter
 text: Home Assistant keeps the copy it has.
 
@@ -60,6 +68,7 @@ match these triggers, so a missing value announces nothing.
 | To hear about | Entity | Trigger |
 | --- | --- | --- |
 | An outage that lasts | **Service status** | State changes to *Partly working* or *No usable data*, for 3 hours |
+| Smoke indoors, also in the heat | Your own indoor PM2.5 sensor | Numeric state above 25, for 5 minutes |
 | Poor air outdoors | **European AQI** | Numeric state above 60 (*Poor* begins there), for 30 minutes |
 | Strong sun | **UV index** | Numeric state above 6 |
 | Rain in the present hour | **Precipitation probability** | Numeric state above 70 |
@@ -68,7 +77,7 @@ match these triggers, so a missing value announces nothing.
 **Pollen level** is disabled on a new location, like all pollen sensors.
 Enable it first under **Settings → Devices & services → SkyLuma → the
 location's device → the line that counts the disabled entities**; until then it cannot be chosen in an
-automation. The other four entities in the table are in use from the start.
+automation. The other SkyLuma entities in the table are in use from the start.
 
 Official weather warnings are not part of SkyLuma for Home Assistant. Home
 Assistant has its own integrations for them, such as

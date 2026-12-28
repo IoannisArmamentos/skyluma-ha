@@ -114,6 +114,14 @@ def test_explanations_and_limits_are_only_in_the_details() -> None:
         assert word in details
 
 
+def test_details_leave_the_reason_for_no_recommendation_to_the_explanation() -> None:
+    """It can be moderate outdoor air, the heat outside or both."""
+    _, details = (str(view) for view in views())
+
+    assert "'do_not_ventilate':" in details
+    assert "'no_recommendation':" not in details
+
+
 def test_only_entities_that_are_enabled_from_the_start() -> None:
     enabled = (
         EARLIER_ENTITY_IDS

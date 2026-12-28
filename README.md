@@ -43,9 +43,14 @@ The integration advises only. It never opens a window or switches a device.
 | Do not ventilate | Outdoor PM2.5 is 25 μg/m³ or more, or it is colder outside than the minimum (12 °C). |
 | No action needed | Indoor PM2.5 is below 25 μg/m³. |
 | Ventilate briefly | Indoor PM2.5 is 25 μg/m³ or more and outdoor PM2.5 is 15 μg/m³ or less. |
-| No recommendation | Indoor PM2.5 is 25 μg/m³ or more and outdoor PM2.5 is between 15 and 25 μg/m³. |
+| No recommendation | Indoor PM2.5 is 25 μg/m³ or more, and outdoor PM2.5 is between 15 and 25 μg/m³ or it is too hot outside. |
 
-The first rule that applies decides. The limits can be changed, and the
+"Too hot outside" is at least 30 °C (86 °F) and 5 °C (9 °F) hotter than the room,
+or at least 35 °C (95 °F) and hotter than the room at all. Select an indoor
+temperature sensor for this; without one only 35 °C counts. These are rules of
+thumb, explained under [Heat](docs/recommendation.md#heat).
+
+The first rule that applies decides. The other limits can be changed, and the
 minimum temperature also rises when you rate recommendations as too cold: three
 ratings, each on a different recommendation, add 1 °C. A reset button returns
 to the configured value. The rules are fixed; the only thing learned is that
