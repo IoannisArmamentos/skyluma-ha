@@ -534,6 +534,7 @@ class VentilationRecommendationSensor(SkyLumaEntity, SensorEntity):
             ),
             "indoor_humidity_threshold": thresholds.indoor_humidity,
             "temperature_unit": unit,
+            "weather_provider": self._snapshots.weather.provider,
         }
 
 

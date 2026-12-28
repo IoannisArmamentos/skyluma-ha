@@ -387,6 +387,13 @@
           },
           "temperature_unit": {
             "name": "Temperature unit"
+          },
+          "weather_provider": {
+            "name": "Weather provider",
+            "state": {
+              "openmeteo": "Open-Meteo",
+              "openweather": "OpenWeather"
+            }
           }
         }
       },

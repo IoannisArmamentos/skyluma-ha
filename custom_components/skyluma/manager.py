@@ -749,6 +749,7 @@ class SkyLumaContext:
         decision = self.decision
         shown = (
             self.snapshot.outdoor,
+            self.weather.provider,
             decision.verdict,
             decision.reasons,
             decision.thresholds,
