@@ -12,7 +12,7 @@ from custom_components.skyluma.activities import (
     Plan,
     summarize,
 )
-from custom_components.skyluma.activities.laundry import NO_FORECAST
+from custom_components.skyluma.activities.activity import NO_FORECAST
 from custom_components.skyluma.activities.plan import Finding, plan_windows
 
 from .data import BRUSSELS, HOUR, NOW, START, answer, entry, planned, stamp, sun

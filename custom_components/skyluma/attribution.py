@@ -7,6 +7,7 @@ from .conditions import OPEN_METEO, OPEN_WEATHER
 _ADAPTED = ", adapted by SkyLuma"
 _OPEN_METEO_WEATHER = "Weather data by Open-Meteo.com (CC BY 4.0)"
 _UV = "UV index from CAMS by Open-Meteo.com (CC BY 4.0)"
+_AIR_QUALITY = "Air quality forecast from CAMS by Open-Meteo.com (CC BY 4.0)"
 _ENVIRONMENT = (
     "Air quality, UV and pollen forecast from CAMS by Open-Meteo.com (CC BY 4.0)"
 )
@@ -33,6 +34,11 @@ def weather_source(provider: str, *, direct: bool) -> str:
 def uv_source(*, direct: bool) -> str:
     """Return whose UV index is shown: the air-quality forecast's."""
     return _UV if direct else _UV + _ADAPTED
+
+
+def air_quality_source(*, direct: bool) -> str:
+    """Return whose air quality is judged, without a full stop."""
+    return _AIR_QUALITY if direct else _AIR_QUALITY + _ADAPTED
 
 
 def environment_source(*, direct: bool) -> str:

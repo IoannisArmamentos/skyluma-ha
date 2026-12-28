@@ -1,7 +1,7 @@
 """Sensors with the outdoor conditions SkyLuma reports for a location."""
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, override
 
@@ -27,15 +27,20 @@ from homeassistant.const import (
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .activities import Level, summarize
+from .activities import ActivityPlan, Level, summarize
 from .adaptation import RATINGS_NEEDED, FeedbackStatus
-from .attribution import environment_source, pollen_level_source, weather_source
+from .attribution import (
+    air_quality_source,
+    environment_source,
+    pollen_level_source,
+    weather_source,
+)
 from .context import Measurement, OutdoorConditions, Source
 from .coordinator import SkyLumaConfigEntry
 from .decision import ReasonCode, Verdict
 from .entity import SkyLumaEntity
 from .health import Endpoint, ServiceStatus, problems, service_status
-from .manager import LAUNDRY_KEY
+from .manager import LAUNDRY_KEY, MOTORCYCLE_KEY, SkyLumaContext
 from .models import POLLEN_LEVELS, POLLEN_TYPES
 from .readings import LEVELLED_POLLEN, WEATHER_KEYS, Reading, code
 from .units import difference_from_celsius, from_celsius
@@ -254,12 +259,39 @@ RECOMMENDATION = SensorEntityDescription(
     device_class=SensorDeviceClass.ENUM,
     options=[verdict.value for verdict in Verdict],
 )
-LAUNDRY = SensorEntityDescription(
-    key=LAUNDRY_KEY,
-    translation_key=LAUNDRY_KEY,
-    device_class=SensorDeviceClass.ENUM,
+
+
+@dataclass(frozen=True, kw_only=True)
+class ActivitySensorEntityDescription(SensorEntityDescription):
+    """Describes the sensor of an activity."""
+
+    device_class: SensorDeviceClass = SensorDeviceClass.ENUM
     # Without enough data the state is unknown, which is no option.
-    options=[level.value for level in Level if level is not Level.UNKNOWN],
+    options: list[str] = field(
+        default_factory=lambda: [
+            level.value for level in Level if level is not Level.UNKNOWN
+        ]
+    )
+    activity_fn: Callable[[SkyLumaContext], ActivityPlan]
+    summary_fn: Callable[[SkyLumaContext], str]
+    explanation_fn: Callable[[SkyLumaContext], str]
+
+
+ACTIVITIES: tuple[ActivitySensorEntityDescription, ...] = (
+    ActivitySensorEntityDescription(
+        key=LAUNDRY_KEY,
+        translation_key=LAUNDRY_KEY,
+        activity_fn=lambda context: context.laundry,
+        summary_fn=lambda context: context.laundry_summary,
+        explanation_fn=lambda context: context.laundry_explanation,
+    ),
+    ActivitySensorEntityDescription(
+        key=MOTORCYCLE_KEY,
+        translation_key=MOTORCYCLE_KEY,
+        activity_fn=lambda context: context.motorcycle,
+        summary_fn=lambda context: context.motorcycle_summary,
+        explanation_fn=lambda context: context.motorcycle_explanation,
+    ),
 )
 REASON = SensorEntityDescription(
     key="ventilation_reason",
@@ -305,7 +337,7 @@ async def async_setup_entry(
             *(SkyLumaSensor(entry, description) for description in SENSORS),
             VentilationRecommendationSensor(entry),
             VentilationReasonSensor(entry),
-            LaundryDryingSensor(entry),
+            *(ActivitySensor(entry, description) for description in ACTIVITIES),
             MinimumOutdoorTemperatureSensor(entry),
             TooColdRatingsSensor(entry),
             FeedbackStatusSensor(entry),
@@ -498,54 +530,63 @@ class VentilationRecommendationSensor(SkyLumaEntity, SensorEntity):
         }
 
 
-class LaundryDryingSensor(SkyLumaEntity, SensorEntity):
-    """Whether laundry hung out now would dry, and the best times to do it.
+class ActivitySensor(SkyLumaEntity, SensorEntity):
+    """How well the forecast suits starting an activity now, and the best times.
 
-    The state rates starting now: every hour drying takes, not the present
-    hour alone, which `current_conditions` holds. Unknown when the forecast
-    does not have the data to judge by.
+    The state rates starting now: every hour the activity takes, not the
+    present hour alone, which `current_conditions` holds. Unknown when the
+    forecast does not have the data to judge by.
     """
 
+    entity_description: ActivitySensorEntityDescription
     _unrecorded_attributes = frozenset({"summary", "explanation"})
 
-    def __init__(self, entry: SkyLumaConfigEntry) -> None:
+    def __init__(
+        self, entry: SkyLumaConfigEntry, description: ActivitySensorEntityDescription
+    ) -> None:
         """Initialize the sensor."""
-        super().__init__(entry, LAUNDRY.key)
-        self.entity_description = LAUNDRY
+        super().__init__(entry, description.key)
+        self.entity_description = description
 
     @override
     def _async_follow(self) -> CALLBACK_TYPE:
         return self._snapshots.async_add_reading_listener(
-            LAUNDRY_KEY, self.async_write_ha_state
+            self.entity_description.key, self.async_write_ha_state
         )
+
+    @property
+    def _activity(self) -> ActivityPlan:
+        return self.entity_description.activity_fn(self._snapshots)
 
     @property
     @override
     def native_value(self) -> str | None:
-        """Return how starting to dry laundry now is rated."""
-        level: str = summarize(self._snapshots.laundry)["level"]
+        """Return how starting now is rated."""
+        level: str = summarize(self._activity)["level"]
         return None if level == Level.UNKNOWN else level
 
     @property
     @override
     def attribution(self) -> str | None:
-        """Return whose forecast is judged."""
+        """Return whose forecasts are judged."""
         provider = self._snapshots.weather.provider
-        return (
-            None
-            if provider is None
-            else f"{weather_source(provider, direct=self._coordinator.direct)}."
-        )
+        if provider is None:
+            return None
+        direct = self._coordinator.direct
+        source = f"{weather_source(provider, direct=direct)}."
+        if self._activity.uses_air_quality:
+            source += f" {air_quality_source(direct=direct)}."
+        return source
 
     @property
     @override
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return the explanation, the reasons and the suggested times."""
-        summary = summarize(self._snapshots.laundry)
+        summary = summarize(self._activity)
         del summary["level"]
         return {
-            "summary": self._snapshots.laundry_summary,
-            "explanation": self._snapshots.laundry_explanation,
+            "summary": self.entity_description.summary_fn(self._snapshots),
+            "explanation": self.entity_description.explanation_fn(self._snapshots),
             **summary,
         }
 

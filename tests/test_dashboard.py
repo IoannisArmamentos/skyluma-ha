@@ -18,6 +18,7 @@ from .inventory import ACTIVITY_ENTITY_IDS, EARLIER_ENTITY_IDS, ENABLED_READINGS
 PAGE = Path(__file__).parents[1] / "docs" / "dashboard.md"
 RECOMMENDATION = "sensor.skyluma_home_ventilation_recommendation"
 LAUNDRY = "sensor.skyluma_home_laundry_drying"
+RIDING = "sensor.skyluma_home_motorcycle_riding"
 FEEDBACK = "sensor.skyluma_home_feedback"
 TOO_COLD = "button.skyluma_home_too_cold"
 GREEN, RED, AMBER = "#2e9e4f", "#db4437", "#d98200"
@@ -62,15 +63,18 @@ def states(tile: dict[str, Any]) -> list[str]:
                 "unavailable": GREY,
             },
         ),
-        (
-            LAUNDRY,
-            {
-                Level.FAVOURABLE: GREEN,
-                Level.UNFAVOURABLE: RED,
-                Level.LESS_FAVOURABLE: AMBER,
-                Level.UNKNOWN: GREY,
-                "unavailable": GREY,
-            },
+        *(
+            (
+                activity,
+                {
+                    Level.FAVOURABLE: GREEN,
+                    Level.UNFAVOURABLE: RED,
+                    Level.LESS_FAVOURABLE: AMBER,
+                    Level.UNKNOWN: GREY,
+                    "unavailable": GREY,
+                },
+            )
+            for activity in (LAUNDRY, RIDING)
         ),
     ],
 )
@@ -120,5 +124,13 @@ def test_only_entities_that_are_enabled_from_the_start() -> None:
         re.findall(r"\b(?:sensor|button|weather)\.skyluma_home\w*", str(views()))
     )
     assert named <= enabled
-    assert len(named) == 19
-    assert "The views name nineteen entities" in PAGE.read_text()
+    assert len(named) == 20
+    assert "The views name twenty entities" in PAGE.read_text()
+
+
+def test_details_say_that_riding_is_judged_by_the_weather_only() -> None:
+    main, details = (str(view) for view in views())
+    assert "Weather only: the state of the road" in details
+    assert "Weather only" not in main
+    for view in (main, details):
+        assert "safe" not in view.lower()

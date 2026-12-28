@@ -16,7 +16,7 @@ from custom_components.skyluma.activities import (
 from custom_components.skyluma.activities.explanation import (
     _BRIEF_ORDER,
     ENGLISH,
-    _Explainer,
+    Explainer,
 )
 from custom_components.skyluma.activities.laundry import (
     _LESS_FAVOURABLE_TYPES,
@@ -347,7 +347,7 @@ def test_amount_that_is_not_none_is_never_shown_as_none(
     millimetres: float, metric: str, imperial: str
 ) -> None:
     for unit, expected in (("mm", metric), ("in", imperial)):
-        explainer = _Explainer(LaundryPlan(), NOW, ENGLISH, Units(precipitation=unit))
+        explainer = Explainer(LaundryPlan(), NOW, ENGLISH, Units(precipitation=unit))
         assert explainer._amount(millimetres) == expected
     if millimetres >= 0.1:
         wet = {"precipitationProbability": None, "precipitationAmount": millimetres}

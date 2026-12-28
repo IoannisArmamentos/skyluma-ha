@@ -1,25 +1,38 @@
-"""Comparing the laundry plan with what the SkyLuma web application's engine says.
+"""Comparing an activity's plan with what the SkyLuma web application's engine says.
 
 The application names some things otherwise; nothing else is translated.
 """
 
+from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
 from custom_components.skyluma.activities import (
+    ActivityPlan,
     Finding,
     HourVerdict,
     Plan,
     Window,
     plan_laundry,
+    plan_motorcycle,
 )
 from custom_components.skyluma.activities.conditions import weather_type
 from custom_components.skyluma.context import OutdoorData
-from custom_components.skyluma.models import WeatherData
+from custom_components.skyluma.models import EnvironmentData, WeatherData
 
 # The application's names for what is called otherwise here.
-_NAMES = {"radiation": "solar_radiation"}
+_NAMES = {
+    "radiation": "solar_radiation",
+    # Named for what the forecast says, not for what a road may be like.
+    "wet_road": "recent_rain",
+    "ice": "near_freezing",
+    "air": "air_quality",
+}
+PLANS: dict[str, Callable[..., ActivityPlan]] = {
+    "laundry": plan_laundry,
+    "motorcycle": plan_motorcycle,
+}
 
 
 def _name(text: str) -> str:
@@ -39,12 +52,16 @@ def _finding(finding: Finding) -> dict[str, Any]:
         "chance": finding.chance,
         "amount": finding.amount,
         "condition": finding.condition,
+        "scale": finding.scale,
+        "category": finding.category,
     }
 
 
 def _theirs(finding: dict[str, Any]) -> dict[str, Any]:
     condition = finding["condition"]
     return {
+        "scale": None,
+        "category": None,
         **finding,
         "kind": _name(finding["kind"]),
         "level": _name(finding["level"]),
@@ -128,20 +145,26 @@ def theirs(expected: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def planned(case: dict[str, Any]) -> tuple[Plan, datetime]:
+def planned(case: dict[str, Any], activity: str = "laundry") -> tuple[Plan, datetime]:
     """Return the plan for a case, and its moment."""
     now = _instant(case["now"])
     weather = WeatherData.from_api(case["weather"])
-    laundry = plan_laundry(
+    air = case.get("environment")
+    found = PLANS[activity](
         now=now,
-        outdoor=OutdoorData(weather=weather, weather_received_at=now),
+        outdoor=OutdoorData(
+            weather=weather,
+            weather_received_at=now,
+            environment=None if air is None else EnvironmentData.from_api(air),
+            environment_received_at=None if air is None else now,
+        ),
         zone=None if weather.timezone is None else ZoneInfo(weather.timezone),
         # The application falls back on the zone of the machine it runs on,
         # which was UTC when the expected answers were made.
         local_zone=UTC,
     )
-    assert laundry.plan is not None
-    return laundry.plan, now
+    assert found.plan is not None
+    return found.plan, now
 
 
 def weather_types(case: dict[str, Any], expected: dict[str, Any]) -> list[Any]:

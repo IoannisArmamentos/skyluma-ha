@@ -20,7 +20,8 @@ Direct the credit in the last card ends without "adapted by SkyLuma".
 ## Reading a tile
 
 The headline is the advice. The line under it gives the main reason and, for
-laundry, when to start.
+laundry and riding, the time that matters: when to start, how long it lasts or
+when it gets better.
 
 | Colour | Meaning |
 | --- | --- |
@@ -82,7 +83,7 @@ the main view into it and add the details view.
 
 ### Entity IDs
 
-The views name nineteen entities: `weather.skyluma_home` and others starting
+The views name twenty entities: `weather.skyluma_home` and others starting
 with `sensor.skyluma_home_` or `button.skyluma_home_`. The part after
 `skyluma_` comes from the name of the entry at the time it was added:
 
@@ -284,6 +285,64 @@ sections:
               - unavailable
         grid_options:
           columns: 12
+      - type: tile
+        entity: sensor.skyluma_home_motorcycle_riding
+        name: Good weather for riding
+        icon: mdi:motorbike
+        color: '#2e9e4f'
+        state_content: summary
+        tap_action: *details
+        icon_tap_action: *details
+        visibility:
+          - condition: state
+            entity: sensor.skyluma_home_motorcycle_riding
+            state: favourable
+        grid_options:
+          columns: 12
+      - type: tile
+        entity: sensor.skyluma_home_motorcycle_riding
+        name: Fair weather for riding
+        icon: mdi:motorbike
+        color: '#d98200'
+        state_content: summary
+        tap_action: *details
+        icon_tap_action: *details
+        visibility:
+          - condition: state
+            entity: sensor.skyluma_home_motorcycle_riding
+            state: less_favourable
+        grid_options:
+          columns: 12
+      - type: tile
+        entity: sensor.skyluma_home_motorcycle_riding
+        name: Poor weather for riding
+        icon: mdi:motorbike-off
+        color: '#db4437'
+        state_content: summary
+        tap_action: *details
+        icon_tap_action: *details
+        visibility:
+          - condition: state
+            entity: sensor.skyluma_home_motorcycle_riding
+            state: unfavourable
+        grid_options:
+          columns: 12
+      - type: tile
+        entity: sensor.skyluma_home_motorcycle_riding
+        name: Riding weather unknown
+        icon: mdi:help-circle-outline
+        color: '#8a8a8a'
+        state_content: summary
+        tap_action: *details
+        icon_tap_action: *details
+        visibility:
+          - condition: state
+            entity: sensor.skyluma_home_motorcycle_riding
+            state:
+              - unknown
+              - unavailable
+        grid_options:
+          columns: 12
   - type: grid
     cards:
       - type: heading
@@ -422,6 +481,18 @@ sections:
   - type: grid
     cards:
       - type: heading
+        heading: Motorcycle riding
+        heading_style: title
+        icon: mdi:motorbike
+      - type: markdown
+        content: |-
+          {% set e = 'sensor.skyluma_home_motorcycle_riding' %}
+          {{ (state_attr(e, 'explanation') or 'No assessment at the moment.') | replace('. ', '.\n\n') }}
+
+          Weather only: the state of the road and official warnings are not known.
+  - type: grid
+    cards:
+      - type: heading
         heading: Your feedback
         heading_style: title
         icon: mdi:thumbs-up-down-outline
@@ -523,8 +594,9 @@ sections:
 
 ## What the views show
 
-- **Now**: the advice on ventilating and on drying laundry, and the "It was too
-  cold" tile while a rating is possible.
+- **Now**: the advice on ventilating, on drying laundry and on the weather for
+  riding a motorcycle, and the "It was too cold" tile while a rating is
+  possible. Leave out the tiles of an advice you have no use for.
 - **Outdoors now** and **Forecast**: temperature, how it feels, humidity, wind
   and the chance of rain in the present hour, then the days ahead.
 - **Air quality and sun**: the European AQI and the UV index with their
@@ -532,8 +604,8 @@ sections:
   the data, in the words the entities give in their `attribution` attribute,
   with links to Open-Meteo and to the licence.
 - **Details**: why the advice is what it is; for ventilation the present values
-  beside the limits and where they come from, for laundry the explanation with
-  the times and what could not be checked; what a rating would be about and how many
+  beside the limits and where they come from, for laundry and riding the
+  explanation with the times and what could not be checked; what a rating would be about and how many
   count so far; how the minimum outdoor temperature is composed, and the reset,
   which asks before it acts; and whether the data source is working.
 

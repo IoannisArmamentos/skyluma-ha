@@ -1,25 +1,40 @@
 """Activities judged from the weather forecast: suitable times and the reasons.
 
 This package is plain Python. It imports nothing from Home Assistant, and it
-asks for nothing: everything is worked out from the forecast already here.
+asks for nothing: everything is worked out from the forecasts already here.
 """
 
+from .activity import ActivityPlan, summarize
 from .explanation import PHRASES, Units, explain_laundry, summarize_laundry
-from .laundry import LaundryPlan, plan_laundry, summarize
+from .laundry import LaundryPlan, plan_laundry
+from .motorcycle import Amounts, MotorcyclePlan, plan_motorcycle, remember_amounts
+from .motorcycle_explanation import (
+    PHRASES as MOTORCYCLE_PHRASES,
+    explain_motorcycle,
+    summarize_motorcycle,
+)
 from .plan import Finding, HourVerdict, Level, Plan, StartNow, Window
 
 __all__ = [
+    "MOTORCYCLE_PHRASES",
     "PHRASES",
+    "ActivityPlan",
+    "Amounts",
     "Finding",
     "HourVerdict",
     "LaundryPlan",
     "Level",
+    "MotorcyclePlan",
     "Plan",
     "StartNow",
     "Units",
     "Window",
     "explain_laundry",
+    "explain_motorcycle",
     "plan_laundry",
+    "plan_motorcycle",
+    "remember_amounts",
     "summarize",
     "summarize_laundry",
+    "summarize_motorcycle",
 ]

@@ -28,30 +28,19 @@ when one is missing its rule is left out and named as not checked, so that
 """
 
 from dataclasses import dataclass
-from datetime import UTC, datetime, time as clock, timedelta, tzinfo
-from typing import Any, Final
+from datetime import UTC, datetime, timedelta, tzinfo
+from typing import Final
 
-from ..context import (
-    DEFAULT_POLICY,
-    FreshnessPolicy,
-    OutdoorData,
-    Quantity,
-    plausible,
-    weather_in_use,
-)
-from ..forecast import is_daytime, location_zone, sun_times
+from ..context import DEFAULT_POLICY, FreshnessPolicy, OutdoorData, Quantity, plausible
 from ..models import WeatherReading
 from . import conditions as types
+from .activity import ActivityPlan, read_forecast
 from .plan import (
-    FORECAST_INCOMPLETE,
-    HOUR,
-    SUGGESTED_FROM,
-    SUGGESTED_UNTIL,
     Finding,
     HourVerdict,
     Level,
-    Plan,
-    Window,
+    is_dry,
+    level_of,
     plan_windows,
     worst_first,
 )
@@ -71,13 +60,6 @@ RADIATION_LESS: Final = 100.0
 CALM: Final = 2.0
 WIND_LESS: Final = 11.0
 GUSTS_LESS: Final = 14.0
-# Below this chance an hour with no amount forecast still counts as dry.
-_DRY_CHANCE: Final = 20.0
-# The reason when there is no forecast to judge by.
-NO_FORECAST: Final = "no_forecast"
-_WINDOW_KEYS: Final = tuple(
-    f"{name}_{part}" for name in ("best", "next") for part in ("start", "end", "level")
-)
 
 _UNFAVOURABLE_TYPES: Final = {
     types.THUNDERSTORM: "thunderstorm",
@@ -98,65 +80,10 @@ _LESS_FAVOURABLE_TYPES: Final = {
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class LaundryPlan:
+class LaundryPlan(ActivityPlan):
     """What the forecast in use says about drying laundry outside."""
 
-    # None when no weather forecast may be used: none was received, or the
-    # last one is too old.
-    plan: Plan | None = None
-    # The time zone the hours of the day were counted in.
-    zone: tzinfo = UTC
-    # The earliest moment at which this stops describing the present even
-    # if no new forecast arrives.
-    next_change_at: datetime | None = None
-
-
-def summarize(laundry: LaundryPlan) -> dict[str, Any]:
-    """Return what the plan says as plain values, for attributes and diagnostics.
-
-    `level` is how starting now is rated and `current_conditions` the present
-    hour alone. `best_*` is the suggested time ranked first, `next_*` the
-    earliest of all that are long enough, whether or not it is among the
-    three best; both are None when no time is suitable.
-    """
-    plan = laundry.plan
-    if plan is None:
-        return {
-            "level": Level.UNKNOWN.value,
-            "reasons": [NO_FORECAST],
-            "current_conditions": Level.UNKNOWN.value,
-            "current_reasons": [NO_FORECAST],
-            "suitable_until": None,
-            "minimum_hours": MINIMUM // HOUR,
-            **dict.fromkeys(_WINDOW_KEYS),
-            "forecast_until": None,
-            "not_checked": [],
-        }
-    start, current = plan.start, plan.start.current
-    return {
-        "level": start.level.value,
-        "reasons": list(start.reasons),
-        "current_conditions": (
-            Level.UNKNOWN if current is None else current.level
-        ).value,
-        "current_reasons": (
-            [FORECAST_INCOMPLETE] if current is None else list(current.reasons)
-        ),
-        "suitable_until": start.suitable_until,
-        "minimum_hours": plan.minimum // HOUR,
-        **_window("best", plan.best),
-        **_window("next", plan.earliest),
-        "forecast_until": plan.hours[-1].time + HOUR if plan.hours else None,
-        "not_checked": list(plan.unchecked),
-    }
-
-
-def _window(name: str, window: Window | None) -> dict[str, Any]:
-    return {
-        f"{name}_start": None if window is None else window.start,
-        f"{name}_end": None if window is None else window.end,
-        f"{name}_level": None if window is None else window.level.value,
-    }
+    minimum: timedelta = MINIMUM
 
 
 def rate_hour(  # noqa: PLR0912, PLR0915 - one rule after the other
@@ -251,25 +178,14 @@ def rate_hour(  # noqa: PLR0912, PLR0915 - one rule after the other
     elif dark is None:
         unchecked.append("daylight")
 
-    if any(finding.level is Level.UNFAVOURABLE for finding in findings):
-        level = Level.UNFAVOURABLE
-    elif missing:
-        level = Level.UNKNOWN
-    else:
-        level = Level.LESS_FAVOURABLE if findings else Level.FAVOURABLE
     return HourVerdict(
         time=time,
-        level=level,
+        level=level_of(findings, missing),
         findings=worst_first(findings),
         unchecked=tuple(unchecked),
         missing=tuple(missing),
         night=night,
-        dry=(
-            "precipitation" not in missing
-            and not amount
-            and (chance is None or chance < _DRY_CHANCE)
-            and kind not in types.PRECIPITATION
-        ),
+        dry=is_dry(chance=chance, amount=amount, kind=kind),
     )
 
 
@@ -283,51 +199,31 @@ def plan_laundry(
 ) -> LaundryPlan:
     """Return what the weather forecast in use says about laundry at `now`.
 
-    `zone` is the time zone the weather answer names, when it could be
-    found; without it the answer's offset from UTC stands in, and without
-    that `local_zone`, the zone of this installation, for telling the hours
-    of the night. Nothing is asked for: the forecast is the one already here.
+    See `read_forecast` for the two time zones.
     """
     now = now.astimezone(UTC)
-    weather = outdoor.weather
-    in_use = weather_in_use(
-        weather, outdoor.weather_received_at, now=now, policy=policy
+    forecast = read_forecast(
+        now=now, outdoor=outdoor, zone=zone, local_zone=local_zone, policy=policy
     )
-    if weather is None or in_use is None:
+    if forecast is None:
         return LaundryPlan()
-
-    zone = location_zone(zone, weather.utc_offset_seconds)
-    days = sun_times(weather, zone)
-    hours_zone = zone or local_zone
-    rated: dict[datetime, HourVerdict] = {}
-    # The wording names days, and a day need not begin with a forecast hour:
-    # hours of UTC begin at half past where the offset is five and a half.
-    tomorrow = now.astimezone(hours_zone).date() + timedelta(days=1)
-    midnight = datetime.combine(tomorrow, clock.min, hours_zone).astimezone(UTC)
-    changes = [in_use.expires_at, midnight]
-    for hour in weather.hourly:
-        time = hour.time
-        if time is None or time in rated or time + HOUR <= now:
-            continue
-        changes += [time, time + HOUR]
-        # The middle of the hour decides whether it is dark, so a sunset at
-        # 16:40 darkens the hour from 16:00.
-        light = is_daytime(time + HOUR / 2, days, zone)
-        local = time.astimezone(hours_zone).hour
-        rated[time] = rate_hour(
-            hour,
-            time,
-            dark=None if light is None else not light,
-            night=not SUGGESTED_FROM <= local < SUGGESTED_UNTIL,
-            solar_radiation=weather.supports_solar_radiation is not False,
-        )
     return LaundryPlan(
-        plan=plan_windows(rated.values(), now=now, minimum=MINIMUM),
-        zone=hours_zone,
-        # Also a moment that is now: an hour that begins at this very moment
-        # leaves a run of exactly the minimum too short a moment later, and
-        # a forecast in its last moment of use is gone a moment later.
-        next_change_at=min(
-            (moment for moment in changes if moment >= now), default=None
+        plan=plan_windows(
+            (
+                rate_hour(
+                    hour.reading,
+                    hour.time,
+                    dark=hour.dark,
+                    night=hour.night,
+                    solar_radiation=(
+                        forecast.weather.supports_solar_radiation is not False
+                    ),
+                )
+                for hour in forecast.hours
+            ),
+            now=now,
+            minimum=MINIMUM,
         ),
+        zone=forecast.zone,
+        next_change_at=forecast.next_change_at,
     )

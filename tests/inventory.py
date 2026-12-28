@@ -57,7 +57,10 @@ READINGS = {**ENABLED_READINGS, **DISABLED_READINGS}
 
 # The activities judged from the forecast, which came after those. By the
 # end of their unique ID, with the end of their entity ID.
-ACTIVITIES = {"laundry_drying": "laundry_drying"}
+ACTIVITIES = {
+    "laundry_drying": "laundry_drying",
+    "motorcycle_riding": "motorcycle_riding",
+}
 ACTIVITY_ENTITY_IDS = {f"sensor.skyluma_home_{name}" for name in ACTIVITIES.values()}
 
 ENABLED_BY_DEFAULT = (
