@@ -447,9 +447,9 @@ def _value(measurement: Measurement) -> float | None:
 class VentilationRecommendationSensor(SkyLumaEntity, SensorEntity):
     """Whether to ventilate now, with the explanation as attributes."""
 
-    # The sentence repeats what the other attributes hold as values, and it
-    # changes with every reading. It is shown, not stored in the history.
-    _unrecorded_attributes = frozenset({"explanation"})
+    # The texts repeat what the other attributes hold as values, and they
+    # change with every reading. They are shown, not stored in the history.
+    _unrecorded_attributes = frozenset({"summary", "explanation"})
 
     def __init__(self, entry: SkyLumaConfigEntry) -> None:
         """Initialize the sensor."""
@@ -473,6 +473,7 @@ class VentilationRecommendationSensor(SkyLumaEntity, SensorEntity):
         thresholds = decision.thresholds
         unit = self.hass.config.units.temperature_unit
         return {
+            "summary": self._snapshots.summary,
             "explanation": self._snapshots.explanation,
             "reasons": [code.value for code in decision.reasons],
             "indoor_pm25": _value(decision.indoor_pm25),
@@ -505,7 +506,7 @@ class LaundryDryingSensor(SkyLumaEntity, SensorEntity):
     does not have the data to judge by.
     """
 
-    _unrecorded_attributes = frozenset({"explanation"})
+    _unrecorded_attributes = frozenset({"summary", "explanation"})
 
     def __init__(self, entry: SkyLumaConfigEntry) -> None:
         """Initialize the sensor."""
@@ -542,7 +543,11 @@ class LaundryDryingSensor(SkyLumaEntity, SensorEntity):
         """Return the explanation, the reasons and the suggested times."""
         summary = summarize(self._snapshots.laundry)
         del summary["level"]
-        return {"explanation": self._snapshots.laundry_explanation, **summary}
+        return {
+            "summary": self._snapshots.laundry_summary,
+            "explanation": self._snapshots.laundry_explanation,
+            **summary,
+        }
 
 
 class VentilationReasonSensor(SkyLumaEntity, SensorEntity):

@@ -34,6 +34,7 @@ from .activities import (
     Units,
     explain_laundry,
     plan_laundry,
+    summarize_laundry,
 )
 from .adaptation import (
     AdaptationState,
@@ -68,6 +69,7 @@ from .decision import (
     VentilationThresholds,
     evaluate_ventilation,
     explain,
+    summarize_decision,
 )
 from .forecast import WeatherView, build_weather_view
 from .indoor_sensors import (
@@ -208,9 +210,17 @@ class SkyLumaContext:
     @property
     def explanation(self) -> str:
         """Return the decision in words, in this instance's temperature unit."""
+        return self._in_words(explain)
+
+    @property
+    def summary(self) -> str:
+        """Return the deciding factor of the decision in a few words."""
+        return self._in_words(summarize_decision)
+
+    def _in_words(self, say: Callable[..., str]) -> str:
         language = self.hass.config.language.partition("-")[0]
         catalogues = DIRECT_PHRASES if self._coordinator.direct else PHRASES
-        return explain(
+        return say(
             self.decision,
             phrases=catalogues.get(language, catalogues["en"]),
             temperature_unit=self.hass.config.units.temperature_unit,
@@ -219,9 +229,17 @@ class SkyLumaContext:
     @property
     def laundry_explanation(self) -> str:
         """Return what the forecast says about laundry, in this instance's units."""
+        return self._laundry_in_words(explain_laundry)
+
+    @property
+    def laundry_summary(self) -> str:
+        """Return the main reason and when to hang laundry out, in a few words."""
+        return self._laundry_in_words(summarize_laundry)
+
+    def _laundry_in_words(self, say: Callable[..., str]) -> str:
         language = self.hass.config.language.partition("-")[0]
         units = self.hass.config.units
-        return explain_laundry(
+        return say(
             self.laundry,
             now=self.snapshot.created_at,
             phrases=ACTIVITY_PHRASES.get(language, ACTIVITY_PHRASES["en"]),

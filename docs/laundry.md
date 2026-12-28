@@ -116,6 +116,7 @@ the location's time zone, also across a change of the clocks.
 
 | Attribute | Content |
 | --- | --- |
+| `summary` | One line: the main reason, then when to start, or else the value behind the reason. See [below](#the-short-line). Not stored in the history. |
 | `explanation` | The state, the reasons and the best time in sentences, in the units of your Home Assistant. Not stored in the history. |
 | `reasons` | Why the state is what it is, as codes: those of the table above, `outside_suggested_hours`, `missing_temperature`, `missing_precipitation`, `missing_wind`, `missing_humidity`, `forecast_incomplete` or `no_forecast`. Empty when favourable. |
 | `current_conditions` | The present hour alone: `favourable`, `less_favourable`, `unfavourable` or `unknown`. |
@@ -129,6 +130,24 @@ the location's time zone, also across a change of the clocks.
 
 Times are instants with their offset from UTC, as Home Assistant shows them
 in your own time zone.
+
+### The short line
+
+`summary` is what the [example dashboard](dashboard.md) shows under the
+advice, such as "Dry for 4 hours · Start by 18:00" or "Rain at 12:00 · Better
+tomorrow 08:00".
+
+- **The reason** is the first obstacle ahead, with the hour it begins. "Rain"
+  is said when an amount is forecast, "Rain risk" when only its chance is high
+  enough. "Dry" means that no precipitation is forecast in any of the four
+  hours. A check that was not made is named: "Dry, sun unchecked".
+- **Start by** is the last moment that leaves four hours, not the end of the
+  suitable time, which is `next_end` or `suitable_until`.
+- **Better from**, **Better at** or **Better** with a day is when the next
+  suitable time begins. It can still be less favourable: `next_level` tells.
+  While the state is *Less favourable* only a favourable time is called
+  better. When there is not enough data for the present it reads **OK**
+  instead, because there is nothing to compare it with.
 
 ## When there is not enough data
 
@@ -153,17 +172,8 @@ forecast hour begins, from the data that is already there.
 
 Replace `skyluma_home` with the name of your device.
 
-A tile and the explanation on a dashboard:
-
-```yaml
-type: vertical-stack
-cards:
-  - type: tile
-    entity: sensor.skyluma_home_laundry_drying
-  - type: markdown
-    content: >-
-      {{ state_attr('sensor.skyluma_home_laundry_drying', 'explanation') }}
-```
+The [example dashboard](dashboard.md) shows the advice as one coloured tile,
+and the explanation in its details.
 
 A notification when it becomes favourable to hang laundry out, during the day.
 It does not fire for a time of [exactly four hours](#four-hours-means-four-hours):
@@ -184,15 +194,17 @@ conditions:
 actions:
   - action: notify.notify
     data:
-      title: Laundry
+      title: Hang laundry out now
       message: >-
-        {{ state_attr('sensor.skyluma_home_laundry_drying', 'explanation') }}
+        {{ state_attr('sensor.skyluma_home_laundry_drying', 'summary') }}
 ```
 
-A morning message with the best time of the day, if there is one today:
+A morning message with the first suitable time of the day, if there is one
+today. It names the moments between which to *start*, not the end of the
+suitable time:
 
 ```yaml
-alias: Best time for laundry today
+alias: Time for laundry today
 triggers:
   - trigger: time
     at: "07:30:00"
@@ -204,13 +216,16 @@ conditions:
 actions:
   - action: notify.notify
     data:
-      title: Laundry
+      title: Hang laundry out today
       message: >-
         {% set s = 'sensor.skyluma_home_laundry_drying' %}
-        Hang it out between
-        {{ as_local(as_datetime(state_attr(s, 'next_start'))).strftime('%H:%M') }}
-        and {{ as_local(as_datetime(state_attr(s, 'next_end'))).strftime('%H:%M') }}
-        ({{ state_attr(s, 'next_level') | replace('_', ' ') }}).
+        {% set first = as_local(as_datetime(state_attr(s, 'next_start'))) %}
+        {% set last = as_local(as_datetime(state_attr(s, 'next_end')))
+           - timedelta(hours=state_attr(s, 'minimum_hours')) %}
+        {% if first <= now() %}Start by {{ last.strftime('%H:%M') }}
+        {% elif first == last %}Start at {{ first.strftime('%H:%M') }}
+        {% else %}Start between {{ first.strftime('%H:%M') }} and {{ last.strftime('%H:%M') }}
+        {% endif %}{{ '· Not ideal' if is_state_attr(s, 'next_level', 'less_favourable') }}
 ```
 
 A message to take the laundry in, using a helper
@@ -239,10 +254,10 @@ conditions:
 actions:
   - action: notify.notify
     data:
-      title: Laundry
+      title: Take the laundry in
       message: >-
         {{ state_attr('sensor.skyluma_home_laundry_drying', 'current_reasons')
-           | join(', ') | replace('_', ' ') }}
+           | first | replace('_', ' ') | capitalize }}
 ```
 
 ## Limitations

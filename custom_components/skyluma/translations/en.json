@@ -277,6 +277,9 @@
           "explanation": {
             "name": "Explanation"
           },
+          "summary": {
+            "name": "Summary"
+          },
           "reasons": {
             "name": "All reasons"
           },
@@ -384,6 +387,9 @@
         "state_attributes": {
           "explanation": {
             "name": "Explanation"
+          },
+          "summary": {
+            "name": "Summary"
           },
           "reasons": {
             "name": "Reasons"

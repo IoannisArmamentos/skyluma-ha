@@ -5,11 +5,13 @@ does anything below.
 
 ## Ventilation recommendation on your phone
 
-A blueprint sends a notification when ventilating is recommended, with the
-explanation as its text and a **Too cold** button that counts as
-[feedback](recommendation.md#feedback) on that recommendation. The
-notification goes away when the recommendation ends. The button is left out
-when the minimum temperature is already at its upper limit.
+A blueprint sends a notification when ventilating is recommended: "Ventilate
+now" with the reason in a few words, such as "High indoor PM2.5 · 40 μg/m³",
+and a **Too cold** button that counts as
+[feedback](recommendation.md#feedback) on that recommendation. With more than
+one location the title also names the place. The notification goes away when
+the recommendation ends. The button is left out when the minimum temperature is
+already at its upper limit.
 
 1. In **Settings → Automations & scenes → Blueprints**, choose **Import
    blueprint** and enter
@@ -26,9 +28,17 @@ nothing. Each recommendation is announced once: not again after a restart
 of Home Assistant, and not again when a sensor reading was missing for a
 few minutes and the same recommendation goes on. While the reading is
 missing the notification is taken away, because "ventilate now" is not
-known then, and the dashboard reads *Insufficient data*. It is not sent
+known then, and the dashboard reads *Not enough data*. It is not sent
 again when the reading returns; the recommendation can still be rated on
 the dashboard.
+
+If you imported the blueprint before, import it again to get the shorter
+text: Home Assistant keeps the copy it has.
+
+## Laundry
+
+[Laundry drying](laundry.md#examples) has three automations to copy: when
+laundry can go out, the time to start today, and when to take it in.
 
 ## Other things worth a notification
 

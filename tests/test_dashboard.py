@@ -1,0 +1,116 @@
+"""The views of docs/dashboard.md: which advice is shown when, and in which colour."""
+
+from collections import Counter
+import io
+from pathlib import Path
+import re
+from typing import Any
+
+from homeassistant.util import yaml as yaml_util
+import pytest
+
+from custom_components.skyluma.activities import Level
+from custom_components.skyluma.adaptation import FeedbackStatus
+from custom_components.skyluma.decision import Verdict
+
+from .inventory import ACTIVITY_ENTITY_IDS, EARLIER_ENTITY_IDS, ENABLED_READINGS
+
+PAGE = Path(__file__).parents[1] / "docs" / "dashboard.md"
+RECOMMENDATION = "sensor.skyluma_home_ventilation_recommendation"
+LAUNDRY = "sensor.skyluma_home_laundry_drying"
+TOO_COLD = "button.skyluma_home_too_cold"
+GREEN, RED, AMBER = "#2e9e4f", "#db4437", "#d98200"
+BLUE, GREY = "#0288d1", "#8a8a8a"
+
+
+def views() -> list[dict[str, Any]]:
+    """Return the main view and the details as they are pasted."""
+    blocks = re.findall(r"```yaml\n(.*?)```", PAGE.read_text(), re.DOTALL)
+    return [yaml_util.parse_yaml(io.StringIO(block)) for block in blocks]
+
+
+def tiles(view: dict[str, Any], entity_id: str) -> list[dict[str, Any]]:
+    """Return the tiles of an entity."""
+    return [
+        card
+        for section in view["sections"]
+        for card in section["cards"]
+        if card["type"] == "tile" and card["entity"] == entity_id
+    ]
+
+
+def states(tile: dict[str, Any]) -> list[str]:
+    """Return the states the tile is shown in."""
+    (condition,) = tile["visibility"]
+    shown = condition["state"]
+    return [shown] if isinstance(shown, str) else list(shown)
+
+
+@pytest.mark.parametrize(
+    ("entity_id", "colours"),
+    [
+        (
+            RECOMMENDATION,
+            {
+                Verdict.VENTILATE: GREEN,
+                Verdict.DO_NOT_VENTILATE: RED,
+                Verdict.NO_RECOMMENDATION: AMBER,
+                Verdict.NO_ACTION_NEEDED: BLUE,
+                Verdict.INSUFFICIENT_DATA: GREY,
+                "unknown": GREY,
+                "unavailable": GREY,
+            },
+        ),
+        (
+            LAUNDRY,
+            {
+                Level.FAVOURABLE: GREEN,
+                Level.UNFAVOURABLE: RED,
+                Level.LESS_FAVOURABLE: AMBER,
+                Level.UNKNOWN: GREY,
+                "unavailable": GREY,
+            },
+        ),
+    ],
+)
+def test_every_state_of_an_advice_has_one_tile(
+    entity_id: str, colours: dict[str, str]
+) -> None:
+    main, details = views()
+    shown = tiles(main, entity_id)
+
+    assert Counter(state for tile in shown for state in states(tile)) == Counter(
+        dict.fromkeys(colours, 1)
+    )
+    for tile in shown:
+        assert {colours[state] for state in states(tile)} == {tile["color"]}
+        assert tile["state_content"] == "summary"
+        assert tile["tap_action"]["navigation_path"] == details["path"]
+
+
+def test_too_cold_is_offered_only_while_it_can_be_rated() -> None:
+    for view in views():
+        (tile,) = tiles(view, TOO_COLD)
+        assert states(tile) == [FeedbackStatus.ACTIVE, FeedbackStatus.PREVIOUS]
+        assert tile["visibility"][0]["entity"] == "sensor.skyluma_home_feedback"
+
+
+def test_explanations_and_limits_are_only_in_the_details() -> None:
+    main, details = (str(view) for view in views())
+    for word in ("explanation", "threshold", "ratings_needed", "recommended_at"):
+        assert word not in main
+        assert word in details
+
+
+def test_only_entities_that_are_enabled_from_the_start() -> None:
+    enabled = (
+        EARLIER_ENTITY_IDS
+        | ACTIVITY_ENTITY_IDS
+        | {f"sensor.skyluma_home_{name}" for name in ENABLED_READINGS.values()}
+    )
+    named = set(
+        re.findall(r"\b(?:sensor|button|weather)\.skyluma_home\w*", str(views()))
+    )
+    assert named <= enabled
+    assert len(named) == 19
+    assert "The views name nineteen entities" in PAGE.read_text()

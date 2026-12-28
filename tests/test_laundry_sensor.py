@@ -97,6 +97,7 @@ async def test_state_and_attributes(
     assert found.state == "unfavourable"
     assert dict(found.attributes) == {
         "options": ["favourable", "less_favourable", "unfavourable"],
+        "summary": "Dark at 17:00 · Better tomorrow 07:00",
         "explanation": (
             "Unfavourable for hanging laundry out now: after dark, from 17:00. "
             "This hour alone is less favourable, but laundry needs 4 suitable "
@@ -143,6 +144,7 @@ async def test_favourable_now_and_the_best_time(
     found = state(hass, LAUNDRY)
     assert found.state == "favourable"
     attributes = found.attributes
+    assert attributes["summary"] == "Dry for 4 hours · Start by 17:00"
     assert attributes["reasons"] == []
     assert attributes["current_conditions"] == "favourable"
     # Until the sun sets today; tomorrow's time is longer and ranked first.
@@ -159,7 +161,7 @@ async def test_favourable_now_and_the_best_time(
     assert attributes["explanation"] == (
         "Favourable for hanging laundry out now: the next 4 hours pass every "
         "check. Best time in the forecast: tomorrow 07:00 to 21:00, favourable. "
-        "Earlier: now until 21:00, favourable."
+        "Earlier: now until 21:00 (start by 17:00), favourable."
     )
 
 
@@ -378,7 +380,7 @@ async def test_explanation_is_not_recorded(
     await setup_integration(hass, mock_config_entry)
     entity = hass.data["sensor"].get_entity(LAUNDRY)
     assert entity is not None
-    assert "explanation" in entity._unrecorded_attributes
+    assert {"summary", "explanation"} <= entity._unrecorded_attributes
 
 
 async def test_set_up_exactly_on_the_hour_does_not_stay_favourable(
@@ -445,6 +447,6 @@ async def test_earliest_time_today_is_named_beside_three_better_ones(
     assert found.attributes["best_level"] == "favourable"
     assert found.attributes["best_start"] > START + 7 * HOUR
     assert (
-        "Earlier: now until 21:00, less favourable."
+        "Earlier: now until 21:00 (start by 17:00), less favourable."
         in (found.attributes["explanation"])
     )

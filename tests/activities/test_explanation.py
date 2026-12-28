@@ -46,7 +46,7 @@ def test_favourable_now_with_a_longer_time_tomorrow() -> None:
     assert said() == (
         "Favourable for hanging laundry out now: the next 4 hours pass every "
         "check. Best time in the forecast: tomorrow 07:00 to 19:00, favourable. "
-        "Earlier: now until 22:00, favourable."
+        "Earlier: now until 22:00 (start by 18:00), favourable."
     )
 
 
@@ -65,7 +65,7 @@ def test_less_favourable_now_and_a_better_time_later() -> None:
     assert said(hours=9, h1={"humidity": 70}, h2={"humidity": 70}) == (
         "Less favourable for hanging laundry out now: humidity 70%, from 14:00. "
         "Best time in the forecast: today 16:00 to 22:00, favourable. Earlier: "
-        "now until 22:00, less favourable."
+        "now until 22:00 (start by 18:00), less favourable."
     )
 
 
@@ -121,8 +121,8 @@ def test_values_in_the_units_asked_for_and_what_was_not_checked() -> None:
     assert said(hours=9, units=US, every=windy) == (
         "Less favourable for hanging laundry out now: air at 37 °F, laundry "
         "dries slowly; wind 27 mph; gusts 36 mph; air within 1.8 °F of the dew "
-        "point. Best time in the forecast: now until 22:00, less favourable. "
-        "Not checked: sunshine."
+        "point. Best time in the forecast: now until 22:00 (start by 18:00), less "
+        "favourable. Not checked: sunshine."
     )
     assert said(hours=9, units=US, every={"precipitationAmount": 2.5}).startswith(
         "Unfavourable for hanging laundry out now: too wet (up to 0.1 in per hour)."
@@ -192,7 +192,9 @@ def test_time_under_way_that_ends_on_another_day_names_it() -> None:
     until_midnight = plan_windows(hours[:11], now=NOW, minimum=timedelta(hours=4))
     assert explain_laundry(
         LaundryPlan(plan=until_midnight, zone=BRUSSELS), now=NOW
-    ).endswith("Best time in the forecast: now until 00:00, favourable.")
+    ).endswith(
+        "Best time in the forecast: now until 00:00 (start by 20:00), favourable."
+    )
 
 
 def test_time_the_clock_shows_twice_is_named_with_its_zone() -> None:
@@ -227,7 +229,9 @@ def test_phrase_missing_from_a_catalogue_is_the_english_one() -> None:
     text = explain_laundry(
         planned(weather), now=NOW, phrases={"level_favourable": "gunstig"}
     )
-    assert text.endswith("Best time in the forecast: now until 22:00, gunstig.")
+    assert text.endswith(
+        "Best time in the forecast: now until 22:00 (start by 18:00), gunstig."
+    )
     assert all(isinstance(phrase, str) for phrase in ENGLISH.values())
 
 
@@ -235,15 +239,15 @@ def test_favourable_does_not_claim_checks_that_were_not_made() -> None:
     assert said(hours=9, every={"solarRadiation": None}) == (
         "Favourable for hanging laundry out now as far as it could be checked: "
         "none of the checks made for the next 4 hours speaks against it. Best "
-        "time in the forecast: now until 22:00, favourable. Not checked: "
-        "sunshine."
+        "time in the forecast: now until 22:00 (start by 18:00), favourable. Not "
+        "checked: sunshine."
     )
     bare = {"icon": None, "windGusts": None, "dewPoint": None, "solarRadiation": None}
     assert said(hours=9, every=bare) == (
         "Favourable for hanging laundry out now as far as it could be checked: "
         "none of the checks made for the next 4 hours speaks against it. Best "
-        "time in the forecast: now until 22:00, favourable. Not checked: the "
-        "weather type, gusts, dew point and sunshine."
+        "time in the forecast: now until 22:00 (start by 18:00), favourable. Not "
+        "checked: the weather type, gusts, dew point and sunshine."
     )
 
 
@@ -252,8 +256,8 @@ def test_favourable_names_every_check_only_when_every_check_was_made() -> None:
     text = said(hours=9, h7={"solarRadiation": None})
     assert text == (
         "Favourable for hanging laundry out now: the next 4 hours pass every "
-        "check. Best time in the forecast: now until 22:00, favourable. Not "
-        "checked: sunshine."
+        "check. Best time in the forecast: now until 22:00 (start by 18:00), "
+        "favourable. Not checked: sunshine."
     )
 
 
@@ -262,8 +266,8 @@ def test_unknown_daylight_is_a_check_that_was_not_made() -> None:
     assert explain_laundry(planned(weather), now=NOW) == (
         "Favourable for hanging laundry out now as far as it could be checked: "
         "none of the checks made for the next 4 hours speaks against it. Best "
-        "time in the forecast: now until 22:00, favourable. Not checked: "
-        "daylight."
+        "time in the forecast: now until 22:00 (start by 18:00), favourable. Not "
+        "checked: daylight."
     )
 
 
@@ -293,5 +297,5 @@ def test_earlier_time_that_is_not_among_the_three_best_is_named() -> None:
     assert text == (
         "Less favourable for hanging laundry out now: humidity 70%. Best time "
         "in the forecast: Tuesday 06:00 to 14:00, favourable. Earlier: now "
-        "until 22:00, less favourable. Not checked: daylight."
+        "until 22:00 (start by 18:00), less favourable. Not checked: daylight."
     )

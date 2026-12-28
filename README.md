@@ -142,11 +142,12 @@ notice under **Settings → Repairs** says what to do.
 
 ### Dashboard and notifications
 
-- [Example dashboard](docs/dashboard.md): a view to paste once, with the
-  recommendation, its explanation, the feedback controls, the forecast and the
-  service status.
+- [Example dashboard](docs/dashboard.md): two views to paste once. The first
+  shows each advice as one coloured tile, such as "Ventilate now" or "Hang
+  laundry out now", with the forecast and the air quality beside it. A tap
+  opens the second, with the explanations, the limits and your feedback.
 - [Notifications](docs/notifications.md): a blueprint that sends the
-  recommendation to your phone, with a **Too cold** button while the minimum
+  recommendation to your phone in a few words, with a **Too cold** button while the minimum
   temperature can still rise, and triggers for
   other values such as poor air or much pollen. The **Pollen level** sensor
   is disabled at first: enable it before you build an automation on it.
@@ -257,7 +258,7 @@ Reloading the integration does not get data sooner.
   hour. Open-Meteo Direct is not affected.
 - **No official weather warnings.** Home Assistant has its own integrations
   for them, such as [MeteoAlarm](https://www.home-assistant.io/integrations/meteoalarm/).
-- The explanation sentences are in English. Entity names and states can be
+- The explanations and the short summaries are in English. Entity names and states can be
   translated; only English is included so far.
 
 ## Troubleshooting

@@ -28,13 +28,15 @@ custom_components/skyluma/
   decision/        ventilation rules                     no Home Assistant imports
     models.py        Verdict, ReasonCode, VentilationThresholds, Decision
     ventilation.py   evaluate_ventilation()
-    explanation.py   explain(): the decision in words, phrase catalogues
+    explanation.py   explain(), summarize_decision(): the decision in words,
+                     as sentences and as one line, phrase catalogues
   activities/      suitable times from the forecast      no Home Assistant imports
     conditions.py    provider codes to the weather types the rules read
     plan.py          Level, Finding, HourVerdict, plan_windows(): suggested
                      times and starting now
     laundry.py       rate_hour(), plan_laundry(): the laundry rules
-    explanation.py   explain_laundry(): the plan in words, phrase catalogue
+    explanation.py   explain_laundry(), summarize_laundry(): the plan in words,
+                     as sentences and as one line, phrase catalogue
   adaptation/      learning from "too cold" feedback     no Home Assistant imports
     models.py        AdaptationState, Recommendation, AdaptationEvent
     rules.py         track(), feedback_view(), submit_too_cold(), reset(),
@@ -323,9 +325,9 @@ neither is. Problem codes are `<endpoint>_request_failed` and
 `<endpoint>_data_<partial|stale|missing>`.
 
 Times are absolute. No entity counts an age, so nothing is written to the
-recorder between requests. The explanation sentence of the recommendation is
-excluded from the recorder (`_unrecorded_attributes`): it repeats the other
-attributes with every reading.
+recorder between requests. The explanation and the summary of the
+recommendation are excluded from the recorder (`_unrecorded_attributes`): they
+repeat the other attributes with every reading.
 
 The record is kept per source and location in memory. After a restart the
 connection sensors show the result of the first request.
@@ -684,6 +686,27 @@ phrases a catalogue lacks. A translation is a second catalogue. Since a state
 attribute has one value for all users, the language is that of the instance,
 not of the person looking. `Decision.explanation` always holds the English
 text in °C, for logs, diagnostics and tests.
+
+### One line under the advice
+
+Each kind of advice also has a `summary` attribute for dashboards and
+notifications: one line, from the same catalogue (the phrases beginning with
+`brief`). It reads what the rules found and decides nothing. An activity that
+is added later follows the same order:
+
+- The advice itself is not in the line. It belongs to the state, and the
+  dashboard and the notification have it as headline or title.
+- The main reason comes first, because a tile cuts off what does not fit. For
+  an activity it is the first hour that gives the level, and in that hour the
+  gravest finding. A check that was not made is named here too.
+- Then comes a time to act on, else the value behind the reason. "Start by" is
+  the last moment that leaves the activity's minimum, never the end of the
+  suitable time.
+
+The colours are those of `docs/dashboard.md`: green favourable, red
+unfavourable, amber in between, blue nothing to do, grey not enough data.
+`tests/test_dashboard.py` checks that every state of an advice has exactly one
+tile.
 
 ## Configuration and privacy
 
@@ -1079,7 +1102,8 @@ never unavailable. The manager compares the plan, the provider and the unit
 system with what was last told and calls only this sensor, through the same
 per-sensor listeners as the further sensors. `summarize()` gives the
 attributes and the diagnostics the same values. The explanation follows the
-unit system (°C or °F, m/s or mph, mm or in) and is not recorded.
+unit system (°C or °F, m/s or mph, mm or in) and is not recorded; the same
+holds for the summary.
 
 ## Testing
 

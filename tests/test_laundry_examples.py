@@ -91,7 +91,7 @@ async def test_take_the_laundry_in_once_for_each_turn_to_unfavourable(
     # The wet hour begins.
     await advance(hass, recorded_time, START + HOUR + timedelta(seconds=2) - NOW)
     assert state(hass, LAUNDRY).attributes["current_conditions"] == "unfavourable"
-    assert [text(call) for call in sent] == ["rain"]
+    assert [text(call) for call in sent] == ["Rain"]
 
     # A reload while it rains says nothing again.
     await hass.config_entries.async_reload(mock_config_entry.entry_id)
@@ -106,7 +106,7 @@ async def test_take_the_laundry_in_once_for_each_turn_to_unfavourable(
     server.serve()
     await advance(hass, recorded_time, REFRESH)
     assert state(hass, LAUNDRY).attributes["current_conditions"] == "unfavourable"
-    assert [text(call) for call in sent] == ["rain", "rain"]
+    assert [text(call) for call in sent] == ["Rain", "Rain"]
 
 
 async def test_take_the_laundry_in_is_silent_when_set_up_in_the_rain(
@@ -136,12 +136,10 @@ async def test_morning_message_names_todays_time_beside_three_better_ones(
     )
     server.serve()
     await setup_integration(hass, mock_config_entry)
-    sent = await automate(hass, "Best time for laundry today")
+    sent = await automate(hass, "Time for laundry today")
 
     await advance(hass, recorded_time, timedelta(minutes=12))
-    assert [text(call) for call in sent] == [
-        "Hang it out between 07:00 and 14:00 (less favourable)."
-    ]
+    assert [text(call) for call in sent] == ["Start by 10:00 · Not ideal"]
 
     # Its daily timer would outlive the test.
     await hass.services.async_call(
@@ -166,5 +164,5 @@ async def test_laundry_can_go_out_when_it_becomes_favourable(
     await advance(hass, recorded_time, START + HOUR + timedelta(seconds=2) - NOW)
     assert state(hass, LAUNDRY).state == "favourable"
     assert [call.data["message"] for call in sent] == [
-        state(hass, LAUNDRY).attributes["explanation"]
+        "Dry for 4 hours · Start by 17:00"
     ]

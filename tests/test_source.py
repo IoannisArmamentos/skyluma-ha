@@ -378,6 +378,7 @@ async def test_the_recommendation_names_the_source_that_was_asked(
         "Not enough data for a recommendation: "
         "outdoor PM2.5 is missing (Open-Meteo has not delivered it)."
     )
+    assert recommendation.attributes["summary"] == "No outdoor PM2.5 data"
 
 
 async def test_diagnostics_name_the_source_and_no_place(
