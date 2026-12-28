@@ -457,7 +457,7 @@ async def test_changing_the_source_keeps_everything_else(
     await setup_integration(hass, entry)
     before = kept(hass, entry)
     assert before["learned"] == ("14.0", "1")
-    assert len(before["entities"]) == 44
+    assert len(before["entities"]) == 45
     assert set(hosts(mock_open_meteo)) == {"skyluma.test"}
     assert "adapted by SkyLuma" in hass.states.get(PM25).attributes["attribution"]
 

@@ -34,9 +34,14 @@ custom_components/skyluma/
     conditions.py    provider codes to the weather types the rules read
     plan.py          Level, Finding, HourVerdict, plan_windows(): suggested
                      times and starting now
+    activity.py      ActivityPlan, read_forecast(), summarize(): what the
+                     activities have in common
     laundry.py       rate_hour(), plan_laundry(): the laundry rules
+    motorcycle.py    rate_hour(), plan_motorcycle(): the riding rules;
+                     remember_precipitation(): precipitation of the hours before
     explanation.py   explain_laundry(), summarize_laundry(): the plan in words,
                      as sentences and as one line, phrase catalogue
+    motorcycle_explanation.py  the same for riding, on top of it
   adaptation/      learning from "too cold" feedback     no Home Assistant imports
     models.py        AdaptationState, Recommendation, AdaptationEvent
     rules.py         track(), feedback_view(), submit_too_cold(), reset(),
@@ -47,7 +52,7 @@ custom_components/skyluma/
   indoor_sensors.py which entity a selected sensor is, over time
   units.py         temperatures between °C and the instance's unit
   entity.py        shared entity base (device, unique ID)
-  sensor.py        outdoor sensors, recommendation, reason, laundry, minimum,
+  sensor.py        outdoor sensors, recommendation, reason, activities, minimum,
                    ratings, last updates, service status, further sensors
   weather.py       weather entity with hourly and daily forecasts
   binary_sensor.py connection to each endpoint
@@ -701,7 +706,18 @@ is added later follows the same order:
   gravest finding. A check that was not made is named here too.
 - Then comes a time to act on, else the value behind the reason. "Start by" is
   the last moment that leaves the activity's minimum, never the end of the
-  suitable time. A less favourable time is always called "OK".
+  suitable time. A less favourable time for laundry is always called "OK".
+- For riding the line has all three where they fit in about 42 characters:
+  the reason, its value and the time. The reason is the gravest of all the
+  hours a ride takes (`_order`), whichever hour it is in. A gust that is no
+  reason is named by its value and never called light. No time is "OK": from
+  unfavourable to less favourable it "improves".
+
+Wind, visibility and the other values are worded in the units Home Assistant
+converts these sensors to in its unit system (`get_converted_unit`), so in
+km/h, not m/s. The unit of a single entity can be changed by the user; the
+sentences do not follow it, as they belong to no entity. No value is shown on
+the other side of a rule's limit: `_number` adds digits until it is not.
 
 The colours are those of `docs/dashboard.md`: green favourable, red
 unfavourable, amber in between, blue nothing to do, grey not enough data.
@@ -883,7 +899,7 @@ coordinator.
 
 Twenty-three sensors show the other values of the two answers: four in use
 on a new location, nineteen disabled until the user enables them. With the
-[laundry sensor](#activities) a new location has 25 entities in use and 44 at
+[activity sensors](#activities) a new location has 26 entities in use and 45 at
 most. `readings.py` builds one
 `Reading` per sensor from the answers already received, beside the snapshot
 and for the same moment. Like the weather view, the readings never feed back:
@@ -1019,12 +1035,14 @@ enumeration.
 
 ## Activities
 
-`activities/` judges an activity from the hourly weather forecast: so far
-drying laundry outside. It is plain Python, takes the answers already
+`activities/` judges an activity from the hourly forecasts: drying laundry
+outside and riding a motorcycle. It is plain Python, takes the answers already
 received and asks for nothing. Like the weather view and the further sensors
 it is built beside the snapshot, for the same moment, and never feeds back:
 the ventilation decision, the adaptation and the health model do not know it
-exists. Nothing of it is stored, and it has no options.
+exists. Nothing of it is stored, and it has no options. Each activity has a
+module with its own rules and limits; reading the forecast, choosing times,
+rating starting now and the attributes are shared.
 
 ### Same rules as the web application
 
@@ -1040,6 +1058,8 @@ planner of the SkyLuma web application, with its default settings:
   rules. Optional data that is missing leaves its rule unchecked and is
   named. The limits are constants at the top of the module;
   [Laundry drying](laundry.md) lists them.
+- `motorcycle.py` does the same for riding; [Motorcycle riding](motorcycle.md)
+  lists the limits and what each rests on.
 - `plan.py` turns rated hours into suggested times: runs of favourable and
   less favourable hours of the minimum length, ended by anything else, by a
   gap and by the hours from 22:00 to 06:00; ranked favourable first, then
@@ -1048,11 +1068,12 @@ planner of the SkyLuma web application, with its default settings:
   the list is cut: the application shows no such value, so its list and
   ranking are untouched.
 
-`tests/fixtures/activities/laundry_parity.json` holds generated forecasts
-with the answers of the application's own engine, at the revision the file
-names. `tests/activities/test_application_parity.py` requires the same hours,
-findings and times from this code. The fixture is made by running that engine
-and is never made from the code under test.
+`laundry_parity.json` and `motorcycle_parity.json` in
+`tests/fixtures/activities/` hold generated forecasts with the answers of the
+application's own engine, at the revision each file names.
+`tests/activities/test_application_parity.py` requires the same hours, findings
+and times from this code. The fixtures are made by running that engine and are
+never made from the code under test.
 
 What differs, on purpose:
 
@@ -1064,19 +1085,24 @@ What differs, on purpose:
 | Day and night | From the answer's `daylight` list and the named zone or offset | `is_daytime()` of the weather entity: also today's sunrise and sunset of the current conditions, and a sunrise and sunset that enclose the moment when the zone is unknown |
 | Forecast in use | Its own notion of an out-of-date forecast | `weather_in_use()`: six hours, as for the weather entity |
 | Time zone unknown | The browser's zone tells the night | The zone of the Home Assistant instance |
-| Rule kinds (safety, practical, comfort) | Shown | Not kept |
+| Rule kinds (safety, practical, comfort) | Shown | Not kept; [Motorcycle riding](motorcycle.md#where-the-limits-come-from) names them |
+| Riding | | Several differences, each with its reason, in [Motorcycle riding](motorcycle.md#where-it-differs-from-the-application). `divergence()` in `tests/activities/parity.py` finds each in the forecast; an hour rated otherwise for any other reason fails the test |
 
 ### Starting now
 
-The application lists times; a sensor needs one state. `plan.py` rates
-starting now from every forecast hour that begins before the minimum has
-passed, counted from the present moment: four hours on the hour, five
-otherwise. A known obstacle in one of them, or an hour of the night, makes it
-unfavourable; otherwise missing data, a gap in the forecast or a forecast
-that ends too soon makes it unknown; otherwise it is as good as the worst of those hours. This is the
-level of the best time the application would offer from now on, when it
-offers one. The present hour alone is kept beside it (`current_conditions`),
-so that a favourable hour before rain is not mistaken for a time to start.
+The application lists times; a sensor needs one state. `plan.py` rates starting
+now from every forecast hour that begins before the minimum has passed, counted
+from the present moment: for laundry four hours on the hour, five otherwise;
+for riding one or two. A known obstacle in one of them, or for laundry an hour
+of the night, makes it unfavourable; otherwise missing data, a gap in the
+forecast or a forecast that ends too soon makes it unknown; otherwise it is as
+good as the worst of those hours. For riding an hour of the night is no
+obstacle by itself (`any_hour`): the weather at 23:00 is what it is, and
+darkness already lowers the hour. Times are suggested by day only for both.
+This is the level of the best time the application would offer from now on,
+when it offers one. The present hour alone is kept beside it
+(`current_conditions`), so that a favourable hour before rain is not mistaken
+for a time to start.
 
 ### Time
 
@@ -1084,28 +1110,29 @@ A plan holds no "now": its times are the starts of forecast hours. It changes
 when a forecast hour begins, the forecast's six hours of use end or a new day
 begins at the location (the texts name days, and midnight lies inside a
 forecast hour where the offset from UTC is not a whole hour), and
-`LaundryPlan.next_change_at` names that moment. The manager adds it to the
-moments it wakes up for, so the sensor follows the clock between answers
-without a request. The minimum is strict, so a run of exactly four hours is
-a time to start only at the very moment its first hour begins. A plan made
-at exactly such a moment, or in the last moment of the forecast's use, is
-therefore due again at once: `next_change_at` is that same moment, and the
-manager, which acts one second after a change is due, works it out once
-more and then waits for the next hour. Hours are compared as instants; the location's time zone
-is only used for the hours of the night, the calendar day of the sun times
-and the wording, so a change of the clocks needs no special case. A time the
-clock shows twice is written with its zone name.
+`ActivityPlan.next_change_at` names that moment. For riding the end of the
+air-quality answer's two hours is one too. The manager adds it to the moments
+it wakes up for, so the sensor follows the clock between answers without a
+request. The minimum is strict, so a run of exactly four hours is a time to
+start only at the very moment its first hour begins. A plan made at exactly
+such a moment, or in the last moment of the forecast's use, is therefore due
+again at once: `next_change_at` is that same moment, and the manager, which
+acts one second after a change is due, works it out once more and then waits
+for the next hour. Hours are compared as instants; the location's time zone is
+only used for the hours of the night, the calendar day of the sun times and the
+wording, so a change of the clocks needs no special case. A time the clock
+shows twice is written with its zone name.
 
 ### Entity
 
-`LaundryDryingSensor` is an enumeration of the three levels; without enough
-data its state is Home Assistant's `unknown` and the reasons say why. It is
-never unavailable. The manager compares the plan, the provider and the unit
-system with what was last told and calls only this sensor, through the same
-per-sensor listeners as the further sensors. `summarize()` gives the
-attributes and the diagnostics the same values. The explanation follows the
-unit system (°C or °F, m/s or mph, mm or in) and is not recorded; the same
-holds for the summary.
+`ActivitySensor`, one for each activity, is an enumeration of the three levels;
+without enough data its state is Home Assistant's `unknown` and the reasons say
+why. It is never unavailable. The manager compares the plan, the provider and
+the unit system with what was last told and calls only the sensor concerned,
+through the same per-sensor listeners as the further sensors. `summarize()`
+gives the attributes and the diagnostics the same values. The explanation
+follows the unit system (°C or °F, km/h or mph, mm or in, m or ft) and is not
+recorded; the same holds for the summary.
 
 ## Testing
 
@@ -1129,6 +1156,8 @@ what is written and asked, two locations, outage and recovery).
 The activities are tested as plain Python in `tests/activities/`: the hour
 rules at their limits, the suggested times, starting now, time zones and
 changes of the clocks, the wording, and the comparison with the web
-application's answers. `tests/test_laundry_sensor.py` tests the sensor in
-Home Assistant: states and attributes, following the clock without a request,
-an old forecast, both sources and the unit system.
+application's answers. `tests/test_laundry_sensor.py` and
+`tests/test_motorcycle_sensor.py` test the sensors in Home Assistant: states
+and attributes, following the clock without a request, an old forecast, both
+sources and the unit system. The automations of the two pages are run as they
+are written there.

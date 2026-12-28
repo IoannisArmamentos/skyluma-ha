@@ -40,6 +40,12 @@ text: Home Assistant keeps the copy it has.
 [Laundry drying](laundry.md#examples) has three automations to copy: when
 laundry can go out, the time to start today, and when to take it in.
 
+## Motorcycle riding
+
+[Motorcycle riding](motorcycle.md#examples) has two automations to copy: a
+message before work unless the weather is favourable, and one when it turns
+favourable during the day.
+
 ## Other things worth a notification
 
 These need no blueprint: in a new automation choose the entity, the trigger

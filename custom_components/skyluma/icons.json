@@ -24,6 +24,12 @@
           "less_favourable": "mdi:tshirt-crew-outline"
         }
       },
+      "motorcycle_riding": {
+        "default": "mdi:motorbike",
+        "state": {
+          "unfavourable": "mdi:motorbike-off"
+        }
+      },
       "min_outdoor_temperature": {
         "default": "mdi:thermometer-low"
       },

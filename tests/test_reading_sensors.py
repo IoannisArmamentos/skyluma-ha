@@ -193,7 +193,7 @@ def earlier(hass: HomeAssistant, device: str = "skyluma_home") -> dict[str, Any]
 # --- Which sensors there are -----------------------------------------------------
 
 
-async def test_new_location_has_25_entities_in_use_and_44_at_most(
+async def test_new_location_has_26_entities_in_use_and_45_at_most(
     hass: HomeAssistant,
     entity_registry: er.EntityRegistry,
     mock_skyluma: AiohttpClientMocker,
@@ -204,10 +204,10 @@ async def test_new_location_has_25_entities_in_use_and_44_at_most(
     entries = er.async_entries_for_config_entry(
         entity_registry, mock_config_entry.entry_id
     )
-    assert (ENABLED_BY_DEFAULT, AT_MOST) == (25, 44)
-    assert len(entries) == 44
+    assert (ENABLED_BY_DEFAULT, AT_MOST) == (26, 45)
+    assert len(entries) == 45
     in_use = {item.entity_id for item in entries if item.disabled_by is None}
-    assert len(in_use) == 25
+    assert len(in_use) == 26
     assert in_use == {
         *EARLIER_ENTITY_IDS,
         *ACTIVITY_ENTITY_IDS,
@@ -318,7 +318,7 @@ async def test_states_of_all_once_enabled(
 
     await enable_all(mock_config_entry)
 
-    assert len(hass.states.async_entity_ids()) == 44
+    assert len(hass.states.async_entity_ids()) == 45
     for key, (value, unit, device_class, state_class) in RECORDED.items():
         found = state(hass, key)
         assert (
@@ -845,7 +845,7 @@ async def test_sensors_cause_no_requests(
                     reading_id(key), disabled_by=er.RegistryEntryDisabler.USER
                 )
             await settle()
-            assert len(hass.states.async_entity_ids()) == 21
+            assert len(hass.states.async_entity_ids()) == 22
         # Three hours of hour changes and regular requests.
         for _ in range(18):
             await advance(hass, recorded_time, WEATHER_REFRESH)
@@ -908,7 +908,7 @@ async def test_disabled_sensor_is_not_there_and_comes_and_goes(
     entity_registry.async_update_entity(ozone, disabled_by=None)
     await settle()
     assert state(hass, "ozone").state == "50.0"
-    assert len(hass.states.async_entity_ids()) == 26
+    assert len(hass.states.async_entity_ids()) == 27
 
     # Disabled by the user, it is gone and stays so.
     entity_registry.async_update_entity(
@@ -921,7 +921,7 @@ async def test_disabled_sensor_is_not_there_and_comes_and_goes(
     item = entity_registry.async_get(ozone)
     assert item is not None
     assert item.disabled_by is er.RegistryEntryDisabler.USER
-    assert len(hass.states.async_entity_ids()) == 25
+    assert len(hass.states.async_entity_ids()) == 26
     assert server.requests == requests
 
     # One of the four can be disabled like any other, and the rest stays.
@@ -1010,7 +1010,7 @@ async def test_two_locations_have_their_own_values(
     assert (aqi.state, aqi.attributes["category"]) == ("90.0", "very_poor")
     assert state(hass, "uv_index").state == "1.0"
     assert state(hass, "uv_index", "skyluma_cabin").state == STATE_UNKNOWN
-    assert len(hass.states.async_entity_ids()) == 50
+    assert len(hass.states.async_entity_ids()) == 52
 
     # 13:00 comes first, and with it the next forecast hour.
     await advance(hass, recorded_time, timedelta(minutes=42))
@@ -1039,4 +1039,4 @@ async def test_two_locations_have_their_own_values(
     await hass.async_block_till_done()
     assert hass.states.get(reading_id("european_aqi", "skyluma_cabin")) is None
     assert state(hass, "european_aqi").state == "20.0"
-    assert len(hass.states.async_entity_ids()) == 25
+    assert len(hass.states.async_entity_ids()) == 26

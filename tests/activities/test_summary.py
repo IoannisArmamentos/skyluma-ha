@@ -16,7 +16,7 @@ from custom_components.skyluma.activities import (
 from custom_components.skyluma.activities.explanation import (
     _BRIEF_ORDER,
     ENGLISH,
-    _Explainer,
+    Explainer,
 )
 from custom_components.skyluma.activities.laundry import (
     _LESS_FAVOURABLE_TYPES,
@@ -347,7 +347,7 @@ def test_amount_that_is_not_none_is_never_shown_as_none(
     millimetres: float, metric: str, imperial: str
 ) -> None:
     for unit, expected in (("mm", metric), ("in", imperial)):
-        explainer = _Explainer(LaundryPlan(), NOW, ENGLISH, Units(precipitation=unit))
+        explainer = Explainer(LaundryPlan(), NOW, ENGLISH, Units(precipitation=unit))
         assert explainer._amount(millimetres) == expected
     if millimetres >= 0.1:
         wet = {"precipitationProbability": None, "precipitationAmount": millimetres}
@@ -377,3 +377,20 @@ def test_plan_is_due_again_when_the_day_changes_at_the_location(
     assert at != before
     assert "tomorrow" in summarize_laundry(before, now=midnight - HOUR / 60).lower()
     assert "tomorrow" not in summarize_laundry(at, now=midnight)
+
+
+@pytest.mark.parametrize(
+    ("values", "said"),
+    [
+        ({"humidity": 65.3}, "humidity 65.3%"),
+        ({"humidity": 85.4}, "humidity 85.4%"),
+        ({"temperature": 11.8, "dewPoint": 2}, "air at 11.8 °C"),
+        ({"windSpeed": 1.97}, "little wind (1.97 m/s)"),
+        ({"solarRadiation": 99.7}, "little sunshine (99.7 W/m²)"),
+        ({"precipitationProbability": 39.6}, "39.6% chance"),
+    ],
+)
+def test_no_value_is_shown_on_the_other_side_of_a_limit(
+    values: dict[str, Any], said: str
+) -> None:
+    assert said in explain_laundry(plan(hours=9, every=values), now=NOW)

@@ -23,10 +23,13 @@ very moment its first hour begins; a moment later too little of it is left.
 A plan made at exactly such a moment is therefore due again at once.
 """
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from enum import StrEnum
+from typing import Final
+
+from .conditions import PRECIPITATION
 
 HOUR = timedelta(hours=1)
 MAX_WINDOWS = 3
@@ -50,7 +53,21 @@ class Level(StrEnum):
 
 _RANK = {Level.FAVOURABLE: 1, Level.LESS_FAVOURABLE: 0}
 # Kinds where a lower value is worse, for picking the worst of several hours.
-_LOWER_IS_WORSE = frozenset({"cold_air", "freezing_air", "calm", "near_dew", "low_sun"})
+_LOWER_IS_WORSE = frozenset(
+    {
+        "cold_air",
+        "freezing_air",
+        "frostbite",
+        "near_freezing",
+        "ice_possible",
+        "visibility",
+        "calm",
+        "near_dew",
+        "low_sun",
+    }
+)
+# Below this chance an hour with no amount forecast still counts as dry.
+_DRY_CHANCE: Final = 20.0
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -59,13 +76,16 @@ class Finding:
 
     kind: str
     level: Level
-    # What the rule compared: °C, m/s, %, W/m² or a temperature difference.
+    # What the rule compared: °C, m/s, %, W/m², m or a temperature difference.
     value: float | None = None
     # Precipitation: its chance in % and its amount in mm.
     chance: float | None = None
     amount: float | None = None
     # The weather type, when that is the reason.
     condition: str | None = None
+    # Air quality: whose index, "european" or "us", and its category.
+    scale: str | None = None
+    category: str | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -83,6 +103,10 @@ class HourVerdict:
     night: bool
     # No precipitation is forecast at all, by amount, chance and weather type.
     dry: bool
+    # The forecast wind and gust in m/s, for an activity that names them also
+    # where they are no reason.
+    wind: float | None = None
+    gusts: float | None = None
 
     @property
     def reasons(self) -> tuple[str, ...]:
@@ -182,6 +206,33 @@ def worst_first(findings: Iterable[Finding]) -> tuple[Finding, ...]:
     return tuple(sorted(findings, key=lambda finding: -_severity(finding)))
 
 
+def level_of(findings: Iterable[Finding], missing: Collection[str]) -> Level:
+    """Return the level of an hour with these findings and gaps in needed data.
+
+    A known problem stays visible beside missing data, and an hour that lacks
+    needed data is never favourable by default.
+    """
+    levels = {finding.level for finding in findings}
+    if Level.UNFAVOURABLE in levels:
+        return Level.UNFAVOURABLE
+    if missing:
+        return Level.UNKNOWN
+    return Level.LESS_FAVOURABLE if levels else Level.FAVOURABLE
+
+
+def is_dry(*, chance: float | None, amount: float | None, kind: str | None) -> bool:
+    """Return whether no precipitation is forecast, by amount, chance and type.
+
+    Never so when neither an amount nor a chance is known.
+    """
+    return (
+        not (chance is None and amount is None)
+        and not amount
+        and (chance is None or chance < _DRY_CHANCE)
+        and kind not in PRECIPITATION
+    )
+
+
 def _measure(finding: Finding) -> float | None:
     for value in (finding.value, finding.amount, finding.chance):
         if value is not None:
@@ -275,7 +326,11 @@ def _limiting(hours: Iterable[HourVerdict]) -> tuple[Finding, ...]:
 
 
 def _start_now(
-    hours: Sequence[HourVerdict], now: datetime, minimum: timedelta
+    hours: Sequence[HourVerdict],
+    now: datetime,
+    minimum: timedelta,
+    *,
+    any_hour: bool,
 ) -> StartNow:
     at = {hour.time: hour for hour in hours}
     current = next(
@@ -286,7 +341,9 @@ def _start_now(
 
     suitable_until = None
     moment = current.time
-    while (hour := at.get(moment)) is not None and hour.fits:
+    while (hour := at.get(moment)) is not None and (
+        hour.level in _RANK if any_hour else hour.fits
+    ):
         moment += HOUR
         suitable_until = moment
 
@@ -312,7 +369,9 @@ def _start_now(
         for finding in hour.findings
         if finding.level is Level.UNFAVOURABLE
     ]
-    night = any(hour.night and hour.level is not Level.UNFAVOURABLE for hour in there)
+    night = not any_hour and any(
+        hour.night and hour.level is not Level.UNFAVOURABLE for hour in there
+    )
     if unfavourable or night:
         return replace(
             start,
@@ -341,9 +400,18 @@ def _earliest(ranked: Iterable[Window], now: datetime) -> Window | None:
 
 
 def plan_windows(
-    hours: Iterable[HourVerdict], *, now: datetime, minimum: timedelta
+    hours: Iterable[HourVerdict],
+    *,
+    now: datetime,
+    minimum: timedelta,
+    any_hour: bool = False,
 ) -> Plan:
-    """Return the suggested times among rated hours, none of them over at `now`."""
+    """Return the suggested times among rated hours, none of them over at `now`.
+
+    `any_hour` says that the activity can be started at any hour of the day:
+    starting now is then rated in the night as well. Times are suggested by
+    day only, whatever it says.
+    """
     hours = tuple(sorted(hours, key=lambda hour: hour.time))
 
     def length(window: Window) -> timedelta:
@@ -381,7 +449,7 @@ def plan_windows(
     return Plan(
         hours=hours,
         minimum=minimum,
-        start=_start_now(hours, now, minimum),
+        start=_start_now(hours, now, minimum, any_hour=any_hour),
         windows=windows,
         best=ranked[0] if ranked else None,
         # Sorting keeps the ranking among those that start together.

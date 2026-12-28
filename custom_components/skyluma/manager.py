@@ -6,7 +6,13 @@ from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import Any
 
-from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, EVENT_CORE_CONFIG_UPDATE
+from homeassistant.components.sensor import SensorDeviceClass
+from homeassistant.const import (
+    ATTR_UNIT_OF_MEASUREMENT,
+    EVENT_CORE_CONFIG_UPDATE,
+    UnitOfLength,
+    UnitOfSpeed,
+)
 from homeassistant.core import (
     CALLBACK_TYPE,
     CoreState,
@@ -29,12 +35,20 @@ from homeassistant.helpers.start import async_at_started
 from homeassistant.util import dt as dt_util
 
 from .activities import (
-    PHRASES as ACTIVITY_PHRASES,
+    MOTORCYCLE_PHRASES,
+    PHRASES as LAUNDRY_PHRASES,
+    ActivityPlan,
     LaundryPlan,
+    MotorcyclePlan,
+    Precipitation,
     Units,
     explain_laundry,
+    explain_motorcycle,
     plan_laundry,
+    plan_motorcycle,
+    remember_precipitation,
     summarize_laundry,
+    summarize_motorcycle,
 )
 from .adaptation import (
     AdaptationState,
@@ -93,8 +107,9 @@ ABSENT_SENSOR_GRACE = timedelta(minutes=2)
 
 DEFAULT_THRESHOLDS = VentilationThresholds()
 
-# The key the laundry sensor is told of its changes by.
+# The keys the activity sensors are told of their changes by.
 LAUNDRY_KEY = "laundry_drying"
+MOTORCYCLE_KEY = "motorcycle_riding"
 
 
 def thresholds_from_options(options: Mapping[str, Any]) -> VentilationThresholds:
@@ -198,6 +213,10 @@ class SkyLumaContext:
         self.weather: WeatherView
         self.readings: Readings
         self.laundry: LaundryPlan
+        self.motorcycle: MotorcyclePlan
+        # The precipitation forecast for the hours just past, which a new
+        # answer no longer has. In memory only.
+        self._precipitation: Precipitation = {}
         self._update()
 
     @property
@@ -229,24 +248,52 @@ class SkyLumaContext:
     @property
     def laundry_explanation(self) -> str:
         """Return what the forecast says about laundry, in this instance's units."""
-        return self._laundry_in_words(explain_laundry)
+        return self._activity_in_words(explain_laundry, self.laundry, LAUNDRY_PHRASES)
 
     @property
     def laundry_summary(self) -> str:
         """Return the main reason and when to hang laundry out, in a few words."""
-        return self._laundry_in_words(summarize_laundry)
+        return self._activity_in_words(summarize_laundry, self.laundry, LAUNDRY_PHRASES)
 
-    def _laundry_in_words(self, say: Callable[..., str]) -> str:
+    @property
+    def motorcycle_explanation(self) -> str:
+        """Return what the forecast says about riding, in this instance's units."""
+        return self._activity_in_words(
+            explain_motorcycle, self.motorcycle, MOTORCYCLE_PHRASES
+        )
+
+    @property
+    def motorcycle_summary(self) -> str:
+        """Return the main reason and the next useful time, in a few words."""
+        return self._activity_in_words(
+            summarize_motorcycle, self.motorcycle, MOTORCYCLE_PHRASES
+        )
+
+    def _activity_in_words(
+        self,
+        say: Callable[..., str],
+        activity: ActivityPlan,
+        catalogues: Mapping[str, Mapping[str, str]],
+    ) -> str:
         language = self.hass.config.language.partition("-")[0]
         units = self.hass.config.units
         return say(
-            self.laundry,
+            activity,
             now=self.snapshot.created_at,
-            phrases=ACTIVITY_PHRASES.get(language, ACTIVITY_PHRASES["en"]),
+            phrases=catalogues.get(language, catalogues["en"]),
+            # The units Home Assistant converts the sensors of this location to.
+            # What a user sets for a single entity is that entity's alone.
             units=Units(
                 temperature=units.temperature_unit,
-                wind_speed=units.wind_speed_unit,
+                wind_speed=units.get_converted_unit(
+                    SensorDeviceClass.WIND_SPEED, UnitOfSpeed.METERS_PER_SECOND
+                )
+                or UnitOfSpeed.METERS_PER_SECOND,
                 precipitation=units.accumulated_precipitation_unit,
+                distance=units.get_converted_unit(
+                    SensorDeviceClass.DISTANCE, UnitOfLength.METERS
+                )
+                or UnitOfLength.METERS,
             ),
         )
 
@@ -364,13 +411,23 @@ class SkyLumaContext:
             outdoor=self._coordinator.data,
             zone=self._coordinator.environment_time_zone,
         )
-        # And what the forecast says about laundry: from the forecast that is
-        # already here, for the same moment.
+        # And what the forecast says about the activities: from the forecasts
+        # that are already here, for the same moment.
+        now, outdoor = self.snapshot.created_at, self._coordinator.data
+        zone = self._coordinator.time_zone
+        local_zone = dt_util.get_default_time_zone()
         self.laundry = plan_laundry(
-            now=self.snapshot.created_at,
-            outdoor=self._coordinator.data,
-            zone=self._coordinator.time_zone,
-            local_zone=dt_util.get_default_time_zone(),
+            now=now, outdoor=outdoor, zone=zone, local_zone=local_zone
+        )
+        self._precipitation = remember_precipitation(
+            self._precipitation, now=now, outdoor=outdoor
+        )
+        self.motorcycle = plan_motorcycle(
+            now=now,
+            outdoor=outdoor,
+            zone=zone,
+            local_zone=local_zone,
+            earlier=self._precipitation,
         )
 
     def weather_at(self, now: datetime) -> WeatherView:
@@ -590,6 +647,7 @@ class SkyLumaContext:
                 self.weather.next_change_at,
                 self.readings.next_change_at,
                 self.laundry.next_change_at,
+                self.motorcycle.next_change_at,
             )
             if moment is not None
         ]
@@ -655,9 +713,10 @@ class SkyLumaContext:
         provider = self.weather.provider
         unit = self.hass.config.units.temperature_unit
         return {
-            # The laundry sensor is told on its own in the same way. Its
-            # sentence names values in the units of the instance.
+            # The activity sensors are told on their own in the same way. Their
+            # sentences name values in the units of the instance.
             LAUNDRY_KEY: (self.laundry, provider, self.hass.config.units),
+            MOTORCYCLE_KEY: (self.motorcycle, provider, self.hass.config.units),
             **{
                 key: (
                     reading,

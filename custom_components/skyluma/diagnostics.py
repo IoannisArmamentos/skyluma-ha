@@ -102,6 +102,12 @@ async def async_get_config_entry_diagnostics(
             **summarize(runtime.context.laundry),
             "next_change_at": runtime.context.laundry.next_change_at,
         },
+        # The same about riding a motorcycle.
+        "motorcycle": {
+            **summarize(runtime.context.motorcycle),
+            "uses_air_quality": runtime.context.motorcycle.uses_air_quality,
+            "next_change_at": runtime.context.motorcycle.next_change_at,
+        },
         "snapshot": asdict(runtime.context.snapshot),
         "decision": asdict(runtime.context.decision),
         "adaptation": {

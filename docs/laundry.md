@@ -117,7 +117,7 @@ the location's time zone, also across a change of the clocks.
 | Attribute | Content |
 | --- | --- |
 | `summary` | One line: the main reason, then when to start, or else the value behind the reason. See [below](#the-short-line). Not stored in the history. |
-| `explanation` | The state, the reasons and the best time in sentences, in the units of your Home Assistant. Not stored in the history. |
+| `explanation` | The state, the reasons and the best time in sentences, in the units your unit system converts sensors to, such as km/h for wind. A unit chosen for a single entity does not change them. Not stored in the history. |
 | `reasons` | Why the state is what it is, as codes: those of the table above, `outside_suggested_hours`, `missing_temperature`, `missing_precipitation`, `missing_wind`, `missing_humidity`, `forecast_incomplete` or `no_forecast`. Empty when favourable. |
 | `current_conditions` | The present hour alone: `favourable`, `less_favourable`, `unfavourable` or `unknown`. |
 | `current_reasons` | Everything that is not favourable about the present hour, unfavourable first. |

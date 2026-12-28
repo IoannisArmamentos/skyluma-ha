@@ -23,12 +23,14 @@ that ship with Home Assistant.
   with the outdoor forecast and explains itself in a sentence.
 - **Laundry drying**: whether laundry hung out now would dry, and the best
   time in the forecast to hang it out, from the hourly forecast.
+- **Motorcycle riding**: whether the forecast weather suits riding now, and when
+  it does next, from the same forecast.
 - **Feedback**: a **Too cold** button that raises the lowest outdoor
   temperature for ventilating.
 - **Status entities** that tell whether the data source answers and how old
   the data is.
 
-Each location is one device with 44 entities, 25 of them in use from the start.
+Each location is one device with 45 entities, 26 of them in use from the start.
 [Entities](docs/entities.md) lists them all with their states and attributes.
 
 The integration advises only. It never opens a window or switches a device.
@@ -69,6 +71,22 @@ The sensor also names the best time in the forecast of about 48 hours, at
 least four hours long and between 06:00 and 22:00. It needs no sensor of your
 own and makes no request. [Laundry drying](docs/laundry.md) has the exact
 limits, the attributes and examples for dashboards and automations.
+
+### Motorcycle riding
+
+The **Motorcycle riding** sensor rates the weather for a ride of an hour that
+starts *now*. It judges the weather only: it does not know whether the road is
+wet or icy, and *Favourable* never means that riding is safe.
+
+| State | When |
+| --- | --- |
+| Favourable | No rain worth mentioning, gusts below 50 km/h (14 m/s), 8 °C or more, clear view, daylight. |
+| Less favourable | Some rain now or in the hours before, gusts from 50 km/h (14 m/s), wind from 32 km/h (9 m/s) while the gust is unknown, cold or hot, reduced visibility, poor air or darkness. |
+| Unfavourable | 2 mm of rain or more in an hour, gusts from 61 km/h (17 m/s), a thunderstorm, snow, freezing rain, precipitation in near-freezing air, dense fog or very poor air. |
+| Unknown | The forecast lacks the data to judge the next hour. |
+
+[Motorcycle riding](docs/motorcycle.md) has all limits with their sources, the
+attributes and examples for automations.
 
 ### Indoor sensors
 
@@ -143,8 +161,8 @@ notice under **Settings → Repairs** says what to do.
 ### Dashboard and notifications
 
 - [Example dashboard](docs/dashboard.md): two views to paste once. The first
-  shows each advice as one coloured tile, such as "Ventilate now" or "Hang
-  laundry out now", with the forecast and the air quality beside it. A tap
+  shows each advice as one coloured tile, such as "Ventilate now", "Hang
+  laundry out now" or "Good weather for riding", with the forecast and the air quality beside it. A tap
   opens the second, with the explanations, the limits and your feedback.
 - [Notifications](docs/notifications.md): a blueprint that sends the
   recommendation to your phone in a few words, with a **Too cold** button while the minimum
@@ -252,6 +270,8 @@ Reloading the integration does not get data sooner.
   Wind, rain, humidity, CO₂, noise and security are not considered.
 - **Laundry drying uses fixed rules of thumb.** Its limits cannot be changed,
   and it does not consider pollen.
+- **Motorcycle riding judges the weather at one place.** Road conditions,
+  traffic, the weather along a route and official warnings are not known to it.
 - **Only "too cold" is learned**, and it only raises the minimum temperature.
 - **With an older SkyLuma server a shower can show one hour late** in the
   weather condition; the rain amounts and probabilities are in the right
@@ -299,6 +319,7 @@ Assistant.
 - [Entities](docs/entities.md)
 - [Ventilation recommendation and feedback](docs/recommendation.md)
 - [Laundry drying](docs/laundry.md)
+- [Motorcycle riding](docs/motorcycle.md)
 - [Notifications](docs/notifications.md)
 - [Example dashboard](docs/dashboard.md)
 - [Architecture](docs/architecture.md)

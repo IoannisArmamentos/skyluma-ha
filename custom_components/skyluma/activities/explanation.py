@@ -1,14 +1,16 @@
-"""Puts what the forecast says about drying laundry into words.
+"""Puts what the forecast says about an activity into words, first laundry.
 
 The wording lives in a catalogue of phrases, one per language, as for the
 ventilation decision. The rules work in °C, m/s and mm; values are shown in
 the units asked for, and times in the time zone the hours were counted in.
 """
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta, tzinfo
 
+from . import laundry as rules
+from .activity import ActivityPlan
 from .laundry import LaundryPlan
 from .plan import (
     HOUR,
@@ -23,17 +25,19 @@ from .plan import (
 
 CELSIUS = "°C"
 FAHRENHEIT = "°F"
+KILOMETRES_PER_HOUR = "km/h"
 MILES_PER_HOUR = "mph"
 INCHES = "in"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Units:
-    """The units values are shown in: °C or °F, m/s or mph, mm or in."""
+    """The units values are shown in: °C or °F, m/s, km/h or mph, mm or in, m or ft."""
 
     temperature: str = CELSIUS
     wind_speed: str = "m/s"
     precipitation: str = "mm"
+    distance: str = "m"
 
 
 ENGLISH: Mapping[str, str] = {
@@ -182,7 +186,7 @@ ENGLISH: Mapping[str, str] = {
 # The catalogue of each supported language, by language code.
 PHRASES: Mapping[str, Mapping[str, str]] = {"en": ENGLISH}
 
-_MPH_PER_METRE_PER_SECOND = 2.236936
+_PER_METRE_PER_SECOND = {KILOMETRES_PER_HOUR: 3.6, MILES_PER_HOUR: 2.236936}
 _MM_PER_INCH = 25.4
 _MENTIONED_CHANCE = 20
 _MENTIONED_AMOUNT = 0.1
@@ -209,53 +213,116 @@ _BRIEF_ORDER = (
 )
 
 
-def _number(value: float, digits: int = 1) -> str:
-    return f"{round(value, digits) + 0:g}"
+# Added to a limit that a value has to pass, not only to reach.
+OVER = 0.001
 
 
-class _Explainer:
+def _number(value: float, digits: int = 1, limits: Iterable[float] = ()) -> str:
+    """Return a rounded value, never on the other side of a limit than the value.
+
+    49.6 beside a limit of 50 is not "50": it gets the digits it needs.
+    """
+    limits = tuple(limits)
+    shown = round(value, digits)
+    for more in range(digits + 1, digits + 4):
+        if all((shown >= limit) == (value >= limit) for limit in limits):
+            break
+        shown = round(value, more)
+    return f"{shown + 0:g}"
+
+
+class Explainer:
+    """Words the plan of laundry, and what other activities word the same way."""
+
+    # What a catalogue does not have is said in these words.
+    _english: Mapping[str, str] = ENGLISH
+    _order: tuple[str, ...] = _BRIEF_ORDER
+    # The limits of the rules by what they are compared with, in the units of
+    # the rules. No value is shown on the other side of one.
+    _limits: Mapping[str, tuple[float, ...]] = {
+        "temperature": (rules.FREEZING_AIR + OVER, rules.COLD_AIR),
+        "speed": (rules.CALM, rules.WIND_LESS, rules.GUSTS_LESS),
+        "chance": (rules.RAIN_CHANCE_LESS, rules.RAIN_CHANCE_UNFAVOURABLE),
+        "amount": (rules.RAIN_AMOUNT_UNFAVOURABLE,),
+        "humidity": (rules.HUMIDITY_LESS + OVER, rules.HUMIDITY_UNFAVOURABLE + OVER),
+        "spread": (rules.DEW_SPREAD_LESS + OVER,),
+        "radiation": (rules.RADIATION_LESS,),
+    }
+
     def __init__(
         self,
-        laundry: LaundryPlan,
+        activity: ActivityPlan,
         now: datetime,
         phrases: Mapping[str, str],
         units: Units,
     ) -> None:
-        self._zone: tzinfo = laundry.zone
+        """Word an activity as it stands at `now`."""
+        self._zone: tzinfo = activity.zone
         self._now = now
         self._phrases = phrases
         self._units = units
+        # How the value of a finding is shown in a sentence, by its kind, and
+        # in the line under the advice where that is another way.
+        self._shown: dict[str, Callable[[float], str]] = {
+            "freezing_air": self._temperature,
+            "cold_air": self._temperature,
+            "wind": self._speed,
+            "calm": self._speed,
+            "gusts": self._speed,
+            "near_dew": self._difference,
+            "humidity": lambda value: self._near("humidity", value, 0),
+            "low_sun": lambda value: self._near("radiation", value, 0),
+        }
+        self._brief_shown: dict[str, Callable[[float], str]] = {
+            "humidity": lambda value: f"{self._near('humidity', value, 0)}%",
+            "freezing_air": self._temperature,
+            "cold_air": self._temperature,
+            "wind": self._speed,
+            "calm": self._speed,
+            "gusts": self._speed,
+        }
 
     def _say(self, key: str, **values: str) -> str:
-        return self._phrases.get(key, ENGLISH[key]).format(**values)
+        return self._phrases.get(key, self._english[key]).format(**values)
+
+    def _near(
+        self, what: str, value: float, digits: int, factor: float = 1, zero: float = 0
+    ) -> str:
+        """Return a value in another unit, on its own side of the rules' limits."""
+        return _number(
+            value * factor + zero,
+            digits,
+            [limit * factor + zero for limit in self._limits[what]],
+        )
 
     def _temperature(self, celsius: float) -> str:
         unit = self._units.temperature
-        shown = celsius * 9 / 5 + 32 if unit == FAHRENHEIT else celsius
-        return f"{_number(shown, 0)} {unit}"
+        scale = (9 / 5, 32) if unit == FAHRENHEIT else (1, 0)
+        return f"{self._near('temperature', celsius, 0, *scale)} {unit}"
 
     def _difference(self, celsius: float) -> str:
         unit = self._units.temperature
-        return f"{_number(celsius * 9 / 5 if unit == FAHRENHEIT else celsius)} {unit}"
+        factor = 9 / 5 if unit == FAHRENHEIT else 1
+        return f"{self._near('spread', celsius, 1, factor)} {unit}"
 
     def _speed(self, metres_per_second: float) -> str:
-        if self._units.wind_speed == MILES_PER_HOUR:
-            mph = _number(metres_per_second * _MPH_PER_METRE_PER_SECOND, 0)
-            return f"{mph} {MILES_PER_HOUR}"
-        return f"{_number(metres_per_second)} m/s"
+        unit = self._units.wind_speed
+        factor = _PER_METRE_PER_SECOND.get(unit)
+        if factor is None:
+            return f"{self._near('speed', metres_per_second, 1)} m/s"
+        return f"{self._near('speed', metres_per_second, 0, factor)} {unit}"
+
+    def _chance(self, percent: float) -> str:
+        return self._near("chance", percent, 0)
 
     def _amount(self, millimetres: float) -> str:
         inches = self._units.precipitation == INCHES
-        value, digits, unit = (
-            (millimetres / _MM_PER_INCH, 2, INCHES)
-            if inches
-            else (millimetres, 1, "mm")
-        )
+        factor, digits, unit = (1 / _MM_PER_INCH, 2, INCHES) if inches else (1, 1, "mm")
         # An amount too small to show is still not none.
-        if value > 0 and round(value, digits) == 0:
+        if millimetres > 0 and round(millimetres * factor, digits) == 0:
             smallest = f"{_number(10**-digits, digits)} {unit}"
             return self._say("less_than", amount=smallest)
-        return f"{_number(value, digits)} {unit}"
+        return f"{self._near('amount', millimetres, digits, factor)} {unit}"
 
     def _clock(self, moment: datetime) -> str:
         local = moment.astimezone(self._zone)
@@ -282,7 +349,7 @@ class _Explainer:
     def _rain(self, finding: Finding) -> str:
         parts = []
         if finding.chance is not None and finding.chance >= _MENTIONED_CHANCE:
-            parts.append(self._say("rain_chance", chance=_number(finding.chance, 0)))
+            parts.append(self._say("rain_chance", chance=self._chance(finding.chance)))
         if finding.amount is not None and finding.amount >= _MENTIONED_AMOUNT:
             parts.append(self._say("rain_amount", amount=self._amount(finding.amount)))
         # One of the two is always there: a finding is made of nothing less.
@@ -297,16 +364,7 @@ class _Explainer:
         if finding.condition is not None:
             kind = self._say(f"type_{finding.condition}")
             return self._say("condition", condition=kind)
-        shown: Callable[[float], str] | None = {
-            "freezing_air": self._temperature,
-            "cold_air": self._temperature,
-            "wind": self._speed,
-            "calm": self._speed,
-            "gusts": self._speed,
-            "near_dew": self._difference,
-            "humidity": lambda value: _number(value, 0),
-            "low_sun": lambda value: _number(value, 0),
-        }.get(finding.kind)
+        shown = self._shown.get(finding.kind)
         if shown is None or finding.value is None:
             return self._say(finding.kind)
         return self._say(finding.kind, value=shown(finding.value))
@@ -448,16 +506,9 @@ class _Explainer:
         """Return the forecast value behind a reason, if it says something."""
         if finding.kind == "rain":
             if finding.chance is not None and finding.chance >= _MENTIONED_CHANCE:
-                return f"{_number(finding.chance, 0)}%"
+                return f"{self._chance(finding.chance)}%"
             return None if finding.amount is None else self._amount(finding.amount)
-        shown: Callable[[float], str] | None = {
-            "humidity": lambda value: f"{_number(value, 0)}%",
-            "freezing_air": self._temperature,
-            "cold_air": self._temperature,
-            "wind": self._speed,
-            "calm": self._speed,
-            "gusts": self._speed,
-        }.get(finding.kind)
+        shown = self._brief_shown.get(finding.kind)
         return None if shown is None or finding.value is None else shown(finding.value)
 
     def _brief_finding(self, finding: Finding, hour: HourVerdict, plan: Plan) -> str:
@@ -491,7 +542,7 @@ class _Explainer:
         for hour in start.hours:
             decisive = [one for one in hour.findings if one.level == start.level]
             if decisive:
-                first = min(decisive, key=lambda one: _BRIEF_ORDER.index(one.kind))
+                first = min(decisive, key=lambda one: self._order.index(one.kind))
                 if first.kind == "dark" and plan.earliest is None:
                     break
                 return (
@@ -522,20 +573,21 @@ class _Explainer:
             return self._say("brief_missing_several"), None
         if start.level is not Level.FAVOURABLE:
             return self._brief_obstacle(plan)
+        return self._brief_favourable(plan), None
+
+    def _brief_favourable(self, plan: Plan) -> str:
+        start = plan.start
         dry = all(hour.dry for hour in start.hours)
         verdict = self._say("brief_dry" if dry else "brief_good")
         # What was not looked at is said here too, not only in the sentences.
         if len(start.unchecked) == 1:
             check = self._say(f"brief_check_{start.unchecked[0]}")
-            return self._say("brief_unchecked", verdict=verdict, check=check), None
+            return self._say("brief_unchecked", verdict=verdict, check=check)
         if start.unchecked:
             count = str(len(start.unchecked))
-            return (
-                self._say("brief_unchecked_several", verdict=verdict, count=count),
-                None,
-            )
+            return self._say("brief_unchecked_several", verdict=verdict, count=count)
         hours = self._hours(plan.minimum)
-        return self._say("brief_hours", verdict=verdict, hours=hours), None
+        return self._say("brief_hours", verdict=verdict, hours=hours)
 
     def _brief_time(self, plan: Plan) -> str | None:
         """Return when to start: by when if now will do, else from when."""
@@ -551,6 +603,10 @@ class _Explainer:
         key = "good" if first.level is Level.FAVOURABLE else "ok"
         if key == "good" and plan.start.level is Level.LESS_FAVOURABLE:
             key = "better"
+        return self._brief_start(key, first, plan)
+
+    def _brief_start(self, key: str, first: Window, plan: Plan) -> str:
+        """Return when a time ahead begins, as "good", "ok" or "better"."""
         day, time = self._day(first.start), self._clock(first.start)
         if day != self._say("today"):
             said = self._say(f"brief_{key}_day", day=day, time=time)
@@ -560,13 +616,27 @@ class _Explainer:
         return self._say(f"brief_{key}_{'at' if only else 'from'}", time=time)
 
     def brief(self, plan: Plan) -> str:
+        """Return the main reason, and a time to act on or else the value."""
         reason, value = self._brief_reason(plan)
         detail = self._brief_time(plan) or value
         if detail is None:
             return reason
         return self._say("brief", reason=reason, detail=detail)
 
+    def explain(self, plan: Plan | None) -> str:
+        """Return the plan in sentences."""
+        return self._say("no_forecast") if plan is None else self.text(plan)
+
+    def summarize(self, plan: Plan | None) -> str:
+        """Return the plan in one line."""
+        return self._say("brief_no_forecast") if plan is None else self.brief(plan)
+
+    def _facts(self, plan: Plan) -> list[str]:
+        """Return sentences about the forecast that name no reason."""
+        return []
+
     def text(self, plan: Plan) -> str:
+        """Return the level with its reasons, the times and what is unchecked."""
         start = plan.start
         hours = self._hours(plan.minimum)
         sentences = [
@@ -591,6 +661,7 @@ class _Explainer:
                     hours=hours,
                 )
             )
+        sentences += self._facts(plan)
         sentences += self._best(plan)
         if plan.unchecked:
             checks = [self._say(f"check_{name}") for name in plan.unchecked]
@@ -614,10 +685,7 @@ def explain_laundry(
 
     A phrase missing from `phrases` is taken from the English catalogue.
     """
-    explainer = _Explainer(laundry, now, phrases, units or Units())
-    if laundry.plan is None:
-        return explainer._say("no_forecast")
-    return explainer.text(laundry.plan)
+    return Explainer(laundry, now, phrases, units or Units()).explain(laundry.plan)
 
 
 def summarize_laundry(
@@ -628,7 +696,4 @@ def summarize_laundry(
     units: Units | None = None,
 ) -> str:
     """Return the main reason and when to start, for one line under the advice."""
-    explainer = _Explainer(laundry, now, phrases, units or Units())
-    if laundry.plan is None:
-        return explainer._say("brief_no_forecast")
-    return explainer.brief(laundry.plan)
+    return Explainer(laundry, now, phrases, units or Units()).summarize(laundry.plan)

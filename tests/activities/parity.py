@@ -1,25 +1,39 @@
-"""Comparing the laundry plan with what the SkyLuma web application's engine says.
+"""Comparing an activity's plan with what the SkyLuma web application's engine says.
 
 The application names some things otherwise; nothing else is translated.
 """
 
-from datetime import UTC, datetime
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
 from custom_components.skyluma.activities import (
+    ActivityPlan,
     Finding,
     HourVerdict,
     Plan,
     Window,
     plan_laundry,
+    plan_motorcycle,
 )
 from custom_components.skyluma.activities.conditions import weather_type
 from custom_components.skyluma.context import OutdoorData
-from custom_components.skyluma.models import WeatherData
+from custom_components.skyluma.models import EnvironmentData, WeatherData
 
 # The application's names for what is called otherwise here.
-_NAMES = {"radiation": "solar_radiation"}
+_NAMES = {
+    "radiation": "solar_radiation",
+    # Named for what the forecast says, not for what a road may be like.
+    "wet_road": "recent_rain",
+    "ice": "near_freezing",
+    "air": "air_quality",
+}
+HOUR = timedelta(hours=1)
+PLANS: dict[str, Callable[..., ActivityPlan]] = {
+    "laundry": plan_laundry,
+    "motorcycle": plan_motorcycle,
+}
 
 
 def _name(text: str) -> str:
@@ -39,12 +53,16 @@ def _finding(finding: Finding) -> dict[str, Any]:
         "chance": finding.chance,
         "amount": finding.amount,
         "condition": finding.condition,
+        "scale": finding.scale,
+        "category": finding.category,
     }
 
 
 def _theirs(finding: dict[str, Any]) -> dict[str, Any]:
     condition = finding["condition"]
     return {
+        "scale": None,
+        "category": None,
         **finding,
         "kind": _name(finding["kind"]),
         "level": _name(finding["level"]),
@@ -128,20 +146,26 @@ def theirs(expected: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def planned(case: dict[str, Any]) -> tuple[Plan, datetime]:
+def planned(case: dict[str, Any], activity: str = "laundry") -> tuple[Plan, datetime]:
     """Return the plan for a case, and its moment."""
     now = _instant(case["now"])
     weather = WeatherData.from_api(case["weather"])
-    laundry = plan_laundry(
+    air = case.get("environment")
+    found = PLANS[activity](
         now=now,
-        outdoor=OutdoorData(weather=weather, weather_received_at=now),
+        outdoor=OutdoorData(
+            weather=weather,
+            weather_received_at=now,
+            environment=None if air is None else EnvironmentData.from_api(air),
+            environment_received_at=None if air is None else now,
+        ),
         zone=None if weather.timezone is None else ZoneInfo(weather.timezone),
         # The application falls back on the zone of the machine it runs on,
         # which was UTC when the expected answers were made.
         local_zone=UTC,
     )
-    assert laundry.plan is not None
-    return laundry.plan, now
+    assert found.plan is not None
+    return found.plan, now
 
 
 def weather_types(case: dict[str, Any], expected: dict[str, Any]) -> list[Any]:
@@ -157,3 +181,74 @@ def weather_types(case: dict[str, Any], expected: dict[str, Any]) -> list[Any]:
         if our != their:
             differing.append((codes[_instant(hour["time"])], our, their))
     return differing
+
+
+def _rainy(entry: dict[str, Any]) -> bool | None:
+    """Return whether an hour of the answer was wet, None when it is not settled."""
+    kind = weather_type(entry["icon"], entry["conditionId"])
+    amount = entry["precipitationAmount"]
+    if kind in ("snow", "snow_showers", "sleet", "freezing_rain", "freezing_drizzle"):
+        return True
+    if amount is not None and amount >= 0.1:
+        return True
+    return None if amount is None or kind in ("rain", "rain_showers") else False
+
+
+def divergence(
+    case: dict[str, Any], mine: dict[str, Any], their: dict[str, Any]
+) -> set[str]:
+    """Return which documented differences make two verdicts on an hour differ.
+
+    Each is looked for in the forecast itself. "unexplained" is among them
+    when a finding or a check differs that none of them accounts for.
+    """
+    entries = {_instant(hour["time"]): hour for hour in case["weather"]["hourly"]}
+    entry = entries[mine["time"]]
+    before = [
+        _rainy(found) if (found := entries.get(mine["time"] - back * HOUR)) else None
+        for back in (1, 2, 3)
+    ]
+    wind, gusts = entry["windSpeed"], entry["windGusts"]
+    kind = weather_type(entry["icon"], entry["conditionId"])
+    air = entry["temperature"]
+    cold = air is not None and air <= 3
+    zoned = any(
+        case["weather"][name] is not None for name in ("timezone", "utcOffsetSeconds")
+    )
+    allowed = {
+        "wind": {"wind", "gusts"}
+        if wind is not None and wind >= 14 and (gusts is None or gusts < wind)
+        else set(),
+        "wind_gusts_unknown": {"wind_gusts_unknown"}
+        if wind is not None and 9 <= wind < 14 and gusts is None
+        else set(),
+        "ice_possible": {"near_freezing", "ice_possible"}
+        if cold and (True in before or _rainy(entry))
+        else set(),
+        "rain_uncertain": {"rain_uncertain"}
+        if kind in ("rain", "rain_showers")
+        else set(),
+        "fog_visibility": {"visibility"}
+        if kind in ("fog", "mist") and entry["visibility"] is None
+        else set(),
+        "recent_rain": {"recent_rain"} if cold or before != [False] * 3 else set(),
+        "daylight_without_zone": set() if zoned else {"daylight", "dark"},
+    }
+
+    def parts(hour: dict[str, Any]) -> list[Any]:
+        return [*hour["findings"], *hour["unchecked"], *hour["missing"]]
+
+    a, b = parts(mine), parts(their)
+    differing = {
+        part if isinstance(part, str) else part["kind"]
+        for part in [
+            *(one for one in a if one not in b),
+            *(one for one in b if one not in a),
+        ]
+    }
+    named = {name for name, kinds in allowed.items() if kinds & differing}
+    left = differing.difference(*allowed.values())
+    same = mine["night"] == their["night"] and (
+        differing or mine["level"] == their["level"]
+    )
+    return named if not left and same else {*named, "unexplained"}
