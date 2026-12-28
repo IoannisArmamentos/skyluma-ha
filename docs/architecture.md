@@ -565,8 +565,9 @@ holds, the situation is judged as if advice had never begun, so the same
 readings never give two verdicts in turn. A missing or old reading is never used
 itself: until the next one arrives there is no recommendation.
 
-The numbers are rules of thumb of this integration. 2 g/m³ is about what an
-hourly forecast can be off by; it is no physical minimum for drying a room.
+The numbers are product heuristics. 2 g/m³ leaves room for errors of forecast
+and sensors, but how large those are differs with place, season and sensor: it
+is no measure of forecast accuracy, and no physical minimum for drying a room.
 
 ### What a decision holds
 

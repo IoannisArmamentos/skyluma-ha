@@ -66,6 +66,7 @@ ENGLISH: Mapping[str, str] = {
     "hardly_drier": (
         "outdoor air holds only {value} g/m³ less moisture ({comparison} {limit})"
     ),
+    "similar_moisture": "outdoor air holds about as much moisture",
     "not_drier": "outdoor air holds no less moisture",
     "limit_raised": "{limit}, raised from {configured} by your feedback",
     "at_or_above": "at or above",
@@ -133,7 +134,7 @@ ENGLISH: Mapping[str, str] = {
     "brief_ventilate_humidity": "High indoor humidity · {humidity}%",
     "brief_continuing": "Indoor humidity still raised · {humidity}%",
     "brief_outdoor_air_more_humid": "More humid outside than inside",
-    "brief_outdoor_air_not_drier": "High indoor humidity · No drier outside",
+    "brief_outdoor_air_not_drier": "High indoor humidity · Not clearly drier",
     "brief_humidity_acceptable": "Indoor humidity not high · {humidity}%",
     "brief_humidity_not_checked": "Low indoor PM2.5 · Humidity not checked",
     "brief_both": "High outdoor PM2.5 · Too cold",
@@ -240,6 +241,8 @@ class _Explainer:
             limit = MOISTURE_MARGIN if enough else MOISTURE_MARGIN_CONTINUING
         elif drier_by <= -MOISTURE_MARGIN:
             key, comparison, limit = "more_humid", "at_least", MOISTURE_MARGIN
+        elif drier_by > 0 and _number(drier_by) == "0":
+            return self._say("similar_moisture")
         elif drier_by > 0:
             key, comparison, limit = "hardly_drier", "below", MOISTURE_MARGIN
         else:

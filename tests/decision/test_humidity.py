@@ -99,6 +99,9 @@ def test_more_humid_outdoor_air_is_advised_against() -> None:
     ("difference", "why"),
     [
         (0.9, "outdoor air holds only 0.9 g/m³ less moisture (below 2)"),
+        (0.06, "outdoor air holds only 0.1 g/m³ less moisture (below 2)"),
+        # Never "only 0 g/m³ less".
+        (0.04, "outdoor air holds about as much moisture"),
         (-0.9, "outdoor air holds no less moisture"),
     ],
 )
@@ -116,7 +119,7 @@ def test_similar_outdoor_air_gives_no_recommendation(
         "No recommendation: indoor humidity is 68% (at or above 60), but "
         f"ventilating would hardly lower it, because {why}."
     )
-    assert summarize_decision(decision) == "High indoor humidity · No drier outside"
+    assert summarize_decision(decision) == "High indoor humidity · Not clearly drier"
 
 
 def test_drier_but_moderately_polluted_air_gives_no_recommendation() -> None:
