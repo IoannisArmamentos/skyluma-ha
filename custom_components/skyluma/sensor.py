@@ -27,6 +27,7 @@ from homeassistant.const import (
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .activities import Level, summarize
 from .adaptation import RATINGS_NEEDED, FeedbackStatus
 from .attribution import environment_source, pollen_level_source, weather_source
 from .context import Measurement, OutdoorConditions, Source
@@ -34,6 +35,7 @@ from .coordinator import SkyLumaConfigEntry
 from .decision import ReasonCode, Verdict
 from .entity import SkyLumaEntity
 from .health import Endpoint, ServiceStatus, problems, service_status
+from .manager import LAUNDRY_KEY
 from .models import POLLEN_LEVELS, POLLEN_TYPES
 from .readings import LEVELLED_POLLEN, WEATHER_KEYS, Reading, code
 from .units import difference_from_celsius, from_celsius
@@ -252,6 +254,13 @@ RECOMMENDATION = SensorEntityDescription(
     device_class=SensorDeviceClass.ENUM,
     options=[verdict.value for verdict in Verdict],
 )
+LAUNDRY = SensorEntityDescription(
+    key=LAUNDRY_KEY,
+    translation_key=LAUNDRY_KEY,
+    device_class=SensorDeviceClass.ENUM,
+    # Without enough data the state is unknown, which is no option.
+    options=[level.value for level in Level if level is not Level.UNKNOWN],
+)
 REASON = SensorEntityDescription(
     key="ventilation_reason",
     translation_key="ventilation_reason",
@@ -296,6 +305,7 @@ async def async_setup_entry(
             *(SkyLumaSensor(entry, description) for description in SENSORS),
             VentilationRecommendationSensor(entry),
             VentilationReasonSensor(entry),
+            LaundryDryingSensor(entry),
             MinimumOutdoorTemperatureSensor(entry),
             TooColdRatingsSensor(entry),
             FeedbackStatusSensor(entry),
@@ -437,9 +447,9 @@ def _value(measurement: Measurement) -> float | None:
 class VentilationRecommendationSensor(SkyLumaEntity, SensorEntity):
     """Whether to ventilate now, with the explanation as attributes."""
 
-    # The sentence repeats what the other attributes hold as values, and it
-    # changes with every reading. It is shown, not stored in the history.
-    _unrecorded_attributes = frozenset({"explanation"})
+    # The texts repeat what the other attributes hold as values, and they
+    # change with every reading. They are shown, not stored in the history.
+    _unrecorded_attributes = frozenset({"summary", "explanation"})
 
     def __init__(self, entry: SkyLumaConfigEntry) -> None:
         """Initialize the sensor."""
@@ -463,6 +473,7 @@ class VentilationRecommendationSensor(SkyLumaEntity, SensorEntity):
         thresholds = decision.thresholds
         unit = self.hass.config.units.temperature_unit
         return {
+            "summary": self._snapshots.summary,
             "explanation": self._snapshots.explanation,
             "reasons": [code.value for code in decision.reasons],
             "indoor_pm25": _value(decision.indoor_pm25),
@@ -484,6 +495,58 @@ class VentilationRecommendationSensor(SkyLumaEntity, SensorEntity):
                 thresholds.effective_outdoor_temperature_min, unit
             ),
             "temperature_unit": unit,
+        }
+
+
+class LaundryDryingSensor(SkyLumaEntity, SensorEntity):
+    """Whether laundry hung out now would dry, and the best times to do it.
+
+    The state rates starting now: every hour drying takes, not the present
+    hour alone, which `current_conditions` holds. Unknown when the forecast
+    does not have the data to judge by.
+    """
+
+    _unrecorded_attributes = frozenset({"summary", "explanation"})
+
+    def __init__(self, entry: SkyLumaConfigEntry) -> None:
+        """Initialize the sensor."""
+        super().__init__(entry, LAUNDRY.key)
+        self.entity_description = LAUNDRY
+
+    @override
+    def _async_follow(self) -> CALLBACK_TYPE:
+        return self._snapshots.async_add_reading_listener(
+            LAUNDRY_KEY, self.async_write_ha_state
+        )
+
+    @property
+    @override
+    def native_value(self) -> str | None:
+        """Return how starting to dry laundry now is rated."""
+        level: str = summarize(self._snapshots.laundry)["level"]
+        return None if level == Level.UNKNOWN else level
+
+    @property
+    @override
+    def attribution(self) -> str | None:
+        """Return whose forecast is judged."""
+        provider = self._snapshots.weather.provider
+        return (
+            None
+            if provider is None
+            else f"{weather_source(provider, direct=self._coordinator.direct)}."
+        )
+
+    @property
+    @override
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return the explanation, the reasons and the suggested times."""
+        summary = summarize(self._snapshots.laundry)
+        del summary["level"]
+        return {
+            "summary": self._snapshots.laundry_summary,
+            "explanation": self._snapshots.laundry_explanation,
+            **summary,
         }
 
 

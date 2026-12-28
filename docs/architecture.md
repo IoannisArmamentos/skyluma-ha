@@ -28,7 +28,15 @@ custom_components/skyluma/
   decision/        ventilation rules                     no Home Assistant imports
     models.py        Verdict, ReasonCode, VentilationThresholds, Decision
     ventilation.py   evaluate_ventilation()
-    explanation.py   explain(): the decision in words, phrase catalogues
+    explanation.py   explain(), summarize_decision(): the decision in words,
+                     as sentences and as one line, phrase catalogues
+  activities/      suitable times from the forecast      no Home Assistant imports
+    conditions.py    provider codes to the weather types the rules read
+    plan.py          Level, Finding, HourVerdict, plan_windows(): suggested
+                     times and starting now
+    laundry.py       rate_hour(), plan_laundry(): the laundry rules
+    explanation.py   explain_laundry(), summarize_laundry(): the plan in words,
+                     as sentences and as one line, phrase catalogue
   adaptation/      learning from "too cold" feedback     no Home Assistant imports
     models.py        AdaptationState, Recommendation, AdaptationEvent
     rules.py         track(), feedback_view(), submit_too_cold(), reset(),
@@ -39,8 +47,8 @@ custom_components/skyluma/
   indoor_sensors.py which entity a selected sensor is, over time
   units.py         temperatures between °C and the instance's unit
   entity.py        shared entity base (device, unique ID)
-  sensor.py        outdoor sensors, recommendation, reason, minimum, ratings,
-                   last updates, service status, further sensors
+  sensor.py        outdoor sensors, recommendation, reason, laundry, minimum,
+                   ratings, last updates, service status, further sensors
   weather.py       weather entity with hourly and daily forecasts
   binary_sensor.py connection to each endpoint
   button.py        "Too cold" and reset
@@ -317,9 +325,9 @@ neither is. Problem codes are `<endpoint>_request_failed` and
 `<endpoint>_data_<partial|stale|missing>`.
 
 Times are absolute. No entity counts an age, so nothing is written to the
-recorder between requests. The explanation sentence of the recommendation is
-excluded from the recorder (`_unrecorded_attributes`): it repeats the other
-attributes with every reading.
+recorder between requests. The explanation and the summary of the
+recommendation are excluded from the recorder (`_unrecorded_attributes`): they
+repeat the other attributes with every reading.
 
 The record is kept per source and location in memory. After a restart the
 connection sensors show the result of the first request.
@@ -679,6 +687,27 @@ attribute has one value for all users, the language is that of the instance,
 not of the person looking. `Decision.explanation` always holds the English
 text in °C, for logs, diagnostics and tests.
 
+### One line under the advice
+
+Each kind of advice also has a `summary` attribute for dashboards and
+notifications: one line, from the same catalogue (the phrases beginning with
+`brief`). It reads what the rules found and decides nothing. An activity that
+is added later follows the same order:
+
+- The advice itself is not in the line. It belongs to the state, and the
+  dashboard and the notification have it as headline or title.
+- The main reason comes first, because a tile cuts off what does not fit. For
+  an activity it is the first hour that gives the level, and in that hour the
+  gravest finding. A check that was not made is named here too.
+- Then comes a time to act on, else the value behind the reason. "Start by" is
+  the last moment that leaves the activity's minimum, never the end of the
+  suitable time. A less favourable time is always called "OK".
+
+The colours are those of `docs/dashboard.md`: green favourable, red
+unfavourable, amber in between, blue nothing to do, grey not enough data.
+`tests/test_dashboard.py` checks that every state of an advice has exactly one
+tile.
+
 ## Configuration and privacy
 
 A config entry stores its source, the server URL if the source is a server,
@@ -853,8 +882,9 @@ coordinator.
 ## Further sensors
 
 Twenty-three sensors show the other values of the two answers: four in use
-on a new location, nineteen disabled until the user enables them. A new
-location has 24 entities in use and 43 at most. `readings.py` builds one
+on a new location, nineteen disabled until the user enables them. With the
+[laundry sensor](#activities) a new location has 25 entities in use and 44 at
+most. `readings.py` builds one
 `Reading` per sensor from the answers already received, beside the snapshot
 and for the same moment. Like the weather view, the readings never feed back:
 the decision engine, the health model and the other entities do not know
@@ -987,6 +1017,96 @@ a moment nor a total that only grows. Dust, the UV indices, the chance of
 precipitation and pollen have no device class; the pollen level is an
 enumeration.
 
+## Activities
+
+`activities/` judges an activity from the hourly weather forecast: so far
+drying laundry outside. It is plain Python, takes the answers already
+received and asks for nothing. Like the weather view and the further sensors
+it is built beside the snapshot, for the same moment, and never feeds back:
+the ventilation decision, the adaptation and the health model do not know it
+exists. Nothing of it is stored, and it has no options.
+
+### Same rules as the web application
+
+The rules, limits and the way times are chosen are those of the Activity
+planner of the SkyLuma web application, with its default settings:
+
+- `conditions.py` holds the application's weather types and tables. They keep
+  apart what Home Assistant's conditions merge (freezing rain, sleet,
+  squalls, smoke, dust, ash, tornadoes), so `conditions.py` of the weather
+  entity is not used here.
+- `laundry.py` rates one forecast hour: unfavourable when any rule says so,
+  otherwise unknown when needed data is missing, otherwise the worst of its
+  rules. Optional data that is missing leaves its rule unchecked and is
+  named. The limits are constants at the top of the module;
+  [Laundry drying](laundry.md) lists them.
+- `plan.py` turns rated hours into suggested times: runs of favourable and
+  less favourable hours of the minimum length, ended by anything else, by a
+  gap and by the hours from 22:00 to 06:00; ranked favourable first, then
+  longer, then earlier; three kept. The earliest of all of them is kept
+  beside the three (`Plan.earliest`, the `next_*` attributes), taken before
+  the list is cut: the application shows no such value, so its list and
+  ranking are untouched.
+
+`tests/fixtures/activities/laundry_parity.json` holds generated forecasts
+with the answers of the application's own engine, at the revision the file
+names. `tests/activities/test_application_parity.py` requires the same hours,
+findings and times from this code. The fixture is made by running that engine
+and is never made from the code under test.
+
+What differs, on purpose:
+
+| | Application | Integration |
+| --- | --- | --- |
+| Starting now | Shown as a time "now until …" among the others | The sensor's state, see below |
+| Settings | Limits, minimum length, night hours and hay fever can be changed | The defaults, fixed; pollen is not read |
+| A value outside what a forecast can mean | Used as it is | Counts as missing (`plausible()` of the snapshot, the parser's bounds) |
+| Day and night | From the answer's `daylight` list and the named zone or offset | `is_daytime()` of the weather entity: also today's sunrise and sunset of the current conditions, and a sunrise and sunset that enclose the moment when the zone is unknown |
+| Forecast in use | Its own notion of an out-of-date forecast | `weather_in_use()`: six hours, as for the weather entity |
+| Time zone unknown | The browser's zone tells the night | The zone of the Home Assistant instance |
+| Rule kinds (safety, practical, comfort) | Shown | Not kept |
+
+### Starting now
+
+The application lists times; a sensor needs one state. `plan.py` rates
+starting now from every forecast hour that begins before the minimum has
+passed, counted from the present moment: four hours on the hour, five
+otherwise. A known obstacle in one of them, or an hour of the night, makes it
+unfavourable; otherwise missing data, a gap in the forecast or a forecast
+that ends too soon makes it unknown; otherwise it is as good as the worst of those hours. This is the
+level of the best time the application would offer from now on, when it
+offers one. The present hour alone is kept beside it (`current_conditions`),
+so that a favourable hour before rain is not mistaken for a time to start.
+
+### Time
+
+A plan holds no "now": its times are the starts of forecast hours. It changes
+when a forecast hour begins, the forecast's six hours of use end or a new day
+begins at the location (the texts name days, and midnight lies inside a
+forecast hour where the offset from UTC is not a whole hour), and
+`LaundryPlan.next_change_at` names that moment. The manager adds it to the
+moments it wakes up for, so the sensor follows the clock between answers
+without a request. The minimum is strict, so a run of exactly four hours is
+a time to start only at the very moment its first hour begins. A plan made
+at exactly such a moment, or in the last moment of the forecast's use, is
+therefore due again at once: `next_change_at` is that same moment, and the
+manager, which acts one second after a change is due, works it out once
+more and then waits for the next hour. Hours are compared as instants; the location's time zone
+is only used for the hours of the night, the calendar day of the sun times
+and the wording, so a change of the clocks needs no special case. A time the
+clock shows twice is written with its zone name.
+
+### Entity
+
+`LaundryDryingSensor` is an enumeration of the three levels; without enough
+data its state is Home Assistant's `unknown` and the reasons say why. It is
+never unavailable. The manager compares the plan, the provider and the unit
+system with what was last told and calls only this sensor, through the same
+per-sensor listeners as the further sensors. `summarize()` gives the
+attributes and the diagnostics the same values. The explanation follows the
+unit system (°C or °F, m/s or mph, mm or in) and is not recorded; the same
+holds for the summary.
+
 ## Testing
 
 The context snapshot, the decision engine and the adaptation rules are tested
@@ -1005,3 +1125,10 @@ The further sensors are tested as plain Python in `tests/test_readings.py`
 Home Assistant in `tests/test_reading_sensors.py` (which entities there are,
 what is written and asked, two locations, outage and recovery).
 `tests/inventory.py` holds the expected entities of a location.
+
+The activities are tested as plain Python in `tests/activities/`: the hour
+rules at their limits, the suggested times, starting now, time zones and
+changes of the clocks, the wording, and the comparison with the web
+application's answers. `tests/test_laundry_sensor.py` tests the sensor in
+Home Assistant: states and attributes, following the clock without a request,
+an old forecast, both sources and the unit system.

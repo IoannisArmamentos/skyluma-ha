@@ -23,11 +23,13 @@ Temperatures in the explanation, in the attributes and in the options are shown
 in the unit of your Home Assistant (°C or °F). Limits are stored and compared in
 °C.
 
-The sensor's attributes explain the decision: `explanation` is a sentence such
+The sensor's attributes explain the decision: `summary` is the deciding factor
+in a few words, such as "High indoor PM2.5 · 40 μg/m³", for dashboards and
+notifications; `explanation` is a sentence such
 as "Ventilate briefly: indoor PM2.5 is 40 μg/m³ (at or above 25), outdoor PM2.5
 is forecast at 8 μg/m³ (at or below 15) and the outdoor temperature is estimated
 at 18 °C (at least 12)."; `reasons` lists the factors as codes; the remaining
-attributes give the values used, their status and the limits. The explanation is
+attributes give the values used, their status and the limits. Both texts are
 in English; entity names, states and attribute names can be translated.
 
 The **Ventilation reason** sensor holds the deciding factor on its own, for

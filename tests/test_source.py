@@ -378,6 +378,7 @@ async def test_the_recommendation_names_the_source_that_was_asked(
         "Not enough data for a recommendation: "
         "outdoor PM2.5 is missing (Open-Meteo has not delivered it)."
     )
+    assert recommendation.attributes["summary"] == "No outdoor PM2.5 data"
 
 
 async def test_diagnostics_name_the_source_and_no_place(
@@ -456,7 +457,7 @@ async def test_changing_the_source_keeps_everything_else(
     await setup_integration(hass, entry)
     before = kept(hass, entry)
     assert before["learned"] == ("14.0", "1")
-    assert len(before["entities"]) == 43
+    assert len(before["entities"]) == 44
     assert set(hosts(mock_open_meteo)) == {"skyluma.test"}
     assert "adapted by SkyLuma" in hass.states.get(PM25).attributes["attribution"]
 

@@ -125,14 +125,22 @@ actions:
                     after: !input quiet_from
                     before: !input quiet_until
         sequence:
+          # The place is named only when SkyLuma advises for more than one.
+          - variables:
+              several: >-
+                {{ integration_entities('skyluma') | map('device_id')
+                | reject('none') | unique | list | count > 1 }}
+              place: >-
+                {{ device_attr(recommendation, 'name_by_user')
+                or (device_attr(recommendation, 'name') or '')
+                | replace('SkyLuma ', '', 1) }}
           - domain: mobile_app
             type: notify
             device_id: !input phone
-            title: >-
-              {{ device_attr(recommendation, 'name_by_user')
-              or device_attr(recommendation, 'name') }}: ventilate now
+            title: "Ventilate now{{ ' · ' ~ place if several }}"
             message: >-
-              {{ state_attr(recommendation, 'explanation')
+              {{ state_attr(recommendation, 'summary')
+              or state_attr(recommendation, 'explanation')
               or 'Ventilation is recommended now.' }}
             data:
               tag: "{{ tag }}"

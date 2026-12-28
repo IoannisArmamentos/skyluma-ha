@@ -191,8 +191,8 @@ async def test_recommendation_is_one_notification(
 
     assert state(hass).state == "ventilate"
     (sent,) = pushed.all
-    assert sent["title"] == "SkyLuma Home: ventilate now"
-    assert sent["message"] == state(hass).attributes["explanation"]
+    assert sent["title"] == "Ventilate now"
+    assert sent["message"] == "High indoor PM2.5 · 40 μg/m³"
     assert sent["data"]["tag"] == HOME_TAG
     began = state(hass, FEEDBACK).attributes["recommended_at"]
     # The beginning to the microsecond, which is all there is of it.
@@ -426,7 +426,7 @@ async def test_no_button_when_nothing_can_be_rated(
 
     assert state(hass, FEEDBACK).state == "limit_reached"
     (sent,) = pushed.all
-    assert sent["title"] == "SkyLuma Home: ventilate now"
+    assert sent["title"] == "Ventilate now"
     assert sent["data"] == {"tag": HOME_TAG, "actions": []}
 
 
@@ -471,12 +471,13 @@ async def test_two_locations_keep_to_themselves(
     await hass.async_block_till_done()
     assert pushed.to(mine) == []
     (at_cabin,) = pushed.to(yours)
-    assert at_cabin["title"] == "SkyLuma Cabin: ventilate now"
+    assert at_cabin["title"] == "Ventilate now · Cabin"
     assert at_cabin["data"]["tag"] == f"skyluma_ventilation_{CABIN['recommendation']}"
 
     # Then the home too, in the same second.
     await set_indoor(hass, "40")
     (at_home,) = pushed.to(mine)
+    assert at_home["title"] == "Ventilate now · Home"
     assert at_home["data"]["tag"] == HOME_TAG
     assert button(at_home) != button(at_cabin)
     assert len(pushed.to(yours)) == 1
@@ -550,7 +551,7 @@ async def test_quiet_hours(
 
     assert state(hass).state == "ventilate"
     assert [message["title"] for message in pushed.all] == (
-        ["SkyLuma Home: ventilate now"] if sent else []
+        ["Ventilate now"] if sent else []
     )
 
 

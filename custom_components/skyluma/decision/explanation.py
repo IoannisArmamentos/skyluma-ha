@@ -84,6 +84,24 @@ ENGLISH: Mapping[str, str] = {
         " Outdoor air holds no less moisture than indoor air "
         "({outdoor} against {indoor} g/m³)."
     ),
+    # The line under the advice on a dashboard and in a notification. The
+    # reason comes first: what does not fit on a narrow screen is cut off.
+    "brief_ventilate": "High indoor PM2.5 · {indoor} μg/m³",
+    "brief_no_action_needed": "Low indoor PM2.5 · {indoor} μg/m³",
+    "brief_no_recommendation": "Outdoor PM2.5 · {outdoor} μg/m³",
+    "brief_outdoor_pm25_high": "High outdoor PM2.5 · {outdoor} μg/m³",
+    "brief_outdoor_temperature_too_low": "Too cold outside · {temperature}",
+    "brief_both": "High outdoor PM2.5 · Too cold",
+    "brief_more": "{problem} · {count} more",
+    "brief_missing": "No {name} data",
+    "brief_stale": "Old {name} data",
+    "brief_invalid": "Invalid {name} data",
+    "brief_not_configured": "No {name} sensor",
+    "brief_entity_not_found": "{name} sensor not found",
+    "brief_entity_removed": "{name} sensor removed",
+    "brief_entity_disabled": "{name} sensor disabled",
+    "brief_entity_replaced": "{name} sensor replaced",
+    "brief_name_outdoor_temperature": "outdoor temperature",
 }
 
 # The catalogue of each supported language, by language code.
@@ -184,21 +202,62 @@ class _Explainer:
             indoor=_number(indoor),
         )
 
+    def _unusable_inputs(self) -> dict[str, Measurement]:
+        decision = self._decision
+        inputs = {
+            "indoor_pm25": decision.indoor_pm25,
+            "outdoor_pm25": decision.outdoor_pm25,
+            "outdoor_temperature": decision.outdoor_temperature,
+        }
+        return {
+            name: measurement
+            for name, measurement in inputs.items()
+            if not measurement.is_fresh or measurement.value is None
+        }
+
+    def _brief_problem(self) -> str:
+        problems = self._unusable_inputs()
+        name, measurement = next(iter(problems.items()))
+        # What the user can put right is named; the rest is in the explanation.
+        key = f"brief_{measurement.reason}"
+        if key not in ENGLISH:
+            key = f"brief_{_status(measurement)}"
+        named = (
+            "brief_name_outdoor_temperature"
+            if name == "outdoor_temperature"
+            else f"name_{name}"
+        )
+        said = self._say(key, name=self._say(named))
+        said = said[:1].upper() + said[1:]
+        if len(problems) == 1:
+            return said
+        return self._say("brief_more", problem=said, count=str(len(problems) - 1))
+
+    def brief(self) -> str:
+        decision = self._decision
+        if decision.verdict is Verdict.INSUFFICIENT_DATA:
+            return self._brief_problem()
+        if decision.verdict is Verdict.DO_NOT_VENTILATE:
+            key = "both" if len(decision.reasons) > 1 else str(decision.reason)
+        else:
+            key = str(decision.verdict)
+        degrees = _degrees(self._value(decision.outdoor_temperature), self._unit)
+        return self._say(
+            f"brief_{key}",
+            indoor=_number(self._value(decision.indoor_pm25)),
+            outdoor=_number(self._value(decision.outdoor_pm25)),
+            temperature=f"{degrees} {self._unit}",
+        )
+
     def text(self) -> str:
         decision, thresholds = self._decision, self._decision.thresholds
         match decision.verdict:
             case Verdict.INSUFFICIENT_DATA:
-                inputs = {
-                    "indoor_pm25": decision.indoor_pm25,
-                    "outdoor_pm25": decision.outdoor_pm25,
-                    "outdoor_temperature": decision.outdoor_temperature,
-                }
                 return self._say(
                     "insufficient_data",
                     problems=self._say("next_problem").join(
                         self._unusable(name, measurement)
-                        for name, measurement in inputs.items()
-                        if not measurement.is_fresh or measurement.value is None
+                        for name, measurement in self._unusable_inputs().items()
                     ),
                 )
             case Verdict.DO_NOT_VENTILATE:
@@ -254,3 +313,13 @@ def explain(
     taken from the English catalogue.
     """
     return _Explainer(decision, phrases, temperature_unit).text()
+
+
+def summarize_decision(
+    decision: Decision,
+    *,
+    phrases: Mapping[str, str] = ENGLISH,
+    temperature_unit: str = CELSIUS,
+) -> str:
+    """Return the deciding factor in a few words, for one line under the advice."""
+    return _Explainer(decision, phrases, temperature_unit).brief()

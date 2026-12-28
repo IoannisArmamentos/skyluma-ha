@@ -277,6 +277,9 @@
           "explanation": {
             "name": "Explanation"
           },
+          "summary": {
+            "name": "Summary"
+          },
           "reasons": {
             "name": "All reasons"
           },
@@ -372,6 +375,77 @@
           "outdoor_temperature_missing": "Outdoor temperature is missing",
           "outdoor_temperature_stale": "Outdoor temperature is outdated",
           "outdoor_temperature_invalid": "Outdoor temperature is invalid"
+        }
+      },
+      "laundry_drying": {
+        "name": "Laundry drying",
+        "state": {
+          "favourable": "Favourable",
+          "less_favourable": "Less favourable",
+          "unfavourable": "Unfavourable"
+        },
+        "state_attributes": {
+          "explanation": {
+            "name": "Explanation"
+          },
+          "summary": {
+            "name": "Summary"
+          },
+          "reasons": {
+            "name": "Reasons"
+          },
+          "current_conditions": {
+            "name": "This hour alone",
+            "state": {
+              "favourable": "Favourable",
+              "less_favourable": "Less favourable",
+              "unfavourable": "Unfavourable",
+              "unknown": "Not enough data"
+            }
+          },
+          "current_reasons": {
+            "name": "Reasons for this hour"
+          },
+          "suitable_until": {
+            "name": "Suitable until"
+          },
+          "minimum_hours": {
+            "name": "Hours needed"
+          },
+          "best_start": {
+            "name": "Best time starts"
+          },
+          "best_end": {
+            "name": "Best time ends"
+          },
+          "best_level": {
+            "name": "Best time is",
+            "state": {
+              "favourable": "Favourable",
+              "less_favourable": "Less favourable",
+              "unfavourable": "Unfavourable"
+            }
+          },
+          "next_start": {
+            "name": "Earliest time starts"
+          },
+          "next_end": {
+            "name": "Earliest time ends"
+          },
+          "next_level": {
+            "name": "Earliest time is",
+            "state": {
+              "favourable": "Favourable",
+              "less_favourable": "Less favourable",
+              "unfavourable": "Unfavourable"
+            }
+          },
+          "forecast_until": {
+            "name": "Forecast reaches until"
+          },
+          "not_checked": {
+            "name": "Not checked"
+          }
         }
       },
       "min_outdoor_temperature": {

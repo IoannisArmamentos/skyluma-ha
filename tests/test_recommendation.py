@@ -359,6 +359,7 @@ async def test_attributes_describe_inputs_and_limits(
         " Outdoor air holds no less moisture than indoor air (12.3 against 10.1 g/m³)."
     )
     assert attributes == {
+        "summary": "High indoor PM2.5 · 40 μg/m³",
         "reasons": [
             "indoor_pm25_elevated",
             "outdoor_pm25_low",

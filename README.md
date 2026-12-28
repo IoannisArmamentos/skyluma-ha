@@ -21,12 +21,14 @@ that ship with Home Assistant.
   pollen, dew point, visibility and more) are there to enable if you want them.
 - **A ventilation recommendation** that combines your indoor PM2.5 reading
   with the outdoor forecast and explains itself in a sentence.
+- **Laundry drying**: whether laundry hung out now would dry, and the best
+  time in the forecast to hang it out, from the hourly forecast.
 - **Feedback**: a **Too cold** button that raises the lowest outdoor
   temperature for ventilating.
 - **Status entities** that tell whether the data source answers and how old
   the data is.
 
-Each location is one device with 43 entities, 24 of them in use from the start.
+Each location is one device with 44 entities, 25 of them in use from the start.
 [Entities](docs/entities.md) lists them all with their states and attributes.
 
 The integration advises only. It never opens a window or switches a device.
@@ -48,6 +50,25 @@ to the configured value. The rules are fixed; the only thing learned is that
 minimum temperature, and only from those button presses.
 [Ventilation recommendation and feedback](docs/recommendation.md) has the
 details.
+
+### Laundry drying
+
+The **Laundry drying** sensor rates hanging laundry out *now*: the next four
+hours of the forecast, not the present hour alone. A dry, sunny hour followed
+by rain is therefore *Unfavourable*, and the attribute `current_conditions`
+tells the two apart.
+
+| State | When |
+| --- | --- |
+| Favourable | The next four hours are dry, light, mild, not too humid and neither calm nor windy. |
+| Less favourable | Laundry can go out but dries slowly: cool or humid air, little sun or wind, or some chance of rain. |
+| Unfavourable | Rain, very humid air, frost, snow, a thunderstorm or darkness within those hours, or it is too late in the day. |
+| Unknown | The forecast lacks the data to judge those hours. |
+
+The sensor also names the best time in the forecast of about 48 hours, at
+least four hours long and between 06:00 and 22:00. It needs no sensor of your
+own and makes no request. [Laundry drying](docs/laundry.md) has the exact
+limits, the attributes and examples for dashboards and automations.
 
 ### Indoor sensors
 
@@ -121,11 +142,12 @@ notice under **Settings → Repairs** says what to do.
 
 ### Dashboard and notifications
 
-- [Example dashboard](docs/dashboard.md): a view to paste once, with the
-  recommendation, its explanation, the feedback controls, the forecast and the
-  service status.
+- [Example dashboard](docs/dashboard.md): two views to paste once. The first
+  shows each advice as one coloured tile, such as "Ventilate now" or "Hang
+  laundry out now", with the forecast and the air quality beside it. A tap
+  opens the second, with the explanations, the limits and your feedback.
 - [Notifications](docs/notifications.md): a blueprint that sends the
-  recommendation to your phone, with a **Too cold** button while the minimum
+  recommendation to your phone in a few words, with a **Too cold** button while the minimum
   temperature can still rise, and triggers for
   other values such as poor air or much pollen. The **Pollen level** sensor
   is disabled at first: enable it before you build an automation on it.
@@ -226,15 +248,17 @@ Reloading the integration does not get data sooner.
   `data_kind` attribute whether it shows a `forecast` or an `estimate`.
 - **Pollen** is available only inside the area of the European CAMS model.
   Elsewhere the pollen sensors stay *Unknown*.
-- **The recommendation looks at PM2.5 and temperature only.** Wind, rain,
-  humidity, CO₂, noise and security are not considered.
+- **The ventilation recommendation looks at PM2.5 and temperature only.**
+  Wind, rain, humidity, CO₂, noise and security are not considered.
+- **Laundry drying uses fixed rules of thumb.** Its limits cannot be changed,
+  and it does not consider pollen.
 - **Only "too cold" is learned**, and it only raises the minimum temperature.
 - **With an older SkyLuma server a shower can show one hour late** in the
   weather condition; the rain amounts and probabilities are in the right
   hour. Open-Meteo Direct is not affected.
 - **No official weather warnings.** Home Assistant has its own integrations
   for them, such as [MeteoAlarm](https://www.home-assistant.io/integrations/meteoalarm/).
-- The explanation sentence is in English. Entity names and states can be
+- The explanations and the short summaries are in English. Entity names and states can be
   translated; only English is included so far.
 
 ## Troubleshooting
@@ -274,6 +298,7 @@ Assistant.
 
 - [Entities](docs/entities.md)
 - [Ventilation recommendation and feedback](docs/recommendation.md)
+- [Laundry drying](docs/laundry.md)
 - [Notifications](docs/notifications.md)
 - [Example dashboard](docs/dashboard.md)
 - [Architecture](docs/architecture.md)

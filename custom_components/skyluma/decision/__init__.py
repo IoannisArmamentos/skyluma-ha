@@ -5,7 +5,14 @@ no clock of its own, so the same snapshot and thresholds always give the same
 decision.
 """
 
-from .explanation import CELSIUS, DIRECT_PHRASES, FAHRENHEIT, PHRASES, explain
+from .explanation import (
+    CELSIUS,
+    DIRECT_PHRASES,
+    FAHRENHEIT,
+    PHRASES,
+    explain,
+    summarize_decision,
+)
 from .models import Decision, ReasonCode, VentilationThresholds, Verdict
 from .ventilation import absolute_humidity, evaluate_ventilation
 
@@ -21,4 +28,5 @@ __all__ = [
     "absolute_humidity",
     "evaluate_ventilation",
     "explain",
+    "summarize_decision",
 ]

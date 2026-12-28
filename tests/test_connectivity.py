@@ -405,9 +405,12 @@ async def test_request_under_way_does_not_look_like_a_failure(
     assert get(hass, RECOMMENDATION).attributes["indoor_pm25"] == 41.0
 
 
-def test_explanation_is_not_kept_in_the_history() -> None:
-    """It repeats the other attributes as a sentence and changes all the time."""
-    assert VentilationRecommendationSensor._unrecorded_attributes == {"explanation"}
+def test_texts_are_not_kept_in_the_history() -> None:
+    """They repeat the other attributes in words and change all the time."""
+    assert VentilationRecommendationSensor._unrecorded_attributes == {
+        "summary",
+        "explanation",
+    }
 
 
 async def test_change_of_the_unit_system_shows_at_once(
