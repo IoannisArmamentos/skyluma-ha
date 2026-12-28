@@ -35,6 +35,12 @@ ENGLISH: Mapping[str, str] = {
         "Favourable for hanging laundry out now: the next {hours} hours pass "
         "every check."
     ),
+    # Said instead when an optional check could not be made in those hours:
+    # what was not looked at did not pass.
+    "start_favourable_unchecked": (
+        "Favourable for hanging laundry out now as far as it could be checked: "
+        "none of the checks made for the next {hours} hours speaks against it."
+    ),
     "start_less_favourable": (
         "Less favourable for hanging laundry out now: {reasons}."
     ),
@@ -81,7 +87,8 @@ ENGLISH: Mapping[str, str] = {
     "dark": "after dark",
     "outside_suggested_hours": "outside the hours from {start} to {end}",
     "missing": "no {name} forecast",
-    "missing_forecast": "the forecast does not reach {hours} hours ahead",
+    # A gap inside the forecast and a forecast that ends too soon.
+    "missing_forecast": "the forecast does not cover all of the next {hours} hours",
     "name_temperature": "temperature",
     "name_precipitation": "precipitation",
     "name_wind": "wind",
@@ -288,7 +295,8 @@ class _Explainer:
     def _best(self, plan: Plan) -> list[str]:
         if (best := plan.best) is not None:
             sentences = [self._suggested("best", best, plan)]
-            if (first := plan.windows[0]) != best:
+            first = plan.earliest
+            if first is not None and first != best:
                 sentences.append(self._suggested("earlier", first, plan))
             return sentences
         if not plan.hours:
@@ -315,7 +323,11 @@ class _Explainer:
         hours = self._hours(plan.minimum)
         sentences = [
             self._say(
-                f"start_{start.level}", hours=hours, reasons=self._start_reasons(plan)
+                "start_favourable_unchecked"
+                if start.level is Level.FAVOURABLE and start.unchecked
+                else f"start_{start.level}",
+                hours=hours,
+                reasons=self._start_reasons(plan),
             )
         ]
         current = start.current

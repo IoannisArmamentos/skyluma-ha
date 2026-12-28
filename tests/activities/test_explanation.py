@@ -78,9 +78,10 @@ def test_missing_data_and_a_forecast_that_ends() -> None:
     )
     assert said(hours=3) == (
         "Not enough data to judge hanging laundry out now: the forecast does "
-        "not reach 4 hours ahead. This hour alone is favourable, but laundry "
-        "needs 4 suitable hours in a row. No time of at least 4 hours between "
-        "06:00 and 22:00 is suitable in the forecast, which ends today at 16:00."
+        "not cover all of the next 4 hours. This hour alone is favourable, but "
+        "laundry needs 4 suitable hours in a row. No time of at least 4 hours "
+        "between 06:00 and 22:00 is suitable in the forecast, which ends today "
+        "at 16:00."
     )
 
 
@@ -228,3 +229,69 @@ def test_phrase_missing_from_a_catalogue_is_the_english_one() -> None:
     )
     assert text.endswith("Best time in the forecast: now until 22:00, gunstig.")
     assert all(isinstance(phrase, str) for phrase in ENGLISH.values())
+
+
+def test_favourable_does_not_claim_checks_that_were_not_made() -> None:
+    assert said(hours=9, every={"solarRadiation": None}) == (
+        "Favourable for hanging laundry out now as far as it could be checked: "
+        "none of the checks made for the next 4 hours speaks against it. Best "
+        "time in the forecast: now until 22:00, favourable. Not checked: "
+        "sunshine."
+    )
+    bare = {"icon": None, "windGusts": None, "dewPoint": None, "solarRadiation": None}
+    assert said(hours=9, every=bare) == (
+        "Favourable for hanging laundry out now as far as it could be checked: "
+        "none of the checks made for the next 4 hours speaks against it. Best "
+        "time in the forecast: now until 22:00, favourable. Not checked: the "
+        "weather type, gusts, dew point and sunshine."
+    )
+
+
+def test_favourable_names_every_check_only_when_every_check_was_made() -> None:
+    # The gap is in a later hour, which starting now does not take.
+    text = said(hours=9, h7={"solarRadiation": None})
+    assert text == (
+        "Favourable for hanging laundry out now: the next 4 hours pass every "
+        "check. Best time in the forecast: now until 22:00, favourable. Not "
+        "checked: sunshine."
+    )
+
+
+def test_unknown_daylight_is_a_check_that_was_not_made() -> None:
+    weather = answer([entry(index) for index in range(9)], daylight=[])
+    assert explain_laundry(planned(weather), now=NOW) == (
+        "Favourable for hanging laundry out now as far as it could be checked: "
+        "none of the checks made for the next 4 hours speaks against it. Best "
+        "time in the forecast: now until 22:00, favourable. Not checked: "
+        "daylight."
+    )
+
+
+def test_gap_in_the_forecast_is_not_called_its_end() -> None:
+    weather = answer(
+        [entry(index) for index in range(30) if index != 2], daylight=LIGHT
+    )
+    assert explain_laundry(planned(weather), now=NOW) == (
+        "Not enough data to judge hanging laundry out now: the forecast does "
+        "not cover all of the next 4 hours. This hour alone is favourable, but "
+        "laundry needs 4 suitable hours in a row. Best time in the forecast: "
+        "tomorrow 07:00 to 19:00, favourable. Earlier: today 16:00 to 22:00, "
+        "favourable."
+    )
+    # The same words fit a forecast that ends too soon.
+    assert said(hours=3).startswith(
+        "Not enough data to judge hanging laundry out now: the forecast does "
+        "not cover all of the next 4 hours."
+    )
+
+
+def test_earlier_time_that_is_not_among_the_three_best_is_named() -> None:
+    wet = {"precipitationAmount": 1.0}
+    changed = {f"h{index}": {"humidity": 70} for index in range(9)}
+    # Tomorrow from 07:00: one wet hour at 12:00 and another at 17:00.
+    text = said(hours=49, h23=wet, h28=wet, **changed)
+    assert text == (
+        "Less favourable for hanging laundry out now: humidity 70%. Best time "
+        "in the forecast: Tuesday 06:00 to 14:00, favourable. Earlier: now "
+        "until 22:00, less favourable. Not checked: daylight."
+    )

@@ -1020,7 +1020,10 @@ planner of the SkyLuma web application, with its default settings:
 - `plan.py` turns rated hours into suggested times: runs of favourable and
   less favourable hours of the minimum length, ended by anything else, by a
   gap and by the hours from 22:00 to 06:00; ranked favourable first, then
-  longer, then earlier; three kept.
+  longer, then earlier; three kept. The earliest of all of them is kept
+  beside the three (`Plan.earliest`, the `next_*` attributes), taken before
+  the list is cut: the application shows no such value, so its list and
+  ranking are untouched.
 
 `tests/fixtures/activities/laundry_parity.json` holds generated forecasts
 with the answers of the application's own engine, at the revision the file
@@ -1046,8 +1049,8 @@ The application lists times; a sensor needs one state. `plan.py` rates
 starting now from every forecast hour that begins before the minimum has
 passed, counted from the present moment: four hours on the hour, five
 otherwise. A known obstacle in one of them, or an hour of the night, makes it
-unfavourable; otherwise missing data or a forecast that ends too soon makes it
-unknown; otherwise it is as good as the worst of those hours. This is the
+unfavourable; otherwise missing data, a gap in the forecast or a forecast
+that ends too soon makes it unknown; otherwise it is as good as the worst of those hours. This is the
 level of the best time the application would offer from now on, when it
 offers one. The present hour alone is kept beside it (`current_conditions`),
 so that a favourable hour before rain is not mistaken for a time to start.
@@ -1058,7 +1061,12 @@ A plan holds no "now": its times are the starts of forecast hours. It changes
 when a forecast hour begins or the forecast's six hours of use end, and
 `LaundryPlan.next_change_at` names that moment. The manager adds it to the
 moments it wakes up for, so the sensor follows the clock between answers
-without a request. Hours are compared as instants; the location's time zone
+without a request. The minimum is strict, so a run of exactly four hours is
+a time to start only at the very moment its first hour begins. A plan made
+at exactly such a moment, or in the last moment of the forecast's use, is
+therefore due again at once: `next_change_at` is that same moment, and the
+manager, which acts one second after a change is due, works it out once
+more and then waits for the next hour. Hours are compared as instants; the location's time zone
 is only used for the hours of the night, the calendar day of the sun times
 and the wording, so a change of the clocks needs no special case. A time the
 clock shows twice is written with its zone name.

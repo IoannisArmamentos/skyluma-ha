@@ -379,3 +379,72 @@ async def test_explanation_is_not_recorded(
     entity = hass.data["sensor"].get_entity(LAUNDRY)
     assert entity is not None
     assert "explanation" in entity._unrecorded_attributes
+
+
+async def test_set_up_exactly_on_the_hour_does_not_stay_favourable(
+    hass: HomeAssistant,
+    recorded_time: FrozenDateTimeFactory,
+    server: Server,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    # 13:00:00.000000 UTC: favourable until 17:00, rain after. At this very
+    # moment four hours are ahead; a moment later the wet hour counts.
+    recorded_time.move_to(START + HOUR)
+    server.weather = drying_weather(h5=RAIN)
+    server.serve()
+    await setup_integration(hass, mock_config_entry)
+    assert state(hass, LAUNDRY).state == "favourable"
+    asked = server.requests
+    seen = watch(hass)
+
+    await advance(hass, recorded_time, timedelta(seconds=2))
+    assert seen == ["unfavourable"]
+    assert state(hass, LAUNDRY).attributes["reasons"] == ["rain"]
+
+    # And then nothing until the next hour begins: no loop, no request.
+    await advance(hass, recorded_time, timedelta(minutes=20))
+    assert seen == ["unfavourable"]
+    assert server.requests == asked
+
+
+async def test_on_the_hour_nothing_is_written_when_nothing_changes(
+    hass: HomeAssistant,
+    recorded_time: FrozenDateTimeFactory,
+    server: Server,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    recorded_time.move_to(START + HOUR)
+    server.weather = drying_weather()
+    server.serve()
+    await setup_integration(hass, mock_config_entry)
+    asked = server.requests
+    seen = watch(hass)
+
+    await advance(hass, recorded_time, timedelta(minutes=20))
+    assert seen == []
+    assert server.requests == asked
+
+
+async def test_earliest_time_today_is_named_beside_three_better_ones(
+    hass: HomeAssistant, server: Server, mock_config_entry: MockConfigEntry
+) -> None:
+    # Humid until the sun sets at 21:00; the next two days hold three
+    # favourable times.
+    wet = {"precipitationAmount": 1.0}
+    server.weather = drying_weather(
+        **{f"h{index}": {"humidity": 70} for index in range(8)}, h23=wet
+    )
+    server.serve()
+    await setup_integration(hass, mock_config_entry)
+
+    found = state(hass, LAUNDRY)
+    assert found.state == "less_favourable"
+    assert found.attributes["next_start"] == START
+    assert found.attributes["next_end"] == START + 7 * HOUR
+    assert found.attributes["next_level"] == "less_favourable"
+    assert found.attributes["best_level"] == "favourable"
+    assert found.attributes["best_start"] > START + 7 * HOUR
+    assert (
+        "Earlier: now until 21:00, less favourable."
+        in (found.attributes["explanation"])
+    )

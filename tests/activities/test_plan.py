@@ -299,7 +299,8 @@ def test_no_forecast_and_an_old_one_say_nothing() -> None:
 
 def test_next_change_is_the_next_hour_or_the_end_of_the_forecasts_use() -> None:
     assert planned(forecast()).next_change_at == START + HOUR
-    assert planned(forecast(), START + HOUR).next_change_at == START + 2 * HOUR
+    just_after = START + HOUR + timedelta(microseconds=1)
+    assert planned(forecast(), just_after).next_change_at == START + 2 * HOUR
     old = planned(forecast(), received=NOW - timedelta(hours=5, minutes=30))
     assert old.next_change_at == NOW + 30 * MINUTE
 
@@ -493,3 +494,88 @@ def test_polar_day_and_polar_night() -> None:
 
 def test_stamp_round_trip() -> None:
     assert stamp(START) == "2026-11-15T12:00:00Z"
+
+
+def test_earliest_time_is_kept_when_three_better_ones_displace_it() -> None:
+    # A less favourable afternoon today; tomorrow and the day after hold
+    # three favourable times, which take all three places.
+    damp = {"humidity": 70}
+    wet = {"precipitationAmount": 1.0}
+    start = datetime(2026, 6, 20, 10, tzinfo=UTC)  # 12:00 in Brussels
+    hours = []
+    for index in range(49):
+        local = (start + index * HOUR).astimezone(BRUSSELS)
+        if local.date() == date(2026, 6, 20):
+            changed = damp
+        elif local.date() == date(2026, 6, 21) and local.hour == 13:
+            changed = wet
+        else:
+            changed = {}
+        hours.append(entry(index, start, **changed))
+    weather = answer(hours, daylight=bright(date(2026, 6, 19), 5), offset=7200)
+    laundry = planned(weather, start)
+    assert laundry.plan is not None
+    plan = laundry.plan
+    assert [window.level for window in plan.windows] == [Level.FAVOURABLE] * 3
+    assert all(
+        window.start.astimezone(BRUSSELS).date() > date(2026, 6, 20)
+        for window in plan.windows
+    )
+    assert plan.earliest is not None
+    assert (plan.earliest.start, plan.earliest.end, plan.earliest.level) == (
+        start,
+        datetime(2026, 6, 20, 20, tzinfo=UTC),
+        Level.LESS_FAVOURABLE,
+    )
+    summary = summarize(laundry)
+    assert (summary["next_start"], summary["next_end"], summary["next_level"]) == (
+        start,
+        datetime(2026, 6, 20, 20, tzinfo=UTC),
+        "less_favourable",
+    )
+    # The best one is still the application's.
+    assert plan.best is not None
+    assert summary["best_start"] == plan.best.start
+    assert summary["best_level"] == "favourable"
+    assert plan.start.level is Level.LESS_FAVOURABLE
+
+
+def test_of_two_times_that_start_together_the_better_one_is_the_earliest() -> None:
+    plan = windows("FFFFLLFFF")
+    assert plan.earliest == plan.windows[0]
+    assert plan.earliest is not None
+    assert plan.earliest.level is Level.FAVOURABLE
+    assert windows("UUUU").earliest is None
+
+
+def test_exactly_on_the_hour_the_plan_is_due_again_at_once() -> None:
+    # 14:00:00.000000 at the location: favourable until 18:00, rain after.
+    laundry = planned(forecast(h4=RAIN), START)
+    assert laundry.plan is not None
+    assert laundry.plan.start.level is Level.FAVOURABLE
+    # A moment later five hours count, the wet one among them: the plan
+    # made on the hour says so by being due at once, not at 15:00.
+    assert laundry.next_change_at == START
+    after = planned(forecast(h4=RAIN), START + timedelta(microseconds=1))
+    assert after.plan is not None
+    assert after.plan.start.level is Level.UNFAVOURABLE
+    assert after.plan.windows[0].start == START + 5 * HOUR
+    assert after.next_change_at == START + HOUR
+
+
+def test_at_the_last_moment_of_the_forecasts_use_the_plan_is_due_at_once() -> None:
+    kept = planned(forecast(), received=NOW - timedelta(hours=6))
+    assert kept.plan is not None
+    assert kept.next_change_at == NOW
+
+
+def test_exactly_four_hours_are_offered_only_at_their_very_start() -> None:
+    weather = forecast(h4=RAIN)
+    on_the_hour = planned(weather, START).plan
+    assert on_the_hour is not None
+    first = on_the_hour.windows[0]
+    assert (first.start, first.end) == (START, START + 4 * HOUR)
+    late = planned(weather, START + timedelta(seconds=1)).plan
+    assert late is not None
+    assert all(window.start > START for window in late.windows)
+    assert late.start.level is Level.UNFAVOURABLE

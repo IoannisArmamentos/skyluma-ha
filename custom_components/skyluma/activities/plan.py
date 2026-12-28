@@ -17,6 +17,10 @@ planner, so that both name the same times:
 Starting now is judged apart from the present hour: it takes every hour the
 activity's minimum reaches from now on. A favourable hour followed by rain is
 no time to start something that takes four hours.
+
+The minimum is strict. A run of exactly that length is a window only at the
+very moment its first hour begins; a moment later too little of it is left.
+A plan made at exactly such a moment is therefore due again at once.
 """
 
 from collections.abc import Iterable, Sequence
@@ -118,8 +122,10 @@ class StartNow:
     # An hour it takes lies in the night and would otherwise do.
     night: bool = False
     # Needed data that is missing in an hour it takes. "forecast" when the
-    # forecast does not reach that far.
+    # forecast has no such hour: it has a gap there, or ends before.
     missing: tuple[str, ...] = ()
+    # Optional checks that could not be made in an hour it takes.
+    unchecked: tuple[str, ...] = ()
     # The hours it takes, as far as the forecast has them, and the present one.
     hours: tuple[HourVerdict, ...] = ()
     current: HourVerdict | None = None
@@ -151,6 +157,9 @@ class Plan:
     windows: tuple[Window, ...]
     # The one ranked first.
     best: Window | None
+    # The earliest of all that are long enough, also when three better ones
+    # keep it out of `windows`. Of two that start together the better one.
+    earliest: Window | None
     # When there is no window: the main reasons in the hours that could be
     # suggested, worst and most frequent first.
     limiting: tuple[Finding, ...]
@@ -288,6 +297,7 @@ def _start_now(
     there = tuple(hour for hour in needed if hour is not None)
     start = StartNow(
         level=Level.FAVOURABLE,
+        unchecked=_unique(name for hour in there for name in hour.unchecked),
         hours=there,
         current=current,
         suitable_until=suitable_until,
@@ -368,6 +378,8 @@ def plan_windows(
         start=_start_now(hours, now, minimum),
         windows=windows,
         best=ranked[0] if ranked else None,
+        # Sorting keeps the ranking among those that start together.
+        earliest=min(ranked, key=lambda window: max(window.start, now), default=None),
         limiting=() if windows else _limiting(suggestable),
         hours_considered=len(suggestable),
         unknown_hours=len(unknown),

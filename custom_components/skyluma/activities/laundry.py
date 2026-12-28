@@ -116,7 +116,8 @@ def summarize(laundry: LaundryPlan) -> dict[str, Any]:
 
     `level` is how starting now is rated and `current_conditions` the present
     hour alone. `best_*` is the suggested time ranked first, `next_*` the
-    earliest one; both are None when no time is suitable.
+    earliest of all that are long enough, whether or not it is among the
+    three best; both are None when no time is suitable.
     """
     plan = laundry.plan
     if plan is None:
@@ -132,7 +133,6 @@ def summarize(laundry: LaundryPlan) -> dict[str, Any]:
             "not_checked": [],
         }
     start, current = plan.start, plan.start.current
-    first = plan.windows[0] if plan.windows else None
     return {
         "level": start.level.value,
         "reasons": list(start.reasons),
@@ -145,7 +145,7 @@ def summarize(laundry: LaundryPlan) -> dict[str, Any]:
         "suitable_until": start.suitable_until,
         "minimum_hours": plan.minimum // HOUR,
         **_window("best", plan.best),
-        **_window("next", first),
+        **_window("next", plan.earliest),
         "forecast_until": plan.hours[-1].time + HOUR if plan.hours else None,
         "not_checked": list(plan.unchecked),
     }
@@ -320,7 +320,10 @@ def plan_laundry(
     return LaundryPlan(
         plan=plan_windows(rated.values(), now=now, minimum=MINIMUM),
         zone=hours_zone,
+        # Also a moment that is now: an hour that begins at this very moment
+        # leaves a run of exactly the minimum too short a moment later, and
+        # a forecast in its last moment of use is gone a moment later.
         next_change_at=min(
-            (moment for moment in changes if moment > now), default=None
+            (moment for moment in changes if moment >= now), default=None
         ),
     )
