@@ -46,11 +46,13 @@ unfavourable rule makes the hour unfavourable.
 | --- | --- | --- | --- |
 | Precipitation amount | 0.1 mm or more in the hour | 2 mm or more | `rain` |
 | Chance of precipitation | 30 % or more | | `rain` |
-| Precipitation in the three hours before | 0.1 mm or more in one of them | | `recent_rain` |
+| Precipitation in the three hours before | 0.1 mm or more, snow or freezing rain in one of them | | `recent_rain` |
+| Rain or rain showers as weather type, with hardly any forecast | yes | | `rain_uncertain` |
 | Gusts | 14 m/s (50.4 km/h, 31.3 mph) or more | 17 m/s (61.2 km/h, 38.0 mph) or more | `gusts` |
 | Sustained wind, where it is above the gust or the gust is not known | 14 m/s or more | 17 m/s or more | `wind` |
 | Air temperature | below 8 °C | | `cold_air` |
 | Air temperature | 3 °C or below | | `near_freezing` |
+| Air temperature with precipitation of 0.1 mm or more, snow or freezing rain, in the hour or the three before | | 3 °C or below | `ice_possible` |
 | Apparent temperature | above 30 °C | −28 °C or below | `heat`, `frostbite` |
 | Visibility | below 1000 m | below 100 m | `visibility` |
 | Fog or mist as weather type, where the visibility is not known | yes | | `fog` |
@@ -100,18 +102,25 @@ application says of each what it rests on:
 | 3 °C, three hours after rain, snow, darkness, European index | Rules of thumb of the application |
 | 8 °C, 30 °C, rain amounts and chance | Comfort: the application's defaults |
 
-Three things differ from the application, on purpose:
+### Where it differs from the application
 
-- **Sustained wind counts where it is above the gust.** The application looks at
-  the gust alone, so 16 m/s of wind without a gust in the forecast is favourable
-  there. A gust is never weaker than the wind it belongs to, so the same
-  limits apply here to the higher of the two.
-- **Two reasons have other names.** The application calls them "wet road" and
-  "ice". The rules are the same, but the forecast says only that it rained and
-  how cold the air is, so they are `recent_rain` and `near_freezing` here.
-- **The hours before are remembered.** A new forecast begins with the present
-  hour. The integration keeps the precipitation that was forecast for the last
-  three hours, in memory only.
+All differences are on purpose, use only limits the application has, and never
+make an hour better than it is there.
+
+| Here | In the application | Why |
+| --- | --- | --- |
+| The gust limits apply to the sustained wind as well, when it is above the gust or the gust is not known. | The gust alone counts: 16 m/s of wind without a gust in the forecast is favourable. | A gust is never weaker than the wind it belongs to. |
+| Air at 3 °C or below **with known precipitation** now or in the three hours before is unfavourable (`ice_possible`). Snow and freezing rain count by their weather type. | Less favourable for riding. For cycling the same combination is unfavourable, at 2 °C and with six hours. | The application's own reason for cycling holds for two wheels with an engine too. The US National Weather Service says that [black ice](https://www.weather.gov/safety/winter-ice-frost) can form when wet roads freeze, and that bridges freeze first; it names no air temperature. The margin of 3 °C and the three hours are the application's rules of thumb for riding. |
+| Rain or rain showers as weather type while less than 0.1 mm and less than 30 % are forecast is less favourable (`rain_uncertain`). | Favourable: only the amount and the chance count. | The data contradict each other. Open-Meteo gives a rain code from 1.3 mm in the hour on, OpenWeather leaves the amount out when there is none. Which of the two is wrong is not known, so the hour does not pass. |
+| Precipitation in the hours before counts from every hour that is known, also beyond a gap. | A gap ends what is looked at. | Rain two hours ago stays known when the hour after it is missing. |
+| Fog without a visibility lists `visibility` as not checked. | Not listed. | Fog does not say whether the view is below 100 m. |
+| Sun times without a time zone still show that it is day. | Daylight is not checked. | The two times are instants and need no time zone. |
+| The precipitation of the last three hours is kept, in memory only. | Known only while the answer still has these hours. | A new forecast begins with the present hour. |
+| `recent_rain` and `near_freezing` | "Wet road" and "ice" | The forecast says that it rained and how cold the air is, not what the road is like. |
+
+**`ice_possible` detects nothing.** It says that near-freezing air and
+precipitation come together in the forecast. There can be ice without it, from
+rain longer ago, frost or melting snow, and no ice with it.
 
 ### What "feels like" leaves out
 
@@ -198,7 +207,8 @@ The sensor is never *Unavailable* while the integration runs.
   not checked, and the weather is judged all the same.
 - **After a restart** of Home Assistant or a reload, the precipitation of the
   hours before is not known for up to three hours, unless the forecast in use
-  still has them. `recent_rain` is then listed in `not_checked`.
+  still has them. Near-freezing air is then *Less favourable*, as ice cannot be
+  judged. `recent_rain` is then listed in `not_checked`.
 
 The explanation says that no time "is suitable in the forecast" only when the
 forecast was looked through. When missing data could hide one, it says that
@@ -262,8 +272,8 @@ actions:
 
 ## Limitations
 
-- **The road is unknown.** Recent rain and air near freezing lower the
-  rating because of what the weather was and is. Whether a road is wet or icy is not
+- **The road is unknown.** Recent rain, air near freezing and *ice possible*
+  lower the rating because of what the weather was and is. Whether a road is wet or icy is not
   something the forecast tells, and a favourable state says nothing about it.
 - **One place.** The forecast is for the configured location, an area of
   several kilometres. The weather along a route can differ.
@@ -277,6 +287,9 @@ actions:
   can differ from the forecast for the same hour. They are not mixed in.
 - **The hours before are forecast, not measured.** `recent_rain` rests on
   what the forecast said about those hours.
+- **Strong wind without a gust.** When the forecast has no gust, wind just
+  below the limit, such as 49 km/h, still counts as favourable, although gusts
+  are then likely above it. The line says "gusts unknown".
 - **Fixed rules.** The limits and the one hour cannot be changed yet, and
   there is no feedback for this sensor. Protective clothing, experience and
   the motorcycle are not considered.

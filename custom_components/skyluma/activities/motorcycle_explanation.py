@@ -51,6 +51,12 @@ ENGLISH: Mapping[str, str] = {
     "heat": "feels like {value}, hot for riding",
     "cold_air": "air at {value}, cold for riding",
     "near_freezing": "air near or below freezing ({value})",
+    # A possibility worked out from the forecast. Nothing here detects ice.
+    "ice_possible": (
+        "ice is possible: air at {value} with precipitation forecast now or in "
+        "the three hours before"
+    ),
+    "rain_uncertain": "the weather type is rain, but hardly any is forecast",
     "recent_rain": "precipitation forecast for the hours before",
     "visibility": "visibility {value}",
     "air_quality": "air quality {category} ({scale})",
@@ -85,6 +91,8 @@ ENGLISH: Mapping[str, str] = {
     "brief_heat": "Hot",
     "brief_cold_air": "Cold",
     "brief_near_freezing": "Near freezing",
+    "brief_ice_possible": "Ice possible",
+    "brief_rain_uncertain": "Rain uncertain",
     "brief_below_freezing": "Freezing",
     "brief_recent_rain": "Recent rain",
     "brief_visibility": "Poor visibility",
@@ -122,6 +130,7 @@ class _Explainer(Explainer):
         "tornado",
         "thunderstorm",
         "freezing_precipitation",
+        "ice_possible",
         "snow",
         "ash",
         "frostbite",
@@ -132,6 +141,7 @@ class _Explainer(Explainer):
         "visibility",
         "fog",
         "rain",
+        "rain_uncertain",
         "recent_rain",
         "air_quality",
         "cold_air",
@@ -153,6 +163,7 @@ class _Explainer(Explainer):
             "frostbite": self._temperature,
             "heat": self._temperature,
             "near_freezing": self._temperature,
+            "ice_possible": self._temperature,
             "visibility": self._distance,
         }
         self._shown |= own

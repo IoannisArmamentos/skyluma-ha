@@ -10,6 +10,8 @@ An hour is unfavourable when
   a tornado or volcanic ash,
 - it feels like -28 °C or colder,
 - 2 mm of precipitation or more is forecast,
+- the air is at 3 °C or below and precipitation is forecast for the hour or was
+  for one of the three before: ice is possible, though nothing here sees it,
 - gusts reach 17 m/s,
 - the visibility is below 100 m, or
 - the air quality is "very poor" or worse on the European index, or "very
@@ -20,8 +22,10 @@ and never favourable by default. Otherwise it is less favourable when
 - the weather type is squalls, smoke or dust,
 - it feels warmer than 30 °C,
 - the air is below 8 °C, or at 3 °C or below, which is named apart,
+- the weather type is rain while hardly any is forecast,
 - 0.1 mm of precipitation or more is forecast, or its chance is 30 % or more,
-- 0.1 mm or more was forecast for one of the three hours before,
+- 0.1 mm or more, or snow or freezing rain, was forecast for one of the three
+  hours before,
 - gusts reach 14 m/s,
 - the visibility is below 1000 m, or is not known and the weather type is fog
   or mist,
@@ -33,11 +37,11 @@ Weather type, recent precipitation, gusts, visibility, air quality and
 daylight are optional: when one is missing its rule is left out and named as
 not checked, so that "not checked" never reads as "fine".
 
-One rule reads more than the application's, which looks at the gust alone:
-here the limits for gusts apply to the gust or the sustained wind of the hour,
-whichever is higher. A gust is never weaker than the wind it belongs to, so a
-sustained wind of 16 m/s reaches the limit of 14 m/s also when the forecast
-has no gust. The limits themselves are the application's.
+What differs from the application, on purpose, uses its limits and no others;
+`docs/motorcycle.md` gives the reasons. The limits for gusts apply to the gust
+or the sustained wind of the hour, whichever is higher: a gust is never weaker
+than the wind it belongs to, so a sustained wind of 16 m/s reaches the limit
+of 14 m/s also when the forecast has no gust.
 """
 
 from collections.abc import Mapping
@@ -84,7 +88,6 @@ VISIBILITY_UNFAVOURABLE: Final = 100.0
 VISIBILITY_LESS: Final = 1000.0
 # How many hours before an hour are looked at for precipitation.
 RECENT_HOURS: Final = 3
-_RECENT_AMOUNT: Final = 0.1
 
 _UNFAVOURABLE_TYPES: Final = {
     types.THUNDERSTORM: "thunderstorm",
@@ -103,6 +106,9 @@ _LESS_FAVOURABLE_TYPES: Final = {
     types.DUST: "dust",
 }
 _FOGGY: Final = frozenset({types.FOG, types.MIST})
+# A provider gives these types only for more than the least amount that counts.
+_RAIN: Final = frozenset({types.RAIN, types.RAIN_SHOWERS})
+_FROZEN: Final = frozenset({"freezing_precipitation", "snow"})
 # The categories of each index that count, by the level they give.
 _AIR_QUALITY: Final = {
     "european": {
@@ -117,9 +123,9 @@ _AIR_QUALITY: Final = {
     },
 }
 
-# The precipitation forecast for hours, by their start. None for an hour whose
-# forecast has no amount.
-type Amounts = Mapping[datetime, float | None]
+# Whether precipitation that counts was forecast for hours, by their start.
+# None for an hour whose forecast does not settle it.
+type Precipitation = Mapping[datetime, bool | None]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -146,23 +152,31 @@ def _air_quality(reading: AirQualityReading | None) -> Finding | bool:
     return found[0] if found else any(known.values())
 
 
-def _recently(time: datetime, amounts: Amounts) -> bool | None:
+def _precipitates(hour: WeatherReading) -> bool | None:
+    """Return whether precipitation that counts is forecast for an hour.
+
+    None when there is no amount, or the weather type is rain without one.
+    """
+    kind = types.weather_type(hour.icon, hour.condition_id)
+    if _UNFAVOURABLE_TYPES.get(kind or "") in _FROZEN:
+        return True
+    amount = plausible(Quantity.PRECIPITATION_AMOUNT, hour.precipitation_amount)
+    if amount is not None and amount >= RAIN_AMOUNT_LESS:
+        return True
+    return None if amount is None or kind in _RAIN else False
+
+
+def _recently(time: datetime, precipitation: Precipitation) -> bool | None:
     """Return whether precipitation was forecast for the hours before `time`.
 
-    None when nothing says so and not all of them are known. An hour that is
-    not there ends what is known: nothing before it is looked at.
+    None when nothing says so and not all of them are known.
     """
-    known = 0
-    for back in range(1, RECENT_HOURS + 1):
-        before = time - back * HOUR
-        if before not in amounts:
-            break
-        amount = amounts[before]
-        if amount is not None:
-            known += 1
-            if amount >= _RECENT_AMOUNT:
-                return True
-    return False if known == RECENT_HOURS else None
+    before = [
+        precipitation.get(time - back * HOUR) for back in range(1, RECENT_HOURS + 1)
+    ]
+    if True in before:
+        return True
+    return None if None in before else False
 
 
 def rate_hour(  # noqa: PLR0912, PLR0913, PLR0915 - one rule after the other
@@ -171,13 +185,13 @@ def rate_hour(  # noqa: PLR0912, PLR0913, PLR0915 - one rule after the other
     *,
     dark: bool | None,
     night: bool,
-    amounts: Amounts,
+    precipitation: Precipitation,
     air_quality: AirQualityReading | None,
 ) -> HourVerdict:
     """Rate the forecast hour that starts at `time`.
 
     `dark` says whether the sun is down, None when that is not known.
-    `amounts` has the precipitation of the hours before, as far as known.
+    `precipitation` tells of the hours before, as far as known.
     """
     findings: list[Finding] = []
     unchecked: list[str] = []
@@ -223,14 +237,21 @@ def rate_hour(  # noqa: PLR0912, PLR0913, PLR0915 - one rule after the other
         chance is not None and chance >= RAIN_CHANCE_LESS
     ):
         findings.append(Finding(kind="rain", level=less, chance=chance, amount=amount))
-    else:
-        recently = _recently(time, amounts)
-        if recently is None:
-            unchecked.append("recent_rain")
-        elif recently:
-            findings.append(Finding(kind="recent_rain", level=less))
-    if air is not None and air <= NEAR_FREEZING:
-        findings.append(Finding(kind="near_freezing", level=less, value=air))
+    elif kind in _RAIN:
+        findings.append(Finding(kind="rain_uncertain", level=less))
+    raining = any(finding.kind == "rain" for finding in findings)
+    near_freezing = air is not None and air <= NEAR_FREEZING
+    recently = _recently(time, precipitation)
+    if recently is None and (near_freezing or not raining):
+        unchecked.append("recent_rain")
+    elif recently and not raining:
+        findings.append(Finding(kind="recent_rain", level=less))
+    if near_freezing:
+        findings.append(
+            Finding(kind="ice_possible", level=unfavourable, value=air)
+            if recently or _precipitates(hour)
+            else Finding(kind="near_freezing", level=less, value=air)
+        )
 
     speed = plausible(Quantity.WIND_SPEED, hour.wind_speed)
     if speed is None:
@@ -251,10 +272,10 @@ def rate_hour(  # noqa: PLR0912, PLR0913, PLR0915 - one rule after the other
 
     visibility = hour.visibility
     if visibility is None:
+        # Fog says that the view is reduced, not whether it is below 100 m.
+        unchecked.append("visibility")
         if kind in _FOGGY:
             findings.append(Finding(kind="fog", level=less, condition=kind))
-        else:
-            unchecked.append("visibility")
     elif visibility < VISIBILITY_LESS:
         findings.append(
             Finding(
@@ -288,22 +309,22 @@ def rate_hour(  # noqa: PLR0912, PLR0913, PLR0915 - one rule after the other
     )
 
 
-def _amounts(weather: WeatherData) -> Amounts:
+def _precipitation(weather: WeatherData) -> Precipitation:
     return {
-        hour.time: plausible(Quantity.PRECIPITATION_AMOUNT, hour.precipitation_amount)
+        hour.time: _precipitates(hour)
         for hour in weather.hourly
         if hour.time is not None
     }
 
 
-def remember_amounts(
-    known: Amounts,
+def remember_precipitation(
+    known: Precipitation,
     *,
     now: datetime,
     outdoor: OutdoorData,
     policy: FreshnessPolicy = DEFAULT_POLICY,
-) -> Amounts:
-    """Return the precipitation forecast for the hours just past and the present.
+) -> Precipitation:
+    """Return whether it precipitated, by forecast, in the hours up to the present.
 
     A new answer begins with the present hour, so what was forecast for the
     hours before it is only known if it was kept. `known` is what this
@@ -311,16 +332,14 @@ def remember_amounts(
     """
     now = now.astimezone(UTC)
     weather = outdoor.weather
-    current: Amounts = {}
+    current: Precipitation = {}
     if weather is not None and weather_in_use(
         weather, outdoor.weather_received_at, now=now, policy=policy
     ):
-        current = _amounts(weather)
+        current = _precipitation(weather)
     oldest = now - (RECENT_HOURS + 1) * HOUR
     return {
-        time: amount
-        for time, amount in {**known, **current}.items()
-        if oldest < time <= now
+        time: wet for time, wet in {**known, **current}.items() if oldest < time <= now
     }
 
 
@@ -330,12 +349,12 @@ def plan_motorcycle(  # noqa: PLR0913 - the forecasts, the clock and two zones
     outdoor: OutdoorData,
     zone: tzinfo | None,
     local_zone: tzinfo,
-    earlier: Amounts | None = None,
+    earlier: Precipitation | None = None,
     policy: FreshnessPolicy = DEFAULT_POLICY,
 ) -> MotorcyclePlan:
     """Return what the forecasts in use say about riding at `now`.
 
-    `earlier` is what `remember_amounts` kept of earlier answers. See
+    `earlier` is what `remember_precipitation` kept of earlier answers. See
     `read_forecast` for the two time zones.
     """
     now = now.astimezone(UTC)
@@ -352,7 +371,7 @@ def plan_motorcycle(  # noqa: PLR0913 - the forecasts, the clock and two zones
     if outdoor.environment is not None and in_use is not None:
         air_quality = {reading.time: reading for reading in outdoor.environment.hourly}
         changes.append(in_use[1])
-    amounts = {**(earlier or {}), **_amounts(outdoor.weather)}
+    precipitation = {**(earlier or {}), **_precipitation(outdoor.weather)}
     return MotorcyclePlan(
         plan=plan_windows(
             (
@@ -361,7 +380,7 @@ def plan_motorcycle(  # noqa: PLR0913 - the forecasts, the clock and two zones
                     hour.time,
                     dark=hour.dark,
                     night=hour.night,
-                    amounts=amounts,
+                    precipitation=precipitation,
                     air_quality=air_quality.get(hour.time),
                 )
                 for hour in forecast.hours

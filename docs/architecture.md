@@ -38,7 +38,7 @@ custom_components/skyluma/
                      activities have in common
     laundry.py       rate_hour(), plan_laundry(): the laundry rules
     motorcycle.py    rate_hour(), plan_motorcycle(): the riding rules;
-                     remember_amounts(): precipitation of the hours before
+                     remember_precipitation(): precipitation of the hours before
     explanation.py   explain_laundry(), summarize_laundry(): the plan in words,
                      as sentences and as one line, phrase catalogue
     motorcycle_explanation.py  the same for riding, on top of it
@@ -1086,10 +1086,7 @@ What differs, on purpose:
 | Forecast in use | Its own notion of an out-of-date forecast | `weather_in_use()`: six hours, as for the weather entity |
 | Time zone unknown | The browser's zone tells the night | The zone of the Home Assistant instance |
 | Rule kinds (safety, practical, comfort) | Shown | Not kept; [Motorcycle riding](motorcycle.md#where-the-limits-come-from) names them |
-| Riding: which wind the gust limits apply to | The gust; a sustained wind of any strength passes when the gust is missing or lower | The higher of gust and sustained wind. A gust is never weaker than its wind, so no limit is new. The fixture has no such hour |
-| Riding: wind that is no reason | Called "light wind", whatever it is | Its values are named, and that the gust is not known |
-| Riding: rain before and air near freezing | "Wet road" and "ice" | `recent_rain` and `near_freezing`: the same rules, named for what the forecast knows |
-| Riding: the three hours before the present one | Known only while the answer still has them | Also kept from earlier answers, in memory (`remember_amounts()`) |
+| Riding | | Several differences, each with its reason, in [Motorcycle riding](motorcycle.md#where-it-differs-from-the-application). `divergence()` in `tests/activities/parity.py` finds each in the forecast; an hour rated otherwise for any other reason fails the test |
 
 ### Starting now
 

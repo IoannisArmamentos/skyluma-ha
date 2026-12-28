@@ -94,7 +94,7 @@ def test_checks_that_were_not_made_are_never_left_out(
 
 @pytest.mark.parametrize(
     "values",
-    [{"precipitationAmount": 0.04}, {"precipitationProbability": 25}, {"icon": "61"}],
+    [{"precipitationAmount": 0.04}, {"precipitationProbability": 25}, {"icon": "51"}],
 )
 def test_a_trace_or_small_chance_of_rain_is_not_called_dry(
     values: dict[str, Any],
@@ -197,11 +197,31 @@ def test_reason_value_and_time(given: dict[str, Any], expected: str) -> None:
 
 
 def test_recent_rain_says_nothing_about_the_road() -> None:
-    wet = {**DRY_BEFORE, START - HOUR: 1.2}
+    wet = {**DRY_BEFORE, START - HOUR: True}
     assert line(earlier=wet) == "Recent rain · Better at 16:00"
     assert text(earlier=wet).startswith(
         "Less favourable weather for riding now: precipitation forecast for "
         "the hours before."
+    )
+
+
+def test_ice_is_only_ever_possible() -> None:
+    given: dict[str, Any] = {
+        "earlier": {**DRY_BEFORE, START - HOUR: True},
+        "every": {"temperature": 1, "feelsLike": -3},
+    }
+    # Three hours later the rain counts no more: still near freezing.
+    assert line(**given) == "Ice possible · 1 °C · Improves from 16:00"
+    assert text(**given).startswith(
+        "Unfavourable weather for riding now: ice is possible: air at 1 °C "
+        "with precipitation forecast now or in the three hours before."
+    )
+
+
+def test_rain_code_without_rain_is_named() -> None:
+    assert line(h0={"icon": "65"}).startswith("Rain uncertain")
+    assert "the weather type is rain, but hardly any is forecast" in text(
+        h0={"icon": "65"}
     )
 
 

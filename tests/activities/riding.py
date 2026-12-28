@@ -16,7 +16,7 @@ from custom_components.skyluma.activities import (
     plan_motorcycle,
     summarize_motorcycle,
 )
-from custom_components.skyluma.activities.motorcycle import Amounts, rate_hour
+from custom_components.skyluma.activities.motorcycle import Precipitation, rate_hour
 from custom_components.skyluma.context import OutdoorData
 from custom_components.skyluma.models import (
     AirQualityReading,
@@ -27,7 +27,7 @@ from custom_components.skyluma.models import (
 
 from .data import BRUSSELS, HOUR, NOW, START, answer, entry, stamp
 
-DRY_BEFORE: Amounts = {START - back * HOUR: 0.0 for back in (1, 2, 3)}
+DRY_BEFORE: Precipitation = {START - back * HOUR: False for back in (1, 2, 3)}
 RAIN = {"precipitationProbability": 80, "precipitationAmount": 2.4}
 COLD = {"temperature": 7, "feelsLike": 5}
 
@@ -49,7 +49,7 @@ def air(
 def rate(
     *,
     dark: bool | None = False,
-    amounts: Amounts = DRY_BEFORE,
+    before: Precipitation = DRY_BEFORE,
     air_quality: AirQualityReading | None = air(),  # noqa: B008 - frozen
     **values: Any,
 ) -> HourVerdict:
@@ -60,7 +60,7 @@ def rate(
         START,
         dark=dark,
         night=False,
-        amounts=amounts,
+        precipitation=before,
         air_quality=air_quality,
     )
 
@@ -95,7 +95,7 @@ def ride(
     hours: int = 48,
     every: dict[str, Any] | None = None,
     skip: tuple[int, ...] = (),
-    earlier: Amounts | None = DRY_BEFORE,
+    earlier: Precipitation | None = DRY_BEFORE,
     air_quality: EnvironmentData | None = environment(),  # noqa: B008 - frozen
     received: datetime | None = None,
     members: dict[str, Any] | None = None,

@@ -59,6 +59,7 @@ _LOWER_IS_WORSE = frozenset(
         "freezing_air",
         "frostbite",
         "near_freezing",
+        "ice_possible",
         "visibility",
         "calm",
         "near_dew",

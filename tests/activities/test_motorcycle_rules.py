@@ -5,7 +5,7 @@ from typing import Any
 import pytest
 
 from custom_components.skyluma.activities import Level
-from custom_components.skyluma.activities.motorcycle import Amounts
+from custom_components.skyluma.activities.motorcycle import Precipitation
 
 from .data import HOUR, START, kinds
 from .riding import DRY_BEFORE, air, rate
@@ -88,7 +88,7 @@ def test_wind_is_as_strong_as_the_higher_of_the_two(
     [
         ("0", None),
         ("3", None),
-        ("61", None),  # Rain counts by its amount and chance.
+        ("51", None),  # Light drizzle may be less than what counts.
         ("45", None),  # Fog counts by the visibility where it is known.
         ("56", f"freezing_precipitation:{UNFAVOURABLE}"),
         ("66", f"freezing_precipitation:{UNFAVOURABLE}"),
@@ -126,7 +126,8 @@ def test_weather_types_of_openweather(number: int, expected: str | None) -> None
 def test_fog_counts_when_the_visibility_is_not_known() -> None:
     fog = rate(icon="45", visibility=None)
     assert kinds(fog) == [f"fog:{LESS}"]
-    assert fog.unchecked == ()
+    # Fog does not say whether the view is below 100 m.
+    assert fog.unchecked == ("visibility",)
     mist = rate(icon="50d", conditionId=701, visibility=None)
     assert kinds(mist) == [f"fog:{LESS}"]
     clear = rate(visibility=None)
@@ -165,35 +166,87 @@ def test_air_quality_that_is_not_known() -> None:
 
 
 @pytest.mark.parametrize(
-    ("amounts", "found", "unchecked"),
+    ("hours", "found", "unchecked"),
     [
-        ({1: 0.0, 2: 0.0, 3: 0.0}, False, False),
-        ({1: 0.09, 2: 0.0, 3: 0.0}, False, False),
-        ({1: 0.0, 2: 0.0, 3: 0.1}, True, False),
+        ({1: False, 2: False, 3: False}, False, False),
+        ({1: False, 2: False, 3: True}, True, False),
         # Four hours back is too long ago.
-        ({1: 0.0, 2: 0.0, 3: 0.0, 4: 5.0}, False, False),
-        # Rain in a known hour counts though another is not known.
-        ({1: 0.4}, True, False),
-        ({1: None, 2: 0.4, 3: 0.0}, True, False),
+        ({1: False, 2: False, 3: False, 4: True}, False, False),
+        # Rain in a known hour counts though another is not known or not
+        # there, before it as well as after it.
+        ({1: True}, True, False),
+        ({1: None, 2: True, 3: False}, True, False),
+        ({3: True}, True, False),
         # Not known is not dry.
         ({}, False, True),
-        ({1: 0.0, 2: 0.0}, False, True),
-        ({1: 0.0, 2: None, 3: 0.0}, False, True),
-        # Nothing before a gap is looked at.
-        ({2: 0.4, 3: 0.0}, False, True),
+        ({1: False, 3: False}, False, True),
+        ({1: False, 2: None, 3: False}, False, True),
     ],
 )
 def test_precipitation_in_the_hours_before(
-    amounts: dict[int, float | None], found: bool, unchecked: bool
+    hours: dict[int, bool | None], found: bool, unchecked: bool
 ) -> None:
-    before: Amounts = {START - back * HOUR: value for back, value in amounts.items()}
-    verdict = rate(amounts=before)
+    before: Precipitation = {START - back * HOUR: wet for back, wet in hours.items()}
+    verdict = rate(before=before)
     assert kinds(verdict) == ([f"recent_rain:{LESS}"] if found else [])
     assert verdict.unchecked == (("recent_rain",) if unchecked else ())
 
 
+WET_BEFORE: Precipitation = {**DRY_BEFORE, START - 3 * HOUR: True}
+
+
+@pytest.mark.parametrize(
+    ("temperature", "values", "before", "expected"),
+    [
+        # The limit is the one of near freezing, and the rain counts from
+        # the amount that counts elsewhere.
+        (3, {}, WET_BEFORE, "ice_possible"),
+        (-5, {}, WET_BEFORE, "ice_possible"),
+        (3.1, {}, WET_BEFORE, None),
+        (3, {"precipitationAmount": 0.1}, DRY_BEFORE, "ice_possible"),
+        (3, {"precipitationAmount": 0.09}, DRY_BEFORE, "near_freezing"),
+        (3, {}, DRY_BEFORE, "near_freezing"),
+        # A chance of rain alone is no known rain.
+        (3, {"precipitationProbability": 80}, DRY_BEFORE, "near_freezing"),
+    ],
+)
+def test_near_freezing_with_known_precipitation(
+    temperature: float,
+    values: dict[str, Any],
+    before: Precipitation,
+    expected: str | None,
+) -> None:
+    verdict = rate(temperature=temperature, before=before, **values)
+    found = {
+        one.kind: one.level.value
+        for one in verdict.findings
+        if one.kind in ("ice_possible", "near_freezing")
+    }
+    levels = {"ice_possible": UNFAVOURABLE, "near_freezing": LESS}
+    assert found == ({} if expected is None else {expected: levels[expected]})
+
+
+def test_near_freezing_with_precipitation_that_is_not_known() -> None:
+    verdict = rate(temperature=1, before={})
+    assert verdict.level is Level.LESS_FAVOURABLE
+    assert verdict.unchecked == ("recent_rain",)
+    # Also when a chance of rain now would make the hours before redundant.
+    assert rate(temperature=1, before={}, precipitationProbability=60).unchecked == (
+        "recent_rain",
+    )
+
+
+@pytest.mark.parametrize("icon", ["61", "65", "80", "82"])
+def test_rain_code_without_rain_is_never_favourable(icon: str) -> None:
+    for amount in (0, 0.05, None):
+        verdict = rate(icon=icon, precipitationAmount=amount)
+        assert kinds(verdict) == [f"rain_uncertain:{LESS}"]
+    # Where the numbers say rain as well they are the reason.
+    assert kinds(rate(icon=icon, precipitationAmount=3)) == [f"rain:{UNFAVOURABLE}"]
+
+
 def test_rain_now_makes_rain_before_no_separate_reason() -> None:
-    verdict = rate(precipitationProbability=40, amounts={START - HOUR: 1.0})
+    verdict = rate(precipitationProbability=40, before={START - HOUR: True})
     assert kinds(verdict) == [f"rain:{LESS}"]
 
 
@@ -251,15 +304,15 @@ def test_several_at_once_with_the_unfavourable_first() -> None:
         windGusts=15,
         visibility=60,
         dark=True,
-        amounts=DRY_BEFORE,
+        before=DRY_BEFORE,
         air_quality=air("poor"),
     )
     assert verdict.level is Level.UNFAVOURABLE
     assert kinds(verdict) == [
         f"rain:{UNFAVOURABLE}",
+        f"ice_possible:{UNFAVOURABLE}",
         f"visibility:{UNFAVOURABLE}",
         f"cold_air:{LESS}",
-        f"near_freezing:{LESS}",
         f"gusts:{LESS}",
         f"air_quality:{LESS}",
         f"dark:{LESS}",
@@ -272,7 +325,7 @@ def test_optional_data_that_is_missing_is_listed() -> None:
         icon=None,
         windGusts=None,
         visibility=None,
-        amounts={},
+        before={},
         air_quality=None,
         dark=None,
     )

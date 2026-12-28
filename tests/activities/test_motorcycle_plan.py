@@ -11,7 +11,7 @@ from custom_components.skyluma.activities import (
     MotorcyclePlan,
     Plan,
     plan_motorcycle,
-    remember_amounts,
+    remember_precipitation,
     summarize,
 )
 from custom_components.skyluma.context import OutdoorData
@@ -223,33 +223,43 @@ def outdoor(first: int, amounts: list[float | None], received: datetime) -> Outd
 
 def test_hours_that_a_new_answer_no_longer_has_are_remembered() -> None:
     first = outdoor(0, [0.5, 9.0], NOW)
-    kept = remember_amounts({}, now=NOW, outdoor=first)
+    kept = remember_precipitation({}, now=NOW, outdoor=first)
     # Only what has begun: a later answer may say otherwise about the rest.
-    assert kept == {START: 0.5}
+    assert kept == {START: True}
 
     later = NOW + HOUR
     second = outdoor(1, [0.0, 0.0], later)
-    kept = remember_amounts(kept, now=later, outdoor=second)
-    assert kept == {START: 0.5, START + HOUR: 0.0}
+    kept = remember_precipitation(kept, now=later, outdoor=second)
+    assert kept == {START: True, START + HOUR: False}
 
     # Without a usable answer nothing is added, and what is known stays as
     # long as the rule looks back.
     stale = outdoor(1, [0.0, 7.0, 7.0], later - 7 * HOUR)
-    kept = remember_amounts(kept, now=later + HOUR, outdoor=stale)
-    assert kept == {START: 0.5, START + HOUR: 0.0}
-    assert remember_amounts(kept, now=START + 4 * HOUR, outdoor=OutdoorData()) == {
-        START + HOUR: 0.0
-    }
-    assert remember_amounts(kept, now=START + 9 * HOUR, outdoor=OutdoorData()) == {}
+    kept = remember_precipitation(kept, now=later + HOUR, outdoor=stale)
+    assert kept == {START: True, START + HOUR: False}
+    assert remember_precipitation(
+        kept, now=START + 4 * HOUR, outdoor=OutdoorData()
+    ) == {START + HOUR: 0.0}
+    assert (
+        remember_precipitation(kept, now=START + 9 * HOUR, outdoor=OutdoorData()) == {}
+    )
+
+
+def test_snow_and_a_rain_code_without_rain_are_remembered_for_what_they_are() -> None:
+    # The type alone says that it snows; a rain code without rain settles nothing.
+    for icon, wet in (("71", True), ("66", True), ("65", None), ("3", False)):
+        weather = WeatherData.from_api(answer([entry(0, icon=icon)]))
+        seen = OutdoorData(weather=weather, weather_received_at=NOW)
+        assert remember_precipitation({}, now=NOW, outdoor=seen) == {START: wet}
 
 
 def test_remembered_rain_lowers_the_present() -> None:
-    wet = {**DRY_BEFORE, START - 2 * HOUR: 0.3}
+    wet = {**DRY_BEFORE, START - 2 * HOUR: True}
     plan = plan_of(ride(earlier=wet))
     assert plan.start.level is Level.LESS_FAVOURABLE
     assert plan.start.reasons == ("recent_rain",)
     # An hour in the answer itself counts by the answer.
-    assert level(earlier={**DRY_BEFORE, START: 5.0}) is Level.FAVOURABLE
+    assert level(earlier={**DRY_BEFORE, START: True}) is Level.FAVOURABLE
 
 
 def test_hours_of_an_older_answer_need_no_memory() -> None:

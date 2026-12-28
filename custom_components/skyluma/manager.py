@@ -38,15 +38,15 @@ from .activities import (
     MOTORCYCLE_PHRASES,
     PHRASES as LAUNDRY_PHRASES,
     ActivityPlan,
-    Amounts,
     LaundryPlan,
     MotorcyclePlan,
+    Precipitation,
     Units,
     explain_laundry,
     explain_motorcycle,
     plan_laundry,
     plan_motorcycle,
-    remember_amounts,
+    remember_precipitation,
     summarize_laundry,
     summarize_motorcycle,
 )
@@ -216,7 +216,7 @@ class SkyLumaContext:
         self.motorcycle: MotorcyclePlan
         # The precipitation forecast for the hours just past, which a new
         # answer no longer has. In memory only.
-        self._amounts: Amounts = {}
+        self._precipitation: Precipitation = {}
         self._update()
 
     @property
@@ -419,13 +419,15 @@ class SkyLumaContext:
         self.laundry = plan_laundry(
             now=now, outdoor=outdoor, zone=zone, local_zone=local_zone
         )
-        self._amounts = remember_amounts(self._amounts, now=now, outdoor=outdoor)
+        self._precipitation = remember_precipitation(
+            self._precipitation, now=now, outdoor=outdoor
+        )
         self.motorcycle = plan_motorcycle(
             now=now,
             outdoor=outdoor,
             zone=zone,
             local_zone=local_zone,
-            earlier=self._amounts,
+            earlier=self._precipitation,
         )
 
     def weather_at(self, now: datetime) -> WeatherView:

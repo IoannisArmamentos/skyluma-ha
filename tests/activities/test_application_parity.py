@@ -4,7 +4,9 @@ The fixtures hold generated forecasts with what the application's own
 activity engine answered for an activity with its default settings: every hour's
 level, findings and gaps, and the suggested times. They were made by running
 that engine, at the revision each names, and are never made from the
-code under test. Everything they hold must come out the same here.
+code under test. Everything they hold must come out the same here, except
+where riding is rated otherwise on purpose: such an hour must be accounted for
+by a documented difference that is found in its forecast.
 """
 
 import json
@@ -15,7 +17,7 @@ import pytest
 
 from custom_components.skyluma.activities import Level
 
-from .parity import ours, planned, theirs, weather_types
+from .parity import divergence, ours, planned, theirs, weather_types
 
 FIXTURE = Path(__file__).parent.parent / "fixtures" / "activities"
 
@@ -36,13 +38,40 @@ BOTH = [
 ]
 
 
+def differences(case: dict[str, Any]) -> set[str]:
+    """Return why hours of a case are rated otherwise for riding."""
+    plan, now = planned(case, "motorcycle")
+    mine, their = ours(plan, now)["hours"], theirs(case["expected"])["hours"]
+    return {
+        name
+        for one, other in zip(mine, their, strict=True)
+        if one != other
+        for name in divergence(case, one, other)
+    }
+
+
 @pytest.mark.parametrize(("activity", "case"), BOTH)
 def test_plan_is_the_applications(activity: str, case: dict[str, Any]) -> None:
+    assert weather_types(case, case["expected"]) == []
+    if activity == "motorcycle" and (named := differences(case)):
+        assert "unexplained" not in named
+        return
     plan, now = planned(case, activity)
     mine, their = ours(plan, now), theirs(case["expected"])
     for part, expected in their.items():
         assert mine[part] == expected, part
-    assert weather_types(case, case["expected"]) == []
+
+
+def test_riding_cases_without_a_difference_and_with_each() -> None:
+    named = [differences(case) for case in RIDES]
+    assert set() in named
+    # The fixture has no stronger wind than its gust, and a zone for every sun time.
+    assert set().union(*named) == {
+        "fog_visibility",
+        "ice_possible",
+        "rain_uncertain",
+        "recent_rain",
+    }
 
 
 def test_fixture_reaches_every_rule() -> None:
@@ -123,14 +152,6 @@ def test_riding_fixture_reaches_every_rule() -> None:
     }
 
 
-def test_riding_fixture_leaves_out_the_one_rule_that_differs() -> None:
-    """No sustained wind reaches a limit that the gust of its hour does not."""
-    for case in RIDES:
-        for hour in case["weather"]["hourly"]:
-            wind, gusts = hour["windSpeed"], hour["windGusts"]
-            assert wind is None or wind < 14 or (gusts is not None and gusts >= wind)
-
-
 @pytest.mark.parametrize(("activity", "case"), BOTH)
 def test_starting_now_is_the_applications_time_under_way(
     activity: str, case: dict[str, Any]
@@ -142,6 +163,8 @@ def test_starting_now_is_the_applications_time_under_way(
         for window in theirs(case["expected"])["windows"]
         if window is not None and window["start"] == now
     ]
+    if activity == "motorcycle" and differences(case):
+        return
     if under_way:
         best = min(
             (Level(window["level"]) for window in under_way),
