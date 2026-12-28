@@ -4,8 +4,8 @@ blueprint:
     Sends one message to a phone at a time you choose, with the good times for
     drying laundry, riding a motorcycle or both. Choose at least one activity.
     If there is no good time that day, or no usable forecast, no message is
-    sent. It speaks of the weather only, never of the road. Needs a SkyLuma
-    version later than 0.2.0.
+    sent. It speaks of the weather only, never of the road. Needs
+    SkyLuma 0.3.0 or newer.
   domain: automation
   author: SkyLuma
   homeassistant:
