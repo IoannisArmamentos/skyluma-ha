@@ -273,7 +273,7 @@ class Decision:
             )
             and not self.room_is_present
             and difference is not None
-            and difference < HOTTER_BY
+            and difference < HOTTER_BY + HEAT_RELEASE
         )
 
     @property

@@ -577,7 +577,9 @@ selected sensor gives no usable reading, or its last one has expired. Summary an
 explanation then say so.
 
 `heat_unchecked` is true when only the missing present reading is in the way: the
-outdoor air is clean, and indoor PM2.5 or the humidity still calls for ventilating.
+outdoor air is clean, indoor PM2.5 or the humidity still calls for ventilating, and
+going by the last reading it is less than 6 °C hotter outside (`HOTTER_BY` +
+`HEAT_RELEASE`), the limit at which advice that goes on ends for any reading.
 `track` then interrupts the recommendation and does not end it. Advice against
 humidity goes on down to 5 points below the limit (see below). There the verdict is
 `no_action_needed` without a word about the heat, and still only the reading is in

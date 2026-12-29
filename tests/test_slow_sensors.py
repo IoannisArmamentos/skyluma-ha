@@ -396,12 +396,18 @@ async def report_humidity(hass: HomeAssistant, value: float) -> None:
 
 
 async def start_humid_in_great_heat(
-    hass: HomeAssistant, serve: Any, weather: dict[str, Any], humidity: float = 70
+    hass: HomeAssistant,
+    serve: Any,
+    weather: dict[str, Any],
+    humidity: float = 70,
+    *,
+    outside: float = 35.5,
+    room: float = 38,
 ) -> None:
-    """Set up a home at 38 °C with 35.5 °C outside, where the air is drier."""
+    """Set up a hot home with drier air outside, a phone and the automation."""
     for hour in (weather["current"], *weather["hourly"]):
         hour["humidity"] = 40
-    serve(temperature=35.5)
+    serve(temperature=outside)
     await report_climate(hass, 50)
     await start(
         hass,
@@ -413,7 +419,7 @@ async def start_humid_in_great_heat(
         },
     )
     await automate(hass, {**HOME, "phone": await add_phone(hass)})
-    await report_room(hass, 38)
+    await report_room(hass, room)
     await report_humidity(hass, humidity)
 
 
@@ -492,3 +498,60 @@ async def test_pm25_that_fell_in_great_heat_does_not_wait_for_humidity(
     await set_indoor(hass, "40")
 
     assert len(announcements(pushed)) == 2
+
+
+async def outside_becomes(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, serve: Any, degrees: float
+) -> None:
+    """Let the next weather request find another temperature, with all sensors alive."""
+    serve(temperature=degrees)
+    room, humidity = (state(hass, name).state for name in (TEMPERATURE, HUMIDITY))
+    for _ in range(7):
+        await silence(hass, freezer, 5)
+        await report_room(hass, float(room))
+        await report_humidity(hass, float(humidity))
+    assert state(hass).attributes["outdoor_temperature"] == degrees
+
+
+@pytest.mark.parametrize("recovers", [False, True])
+@pytest.mark.parametrize("reason", ["pm25", "humidity"])
+async def test_day_that_gets_hotter_and_cooler_again_is_announced_once(
+    hass: HomeAssistant,
+    recorded_time: FrozenDateTimeFactory,
+    pushed: Pushed,  # noqa: F811
+    serve,
+    weather_response: dict[str, Any],
+    reason: str,
+    recovers: bool,
+) -> None:
+    """At 35.5 °C it is 5.1 °C hotter than the room: too hot to begin, not to go on."""
+    await start_humid_in_great_heat(
+        hass, serve, weather_response, humidity=50, outside=34, room=30.4
+    )
+
+    async def call_for_ventilation(calls: bool) -> None:
+        if reason == "pm25":
+            await set_indoor(hass, "40" if calls else "10")
+        else:
+            await report_humidity(hass, 75 if calls else 50)
+
+    await call_for_ventilation(True)
+    assert len(announcements(pushed)) == 1
+    await outside_becomes(hass, recorded_time, serve, 35.5)
+    assert state(hass).state == "ventilate"
+
+    await silence(hass, recorded_time, 20)
+    if reason == "pm25":
+        await set_indoor(hass, GONE)
+        await set_indoor(hass, "40")
+    assert state(hass).state != "ventilate"
+    if recovers:
+        await call_for_ventilation(False)
+        await call_for_ventilation(True)
+    await report_room(hass, 30.4)
+    # Too hot for the new one to begin with.
+    assert (state(hass).state == "ventilate") is not recovers
+    await outside_becomes(hass, recorded_time, serve, 34)
+
+    assert state(hass).state == "ventilate"
+    assert len(announcements(pushed)) == (2 if recovers else 1)
