@@ -503,6 +503,35 @@ test("the provider is known whichever entities are disabled", () => {
   assert.equal(credit(without(weather, RECOMMENDATION, RIDING)).said, "Weather data provided by OpenWeather, ODbL · Adapted by SkyLuma");
 });
 
+test("weather that has expired is not credited, and is again once it returns", () => {
+  const air = `${CAMS_AIR} · Adapted by SkyLuma`;
+  const down = { state: "unknown", attributes: { attribution: null } };
+  const gone = { [LAUNDRY]: down, [RIDING]: down, outdoor_temperature: { ...down, state: "unavailable" }, wind_speed: { ...down, state: "unavailable" } };
+  const temperature = { outdoor_temperature: null, outdoor_temperature_status: "stale", outdoor_pm25: 8.5, outdoor_pm25_status: "fresh" };
+  const expired = { ...sources(), ...gone, [RECOMMENDATION]: { state: "insufficient_data", attributes: { ...temperature, weather_provider: null } } };
+  for (const changes of [expired, without(expired, LAUNDRY, RIDING, "outdoor_temperature", "wind_speed")]) {
+    const { html, said } = credit(changes);
+    assert.equal(said, air);
+    assert.doesNotMatch(html, /openweather|<img/i);
+  }
+  // An older integration does not tell the provider: both possible ones stay named.
+  const { weather_provider, ...older } = expired[RECOMMENDATION].attributes;
+  const legacy = { ...expired, [RECOMMENDATION]: { state: "insufficient_data", attributes: older } };
+  assert.equal(credit(legacy).said, `Weather data by Open-Meteo.com or OpenWeather · ${air}`);
+
+  for (const card_style of styles) {
+    const card = place(home({ one: expired }), { card_style });
+    const said = () => plain(/<div class="credits">(.*?)<\/div>/s.exec(card._view.html)[1]);
+    assert.equal(said(), air);
+    for (const [provider, weather, shown] of [["openweather", OPEN_WEATHER, OPEN_WEATHER_SHOWN], ["openmeteo", WEATHER, BOTH_SHOWN]]) {
+      card.hass = home({ one: from(provider, sources({ weather })) });
+      assert.equal(said(), shown);
+      card.hass = home({ one: expired });
+      assert.equal(said(), air);
+    }
+  }
+});
+
 test("the logo is there for OpenWeather alone, in the ink of the theme", () => {
   assert.doesNotMatch(credit(from("openmeteo")).html, /openweather/i);
   const hass = home({ one: from("openweather") });
@@ -669,10 +698,16 @@ test("a card that has nothing yet says so, and one set to show nothing says that
   // After a restart the entities are known before they have a state.
   assert.match(describe({ ...hass, states: {} }, {}).problem, waits);
   for (const missing of ["entities", "devices"]) {
-    const early = { ...hass, [missing]: null };
-    assert.match(describe(early, { device_id: "one" }).problem, waits);
-    assert.match(place(early)._view.html, waits);
-    assert.doesNotThrow(() => Card.getStubConfig(early));
+    for (const nothing of [null, undefined]) {
+      const early = { ...hass, [missing]: nothing };
+      assert.match(describe(early, { device_id: "one" }).problem, waits);
+      const card = place(early);
+      assert.match(card._view.html, waits);
+      card.hass = hass;
+      assert.doesNotMatch(card._view.html, waits);
+      assert.match(card._view.html, /SkyLuma one/);
+      assert.doesNotThrow(() => Card.getStubConfig(early));
+    }
   }
   const none = { ventilation: false, laundry: false, riding: false };
   assert.match(describe({ ...hass, states: {} }, none).problem, /Nothing to show/);

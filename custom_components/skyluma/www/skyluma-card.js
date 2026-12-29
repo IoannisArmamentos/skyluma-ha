@@ -231,6 +231,8 @@ function describeCredits(states, shown) {
     return { air, weather: null };
   }
   const provider = states[VENTILATION]?.attributes.weather_provider;
+  // No weather is in use, only its age is told. An older state lacks the attribute.
+  if (provider === null) return { air, weather: null };
   if (known(provider)) {
     return { air, weather: WEATHER_SOURCES.find((one) => one.provider === provider) ?? WEATHER_SOURCES.at(-1) };
   }
@@ -552,6 +554,7 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
       super();
       this._open = new Set();
       this._busy = false;
+      this._own = [];
       this.attachShadow({ mode: "open" });
       // The status line stays in place while the rest is drawn anew, because
       // only a change inside an existing one is read aloud.
