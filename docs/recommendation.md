@@ -228,6 +228,22 @@ next change, so a dashboard needs only this one entity for feedback.
 
 In the last four states the button answers with a message and counts nothing.
 
+The button rates the latest recommendation, also when it is pressed from a dashboard
+made of standard cards. The SkyLuma card and the notification rate the one they show:
+if another has begun meanwhile, nothing is counted, and the card says so. Automations
+of your own can do the same with the action `skyluma.rate_too_cold`. It takes the **Too cold** button of one location and the
+attribute `recommended_at` of its **Feedback** sensor:
+
+```yaml
+action: skyluma.rate_too_cold
+data:
+  entity_id: button.skyluma_home_too_cold
+  recommended_at: "{{ state_attr('sensor.skyluma_home_feedback', 'recommended_at') }}"
+```
+
+Read the attribute when you ask, not when the answer arrives, or it names the wrong
+one.
+
 What counts as a recommendation:
 
 - A recommendation lasts from the moment the state becomes *Ventilate briefly*

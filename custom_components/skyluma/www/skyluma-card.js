@@ -1019,11 +1019,11 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
         // A touch clicks what is under the finger at the end, which can be about
         // another recommendation than at the beginning. A key has no detail.
         if (event.detail && held !== undefined && held !== about) return;
-        this._rate(press);
+        this._rate(press, about);
       }
     }
 
-    async _rate(entityId) {
+    async _rate(entityId, about) {
       if (this._busy) return;
       this._busy = true;
       this._said.textContent = "";
@@ -1031,7 +1031,8 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
       try {
         // Whichever comes first, the answer or the new state of the sensor.
         this._rated = true;
-        await this._hass.callService("button", "press", { entity_id: entityId });
+        // Names what is rated: another recommendation can begin before this arrives.
+        await this._hass.callService("skyluma", "rate_too_cold", { entity_id: entityId, recommended_at: about });
       } catch {
         // Home Assistant shows and reads out why it was refused.
         this._rated = false;

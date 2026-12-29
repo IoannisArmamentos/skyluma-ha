@@ -25,6 +25,7 @@ from .models import (
     FeedbackStatus,
     FeedbackView,
     Recommendation,
+    SupersededError,
 )
 
 
@@ -176,15 +177,27 @@ def _with_event(
 
 
 def submit_too_cold(
-    state: AdaptationState, *, now: datetime, maximum: float
+    state: AdaptationState,
+    *,
+    now: datetime,
+    maximum: float,
+    recommended_at: datetime | None = None,
 ) -> AdaptationState:
     """Return the state after rating the latest recommendation as too cold.
 
-    `maximum` is the highest minimum temperature that may be reached. Raises
-    FeedbackError when the rating cannot be accepted.
+    `maximum` is the highest minimum temperature that may be reached.
+    `recommended_at` is when the recommendation began that the rating is about;
+    without it, it is about whichever is the latest. Raises SupersededError when
+    another one has begun since, and FeedbackError when it cannot be accepted.
     """
-    status = feedback_view(state, now=now, maximum=maximum).status
     recommendation, effective = state.recommendation, state.effective_minimum
+    if (
+        recommended_at is not None
+        and recommendation is not None
+        and recommendation.started_at != recommended_at
+    ):
+        raise SupersededError
+    status = feedback_view(state, now=now, maximum=maximum).status
     if (
         status not in (FeedbackStatus.ACTIVE, FeedbackStatus.PREVIOUS)
         or recommendation is None

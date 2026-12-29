@@ -5,7 +5,8 @@ blueprint:
     a "Too cold" button that counts as feedback on that recommendation. The
     button is left out when the minimum temperature cannot go higher. The
     notification goes away when the recommendation ends. Nothing is opened,
-    closed or switched: the decision stays yours.
+    closed or switched: the decision stays yours. Needs a SkyLuma version newer
+    than 0.3.0.
   domain: automation
   author: SkyLuma
   homeassistant:
@@ -170,6 +171,9 @@ actions:
               - active
               - previous
         sequence:
-          - action: button.press
-            target:
+          # `began` was read when the button was tapped. If this waited in
+          # the queue and another recommendation began, nothing is counted.
+          - action: skyluma.rate_too_cold
+            data:
               entity_id: !input too_cold
+              recommended_at: "{{ began }}"

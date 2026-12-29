@@ -7,6 +7,7 @@ that renders what it is given, as the real one does, and keeps it. What is
 asserted is what the mobile app would be asked to send.
 """
 
+import asyncio
 from datetime import timedelta
 from pathlib import Path
 from types import SimpleNamespace
@@ -277,7 +278,7 @@ async def test_nothing_is_operated(hass: HomeAssistant, pushed: Pushed) -> None:
 
     # Two messages to the phone, and one service.
     assert len(pushed.all) == 2
-    assert called == [("button", "press")]
+    assert called == [("skyluma", "rate_too_cold")]
 
 
 # --- Unknown and unavailable ------------------------------------------------------
@@ -1081,3 +1082,70 @@ async def test_recommendation_ended_by_the_heat_can_be_rated_once(
     await tap(hass, button(sent))
     await tap(hass, button(sent))
     assert state(hass, RATINGS).state == "1"
+
+
+@pytest.mark.parametrize("rated", [0, 2])
+@pytest.mark.parametrize("newer", [False, True])
+async def test_tap_that_waits_in_the_queue_rates_what_was_tapped(
+    hass: HomeAssistant,
+    recorded_time: FrozenDateTimeFactory,
+    pushed: Pushed,
+    serve,
+    rated: int,
+    newer: bool,
+) -> None:
+    """The message before it is sent slowly, and meanwhile the next one begins."""
+    serve(temperature=12.5)
+    await start_without_recommendation(hass)
+    for _ in range(rated):
+        await set_indoor(hass, "40")
+        await tap(hass, button(announcements(pushed)[-1]))
+        await set_indoor(hass, "10")
+        await advance(hass, recorded_time, timedelta(minutes=1))
+    await set_indoor(hass, "40")
+    tapped = button(announcements(pushed)[-1])
+    phone = hass.data["components"]["mobile_app.device_action"]
+    send, line = phone.async_call_action_from_config, asyncio.Event()
+
+    async def slowly(*args: Any) -> None:
+        await line.wait()
+        await send(*args)
+
+    async def happens() -> None:
+        for _ in range(60):
+            await asyncio.sleep(0)
+
+    with patch.object(phone, "async_call_action_from_config", slowly):
+        hass.states.async_set(INDOOR, "10", PM25_ATTRIBUTES)
+        await happens()
+        hass.bus.async_fire("mobile_app_notification_action", {"action": tapped})
+        await happens()
+        recorded_time.tick(timedelta(seconds=5))
+        if newer:
+            hass.states.async_set(INDOOR, "40", PM25_ATTRIBUTES)
+            await happens()
+        line.set()
+        await hass.async_block_till_done()
+
+    found = tuple(state(hass, name).state for name in (RATINGS, MINIMUM, FEEDBACK))
+    if newer:
+        assert found == (str(rated), "12.0", "active")
+        # The newer one is rated by its own notification.
+        await tap(hass, button(announcements(pushed)[-1]))
+        found = tuple(state(hass, name).state for name in (RATINGS, MINIMUM, FEEDBACK))
+    expected = ("0", "13.0") if rated == 2 else (str(rated + 1), "12.0")
+    assert found == (*expected, "already_rated")
+
+
+async def test_notification_never_presses_the_button(
+    hass: HomeAssistant, pushed: Pushed
+) -> None:
+    """Not even when the action is not there, as with an older SkyLuma."""
+    await start_without_recommendation(hass)
+    await set_indoor(hass, "40")
+    hass.services.async_remove(DOMAIN, "rate_too_cold")
+
+    await tap(hass, button(announcements(pushed)[0]))
+
+    assert state(hass, RATINGS).state == "0"
+    assert state(hass, FEEDBACK).state == "active"

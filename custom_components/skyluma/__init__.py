@@ -10,6 +10,7 @@ from .const import DOMAIN
 from .coordinator import SkyLumaConfigEntry, SkyLumaCoordinator, SkyLumaRuntimeData
 from .indoor_sensors import async_follow_sensors
 from .manager import SENSOR_ISSUES, SkyLumaContext, sensor_issue_id
+from .services import async_setup_services
 from .store import async_get_store
 
 PLATFORMS = [
@@ -23,8 +24,9 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Serve the dashboard card."""
+    """Serve the dashboard card and register the actions."""
     await async_serve_card(hass)
+    async_setup_services(hass)
     return True
 
 

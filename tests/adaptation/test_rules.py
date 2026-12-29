@@ -13,6 +13,7 @@ from custom_components.skyluma.adaptation import (
     FeedbackError,
     FeedbackStatus,
     FeedbackView,
+    SupersededError,
     airing,
     feedback_view,
     rebase,
@@ -195,6 +196,44 @@ def test_reason_is_stored(ended: bool) -> None:
         state = track(state, Verdict.DO_NOT_VENTILATE, minutes(5))
 
     assert AdaptationState.from_dict(state.as_dict()) == state
+
+
+# A rating that names its recommendation
+
+
+@pytest.mark.parametrize("ended", [False, True])
+def test_named_recommendation_is_rated_while_it_is_the_latest(ended: bool) -> None:
+    state = track(START, Verdict.VENTILATE, minutes(0))
+    if ended:
+        state = track(state, Verdict.NO_ACTION_NEEDED, minutes(10))
+
+    rated = submit_too_cold(
+        state, now=minutes(20), maximum=MAXIMUM, recommended_at=minutes(0)
+    )
+
+    assert rated == submit_too_cold(state, now=minutes(20), maximum=MAXIMUM)
+    with pytest.raises(FeedbackError, match="already_rated"):
+        submit_too_cold(
+            rated, now=minutes(21), maximum=MAXIMUM, recommended_at=minutes(0)
+        )
+
+
+@pytest.mark.parametrize("rated", [False, True])
+def test_rating_that_names_an_earlier_recommendation_is_refused(rated: bool) -> None:
+    state = rate(START, 0) if rated else track(START, Verdict.VENTILATE, minutes(0))
+    state = track(state, Verdict.NO_ACTION_NEEDED, minutes(5))
+    state = track(state, Verdict.VENTILATE, minutes(6))
+
+    with pytest.raises(SupersededError):
+        submit_too_cold(
+            state, now=minutes(7), maximum=MAXIMUM, recommended_at=minutes(0)
+        )
+    assert status(state, 7) is FeedbackStatus.ACTIVE
+
+
+def test_named_rating_without_any_recommendation_says_so() -> None:
+    with pytest.raises(FeedbackError, match="no_recommendation"):
+        submit_too_cold(START, now=minutes(1), maximum=MAXIMUM, recommended_at=T0)
 
 
 # The indoor air recovers

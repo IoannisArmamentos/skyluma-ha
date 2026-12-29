@@ -17,6 +17,7 @@ from .models import (
     FeedbackStatus,
     FeedbackView,
     Recommendation,
+    SupersededError,
 )
 from .rules import (
     airing,
@@ -40,6 +41,7 @@ __all__ = [
     "FeedbackStatus",
     "FeedbackView",
     "Recommendation",
+    "SupersededError",
     "airing",
     "feedback_view",
     "rebase",

@@ -5,13 +5,12 @@ from typing import override
 from homeassistant.components.button import ButtonEntity
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .adaptation import FeedbackError
-from .const import DOMAIN
+from .const import TOO_COLD_KEY
 from .coordinator import SkyLumaConfigEntry
 from .entity import SkyLumaEntity
+from .services import async_rate
 
 # Pressing a button changes local state only; nothing is sent anywhere.
 PARALLEL_UPDATES = 0
@@ -29,22 +28,16 @@ async def async_setup_entry(
 class TooColdButton(SkyLumaEntity, ButtonEntity):
     """Says that following the latest ventilation recommendation was too cold."""
 
-    _attr_translation_key = "too_cold"
+    _attr_translation_key = TOO_COLD_KEY
 
     def __init__(self, entry: SkyLumaConfigEntry) -> None:
         """Initialize the button."""
-        super().__init__(entry, "too_cold")
+        super().__init__(entry, TOO_COLD_KEY)
 
     @override
     async def async_press(self) -> None:
         """Count the rating, or say why it cannot be counted."""
-        try:
-            await self._snapshots.async_submit_too_cold()
-        except FeedbackError as err:
-            raise ServiceValidationError(
-                translation_domain=DOMAIN,
-                translation_key=f"feedback_{err.problem}",
-            ) from err
+        await async_rate(self._snapshots)
 
 
 class ResetAdaptationButton(SkyLumaEntity, ButtonEntity):

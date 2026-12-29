@@ -358,11 +358,15 @@ class SkyLumaContext:
         """Ask SkyLuma for new data now, unless that was just done."""
         await self._coordinator.async_refresh_on_request()
 
-    async def async_submit_too_cold(self) -> None:
+    async def async_submit_too_cold(
+        self, recommended_at: datetime | None = None
+    ) -> None:
         """Rate the latest ventilation recommendation as too cold.
 
-        Raises FeedbackError when there is nothing to rate, and
-        HomeAssistantError when the rating cannot be saved.
+        With `recommended_at` only the one that began then. Raises
+        FeedbackError when there is nothing to rate, SupersededError when
+        another one is the latest, and HomeAssistantError when the rating
+        cannot be saved.
         """
         async with self._feedback_lock:
             await self._async_commit(
@@ -370,6 +374,7 @@ class SkyLumaContext:
                     self.adaptation,
                     now=dt_util.utcnow(),
                     maximum=MIN_OUTDOOR_TEMPERATURE_HIGHEST,
+                    recommended_at=recommended_at,
                 )
             )
 

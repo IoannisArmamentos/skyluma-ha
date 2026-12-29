@@ -57,6 +57,7 @@ custom_components/skyluma/
   weather.py       weather entity with hourly and daily forecasts
   binary_sensor.py connection to each endpoint
   button.py        "Too cold" and reset
+  services.py      the action that rates one named recommendation
   diagnostics.py   redacted diagnostics
   card.py          serving the dashboard card to the frontend
   www/skyluma-card.js  the dashboard card and the ready-made dashboard
@@ -653,7 +654,7 @@ of changes. Every rule takes a state and returns a new one.
 | `track(state, verdict, now)` | Follows the recommendation, see below. |
 | `feedback_view(state, now, maximum)` | Says whether a rating is possible and on what: `active`, `previous`, `already_rated`, `expired`, `no_recommendation` or `limit_reached`, with the times of the recommendation and the end of the time to rate it. |
 | `recover(state)` | Applied when the indoor air no longer calls for ventilation, see below. |
-| `submit_too_cold(state, now, maximum)` | Counts a rating; the third adds 1 °C to the adjustment, sets the count to 0 and logs the change. Raises `FeedbackError` with the status when it is not `active` or `previous`. |
+| `submit_too_cold(state, now, maximum, recommended_at)` | Counts a rating. With `recommended_at` it raises `SupersededError` when another recommendation is the latest by now. The third adds 1 °C to the adjustment, sets the count to 0 and logs the change. Raises `FeedbackError` with the status when it is not `active` or `previous`. |
 | `reset(state, now)` | Clears adjustment and count. Logged when the minimum changes. |
 | `rebase(state, baseline, now)` | Applied at setup. A baseline that differs from the stored one clears adjustment and count, and is logged when the minimum changes. |
 
@@ -744,6 +745,17 @@ recommendation itself are written in the background as they happen, with the
 same notice on failure. After `async_stop` the context neither writes nor
 decides nor sets timers, so work that was under way during an unload has no
 further effect.
+
+The **Too cold** button rates whichever recommendation is the latest when the press
+arrives. The press can be late: on a slow connection, from a page that was in the
+background, or from an automation that waited in its queue. The action
+`skyluma.rate_too_cold` (`services.py`) therefore names the recommendation by its
+`recommended_at`. That is compared under the same lock and in the same step as the
+rating is counted, so nothing can begin in between. If another recommendation is the
+latest, the call fails and nothing changes. The action takes exactly one *Too cold*
+button as its location, asks for the same permission as pressing it, and fails when
+the location is not loaded. The card and the blueprint use it, and neither falls back
+to the button.
 
 A timer also fires when the hour for rating an ended recommendation is over,
 so the **Feedback** sensor changes to `expired` by itself. Entities are written
@@ -1310,7 +1322,8 @@ card and integration always have the same version.
 - **A press is about one recommendation.** The button carries its `recommended_at`.
   If another one begins during the press, the button is a new one and nothing is
   sent. A touch clicks what is under the finger at the end, so the card also
-  remembers what the button was about at the beginning, until the next click.
+  remembers what the button was about at the beginning, until the next click. What
+  is sent names the recommendation as well, because the page can be behind.
 - Of Home Assistant's own elements only `ha-card` is used, because the others can
   change in any release.
 
@@ -1323,7 +1336,7 @@ Renaming one of these, or changing what it means, breaks the card.
 | `ventilation_recommendation` | State; attributes `summary`, `explanation`, `indoor_sensor_problem`, `indoor_pm25`, `outdoor_pm25` and `outdoor_temperature` with `…_status`, `outdoor_pm25_kind`, `weather_provider` |
 | `laundry_drying`, `motorcycle_riding` | State; attributes `summary`, `explanation`, `today_summary`, `tomorrow_summary`, the translation of `current_conditions` for "not enough data" |
 | `feedback_status` | State; attributes `ratings`, `ratings_needed`, `recommended_at` |
-| `too_cold` | Pressed with `button.press` |
+| `too_cold` | Names the location in `skyluma.rate_too_cold` |
 | `min_outdoor_temperature` | State, shown after the rating that raised it |
 | Every entity of the location | `attribution`: which provider the weather is from, where `weather_provider` is not told |
 

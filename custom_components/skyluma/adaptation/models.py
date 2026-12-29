@@ -66,6 +66,10 @@ class FeedbackError(Exception):
         self.problem = problem
 
 
+class SupersededError(Exception):
+    """A rating was about a recommendation that is no longer the latest."""
+
+
 def _time(value: Any) -> datetime:
     parsed = datetime.fromisoformat(value)
     if parsed.tzinfo is None:

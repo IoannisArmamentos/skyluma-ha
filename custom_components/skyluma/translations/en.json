@@ -1476,11 +1476,17 @@
     "feedback_already_rated": {
       "message": "You have already rated this ventilation recommendation. Your next rating counts when SkyLuma recommends ventilating again."
     },
+    "feedback_superseded": {
+      "message": "This was about an earlier ventilation recommendation. SkyLuma has made a new one since, so nothing was counted."
+    },
     "feedback_limit_reached": {
       "message": "The minimum outdoor temperature is at its upper limit and cannot be raised further."
     },
     "feedback_not_saved": {
       "message": "Your feedback could not be saved, so nothing was changed. See Settings > Repairs for details."
+    },
+    "not_a_too_cold_button": {
+      "message": "{entity_id} is not the Too cold button of a SkyLuma location."
     }
   },
   "issues": {
@@ -1503,6 +1509,22 @@
     "indoor_sensor_replaced": {
       "title": "Confirm a replaced sensor for SkyLuma {name}",
       "description": "A sensor selected for {name} was removed from Home Assistant, and a different entity now has its entity ID: {entities}. SkyLuma cannot tell whether it measures the same thing, so it is not used until you confirm it. Values that depend on it are missing; without indoor PM2.5 there is no ventilation recommendation.\n\nTo fix this, open **Settings → Devices & services → SkyLuma** and choose **Configure** for {name}. Under **Replaced sensors**, tick each entity that is the sensor you mean, or select another sensor or clear the field. Saving other settings alone does not confirm it."
+    }
+  },
+  "services": {
+    "rate_too_cold": {
+      "name": "Rate as too cold",
+      "description": "Says that following one ventilation recommendation was too cold. Nothing is counted when another recommendation has begun since.",
+      "fields": {
+        "entity_id": {
+          "name": "Too cold button",
+          "description": "The Too cold button of the location."
+        },
+        "recommended_at": {
+          "name": "Recommended at",
+          "description": "When the recommendation began: the \"Ventilation recommended at\" attribute (recommended_at) of the location's Feedback sensor, with all its digits."
+        }
+      }
     }
   }
 }

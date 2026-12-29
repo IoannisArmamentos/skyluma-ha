@@ -723,7 +723,7 @@ test("a rating is sent once, confirmed aloud, and the focus stays in the card", 
   press(card, { press: entity });
   assert.match(card._view.html, /data-key="rate"[^>]*aria-disabled="true"/);
   await new Promise(setImmediate);
-  assert.deepEqual(hass.calls, [["button", "press", { entity_id: entity }]]);
+  assert.deepEqual(hass.calls, [["skyluma", "rate_too_cold", { entity_id: entity, recommended_at: BEGAN }]]);
   card.hass = change(hass, { feedback_status: { state: "already_rated", attributes: { ratings: 1 } } });
   assert.equal(card.shadowRoot.getElementById("said").textContent, "Already rated · 1/3");
   await new Promise(setImmediate);
@@ -894,6 +894,14 @@ test("a rating that is refused can be given again and is not confirmed", async (
   assert.equal(card.shadowRoot.getElementById("said").textContent, "");
 });
 
+test("a rating that is refused is never sent in another way", async () => {
+  const calls = [];
+  const hass = { ...home(), callService: (...call) => (calls.push(call), Promise.reject(new Error("refused"))) };
+  press(place(hass), { key: "rate" });
+  await new Promise(setImmediate);
+  assert.deepEqual(calls.map(([domain, action]) => `${domain}.${action}`), ["skyluma.rate_too_cold"]);
+});
+
 test("an earlier touch never costs a later click without a beginning", async () => {
   const later = "2026-12-28T11:00:00+00:00";
   const click = (card) => card._view.listeners.click({ target: part(card, { key: "rate" }), detail: 1 });
@@ -921,7 +929,7 @@ test("an earlier touch never costs a later click without a beginning", async () 
     card.hass = change(hass, { feedback_status: { attributes: { recommended_at: later } } });
     click(card);
     await new Promise(setImmediate);
-    assert.equal(hass.calls.length, 1, way);
+    assert.deepEqual(hass.calls.map(([, , data]) => data.recommended_at), [later], way);
   }
 });
 

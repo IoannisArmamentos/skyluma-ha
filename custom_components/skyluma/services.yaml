@@ -1,0 +1,15 @@
+rate_too_cold:
+  fields:
+    entity_id:
+      required: true
+      example: button.skyluma_home_too_cold
+      selector:
+        entity:
+          filter:
+            - integration: skyluma
+              domain: button
+    recommended_at:
+      required: true
+      example: "2026-12-29T12:00:00.123456+00:00"
+      selector:
+        text:

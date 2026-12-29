@@ -100,5 +100,10 @@
         "default": "mdi:flower-pollen"
       }
     }
+  },
+  "services": {
+    "rate_too_cold": {
+      "service": "mdi:snowflake-alert"
+    }
   }
 }
