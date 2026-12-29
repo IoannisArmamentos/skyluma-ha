@@ -59,7 +59,7 @@ custom_components/skyluma/
   button.py        "Too cold" and reset
   diagnostics.py   redacted diagnostics
   card.py          serving the dashboard card to the frontend
-  www/skyluma-card.js  the dashboard card
+  www/skyluma-card.js  the dashboard card and the ready-made dashboard
 ```
 
 Data collection (`api.py`, `open_meteo.py`, `models.py`, `coordinator.py`),
@@ -1336,6 +1336,48 @@ The two OpenWeather logos are in `www/`, with their origin in `NOTICE.md`. They
 are served by Home Assistant itself, and a browser fetches one only when it is
 shown. The negative one is for a dark theme.
 
+## Ready-made dashboard
+
+The dashboard is what Home Assistant calls a
+[dashboard strategy](https://contributors.home-assistant.io/frontend/custom-ui/strategy/):
+code that writes the configuration of a dashboard each time a page opens it. It is
+in `www/skyluma-card.js` beside the card, so one file brings both and
+`card.py` needs nothing more. Stored is only this:
+
+```json
+{"strategy": {"type": "custom:skyluma", "card_style": "tiles"}}
+```
+
+- `buildDashboard()` makes the views from `hass.entities` and `hass.devices`
+  alone. It reads no state and asks nothing. Locations and roles come from the card's own
+  `findLocations()` and `findRoles()`.
+- **One view with all locations.** Home Assistant keeps the open view by its
+  position in the list. With a view for each location, removing one would
+  show the next location in its place, under the old address.
+- A heading as wide as the view starts each location, so what belongs to one is
+  never beside another. The order is that of `created_at` of the devices.
+- The air quality stands in its section twice: below the weather for one or two
+  columns, and in a column of its own for three. Conditions on `view_columns`,
+  as in Home Assistant's own Overview, show one of them. **Take control** keeps
+  both.
+- `shouldRegenerate()` compares the configurations before and after. The registries
+  change for every integration, and a new configuration closes what was opened.
+- Home Assistant waits five seconds for the file and then shows an error. If the
+  file comes later, `shouldRegenerate()` asks for the dashboard at the next
+  change of any state, which replaces the error.
+- The card names the sources. Only where it cannot, because the advice that holds a
+  source is disabled, a Markdown card has the `attribution` of the entities.
+- `configRequired` makes Home Assistant ask for the style before it creates the
+  dashboard; the pencil opens the same editor later. A strategy has no ready form as a card
+  has, so the editor is an element of its own with plain radio buttons.
+- An open page does not learn of a new script. The frontend does not use the
+  subscription Home Assistant offers for it. So the setup of the first location ends with
+  a sentence that asks to load the page again (`card_is_loaded()`).
+
+Besides the roles of the card it relies on the translation keys `european_aqi`,
+`us_aqi`, `outdoor_pm10` and `uv_index`, the attribute `category`, and on the weather entity
+being the only one in its domain.
+
 ## Testing
 
 The context snapshot, the decision engine and the adaptation rules are tested
@@ -1368,8 +1410,9 @@ are written there.
 
 The dashboard card is tested in `tests/frontend/card.test.mjs` with the test
 runner that comes with Node, without further packages: what is said and offered
-in every state, that both styles say the same, and the element on a small
-stand-in for a page. `tests/test_card.py` runs these tests as a part of
+in every state, that both styles say the same, the element on a small
+stand-in for a page, and what the ready-made dashboard consists of for any set of
+locations and entities. `tests/test_card.py` runs these tests as a part of
 pytest and tests how the file is served. Without Node they are skipped, except on
 a build server. How the card looks and what the visual editor does is checked in
 a real Home Assistant.

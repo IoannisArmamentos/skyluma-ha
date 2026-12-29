@@ -2,7 +2,8 @@
 
 A dashboard card with the three kinds of advice: ventilation, laundry drying
 and motorcycle riding. It comes with the integration, so there is nothing else
-to install, no YAML to copy and no entity ID to adjust.
+to install, no YAML to copy and no entity ID to adjust. For a complete page with the
+weather and the air quality, add the [SkyLuma dashboard](skyluma-dashboard.md).
 
 ![The two styles, Compact on the left and Tiles on the right](images/card.png)
 
@@ -27,6 +28,7 @@ The card shows the advice only. For the weather put Home Assistant's own
 | Location | `device_id` | The SkyLuma location. Without it the card uses the only one. With several it asks you to choose and never picks one itself. |
 | Card style | `card_style` | `compact` (default) or `tiles`. Both show the same and work the same. |
 | Ventilation, Laundry drying, Motorcycle riding | `ventilation`, `laundry`, `riding` | `true` (default) or `false` |
+| Only in YAML | `show_name` | `false` leaves the name of the location out, for a card below a heading that has it. |
 
 The settings belong to one card, so two cards can show two locations or two
 styles on the same dashboard. Colours follow the theme, light or dark.
