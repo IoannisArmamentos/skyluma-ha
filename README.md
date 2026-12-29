@@ -6,10 +6,27 @@ tells you whether now is a good time to ventilate. The forecast comes from
 [Open-Meteo](https://open-meteo.com/), asked directly or through a
 [SkyLuma](https://skyluma.app) server: you choose for each location.
 
-![The example dashboard view](docs/images/dashboard.png)
+![The SkyLuma dashboard with two locations](docs/images/skyluma-dashboard.png)
 
-The picture shows the [example dashboard](docs/dashboard.md), built from cards
-that ship with Home Assistant.
+> [!WARNING]
+> **SkyLuma is not a smoke or fire alarm.** Do not rely on it to warn you of
+> smoke, fire or gas. It gives advice from forecasts and from sensor readings
+> that can be up to two hours old. Use certified alarms for your safety.
+
+## The SkyLuma dashboard
+
+The picture shows the dashboard that comes with the integration: the advice, the
+weather and the air quality of all your locations. There is no YAML to copy.
+
+1. [Install](#installation) SkyLuma and [add your first location](#configuration).
+2. Load the Home Assistant page again, or close and reopen the app.
+3. Go to **Settings → Dashboards → Add dashboard** and choose **SkyLuma** under
+   **Community dashboards**.
+4. Choose the card style and which recommendations to show, then **Next** and
+   **Create**.
+
+[SkyLuma dashboard](docs/skyluma-dashboard.md) explains its settings and what to do
+if it does not appear.
 
 ## What you get
 
@@ -171,10 +188,8 @@ notice under **Settings → Repairs** says what to do.
 
 ### Dashboard and notifications
 
-- [SkyLuma dashboard](docs/skyluma-dashboard.md): the advice, the weather and the
-  air quality of all your locations, ready made. Load the page again after adding your
-  first location, then choose **Settings → Dashboards → Add dashboard →
-  SkyLuma**.
+- [SkyLuma dashboard](docs/skyluma-dashboard.md): all your locations, ready made.
+  The steps are [above](#the-skyluma-dashboard).
 - [SkyLuma card](docs/card.md): the advice in one card for a dashboard of your
   own, with the reasons, the PM2.5 indoors and outdoors and the feedback button.
   Choose **Add card** on a dashboard and search for **SkyLuma**.
@@ -294,9 +309,9 @@ Reloading the integration does not get data sooner.
 - **Motorcycle riding judges the weather at one place.** Road conditions,
   traffic, the weather along a route and official warnings are not known to it.
 - **Only "too cold" is learned**, and it only raises the minimum temperature.
-- **With an older SkyLuma server a shower can show one hour late** in the
-  weather condition; the rain amounts and probabilities are in the right
-  hour. Open-Meteo Direct is not affected.
+- **With an older self-hosted SkyLuma server a shower can show one hour late**
+  in the weather condition; the rain amounts and probabilities are in the right
+  hour. `skyluma.app` and Open-Meteo Direct are not affected.
 - **No official weather warnings.** Home Assistant has its own integrations
   for them, such as [MeteoAlarm](https://www.home-assistant.io/integrations/meteoalarm/).
 - The explanations and the short summaries are in English. Entity names and states can be

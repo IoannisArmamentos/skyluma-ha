@@ -13,7 +13,7 @@ one location the title also names the place. The notification goes away when
 the recommendation ends. The button is left out when the minimum temperature is
 already at its upper limit.
 
-It needs a SkyLuma version newer than 0.3.0. With an older one the notification
+It needs SkyLuma 0.4.0 or newer. With an older version the notification
 comes, but its **Too cold** button counts nothing. Update SkyLuma first, then import
 the blueprint again.
 
@@ -32,7 +32,7 @@ nothing. Each recommendation is announced once: not again after a restart
 of Home Assistant, and not again when a sensor reading was missing for up
 to an hour and the same recommendation goes on. While the reading is
 missing the notification is taken away, because "ventilate now" is not
-known then, and the dashboard reads *Not enough data*. It is not sent
+known then, and the recommendation reads *Insufficient data*. It is not sent
 again when the reading returns; the recommendation can still be rated on
 the dashboard.
 

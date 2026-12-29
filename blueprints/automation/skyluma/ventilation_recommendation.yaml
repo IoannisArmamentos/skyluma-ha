@@ -5,8 +5,8 @@ blueprint:
     a "Too cold" button that counts as feedback on that recommendation. The
     button is left out when the minimum temperature cannot go higher. The
     notification goes away when the recommendation ends. Nothing is opened,
-    closed or switched: the decision stays yours. Needs a SkyLuma version newer
-    than 0.3.0.
+    closed or switched: the decision stays yours. Needs SkyLuma 0.4.0 or
+    newer.
   domain: automation
   author: SkyLuma
   homeassistant:
