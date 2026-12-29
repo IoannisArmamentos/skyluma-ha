@@ -13,18 +13,28 @@ There is no YAML to copy, no entity ID to adjust and nothing else to install.
    dashboard yet.
 2. Go to **Settings → Dashboards** and choose **Add dashboard**.
 3. Under **Community dashboards** choose **SkyLuma**.
-4. Choose the **Card style**, Compact or Tiles. The preview shows your own
-   location. Choose **Next**.
+4. Choose the **Card style**, Compact or Tiles, and which recommendations to show.
+   The preview has one of your own locations and says which. Choose **Next**.
 5. Change the title or the icon if you like, and choose **Create**. The dashboard is
    in the sidebar.
 
 SkyLuma never adds a dashboard by itself. You can add several, for example one in
-each style.
+each style. Each keeps its own settings.
 
-## Changing the style
+## Changing the settings
 
 Open the dashboard and choose **Edit dashboard** (pencil icon, on a phone in the
-menu with the three dots). Choose the other style and **Save**.
+menu with the three dots). Change what you like and **Save**.
+
+| Setting | |
+| --- | --- |
+| **Card style** | Compact or Tiles |
+| **Show recommendations** | Ventilation, Laundry drying and Motorcycle riding, all shown at first |
+
+The settings are for all locations of this dashboard. Hiding a recommendation
+changes only what this dashboard shows. Its entity stays enabled, and your
+automations, notifications and feedback go on as before. With all three hidden, the
+weather and the air quality remain.
 
 ## What it shows
 
@@ -33,7 +43,8 @@ Each location has its name as a heading, then:
 - the [SkyLuma card](card.md) with the advice, the reasons and the feedback;
 - Home Assistant's own weather card with the days and the next hours;
 - the European AQI, PM10 and the UV index, and the US AQI if you enabled that
-  sensor. PM2.5 is in the SkyLuma card.
+  sensor. Outdoor PM2.5 is in the SkyLuma card, and has a tile of its own
+  while the ventilation advice is hidden or its entity disabled.
 
 On a wide screen a location has three columns, on a tablet two and on a phone one.
 
@@ -49,9 +60,11 @@ locations by itself:
 
 Locations are in the order in which you added them.
 
-To hide an advice you have no use for, such as motorcycle riding, disable its
-entity. While a data source does not answer, its values read *Unavailable* and
+While a data source does not answer, its values read *Unavailable* and
 return by themselves.
+
+A user whose access Home Assistant limits to certain entities sees only the
+locations and values that they may see.
 
 ## Making it your own
 

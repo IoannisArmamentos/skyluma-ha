@@ -1345,31 +1345,51 @@ in `www/skyluma-card.js` beside the card, so one file brings both and
 `card.py` needs nothing more. Stored is only this:
 
 ```json
-{"strategy": {"type": "custom:skyluma", "card_style": "tiles"}}
+{"strategy": {"type": "custom:skyluma", "card_style": "tiles", "riding": false}}
 ```
 
-- `buildDashboard()` makes the views from `hass.entities` and `hass.devices`
-  alone. It reads no state and asks nothing. Locations and roles come from the card's own
-  `findLocations()` and `findRoles()`.
+- `ventilation`, `laundry` and `riding` are the options of the card, and are passed
+  on to it. Only `false` is stored, so a dashboard without them shows everything.
+  They change nothing outside this dashboard. With all three off there is no card.
+- `buildDashboard()` makes the views from `hass.entities` and `hass.devices`. It
+  asks nothing. Without the registries it holds only the card, which says that it waits,
+  and `shouldRegenerate()` asks for the dashboard once they are there. A location
+  whose device is still missing has a neutral heading.
+- **What a user may not see** is left out. Home Assistant sends everybody the whole
+  registry, but only the states they may read, and once it runs every enabled entity
+  has a state, `unavailable` at least. So `isDenied()` takes an entity without a
+  state for out of reach only if the user is no administrator and Home Assistant is
+  `RUNNING`. Before that it is late, and is shown. Home Assistant writes a
+  strategy dashboard anew when it reaches `RUNNING`. The card uses the same rule to say
+  *no access* instead of asking to wait.
 - **One view with all locations.** Home Assistant keeps the open view by its
   position in the list. With a view for each location, removing one would
   show the next location in its place, under the old address.
 - A heading as wide as the view starts each location, so what belongs to one is
-  never beside another. The order is that of `created_at` of the devices.
+  never beside another. With several locations it has a background, an option
+  of Home Assistant's sections. The order is that of `created_at` of the devices.
 - The air quality stands in its section twice: below the weather for one or two
   columns, and in a column of its own for three. Conditions on `view_columns`,
   as in Home Assistant's own Overview, show one of them. **Take control** keeps
   both.
-- `shouldRegenerate()` compares the configurations before and after. The registries
+- Outdoor PM2.5 has a tile only where the card does not show the ventilation
+  advice, which holds it. The UV index begins with its category, because its unit repeats
+  the name and large text would cut the category off.
+- `shouldRegenerate()` compares what was generated last with what would be now. The registries
   change for every integration, and a new configuration closes what was opened.
 - Home Assistant waits five seconds for the file and then shows an error. If the
   file comes later, `shouldRegenerate()` asks for the dashboard at the next
   change of any state, which replaces the error.
-- The card names the sources. Only where it cannot, because the advice that holds a
-  source is disabled, a Markdown card has the `attribution` of the entities.
-- `configRequired` makes Home Assistant ask for the style before it creates the
+- The card names the sources of what it shows. Riding holds both, laundry the weather,
+  and ventilation each one while it has a value from it. For the others a Markdown
+  card has the `attribution` of the entities that have a value, and is not there without
+  one.
+- `configRequired` makes Home Assistant ask for the settings before it creates the
   dashboard; the pencil opens the same editor later. A strategy has no ready form as a card
-  has, so the editor is an element of its own with plain radio buttons.
+  has, so the editor is an element of its own with plain radio buttons and checkboxes.
+- The preview has the first location with one of the chosen recommendations, and
+  names it. It moves to the next one when that is gone, because no location is chosen
+  here. A card with a chosen location never does.
 - An open page does not learn of a new script. The frontend does not use the
   subscription Home Assistant offers for it. So the setup of the first location ends with
   a sentence that asks to load the page again (`card_is_loaded()`).
