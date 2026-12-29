@@ -1310,7 +1310,7 @@ card and integration always have the same version.
 - **A press is about one recommendation.** The button carries its `recommended_at`.
   If another one begins during the press, the button is a new one and nothing is
   sent. A touch clicks what is under the finger at the end, so the card also
-  remembers what the button was about at the beginning.
+  remembers what the button was about at the beginning, until the next click.
 - Of Home Assistant's own elements only `ha-card` is used, because the others can
   change in any release.
 

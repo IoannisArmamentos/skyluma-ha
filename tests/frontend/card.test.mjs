@@ -144,6 +144,7 @@ const Card = defined.get("skyluma-card");
 /* ---------- A Home Assistant with SkyLuma locations ---------- */
 
 const RECOMMENDATION = "ventilation_recommendation";
+const BEGAN = "2026-12-28T10:00:00.123456+00:00";
 const LAUNDRY = "laundry_drying";
 const RIDING = "motorcycle_riding";
 const words = (state) => WORDS[state.entity_id.split(".")[0]][state.role];
@@ -175,7 +176,7 @@ function entities(changes = {}) {
     },
     [LAUNDRY]: activity,
     [RIDING]: activity,
-    feedback_status: { state: "active", attributes: { ratings: 0, ratings_needed: 3 } },
+    feedback_status: { state: "active", attributes: { ratings: 0, ratings_needed: 3, recommended_at: BEGAN } },
     min_outdoor_temperature: { state: "13.0", attributes: {} },
     too_cold: { domain: "button", state: "unknown", attributes: {} },
   };
@@ -891,6 +892,37 @@ test("a rating that is refused can be given again and is not confirmed", async (
   await new Promise(setImmediate);
   assert.match(card._view.html, /data-key="rate"[^>]*aria-disabled="false"/);
   assert.equal(card.shadowRoot.getElementById("said").textContent, "");
+});
+
+test("an earlier touch never costs a later click without a beginning", async () => {
+  const later = "2026-12-28T11:00:00+00:00";
+  const click = (card) => card._view.listeners.click({ target: part(card, { key: "rate" }), detail: 1 });
+  const touch = (card, type, wanted = { key: "rate" }) => card._view.listeners[type]?.({ target: part(card, wanted) });
+  const ways = {
+    "that rated": (card) => (touch(card, "pointerdown"), click(card)),
+    "that was refused": (card) => {
+      touch(card, "pointerdown");
+      card.hass = change(card._hass, { feedback_status: { attributes: { recommended_at: "2026-12-28T10:30:00+00:00" } } });
+      click(card);
+    },
+    "that opened an advice": (card) => press(card, { toggle: LAUNDRY }),
+    "that ended beside a button": (card) => {
+      touch(card, "pointerdown");
+      card._view.listeners.click({ target: card._view.firstChild, detail: 1 });
+    },
+    "that became a scroll": (card) => (touch(card, "pointerdown"), touch(card, "pointercancel")),
+  };
+  for (const [way, earlier] of Object.entries(ways)) {
+    const hass = home();
+    const card = place(hass);
+    earlier(card);
+    await new Promise(setImmediate);
+    hass.calls.length = 0;
+    card.hass = change(hass, { feedback_status: { attributes: { recommended_at: later } } });
+    click(card);
+    await new Promise(setImmediate);
+    assert.equal(hass.calls.length, 1, way);
+  }
 });
 
 test("the name of the location can be left out, and is there otherwise", () => {

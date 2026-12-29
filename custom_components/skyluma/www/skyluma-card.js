@@ -882,6 +882,9 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
       this._view.addEventListener("pointerdown", (event) => {
         this._held = event.target.closest("button")?.dataset.about;
       });
+      this._view.addEventListener("pointercancel", () => {
+        this._held = undefined;
+      });
     }
 
     static getConfigForm() {
@@ -998,6 +1001,8 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
     }
 
     _clicked(event) {
+      const held = this._held;
+      this._held = undefined;
       const button = event.target.closest("button");
       if (!button) return;
       const { toggle, info, go, press, about } = button.dataset;
@@ -1013,7 +1018,7 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
       } else if (press) {
         // A touch clicks what is under the finger at the end, which can be about
         // another recommendation than at the beginning. A key has no detail.
-        if (event.detail && this._held !== undefined && this._held !== about) return;
+        if (event.detail && held !== undefined && held !== about) return;
         this._rate(press);
       }
     }
