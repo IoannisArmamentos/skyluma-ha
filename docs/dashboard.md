@@ -4,8 +4,8 @@ The integration works without any dashboard configuration: its entities are on
 the device page under **Settings → Devices & services → SkyLuma**, and you can
 add any of them to a dashboard with the usual cards.
 
-The easiest way to show the advice is the [SkyLuma card](card.md), which needs
-no YAML. This page is for a dashboard made only of the cards that ship with Home
+The easiest way is the ready-made [SkyLuma dashboard](skyluma-dashboard.md) or the
+[SkyLuma card](card.md). Neither needs YAML. This page is for a dashboard made only of the cards that ship with Home
 Assistant.
 
 It offers two ready-made views. The first tells at a glance what to do

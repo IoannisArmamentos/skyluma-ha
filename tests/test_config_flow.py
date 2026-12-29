@@ -14,6 +14,7 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
+from custom_components.skyluma.card import async_load_card
 from custom_components.skyluma.const import (
     CONF_INDOOR_PM25,
     CONF_INDOOR_SENSOR_IDS,
@@ -89,6 +90,29 @@ async def test_user_flow_without_an_indoor_sensor(
     assert str(mock_skyluma.mock_calls[0][1]) == (
         f"{ENVIRONMENT_URL}?latitude=37.98&longitude=23.73"
     )
+
+
+async def test_only_the_first_location_asks_to_load_the_page_again(
+    hass: HomeAssistant, mock_skyluma: AiohttpClientMocker
+) -> None:
+    """A page that is open learns of the dashboard only when it is loaded anew."""
+    await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    result = await submit_indoor(hass, await reach_indoor_step(hass))
+    assert result["description"] == "first_location"
+
+    # What the setup of an entry does, which these tests replace.
+    await async_load_card(hass)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    elsewhere = {
+        **USER_INPUT,
+        CONF_LOCATION: {CONF_LATITUDE: 50.85, CONF_LONGITUDE: 4.35},
+    }
+    result = await configure_flow(hass, result["flow_id"], elsewhere)
+    result = await submit_indoor(hass, result)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["description"] is None
 
 
 async def test_user_flow_suggests_home_and_default_server(

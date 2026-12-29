@@ -1,7 +1,7 @@
-"""Serving the SkyLuma dashboard card to Home Assistant's frontend.
+"""Serving the SkyLuma card and dashboard to Home Assistant's frontend.
 
-The card is a part of the integration, so both always have the same version
-and nothing has to be installed or added as a dashboard resource.
+Both are in one file and a part of the integration, so they always have its
+version and nothing has to be installed or added as a dashboard resource.
 """
 
 from pathlib import Path
@@ -37,6 +37,12 @@ async def async_load_card(hass: HomeAssistant) -> None:
     version = (await async_get_integration(hass, DOMAIN)).version
     hass.data[_LOADED] = url = f"{CARD_URL}?v={version}"
     add_extra_js_url(hass, url)
+
+
+@callback
+def card_is_loaded(hass: HomeAssistant) -> bool:
+    """Tell whether pages load the card, which open ones only do when loaded anew."""
+    return _LOADED in hass.data
 
 
 @callback

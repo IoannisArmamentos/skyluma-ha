@@ -59,7 +59,7 @@ custom_components/skyluma/
   button.py        "Too cold" and reset
   diagnostics.py   redacted diagnostics
   card.py          serving the dashboard card to the frontend
-  www/skyluma-card.js  the dashboard card
+  www/skyluma-card.js  the dashboard card and the ready-made dashboard
 ```
 
 Data collection (`api.py`, `open_meteo.py`, `models.py`, `coordinator.py`),
@@ -1336,6 +1336,82 @@ The two OpenWeather logos are in `www/`, with their origin in `NOTICE.md`. They
 are served by Home Assistant itself, and a browser fetches one only when it is
 shown. The negative one is for a dark theme.
 
+## Ready-made dashboard
+
+The dashboard is what Home Assistant calls a
+[dashboard strategy](https://contributors.home-assistant.io/frontend/custom-ui/strategy/):
+code that writes the configuration of a dashboard each time a page opens it. It is
+in `www/skyluma-card.js` beside the card, so one file brings both and
+`card.py` needs nothing more. Stored is only this:
+
+```json
+{"strategy": {"type": "custom:skyluma", "card_style": "tiles", "riding": false}}
+```
+
+- `ventilation`, `laundry` and `riding` are the options of the card, and are passed
+  on to it. Only `false` is stored, so a dashboard without them shows everything.
+  They change nothing outside this dashboard. With all three off there is no card.
+- `buildDashboard()` makes the views from `hass.entities` and `hass.devices`. It
+  asks nothing. Without the registries it holds only the card, which says that it waits,
+  and `shouldRegenerate()` asks for the dashboard once they are there. A location
+  whose device is still missing has a neutral heading.
+- **What a user may not see** is left out. Home Assistant sends everybody the whole
+  registry, but only the states they may read, and once it runs every enabled entity
+  has a state, `unavailable` at least. So `isDenied()` takes an entity without a
+  state for out of reach only if the user is no administrator and Home Assistant is
+  `RUNNING`. Before that it may be late. Home Assistant writes a
+  strategy dashboard anew when it reaches `RUNNING`. The card uses the same rule to say
+  *no access* instead of asking to wait.
+- **Until Home Assistant runs**, a location without any state may be late or out of
+  reach. A user who is no administrator then gets its card alone, which says that it waits,
+  without the name (`isUncertain()`). Native cards would name it in their warnings. Once
+  a state arrives, the card has the name and the advice. An open page
+  keeps the locations it showed while Home Assistant last ran.
+- **Hidden is not out of reach.** *No access* is said only if the user may see none of
+  the entities the dashboard can show. If the settings hide what they may see, the
+  location says that nothing is currently shown for it. Only an administrator is told
+  what to change. The card makes the same difference.
+- **One view with all locations.** Home Assistant keeps the open view by its
+  position in the list. With a view for each location, removing one would
+  show the next location in its place, under the old address.
+- A heading as wide as the view starts each location, so what belongs to one is
+  never beside another. With several locations it has a background, an option
+  of Home Assistant's sections. The order is that of `created_at` of the devices.
+- The air quality stands in its section twice: below the weather for one or two
+  columns, and in a column of its own for three. Conditions on `view_columns`,
+  as in Home Assistant's own Overview, show one of them. **Take control** keeps
+  both.
+- Outdoor PM2.5 has a tile only where the card does not show the ventilation
+  advice, which holds it. The UV index begins with its category, because its unit repeats
+  the name and large text would cut the category off.
+- `shouldRegenerate()` compares what was generated last with what would be now. The registries
+  change for every integration, and a new configuration closes what was opened.
+- Home Assistant waits five seconds for the file and then shows an error. If the
+  file comes later, `shouldRegenerate()` asks for the dashboard at the next
+  change of any state, which replaces the error.
+- The card names the sources of what it shows. Riding holds both, laundry the weather,
+  and ventilation each one while it has a value from it. For the others a Markdown
+  card has the `attribution` of the entities that have a value, and is empty without
+  one. It is `text_only`, so an empty one has no box. With `show_empty: false` Home
+  Assistant would take it off the page and end its template, and the credit would not
+  come back with the data. Its template asks for each source by itself, and whether the card names it at
+  the moment: without weather riding has no attribution, though the air has values. Home
+  Assistant renders the template strictly and the Markdown card shows no error, so
+  `tests/test_credits.py` renders what the script writes in the same way.
+- `configRequired` makes Home Assistant ask for the settings before it creates the
+  dashboard; the pencil opens the same editor later. A strategy has no ready form as a card
+  has, so the editor is an element of its own with plain radio buttons and checkboxes.
+- The preview has the first location with one of the chosen recommendations, and
+  names it. It moves to the next one when that is gone, because no location is chosen
+  here. A card with a chosen location never does.
+- An open page does not learn of a new script. The frontend does not use the
+  subscription Home Assistant offers for it. So the setup of the first location ends with
+  a sentence that asks to load the page again (`card_is_loaded()`).
+
+Besides the roles of the card it relies on the translation keys `european_aqi`,
+`us_aqi`, `outdoor_pm10` and `uv_index`, the attribute `category`, and on the weather entity
+being the only one in its domain.
+
 ## Testing
 
 The context snapshot, the decision engine and the adaptation rules are tested
@@ -1368,8 +1444,9 @@ are written there.
 
 The dashboard card is tested in `tests/frontend/card.test.mjs` with the test
 runner that comes with Node, without further packages: what is said and offered
-in every state, that both styles say the same, and the element on a small
-stand-in for a page. `tests/test_card.py` runs these tests as a part of
+in every state, that both styles say the same, the element on a small
+stand-in for a page, and what the ready-made dashboard consists of for any set of
+locations and entities. `tests/test_card.py` runs these tests as a part of
 pytest and tests how the file is served. Without Node they are skipped, except on
 a build server. How the card looks and what the visual editor does is checked in
 a real Home Assistant.
