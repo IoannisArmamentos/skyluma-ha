@@ -906,7 +906,15 @@ title is one the flow made up (the home's name, a zone the stored place lies
 in or near, "Location" with or without a number, or a pair of coordinates); then it is generated for the new location.
 Entity unique IDs are built from the entry ID and never change, and names the
 user gave the device or entities live in the registries and are not touched.
-The options form shows the sensors first and the four limits in a collapsed
+The setup offers the three indoor sensors that can change the advice; pressure
+cannot. Only when temperature and humidity are both selected does the step
+`humidity` follow, with a switch (`humidity_advice`, never stored) that is off
+and a suggested limit. The limit is stored only with the switch on, because a
+stored `indoor_humidity_threshold` is what turns the advice on. The options
+form has no switch and suggests no value: saving it for another reason would
+otherwise turn the advice on.
+
+The options form shows the sensors first and the limits in a collapsed
 section; a third section appears while replaced sensors wait for confirmation.
 The stored options are flat. The sensors
 are not in a section because the frontend shows no error for a field inside

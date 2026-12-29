@@ -30,6 +30,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import AbortFlow, section
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.selector import (
+    BooleanSelector,
     EntitySelector,
     EntitySelectorConfig,
     LocationSelector,
@@ -56,9 +57,12 @@ from .api import (
 from .card import card_is_loaded
 from .const import (
     CONF_CONFIRM_REPLACED,
+    CONF_HUMIDITY_ADVICE,
+    CONF_INDOOR_HUMIDITY,
     CONF_INDOOR_HUMIDITY_THRESHOLD,
     CONF_INDOOR_PM25,
     CONF_INDOOR_PM25_THRESHOLD,
+    CONF_INDOOR_TEMPERATURE,
     CONF_MIN_OUTDOOR_TEMPERATURE,
     CONF_OUTDOOR_PM25_CLEAN_THRESHOLD,
     CONF_OUTDOOR_PM25_POLLUTED_THRESHOLD,
@@ -134,8 +138,35 @@ def _sensor_selector(quantity: Quantity) -> EntitySelector:
     )
 
 
+def _humidity_selector() -> NumberSelector:
+    return NumberSelector(
+        NumberSelectorConfig(
+            min=40,
+            max=90,
+            step=1,
+            unit_of_measurement=PERCENTAGE,
+            mode=NumberSelectorMode.BOX,
+        )
+    )
+
+
+# The sensors offered during setup: those that can change the advice.
 _INDOOR_SCHEMA = probatio.Schema(
-    {probatio.Optional(CONF_INDOOR_PM25): _sensor_selector(Quantity.PM25)}
+    {
+        probatio.Optional(option): _sensor_selector(INDOOR_OPTIONS[option])
+        for option in (CONF_INDOOR_PM25, CONF_INDOOR_TEMPERATURE, CONF_INDOOR_HUMIDITY)
+    }
+)
+# What the setup suggests as limit. It counts only together with the switch,
+# which is off until the user turns it on.
+_SUGGESTED_HUMIDITY = 60
+_HUMIDITY_SCHEMA = probatio.Schema(
+    {
+        probatio.Required(CONF_HUMIDITY_ADVICE, default=False): BooleanSelector(),
+        probatio.Required(
+            CONF_INDOOR_HUMIDITY_THRESHOLD, default=_SUGGESTED_HUMIDITY
+        ): _humidity_selector(),
+    }
 )
 
 
@@ -211,15 +242,7 @@ def _options_schema(
             ),
             # Empty means off. Nothing is filled in, or saving the form for
             # another reason would switch it on.
-            probatio.Optional(CONF_INDOOR_HUMIDITY_THRESHOLD): NumberSelector(
-                NumberSelectorConfig(
-                    min=40,
-                    max=90,
-                    step=1,
-                    unit_of_measurement=PERCENTAGE,
-                    mode=NumberSelectorMode.BOX,
-                )
-            ),
+            probatio.Optional(CONF_INDOOR_HUMIDITY_THRESHOLD): _humidity_selector(),
         }
     )
     return probatio.Schema(
@@ -277,6 +300,17 @@ def _sensor_error(
     if unit is not None and unit not in supported_units(quantity):
         return "unsupported_unit"
     return None
+
+
+@callback
+def _sensor_errors(hass: HomeAssistant, given: Mapping[str, Any]) -> dict[str, str]:
+    """Return, by option, why selected sensors cannot be used."""
+    return {
+        option: error
+        for option, quantity in INDOOR_OPTIONS.items()
+        if (entity_id := given.get(option))
+        and (error := _sensor_error(hass, quantity, entity_id))
+    }
 
 
 # The name of an entry for a place that is neither the home nor in a zone.
@@ -431,11 +465,7 @@ class SkyLumaOptionsFlow(OptionsFlowWithReload):
             if any(replaced.get(option) != self._offered[option] for option in ticked):
                 errors["base"] = "replacement_changed"
                 ticked = []
-            for option, quantity in INDOOR_OPTIONS.items():
-                if (entity_id := given.get(option)) and (
-                    error := _sensor_error(self.hass, quantity, entity_id)
-                ):
-                    errors[option] = error
+            errors |= _sensor_errors(self.hass, given)
             # The limits are stored in °C. A temperature that was left as shown
             # keeps its stored value, so that converting it back and forth
             # cannot pass for a change and discard what was learned.
@@ -496,8 +526,10 @@ class SkyLumaConfigFlow(ConfigFlow, domain=DOMAIN):
 
     def __init__(self) -> None:
         """Initialize the flow."""
-        # The checked location and source, kept while the last step is shown.
+        # The checked location and source, kept while the later steps are shown.
         self._data: dict[str, Any] = {}
+        # The checked indoor sensors, kept while the humidity step is shown.
+        self._options: dict[str, Any] = {}
         # The place as the user picked it, before rounding: a small zone is
         # found by it more reliably.
         self._picked: dict[str, Any] = {}
@@ -585,26 +617,15 @@ class SkyLumaConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_indoor(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Offer to select the indoor PM2.5 sensor, which can also be done later."""
+        """Offer to select indoor sensors, which can also be done later."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            entity_id = user_input.get(CONF_INDOOR_PM25)
-            if entity_id and (
-                error := _sensor_error(self.hass, Quantity.PM25, entity_id)
-            ):
-                errors[CONF_INDOOR_PM25] = error
-            else:
-                # Another flow may have added the location in the meantime.
-                self._abort_if_configured(self._data)
-                return self.async_create_entry(
-                    title=self._title(self._picked),
-                    data=self._data,
-                    options=async_remember_sensors(
-                        self.hass, {CONF_INDOOR_PM25: entity_id} if entity_id else {}
-                    ),
-                    # The page this dialog is on was loaded without the card.
-                    description=None if card_is_loaded(self.hass) else "first_location",
-                )
+            errors = _sensor_errors(self.hass, user_input)
+            if not errors:
+                self._options = async_remember_sensors(self.hass, user_input)
+                if {CONF_INDOOR_TEMPERATURE, CONF_INDOOR_HUMIDITY} <= user_input.keys():
+                    return await self.async_step_humidity()
+                return self._async_create()
 
         return self.async_show_form(
             step_id="indoor",
@@ -612,7 +633,35 @@ class SkyLumaConfigFlow(ConfigFlow, domain=DOMAIN):
                 _INDOOR_SCHEMA, user_input or {}
             ),
             errors=errors,
-            last_step=True,
+        )
+
+    async def async_step_humidity(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask whether humidity is to call for ventilation as well.
+
+        Asked only with the two sensors it needs, and never assumed.
+        """
+        if user_input is None:
+            return self.async_show_form(
+                step_id="humidity", data_schema=_HUMIDITY_SCHEMA, last_step=True
+            )
+        if user_input[CONF_HUMIDITY_ADVICE]:
+            self._options[CONF_INDOOR_HUMIDITY_THRESHOLD] = user_input[
+                CONF_INDOOR_HUMIDITY_THRESHOLD
+            ]
+        return self._async_create()
+
+    def _async_create(self) -> ConfigFlowResult:
+        """Create the entry from what the steps collected."""
+        # Another flow may have added the location in the meantime.
+        self._abort_if_configured(self._data)
+        return self.async_create_entry(
+            title=self._title(self._picked),
+            data=self._data,
+            options=self._options,
+            # The page this dialog is on was loaded without the card.
+            description=None if card_is_loaded(self.hass) else "first_location",
         )
 
     async def async_step_reconfigure(

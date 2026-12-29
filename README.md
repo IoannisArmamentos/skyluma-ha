@@ -121,10 +121,10 @@ that sends only changes can be silent that long in steady, clean air: see
 [Sensors that report rarely](docs/recommendation.md#sensors-that-report-rarely).
 
 Indoor temperature and humidity sensors are optional. Together they add the
-indoor absolute humidity to the details. If you also set a limit for indoor
-humidity, SkyLuma recommends ventilating against high humidity when the air
+indoor absolute humidity to the details. If you also turn on advice against
+humidity, during setup or later, SkyLuma recommends ventilating against high humidity when the air
 outside holds clearly less moisture, with or without a PM2.5 sensor. This is
-off until you set the limit; see
+off until you turn it on; see
 [Humidity](docs/recommendation.md#humidity).
 
 ## Requirements
@@ -168,8 +168,18 @@ search for **SkyLuma**.
 | Location | Where to get outdoor data for. Defaults to your home location. |
 | SkyLuma server | Asked only if you chose a server. Defaults to `https://skyluma.app`. Leave it unless you have another server that speaks the same API. |
 
-A last, optional step asks for your indoor PM2.5 sensor. Leave it empty to
-skip it and select the sensor later.
+The next step offers indoor sensors. All are optional: leave the fields empty
+to skip them and select sensors later.
+
+| Sensor | What it adds |
+| --- | --- |
+| Indoor PM2.5 | The recommendation to ventilate when there is much fine dust inside and the air outside is clean. It is enough on its own. |
+| Indoor temperature | A more precise answer to when it is too hot outside to ventilate. It gives no recommendations by itself. |
+| Indoor relative humidity | With the indoor temperature: advice against humid indoor air, with or without a PM2.5 sensor, if you want it. |
+
+If you select both temperature and humidity, a last step asks whether high
+humidity is to call for ventilation too. The switch is off, and 60 % is
+suggested as the limit. Nothing about humidity is recommended unless you turn it on.
 
 - **Configure** on the integration's entry selects the indoor sensors and sets
   the limits. It can be changed at any time; the integration reloads itself.
