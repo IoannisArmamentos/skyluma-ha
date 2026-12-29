@@ -82,7 +82,7 @@ of SkyLuma, and there is no way back other than adding the dashboard again.
 | What you see | What to do |
 | --- | --- |
 | **SkyLuma** is not under *Add dashboard* | Load the page again. If that does not help, restart Home Assistant. |
-| *Error loading the dashboard strategy: Timeout waiting for strategy element* | The page could not load SkyLuma's file. Load the page again. It also appears when no location is left or SkyLuma was removed: add a location, or delete the dashboard. |
+| *Error loading the dashboard strategy: Timeout waiting for strategy element* | The page could not load SkyLuma's file. Load the page again. This happens to a page that is opened in the first seconds after Home Assistant started; pages that were already open are not affected. It also appears when no location is left or SkyLuma was removed: add a location, or delete the dashboard. |
 
 Your other dashboards are not affected. Without that file nothing of this
 dashboard can be shown, not even the weather. The [example

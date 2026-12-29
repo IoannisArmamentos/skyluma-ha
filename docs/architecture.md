@@ -45,7 +45,7 @@ custom_components/skyluma/
   adaptation/      learning from "too cold" feedback     no Home Assistant imports
     models.py        AdaptationState, Recommendation, AdaptationEvent
     rules.py         track(), feedback_view(), submit_too_cold(), reset(),
-                     rebase()
+                     recover(), rebase()
   store.py         local storage of the adaptation state
   manager.py       rebuilds snapshot and decision on reports, polls and expiry
   config_flow.py   setup, reconfiguration, indoor sensor selection
@@ -57,6 +57,7 @@ custom_components/skyluma/
   weather.py       weather entity with hourly and daily forecasts
   binary_sensor.py connection to each endpoint
   button.py        "Too cold" and reset
+  services.py      the action that rates one named recommendation
   diagnostics.py   redacted diagnostics
   card.py          serving the dashboard card to the frontend
   www/skyluma-card.js  the dashboard card and the ready-made dashboard
@@ -577,8 +578,13 @@ selected sensor gives no usable reading, or its last one has expired. Summary an
 explanation then say so.
 
 `heat_unchecked` is true when only the missing present reading is in the way: the
-outdoor air is clean, and indoor PM2.5 or the humidity still calls for ventilating.
-`track` then interrupts the recommendation and does not end it.
+outdoor air is clean, indoor PM2.5 or the humidity still calls for ventilating, and
+going by the last reading it is less than 6 °C hotter outside (`HOTTER_BY` +
+`HEAT_RELEASE`), the limit at which advice that goes on ends for any reading.
+`track` then interrupts the recommendation and does not end it. Advice against
+humidity goes on down to 5 points below the limit (see below). There the verdict is
+`no_action_needed` without a word about the heat, and still only the reading is in
+the way, so `for_humidity` says whether such advice is going on.
 
 ### Humidity
 
@@ -647,7 +653,8 @@ of changes. Every rule takes a state and returns a new one.
 | --- | --- |
 | `track(state, verdict, now)` | Follows the recommendation, see below. |
 | `feedback_view(state, now, maximum)` | Says whether a rating is possible and on what: `active`, `previous`, `already_rated`, `expired`, `no_recommendation` or `limit_reached`, with the times of the recommendation and the end of the time to rate it. |
-| `submit_too_cold(state, now, maximum)` | Counts a rating; the third adds 1 °C to the adjustment, sets the count to 0 and logs the change. Raises `FeedbackError` with the status when it is not `active` or `previous`. |
+| `recover(state)` | Applied when the indoor air no longer calls for ventilation, see below. |
+| `submit_too_cold(state, now, maximum, recommended_at)` | Counts a rating. With `recommended_at` it raises `SupersededError` when another recommendation is the latest by now. The third adds 1 °C to the adjustment, sets the count to 0 and logs the change. Raises `FeedbackError` with the status when it is not `active` or `previous`. |
 | `reset(state, now)` | Clears adjustment and count. Logged when the minimum changes. |
 | `rebase(state, baseline, now)` | Applied at setup. A baseline that differs from the stored one clears adjustment and count, and is logged when the minimum changes. |
 
@@ -671,9 +678,20 @@ has a running number. `track` is called after every decision:
 - The hour is `FEEDBACK_WINDOW`: as long as a recommendation can be rated, it can
   also resume. A shorter time would count one episode with a late report as
   several, each announced and each rateable.
-- `for_humidity` is not stored. After a restart a humidity sensor that reports
-  after the PM2.5 sensor starts a new one.
+- `for_humidity` is stored, and kept when the recommendation ends. A humidity
+  sensor that reports late after a restart therefore starts no new one, and
+  rated advice against humidity that a reset brings back goes on down to the
+  lower limits, as it would have without the rating.
 - A closed recommendation can be rated for one hour.
+- `recover` marks a closed recommendation as `recovered`, and it never resumes
+  then. `Decision.has_recovered` says when: PM2.5 is below its limit and humidity
+  does not call for ventilation either. For a recommendation because of humidity,
+  humidity has to be below the limits at which that advice ends. A fresh
+  humidity below them is enough, whatever is known about the outdoor air; from
+  them on the difference in moisture decides. A missing or old reading is no
+  recovery: clean PM2.5 alone is enough only where no humidity limit is set or one
+  of its sensors was never selected. The verdict cannot tell, because outdoor
+  blockers and missing outdoor data are judged before the indoor air.
 
 Rating compares the number of the recommendation with the one rated last, which
 is why a recommendation cannot be counted twice, also not after a reload or a
@@ -681,7 +699,8 @@ restart. The third rating leaves the count at 0 but keeps the rated number.
 `reset` and `rebase` keep it too. Raising the minimum can end the very
 recommendation that was rated; if a reset or a lower baseline brings the same
 advice back within an hour, `reset` and `rebase` have marked it resumable,
-so it continues as the same, already rated recommendation. `reset` does so only
+so it continues as the same, already rated recommendation. Not so when it has
+`recovered`: bad air after that is another episode. `reset` marks it only
 when there is a learned adjustment to remove: otherwise the minimum stays the
 same and did not end the recommendation.
 
@@ -729,6 +748,17 @@ same notice on failure. After `async_stop` the context neither writes nor
 decides nor sets timers, so work that was under way during an unload has no
 further effect.
 
+The **Too cold** button rates whichever recommendation is the latest when the press
+arrives. The press can be late: on a slow connection, from a page that was in the
+background, or from an automation that waited in its queue. The action
+`skyluma.rate_too_cold` (`services.py`) therefore names the recommendation by its
+`recommended_at`. That is compared under the same lock and in the same step as the
+rating is counted, so nothing can begin in between. If another recommendation is the
+latest, the call fails and nothing changes. The action takes exactly one *Too cold*
+button as its location, asks for the same permission as pressing it, and fails when
+the location is not loaded. The card and the blueprint use it, and neither falls back
+to the button.
+
 A timer also fires when the hour for rating an ended recommendation is over,
 so the **Feedback** sensor changes to `expired` by itself. Entities are written
 only when something they show has changed, not on every report of a sensor
@@ -751,7 +781,8 @@ meaning yet. The rules for changes:
   that hold today: options that are not stored use their defaults, and the
   remembered sensor IDs (`indoor_sensor_ids`) are derived again at setup when
   they are missing. An entry from an earlier release therefore works
-  unchanged, and an earlier release ignores the new key.
+  unchanged, and an earlier release ignores the new key. `recovered` and
+  `for_humidity` in the stored recommendation were added this way after 0.3.0.
 - **Changing or removing a key of the options or entry data** takes a new
   minor version and an `async_migrate_entry` that rewrites it. Home Assistant
   refuses to set up an entry whose major version is newer than the code, so
@@ -1287,6 +1318,14 @@ card and integration always have the same version.
   `formatEntityName`), except for the few in `TEXT`.
 - **Two styles, one description.** `describe()` turns the states into what is
   said and offered. The styles only put the same parts together differently.
+- **What stays is not replaced.** `render()` gives the HTML of the whole card, and
+  `update()` changes the page only where it differs. A browser sends no click for a
+  button that is replaced while it is held down, and the focus would be lost.
+- **A press is about one recommendation.** The button carries its `recommended_at`.
+  If another one begins during the press, the button is a new one and nothing is
+  sent. A touch clicks what is under the finger at the end, so the card also
+  remembers what the button was about at the beginning, until the next click. What
+  is sent names the recommendation as well, because the page can be behind.
 - Of Home Assistant's own elements only `ha-card` is used, because the others can
   change in any release.
 
@@ -1298,8 +1337,8 @@ Renaming one of these, or changing what it means, breaks the card.
 | --- | --- |
 | `ventilation_recommendation` | State; attributes `summary`, `explanation`, `indoor_sensor_problem`, `indoor_pm25`, `outdoor_pm25` and `outdoor_temperature` with `…_status`, `outdoor_pm25_kind`, `weather_provider` |
 | `laundry_drying`, `motorcycle_riding` | State; attributes `summary`, `explanation`, `today_summary`, `tomorrow_summary`, the translation of `current_conditions` for "not enough data" |
-| `feedback_status` | State; attributes `ratings`, `ratings_needed` |
-| `too_cold` | Pressed with `button.press` |
+| `feedback_status` | State; attributes `ratings`, `ratings_needed`, `recommended_at` |
+| `too_cold` | Names the location in `skyluma.rate_too_cold` |
 | `min_outdoor_temperature` | State, shown after the rating that raised it |
 | Every entity of the location | `attribution`: which provider the weather is from, where `weather_provider` is not told |
 

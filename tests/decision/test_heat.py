@@ -232,7 +232,7 @@ def test_humidity_in_great_heat_needs_a_present_reading(
 ) -> None:
     old = judge(outside, room=aged(39), airing=airing, **HUMID_ROOM)
     assert old.verdict is verdict
-    assert old.heat_unchecked is (verdict is AVOID)
+    assert old.heat_unchecked(for_humidity=False) is (verdict is AVOID)
     present = judge(outside, room=39, airing=airing, **HUMID_ROOM)
     assert present.verdict is VENTILATE
 
@@ -252,7 +252,7 @@ def test_advice_against_humidity_ends_in_the_heat_when_more_is_known(
 ) -> None:
     decision = judge(36, airing=FOR_HUMIDITY, **{"room": aged(39)} | HUMID_ROOM | given)
     assert decision.verdict is not VENTILATE
-    assert not decision.heat_unchecked
+    assert not decision.heat_unchecked(for_humidity=False)
 
 
 @pytest.mark.parametrize("airing", [FOR_PM25, FOR_HUMIDITY, INTERRUPTED])
@@ -283,7 +283,7 @@ def test_humidity_left_as_the_reason_when_pm25_falls(
 
     assert decision.verdict is verdict
     # What only an old reading holds back is interrupted and not ended.
-    assert decision.heat_unchecked is (
+    assert decision.heat_unchecked(for_humidity=False) is (
         verdict is AVOID and isinstance(room, Measurement)
     )
 
@@ -315,7 +315,7 @@ def test_present_reading_takes_the_place_of_the_last_one() -> None:
 def test_only_a_silent_sensor_leaves_the_heat_unchecked(
     given: dict[str, Any], unchecked: bool
 ) -> None:
-    assert judge(**given).heat_unchecked is unchecked
+    assert judge(**given).heat_unchecked(for_humidity=False) is unchecked
 
 
 # What comes first
@@ -578,3 +578,56 @@ def test_lines_fit_a_narrow_tile() -> None:
         decision = judge(42.4, room=25, indoor=indoor, indoor_humidity=humidity)
         assert len(summarize_decision(decision, temperature_unit=FAHRENHEIT)) <= 42
     assert len(summarize_decision(judge(33, indoor=1000))) <= 42
+
+
+@pytest.mark.parametrize(
+    ("given", "waits"),
+    [
+        ({}, True),
+        ({"for_humidity": False}, False),
+        # Low enough to end the advice, or too little drier outside.
+        ({"indoor_humidity": 54.9}, False),
+        ({"outdoor_humidity": 60}, False),
+        ({"outdoor": 20}, False),
+        # A room that is known, or was much cooler.
+        ({"age": 5}, False),
+        ({"inside": 29.5}, False),
+    ],
+)
+def test_advice_against_humidity_waits_for_the_room_below_its_limit_too(
+    given: dict[str, Any], waits: bool
+) -> None:
+    values = {"for_humidity": True, "age": 20, "inside": 35, "indoor_humidity": 56}
+    values |= given
+    for_humidity, age, inside = (
+        values.pop(name) for name in ("for_humidity", "age", "inside")
+    )
+    room = replace(
+        fresh(Quantity.TEMPERATURE, inside), measured_at=NOW - timedelta(minutes=age)
+    )
+    decision = judge(35.5, room=room, **{"indoor": 10} | values)
+
+    assert decision.verdict is FINE
+    assert decision.heat_unchecked(for_humidity=for_humidity) is waits
+
+
+@pytest.mark.parametrize("reason", [FOR_PM25, FOR_HUMIDITY])
+@pytest.mark.parametrize(
+    ("room", "waits"),
+    # 5 °C ends no advice that goes on; 6 °C does, whatever a new reading says.
+    [(30.6, True), (30.5, True), (30.4, True), (29.51, True), (29.5, False)],
+)
+def test_advice_waits_for_the_room_up_to_the_limit_at_which_it_ends(
+    reason: Airing, room: float, waits: bool
+) -> None:
+    given = {"indoor": 10, "indoor_humidity": 70} if reason.for_humidity else {}
+    decision = judge(
+        35.5, room=aged(room), airing=replace(reason, interrupted=True), **given
+    )
+
+    assert decision.verdict is not VENTILATE
+    assert decision.heat_unchecked(for_humidity=reason.for_humidity) is waits
+    # A new reading brings back what waited for it, and starts nothing.
+    present = judge(35.5, room=room, airing=reason, **given)
+    assert (present.verdict is VENTILATE) is waits
+    assert judge(35.5, room=room, **given).verdict is not VENTILATE

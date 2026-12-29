@@ -59,6 +59,7 @@ from .adaptation import (
     airing,
     feedback_view,
     rebase,
+    recover,
     reset,
     submit_too_cold,
     track,
@@ -357,11 +358,15 @@ class SkyLumaContext:
         """Ask SkyLuma for new data now, unless that was just done."""
         await self._coordinator.async_refresh_on_request()
 
-    async def async_submit_too_cold(self) -> None:
+    async def async_submit_too_cold(
+        self, recommended_at: datetime | None = None
+    ) -> None:
         """Rate the latest ventilation recommendation as too cold.
 
-        Raises FeedbackError when there is nothing to rate, and
-        HomeAssistantError when the rating cannot be saved.
+        With `recommended_at` only the one that began then. Raises
+        FeedbackError when there is nothing to rate, SupersededError when
+        another one is the latest, and HomeAssistantError when the rating
+        cannot be saved.
         """
         async with self._feedback_lock:
             await self._async_commit(
@@ -369,6 +374,7 @@ class SkyLumaContext:
                     self.adaptation,
                     now=dt_util.utcnow(),
                     maximum=MIN_OUTDOOR_TEMPERATURE_HIGHEST,
+                    recommended_at=recommended_at,
                 )
             )
 
@@ -456,6 +462,7 @@ class SkyLumaContext:
             airing=airing(self.adaptation, self.snapshot.created_at),
             last_indoor_temperature=self._last_indoor_temperature,
         )
+        current = self.adaptation.recommendation
         self.adaptation = track(
             self.adaptation,
             self.decision.verdict,
@@ -463,8 +470,15 @@ class SkyLumaContext:
             humidity=None
             if self.decision.humidity_unchecked
             else self.decision.airs_humidity,
-            heat_unchecked=self.decision.heat_unchecked,
+            heat_unchecked=self.decision.heat_unchecked(
+                for_humidity=current is not None and current.for_humidity
+            ),
         )
+        current = self.adaptation.recommendation
+        if current is not None and self.decision.has_recovered(
+            for_humidity=current.for_humidity
+        ):
+            self.adaptation = recover(self.adaptation)
         # Made from the snapshot, never the other way round: nothing the
         # weather entity shows can reach the decision.
         self.weather = self.weather_at(self.snapshot.created_at)

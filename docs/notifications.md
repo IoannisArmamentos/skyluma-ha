@@ -13,6 +13,10 @@ one location the title also names the place. The notification goes away when
 the recommendation ends. The button is left out when the minimum temperature is
 already at its upper limit.
 
+It needs a SkyLuma version newer than 0.3.0. With an older one the notification
+comes, but its **Too cold** button counts nothing. Update SkyLuma first, then import
+the blueprint again.
+
 1. In **Settings → Automations & scenes → Blueprints**, choose **Import
    blueprint** and enter
    `https://github.com/IoannisArmamentos/skyluma-ha/blob/main/blueprints/automation/skyluma/ventilation_recommendation.yaml`.
@@ -49,8 +53,9 @@ From 30 °C outside on, "Temp. unknown" in the message means that the selected
 indoor temperature sensor gave no reading, so the room could not be compared
 with the heat.
 
-If you imported the blueprint before, import it again to get the shorter
-text: Home Assistant keeps the copy it has.
+If you imported the blueprint before, import it again: Home Assistant keeps the copy
+it has. The earlier copy goes on working, but a tap that is handled late can count
+for a newer recommendation.
 
 ## Good times outdoors, once a day
 

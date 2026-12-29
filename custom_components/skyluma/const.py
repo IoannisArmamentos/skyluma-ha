@@ -6,6 +6,9 @@ import logging
 DOMAIN = "skyluma"
 LOGGER = logging.getLogger(__package__)
 
+# The key of the button that a rating is given by, in every location.
+TOO_COLD_KEY = "too_cold"
+
 DEFAULT_URL = "https://skyluma.app"
 
 # Where an entry gets weather and air quality from. An entry from before the

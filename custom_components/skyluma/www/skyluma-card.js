@@ -217,6 +217,7 @@ function describeFeedback(hass, states) {
     if (!states.too_cold || states.too_cold.state === "unavailable") return null;
     return {
       press: states.too_cold.entity_id,
+      about: feedback.attributes.recommended_at,
       text: feedback.state === "active" ? TEXT.tooCold : TEXT.lastTooCold,
     };
   }
@@ -411,7 +412,7 @@ function renderAir(sides, tag) {
 /** A rating that still counts and the way to the sensors do not exclude each other. */
 function renderActions({ feedback, sensors }, busy) {
   const rating = feedback?.press
-    ? `<button type="button" class="action" data-key="rate" data-press="${esc(feedback.press)}" aria-disabled="${busy}">${icon("snowflake")}${esc(feedback.text)}</button>`
+    ? `<button type="button" class="action" data-key="rate" data-press="${esc(feedback.press)}" data-about="${esc(feedback.about)}" aria-disabled="${busy}">${icon("snowflake")}${esc(feedback.text)}</button>`
     : feedback
       ? `<div class="rated">${icon("check")}${esc(feedback.rated)}</div>`
       : "";
@@ -815,6 +816,52 @@ const EDITOR_CSS = `
   [hidden] { display: none; }
 `;
 
+/* ---------- From the HTML to the page ---------- */
+
+const ELEMENT = 1;
+/** Whether an element on the page can become the next one. What a button is about is a part of what it is. */
+const isSame = (shown, next) =>
+  shown.nodeName === next.nodeName &&
+  (next.nodeType !== ELEMENT ||
+    ["class", "id", "data-key", "data-about"].every((name) => shown.getAttribute(name) === next.getAttribute(name)));
+
+/**
+ * Turns what is on the page into `next` and leaves every element that stays.
+ *
+ * A browser sends no click for a button that is replaced while it is held down,
+ * and values can arrive at any moment.
+ */
+function update(shown, next) {
+  let at = shown.firstChild;
+  for (const wanted of [...next.childNodes]) {
+    let found = at;
+    // Elements that are gone are passed over, but never for the sake of a text.
+    while (found && wanted.nodeType === ELEMENT && !isSame(found, wanted)) found = found.nextSibling;
+    if (!found || !isSame(found, wanted)) {
+      shown.insertBefore(wanted, at);
+      continue;
+    }
+    while (at !== found) {
+      const gone = at;
+      at = at.nextSibling;
+      gone.remove();
+    }
+    at = found.nextSibling;
+    if (wanted.nodeType !== ELEMENT) {
+      if (found.data !== wanted.data) found.data = wanted.data;
+      continue;
+    }
+    for (const { name } of [...found.attributes]) if (!wanted.hasAttribute(name)) found.removeAttribute(name);
+    for (const { name, value } of wanted.attributes) if (found.getAttribute(name) !== value) found.setAttribute(name, value);
+    update(found, wanted);
+  }
+  while (at) {
+    const gone = at;
+    at = at.nextSibling;
+    gone.remove();
+  }
+}
+
 /* ---------- The elements ---------- */
 
 // Outside a browser, as in the tests of the functions above, there is no element.
@@ -832,6 +879,12 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
       this._view = this.shadowRoot.getElementById("view");
       this._said = this.shadowRoot.getElementById("said");
       this._view.addEventListener("click", (event) => this._clicked(event));
+      this._view.addEventListener("pointerdown", (event) => {
+        this._held = event.target.closest("button")?.dataset.about;
+      });
+      this._view.addEventListener("pointercancel", () => {
+        this._held = undefined;
+      });
     }
 
     static getConfigForm() {
@@ -908,15 +961,18 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
         this._said.textContent = view.feedback.rated;
       }
       if (html === this._html && style === this._view.className) return;
-      this._focus = this.shadowRoot.activeElement?.dataset.key ?? this._focus;
+      const focus = this.shadowRoot.activeElement?.dataset.key ?? this._focus;
       this._html = html;
       this._view.className = style;
-      this._view.innerHTML = html;
+      const next = document.createElement("template");
+      next.innerHTML = html;
+      update(this._view, next.content);
+      this._focus = this.shadowRoot.activeElement ? undefined : focus;
       if (this._focus) this._restoreFocus();
     }
 
     /**
-     * What had the focus keeps it. When it is gone, the advice gets it.
+     * Gives the focus back when what had it was replaced, or else to the advice.
      *
      * The page stays where it is: somebody who tapped an advice and scrolled on
      * must not be taken back to it by the next value of a sensor.
@@ -945,9 +1001,11 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
     }
 
     _clicked(event) {
+      const held = this._held;
+      this._held = undefined;
       const button = event.target.closest("button");
       if (!button) return;
-      const { toggle, info, go, press } = button.dataset;
+      const { toggle, info, go, press, about } = button.dataset;
       if (toggle) {
         this._toggle(toggle);
       } else if (info) {
@@ -958,11 +1016,14 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
         history.pushState(null, "", go);
         window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
       } else if (press) {
-        this._rate(press);
+        // A touch clicks what is under the finger at the end, which can be about
+        // another recommendation than at the beginning. A key has no detail.
+        if (event.detail && held !== undefined && held !== about) return;
+        this._rate(press, about);
       }
     }
 
-    async _rate(entityId) {
+    async _rate(entityId, about) {
       if (this._busy) return;
       this._busy = true;
       this._said.textContent = "";
@@ -970,7 +1031,8 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
       try {
         // Whichever comes first, the answer or the new state of the sensor.
         this._rated = true;
-        await this._hass.callService("button", "press", { entity_id: entityId });
+        // Names what is rated: another recommendation can begin before this arrives.
+        await this._hass.callService("skyluma", "rate_too_cold", { entity_id: entityId, recommended_at: about });
       } catch {
         // Home Assistant shows and reads out why it was refused.
         this._rated = false;

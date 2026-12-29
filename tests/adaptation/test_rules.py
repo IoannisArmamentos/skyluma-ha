@@ -13,9 +13,11 @@ from custom_components.skyluma.adaptation import (
     FeedbackError,
     FeedbackStatus,
     FeedbackView,
+    SupersededError,
     airing,
     feedback_view,
     rebase,
+    recover,
     reset,
     submit_too_cold,
     track,
@@ -187,11 +189,91 @@ def test_unknown_humidity_does_not_keep_a_recommendation_because_of_pm25() -> No
     assert number(track(state, Verdict.VENTILATE, minutes(11))) == 2
 
 
-def test_reason_is_not_stored() -> None:
+@pytest.mark.parametrize("ended", [False, True])
+def test_reason_is_stored(ended: bool) -> None:
     state = humid(START, 0)
+    if ended:
+        state = track(state, Verdict.DO_NOT_VENTILATE, minutes(5))
 
-    restored = AdaptationState.from_dict(state.as_dict())
-    assert airing(restored, minutes(1)) == Airing(for_humidity=False)
+    assert AdaptationState.from_dict(state.as_dict()) == state
+
+
+# A rating that names its recommendation
+
+
+@pytest.mark.parametrize("ended", [False, True])
+def test_named_recommendation_is_rated_while_it_is_the_latest(ended: bool) -> None:
+    state = track(START, Verdict.VENTILATE, minutes(0))
+    if ended:
+        state = track(state, Verdict.NO_ACTION_NEEDED, minutes(10))
+
+    rated = submit_too_cold(
+        state, now=minutes(20), maximum=MAXIMUM, recommended_at=minutes(0)
+    )
+
+    assert rated == submit_too_cold(state, now=minutes(20), maximum=MAXIMUM)
+    with pytest.raises(FeedbackError, match="already_rated"):
+        submit_too_cold(
+            rated, now=minutes(21), maximum=MAXIMUM, recommended_at=minutes(0)
+        )
+
+
+@pytest.mark.parametrize("rated", [False, True])
+def test_rating_that_names_an_earlier_recommendation_is_refused(rated: bool) -> None:
+    state = rate(START, 0) if rated else track(START, Verdict.VENTILATE, minutes(0))
+    state = track(state, Verdict.NO_ACTION_NEEDED, minutes(5))
+    state = track(state, Verdict.VENTILATE, minutes(6))
+
+    with pytest.raises(SupersededError):
+        submit_too_cold(
+            state, now=minutes(7), maximum=MAXIMUM, recommended_at=minutes(0)
+        )
+    assert status(state, 7) is FeedbackStatus.ACTIVE
+
+
+def test_named_rating_without_any_recommendation_says_so() -> None:
+    with pytest.raises(FeedbackError, match="no_recommendation"):
+        submit_too_cold(START, now=minutes(1), maximum=MAXIMUM, recommended_at=T0)
+
+
+# The indoor air recovers
+
+
+def test_recovered_air_ends_an_interrupted_recommendation_for_good() -> None:
+    state = track(START, Verdict.VENTILATE, minutes(0))
+    # While ventilating is recommended there is nothing to end.
+    assert recover(state) is state
+
+    state = recover(track(state, Verdict.INSUFFICIENT_DATA, minutes(5)))
+
+    assert airing(state, minutes(5)) is None
+    assert recover(state) is state
+    assert number(track(state, Verdict.VENTILATE, minutes(6))) == 2
+
+
+@pytest.mark.parametrize("recovered", [False, True])
+@pytest.mark.parametrize("stored", [False, True])
+@pytest.mark.parametrize("lowered_by", ["reset", "rebase"])
+def test_lowered_minimum_brings_back_only_what_has_not_recovered(
+    recovered: bool, stored: bool, lowered_by: str
+) -> None:
+    state = rate(rate(rate(START, 10), 20), 30)
+    state = track(state, Verdict.DO_NOT_VENTILATE, minutes(32))
+    if recovered:
+        state = recover(state)
+    if stored:
+        state = AdaptationState.from_dict(state.as_dict())
+
+    if lowered_by == "reset":
+        state = reset(state, now=minutes(40))
+    else:
+        state = rebase(state, 11.0, now=minutes(40))
+    state = track(state, Verdict.VENTILATE, minutes(41))
+
+    assert number(state) == (4 if recovered else 3)
+    assert status(state, 41) is (
+        FeedbackStatus.ACTIVE if recovered else FeedbackStatus.ALREADY_RATED
+    )
 
 
 # The heat outside, while the room's temperature is not known

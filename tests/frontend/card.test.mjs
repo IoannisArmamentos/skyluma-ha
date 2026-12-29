@@ -11,43 +11,118 @@ const WORDS = JSON.parse(readFileSync(new URL("translations/en.json", COMPONENT)
 
 /* ---------- The parts of a page the element uses ---------- */
 
+const VOID = new Set(["img", "path"]);
 class FakeNode {
-  constructor() {
-    this.listeners = {};
-    this.className = "";
+  constructor(nodeName, data) {
+    Object.assign(this, { nodeName, data, nodeType: data === undefined ? 1 : 3, childNodes: [], listeners: {}, pairs: new Map(), hidden: false });
     this.textContent = "";
-    this.html = "";
-    this.drawn = 0;
+  }
+  get attributes() {
+    return [...this.pairs].map(([name, value]) => ({ name, value }));
+  }
+  getAttribute(name) {
+    return this.pairs.get(name) ?? null;
+  }
+  hasAttribute(name) {
+    return this.pairs.has(name);
+  }
+  setAttribute(name, value) {
+    this.pairs.set(name, String(value));
+    if (name === "hidden") this.hidden = true;
+  }
+  removeAttribute(name) {
+    this.pairs.delete(name);
+    if (name === "hidden") this.hidden = false;
+  }
+  get id() {
+    return this.pairs.get("id") ?? "";
+  }
+  get dataset() {
+    return Object.fromEntries(this.attributes.filter(({ name }) => name.startsWith("data-")).map(({ name, value }) => [name.slice(5), value]));
+  }
+  get firstChild() {
+    return this.childNodes[0] ?? null;
+  }
+  get nextSibling() {
+    const { childNodes } = this.parent;
+    return childNodes[childNodes.indexOf(this) + 1] ?? null;
+  }
+  insertBefore(node, before) {
+    if (node.parent) node.remove();
+    this.childNodes.splice(before ? this.childNodes.indexOf(before) : this.childNodes.length, 0, node);
+    node.parent = this;
+  }
+  remove() {
+    this.parent.childNodes.splice(this.parent.childNodes.indexOf(this), 1);
+    this.parent = undefined;
+  }
+  get root() {
+    return this.parent ? this.parent.root : this;
+  }
+  get content() {
+    return this;
   }
   set innerHTML(html) {
-    this.html = html;
-    this.found = {};
-    this.drawn += 1;
+    drawings += 1;
+    this.childNodes = [];
+    let into = this;
+    for (const [, close, open, attributes, text] of html.matchAll(/<(?:\/([\w-]+)|([\w-]+)((?:\s+[\w-]+(?:="[^"]*")?)*)\s*\/?)>|([^<]+)/g)) {
+      if (close) {
+        if (VOID.has(close)) continue;
+        assert.equal(into.nodeName, close, "the HTML is well formed");
+        into = into.parent;
+        continue;
+      }
+      const node = new FakeNode(open ?? "#text", text);
+      into.insertBefore(node, null);
+      for (const [, name, value = ""] of (attributes ?? "").matchAll(/([\w-]+)(?:="([^"]*)")?/g)) node.setAttribute(name, value);
+      if (open && !VOID.has(open)) into = node;
+    }
+    assert.equal(into, this, "every element is closed");
   }
-  get innerHTML() {
-    return this.html;
+  get html() {
+    return this.childNodes
+      .map((node) => {
+        if (node.nodeType === 3) return node.data;
+        const attributes = node.attributes.map(({ name, value }) => ` ${name}="${value}"`).join("");
+        return `<${node.nodeName}${attributes}>${node.html}${VOID.has(node.nodeName) ? "" : `</${node.nodeName}>`}`;
+      })
+      .join("");
+  }
+  get all() {
+    return this.childNodes.flatMap((node) => [node, ...node.all]);
   }
   addEventListener(type, listener) {
     this.listeners[type] = listener;
   }
-  querySelector(selector) {
-    if (!this.html.includes(selector.replace(/^\[(.*)\]$/, "$1").replace(/^#(.*)$/, 'id="$1"'))) return null;
-    const found = (this.found[selector] ??= { attributes: {} });
-    found.setAttribute = (name, value) => (found.attributes[name] = String(value));
-    found.focus = (options) => {
-      this.focused = selector;
-      this.focusOptions = options;
-    };
-    return found;
+  closest(name) {
+    return this.nodeName === name ? this : (this.parent?.closest(name) ?? null);
   }
-  querySelectorAll() {
-    return [];
+  querySelector(selector) {
+    const [, name, value] = /^\[([\w-]+)="(.*)"\]$/.exec(selector) ?? [null, "id", selector.slice(1)];
+    return this.all.find((node) => node.getAttribute(name) === value) ?? null;
+  }
+  querySelectorAll(name) {
+    return this.all.filter((node) => node.nodeName === name);
+  }
+  focus(options) {
+    Object.assign(this.root, { focused: this, focusOptions: options });
   }
 }
+let drawings = 0;
 globalThis.HTMLElement = class {
   attachShadow() {
-    const nodes = { view: new FakeNode(), said: new FakeNode() };
-    this.shadowRoot = Object.assign(new FakeNode(), { activeElement: null, getElementById: (id) => (nodes[id] ??= new FakeNode()) });
+    const nodes = { view: new FakeNode("div"), said: new FakeNode("div") };
+    this.shadowRoot = {
+      addEventListener() {},
+      querySelectorAll: () => [],
+      getElementById: (id) => (nodes[id] ??= new FakeNode("div")),
+      // What is taken off the page loses the focus.
+      get activeElement() {
+        const { focused } = nodes.view;
+        return focused?.root === nodes.view ? focused : null;
+      },
+    };
     return this.shadowRoot;
   }
   dispatchEvent(event) {
@@ -57,7 +132,7 @@ globalThis.HTMLElement = class {
 const defined = new Map();
 globalThis.customElements = { get: (name) => defined.get(name), define: (name, element) => defined.set(name, element) };
 globalThis.window = {};
-globalThis.document = { body: {} };
+globalThis.document = { body: {}, createElement: (name) => new FakeNode(name) };
 document.activeElement = document.body;
 
 // As a data URL, because Node takes a .js file for a module only in newer versions.
@@ -69,6 +144,7 @@ const Card = defined.get("skyluma-card");
 /* ---------- A Home Assistant with SkyLuma locations ---------- */
 
 const RECOMMENDATION = "ventilation_recommendation";
+const BEGAN = "2026-12-28T10:00:00.123456+00:00";
 const LAUNDRY = "laundry_drying";
 const RIDING = "motorcycle_riding";
 const words = (state) => WORDS[state.entity_id.split(".")[0]][state.role];
@@ -100,7 +176,7 @@ function entities(changes = {}) {
     },
     [LAUNDRY]: activity,
     [RIDING]: activity,
-    feedback_status: { state: "active", attributes: { ratings: 0, ratings_needed: 3 } },
+    feedback_status: { state: "active", attributes: { ratings: 0, ratings_needed: 3, recommended_at: BEGAN } },
     min_outdoor_temperature: { state: "13.0", attributes: {} },
     too_cold: { domain: "button", state: "unknown", attributes: {} },
   };
@@ -567,7 +643,16 @@ function place(hass, config = {}) {
   card.hass = hass;
   return card;
 }
-const press = (card, dataset) => card._view.listeners.click({ target: { closest: () => ({ dataset }) } });
+/** The element of the card with this in its `data-` attributes. */
+const part = (card, wanted) =>
+  card._view.all.find(({ dataset }) => Object.entries(wanted).every(([name, value]) => dataset[name] === value));
+/** A press that begins on one element and ends, as a browser tells it, on another. */
+const press = (card, wanted, during = () => {}) => {
+  card._view.listeners.pointerdown?.({ target: part(card, wanted) });
+  during();
+  card._view.listeners.click({ target: part(card, wanted), detail: 1 });
+};
+const focused = (card) => card.shadowRoot.activeElement?.dataset.key;
 
 test("without a style the card is compact, and the style changes with the configuration", () => {
   assert.equal(place(home(), { card_style: "" })._view.className, "compact");
@@ -582,13 +667,13 @@ test("without a style the card is compact, and the style changes with the config
 
 test("opening shows the details in place, without drawing the card anew", () => {
   const card = place(home());
-  const { drawn } = card._view;
-  const [button, more] = [`[data-key="${LAUNDRY}"]`, `#more-${LAUNDRY}`];
+  const drawn = drawings;
+  const [button, more] = [part(card, { key: LAUNDRY }), card._view.querySelector(`#more-${LAUNDRY}`)];
   press(card, { toggle: LAUNDRY });
-  assert.deepEqual([card._view.found[button].attributes["aria-expanded"], card._view.found[more].hidden], ["true", false]);
+  assert.deepEqual([button.getAttribute("aria-expanded"), more.hidden], ["true", false]);
   press(card, { toggle: LAUNDRY });
-  assert.deepEqual([card._view.found[button].attributes["aria-expanded"], card._view.found[more].hidden], ["false", true]);
-  assert.equal(card._view.drawn, drawn);
+  assert.deepEqual([button.getAttribute("aria-expanded"), more.hidden], ["false", true]);
+  assert.equal(drawings, drawn);
 });
 
 test("two cards do not share anything", () => {
@@ -604,11 +689,11 @@ test("two cards do not share anything", () => {
 test("the card is drawn again only when something it shows has changed", () => {
   const hass = home();
   const card = place(hass);
-  const { drawn } = card._view;
+  const drawn = drawings;
   card.hass = { ...hass, states: { ...hass.states, "sensor.other": { state: "5" } } };
-  assert.equal(card._view.drawn, drawn);
+  assert.equal(drawings, drawn);
   card.hass = change(hass, { [LAUNDRY]: { state: "unfavourable" } });
-  assert.equal(card._view.drawn, drawn + 1);
+  assert.equal(drawings, drawn + 1);
 });
 
 test("translations that arrive late are shown", () => {
@@ -632,58 +717,139 @@ test("the location comes back by itself after the integration was reloaded", () 
 test("a rating is sent once, confirmed aloud, and the focus stays in the card", async () => {
   const hass = home();
   const card = place(hass);
-  card.shadowRoot.activeElement = { dataset: { key: "rate" } };
+  part(card, { key: "rate" }).focus();
   const entity = describe(hass, {}).feedback.press;
   press(card, { press: entity });
   press(card, { press: entity });
   assert.match(card._view.html, /data-key="rate"[^>]*aria-disabled="true"/);
   await new Promise(setImmediate);
-  assert.deepEqual(hass.calls, [["button", "press", { entity_id: entity }]]);
+  assert.deepEqual(hass.calls, [["skyluma", "rate_too_cold", { entity_id: entity, recommended_at: BEGAN }]]);
   card.hass = change(hass, { feedback_status: { state: "already_rated", attributes: { ratings: 1 } } });
   assert.equal(card.shadowRoot.getElementById("said").textContent, "Already rated · 1/3");
   await new Promise(setImmediate);
-  assert.equal(card._view.focused, `[data-key="${RECOMMENDATION}"]`);
+  assert.equal(focused(card), RECOMMENDATION);
   assert.deepEqual(card._view.focusOptions, { preventScroll: true });
 });
 
-/** A card whose advice was tapped, as it stands after the next new value. */
-async function updated(during = () => {}) {
+const value = (hass, pm25) => change(hass, { [RECOMMENDATION]: { attributes: { indoor_pm25: pm25 } } });
+
+test("a new value leaves the focus and every element where they are", async () => {
+  for (const card_style of styles) {
+    const hass = home();
+    const card = place(hass, { card_style });
+    part(card, { key: LAUNDRY }).focus({ by: "the user" });
+    const elements = card._view.all.filter((node) => node.nodeType === 1);
+    for (const pm25 of [39, 41]) {
+      card.hass = value(hass, pm25);
+      assert.match(card._view.html, new RegExp(`class="value">${pm25}<`));
+    }
+    await new Promise(setImmediate);
+    assert.equal(focused(card), LAUNDRY);
+    assert.deepEqual(card._view.focusOptions, { by: "the user" });
+    assert.deepEqual(card._view.all.filter((node) => node.nodeType === 1), elements);
+  }
+});
+
+test("what is shown after any change is what a new card shows", () => {
+  const hass = home();
+  const later = [
+    value(hass, 39),
+    change(hass, { feedback_status: { state: "previous" }, [RECOMMENDATION]: { state: "no_action_needed" } }),
+    change(hass, { feedback_status: { state: "already_rated", attributes: { ratings: 1 } }, [LAUNDRY]: { state: "unknown" } }),
+    change(hass, { [RECOMMENDATION]: { state: "insufficient_data", attributes: { indoor_sensor_problem: "too_old", indoor_pm25: null } } }),
+    { ...hass, states: {} },
+    home({ one: from("openweather") }),
+    hass,
+  ];
+  for (const card_style of styles) {
+    const card = place(hass, { card_style });
+    for (const next of later) {
+      card.hass = next;
+      assert.equal(card._view.html, place(next, { card_style })._view.html);
+    }
+    for (const config of [{ riding: false }, { ventilation: false }, { card_style: "tiles" }, {}, { laundry: false }]) {
+      card.setConfig(config);
+      assert.equal(card._view.html, place(hass, config)._view.html);
+    }
+  }
+});
+
+test("a press is not lost when a value arrives in the middle of it", async () => {
+  for (const card_style of styles) {
+    const hass = home();
+    const card = place(hass, { card_style });
+    const button = part(card, { key: "rate" });
+    press(card, { key: "rate" }, () => {
+      for (const pm25 of [39, 41]) card.hass = value(hass, pm25);
+      card.hass = change(hass, { feedback_status: { state: "previous" } });
+    });
+    assert.equal(part(card, { key: "rate" }), button);
+    await new Promise(setImmediate);
+    assert.equal(hass.calls.length, 1);
+  }
+});
+
+test("a press never rates a recommendation that began in the middle of it", async () => {
   const hass = home();
   const card = place(hass);
-  card.shadowRoot.activeElement = { dataset: { key: LAUNDRY } };
-  card.hass = change(hass, { [RECOMMENDATION]: { attributes: { indoor_pm25: 39 } } });
-  card.shadowRoot.activeElement = null;
-  during(card, hass);
+  const button = part(card, { key: "rate" });
+  const another = change(hass, { feedback_status: { attributes: { recommended_at: "2026-12-28T11:00:00+00:00" } } });
+  press(card, { key: "rate" }, () => (card.hass = another));
+  // The one that was held is gone, so that a key let go does nothing either.
+  assert.notEqual(part(card, { key: "rate" }), button);
+  await new Promise(setImmediate);
+  assert.equal(hass.calls.length, 0);
+  press(card, { key: "rate" });
+  await new Promise(setImmediate);
+  assert.equal(hass.calls.length, 1);
+});
+
+test("a click without a pointer, as by a screen reader, is a press", async () => {
+  const hass = home();
+  const card = place(hass);
+  // An earlier touch that became a scroll ends without a click.
+  card._view.listeners.pointerdown?.({ target: part(card, { key: "rate" }) });
+  card.hass = change(hass, { feedback_status: { attributes: { recommended_at: "2026-12-28T11:00:00+00:00" } } });
+  card._view.listeners.click({ target: part(card, { key: "rate" }), detail: 0 });
+  await new Promise(setImmediate);
+  assert.equal(hass.calls.length, 1);
+
+  const other = home();
+  place(other)._view.listeners.click({ target: part(place(other), { key: "rate" }), detail: 1 });
+  await new Promise(setImmediate);
+  assert.equal(other.calls.length, 1);
+});
+
+/** A card whose feedback button has the focus when another recommendation begins. */
+async function replaced(during = () => {}) {
+  const hass = home();
+  const card = place(hass);
+  part(card, { key: "rate" }).focus();
+  const began = (at) => change(hass, { feedback_status: { attributes: { recommended_at: at } } });
+  card.hass = began("2026-12-28T11:00:00+00:00");
+  during(card, began);
   await new Promise(setImmediate);
   return card;
 }
 
-test("a new value gives the focus back without scrolling to it", async () => {
-  const card = await updated();
-  assert.equal(card._view.focused, `[data-key="${LAUNDRY}"]`);
+test("a button that is replaced gives the focus to the new one without scrolling to it", async () => {
+  const card = await replaced();
+  assert.equal(focused(card), "rate");
   assert.deepEqual(card._view.focusOptions, { preventScroll: true });
 });
 
-test("a new value never takes the focus from something else", async () => {
+test("a button that is replaced never takes the focus from something else", async () => {
   try {
-    const card = await updated(() => (document.activeElement = { id: "another control" }));
-    assert.equal(card._view.focused, undefined);
+    const card = await replaced(() => (document.activeElement = { id: "another control" }));
+    assert.equal(focused(card), undefined);
   } finally {
     document.activeElement = document.body;
   }
-  const hass = home();
-  const idle = place(hass);
-  idle.hass = change(hass, { [RECOMMENDATION]: { attributes: { indoor_pm25: 39 } } });
-  await new Promise(setImmediate);
-  assert.equal(idle._view.focused, undefined);
 });
 
-test("of two values in a row the last one gives the focus back", async () => {
-  const card = await updated((drawn, hass) => {
-    drawn._view.focused = undefined;
-    drawn.hass = change(hass, { [RECOMMENDATION]: { attributes: { indoor_pm25: 40 } } });
-  });
-  assert.equal(card._view.focused, `[data-key="${LAUNDRY}"]`);
+test("of two replaced in a row the last one gives the focus back", async () => {
+  const card = await replaced((drawn, began) => (drawn.hass = began("2026-12-28T12:00:00+00:00")));
+  assert.equal(focused(card), "rate");
   assert.equal(card._focus, undefined);
 });
 
@@ -726,6 +892,45 @@ test("a rating that is refused can be given again and is not confirmed", async (
   await new Promise(setImmediate);
   assert.match(card._view.html, /data-key="rate"[^>]*aria-disabled="false"/);
   assert.equal(card.shadowRoot.getElementById("said").textContent, "");
+});
+
+test("a rating that is refused is never sent in another way", async () => {
+  const calls = [];
+  const hass = { ...home(), callService: (...call) => (calls.push(call), Promise.reject(new Error("refused"))) };
+  press(place(hass), { key: "rate" });
+  await new Promise(setImmediate);
+  assert.deepEqual(calls.map(([domain, action]) => `${domain}.${action}`), ["skyluma.rate_too_cold"]);
+});
+
+test("an earlier touch never costs a later click without a beginning", async () => {
+  const later = "2026-12-28T11:00:00+00:00";
+  const click = (card) => card._view.listeners.click({ target: part(card, { key: "rate" }), detail: 1 });
+  const touch = (card, type, wanted = { key: "rate" }) => card._view.listeners[type]?.({ target: part(card, wanted) });
+  const ways = {
+    "that rated": (card) => (touch(card, "pointerdown"), click(card)),
+    "that was refused": (card) => {
+      touch(card, "pointerdown");
+      card.hass = change(card._hass, { feedback_status: { attributes: { recommended_at: "2026-12-28T10:30:00+00:00" } } });
+      click(card);
+    },
+    "that opened an advice": (card) => press(card, { toggle: LAUNDRY }),
+    "that ended beside a button": (card) => {
+      touch(card, "pointerdown");
+      card._view.listeners.click({ target: card._view.firstChild, detail: 1 });
+    },
+    "that became a scroll": (card) => (touch(card, "pointerdown"), touch(card, "pointercancel")),
+  };
+  for (const [way, earlier] of Object.entries(ways)) {
+    const hass = home();
+    const card = place(hass);
+    earlier(card);
+    await new Promise(setImmediate);
+    hass.calls.length = 0;
+    card.hass = change(hass, { feedback_status: { attributes: { recommended_at: later } } });
+    click(card);
+    await new Promise(setImmediate);
+    assert.deepEqual(hass.calls.map(([, , data]) => data.recommended_at), [later], way);
+  }
 });
 
 test("the name of the location can be left out, and is there otherwise", () => {
@@ -1243,7 +1448,7 @@ test("the card of the preview is only looked at: its button would rate a real re
   editor.hass = house();
   assert.equal(describe(made[0].hass, made[0].configs[0]).feedback.press, "button.renamed_one_8_td");
   assert.equal(editor.shadowRoot.getElementById("preview").child, made[0]);
-  assert.match(editor.shadowRoot.html, /<div id="preview" inert><\/div>/);
+  assert.match(editor.shadowRoot.innerHTML, /<div id="preview" inert><\/div>/);
 });
 
 test("the editor shows what is stored", () => {

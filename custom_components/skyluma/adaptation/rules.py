@@ -25,6 +25,7 @@ from .models import (
     FeedbackStatus,
     FeedbackView,
     Recommendation,
+    SupersededError,
 )
 
 
@@ -69,16 +70,11 @@ def _next(
         or (current.for_humidity and humidity is None)
     )
     if current.ended_at is None:
-        return replace(
-            current,
-            ended_at=now,
-            resumable=interrupted,
-            for_humidity=current.for_humidity and interrupted,
-        )
+        return replace(current, ended_at=now, resumable=interrupted)
     if interrupted:
         return current
     # Conditions changed while the data was back: it will not resume.
-    return replace(current, resumable=False, for_humidity=False)
+    return replace(current, resumable=False)
 
 
 def track(
@@ -106,6 +102,20 @@ def track(
     if recommendation == state.recommendation:
         return state
     return replace(state, recommendation=recommendation)
+
+
+def recover(state: AdaptationState) -> AdaptationState:
+    """Return the state after the indoor air no longer called for ventilation.
+
+    A recommendation that has ended is then over for good, whatever ended it and
+    whatever was missing: air that gets bad again is another episode.
+    """
+    current = state.recommendation
+    if current is None or current.ended_at is None or current.recovered:
+        return state
+    return replace(
+        state, recommendation=replace(current, resumable=False, recovered=True)
+    )
 
 
 def airing(state: AdaptationState, now: datetime) -> Airing | None:
@@ -167,15 +177,27 @@ def _with_event(
 
 
 def submit_too_cold(
-    state: AdaptationState, *, now: datetime, maximum: float
+    state: AdaptationState,
+    *,
+    now: datetime,
+    maximum: float,
+    recommended_at: datetime | None = None,
 ) -> AdaptationState:
     """Return the state after rating the latest recommendation as too cold.
 
-    `maximum` is the highest minimum temperature that may be reached. Raises
-    FeedbackError when the rating cannot be accepted.
+    `maximum` is the highest minimum temperature that may be reached.
+    `recommended_at` is when the recommendation began that the rating is about;
+    without it, it is about whichever is the latest. Raises SupersededError when
+    another one has begun since, and FeedbackError when it cannot be accepted.
     """
-    status = feedback_view(state, now=now, maximum=maximum).status
     recommendation, effective = state.recommendation, state.effective_minimum
+    if (
+        recommended_at is not None
+        and recommendation is not None
+        and recommendation.started_at != recommended_at
+    ):
+        raise SupersededError
+    status = feedback_view(state, now=now, maximum=maximum).status
     if (
         status not in (FeedbackStatus.ACTIVE, FeedbackStatus.PREVIOUS)
         or recommendation is None
@@ -206,13 +228,15 @@ def _continuing(state: AdaptationState) -> Recommendation | None:
 
     Raising the minimum may have ended the recommendation that was just rated.
     If lowering it brings the same advice back shortly afterwards, that is the
-    same recommendation and not a new one to rate.
+    same recommendation and not a new one to rate. Bad air that came after the
+    air had recovered is not the same.
     """
     recommendation = state.recommendation
     if (
         recommendation is not None
         and recommendation.ended_at is not None
         and recommendation.number == state.last_rated
+        and not recommendation.recovered
     ):
         return replace(recommendation, resumable=True)
     return recommendation

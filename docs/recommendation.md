@@ -228,6 +228,22 @@ next change, so a dashboard needs only this one entity for feedback.
 
 In the last four states the button answers with a message and counts nothing.
 
+The button rates the latest recommendation, also when it is pressed from a dashboard
+made of standard cards. The SkyLuma card and the notification rate the one they show:
+if another has begun meanwhile, nothing is counted, and the card says so. Automations
+of your own can do the same with the action `skyluma.rate_too_cold`. It takes the **Too cold** button of one location and the
+attribute `recommended_at` of its **Feedback** sensor:
+
+```yaml
+action: skyluma.rate_too_cold
+data:
+  entity_id: button.skyluma_home_too_cold
+  recommended_at: "{{ state_attr('sensor.skyluma_home_feedback', 'recommended_at') }}"
+```
+
+Read the attribute when you ask, not when the answer arrives, or it names the wrong
+one.
+
 What counts as a recommendation:
 
 - A recommendation lasts from the moment the state becomes *Ventilate briefly*
@@ -236,7 +252,8 @@ What counts as a recommendation:
   rated once.
 - If data is lost for up to an hour, for instance while a sensor is offline
   or Home Assistant restarts, and the state then returns to *Ventilate
-  briefly*, it is still the same recommendation.
+  briefly*, it is still the same recommendation. If the indoor air was seen to
+  recover in the meantime, the next one is new.
 - When indoor PM2.5 reaches its limit during a recommendation because of
   humidity, that is a new recommendation.
 - When it gets too hot outside the recommendation ends, and a later one is new.
@@ -258,7 +275,13 @@ Limits and interaction with the configuration:
 - Each configured location learns on its own.
 - A recommendation counts once. Resetting, or changing the configured minimum,
   does not make a recommendation you already rated rateable again, also not
-  when the reset itself brings the same advice back within an hour.
+  when the reset itself brings the same advice back within an hour. If the indoor
+  air had recovered and got worse again since, that is a new recommendation. A
+  sensor without a usable reading does not count as recovered air.
+- Rated advice because of humidity that a reset brings back goes on until humidity is
+  5 points below your limit, like any such advice. With a limit of 60 % it can
+  therefore say *Ventilate briefly* at 55 to 60 % after a reset, although new advice
+  begins only at 60 %.
 
 The count, the learned value and a log of the latest 50 changes (time, previous
 value, new value, reason) are stored in Home Assistant's own storage. They
