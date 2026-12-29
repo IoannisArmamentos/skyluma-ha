@@ -1359,9 +1359,18 @@ in `www/skyluma-card.js` beside the card, so one file brings both and
   registry, but only the states they may read, and once it runs every enabled entity
   has a state, `unavailable` at least. So `isDenied()` takes an entity without a
   state for out of reach only if the user is no administrator and Home Assistant is
-  `RUNNING`. Before that it is late, and is shown. Home Assistant writes a
+  `RUNNING`. Before that it may be late. Home Assistant writes a
   strategy dashboard anew when it reaches `RUNNING`. The card uses the same rule to say
   *no access* instead of asking to wait.
+- **Until Home Assistant runs**, a location without any state may be late or out of
+  reach. A user who is no administrator then gets its card alone, which says that it waits,
+  without the name (`isUncertain()`). Native cards would name it in their warnings. Once
+  a state arrives, the card has the name and the advice. An open page
+  keeps the locations it showed while Home Assistant last ran.
+- **Hidden is not out of reach.** *No access* is said only if the user may see none of
+  the entities the dashboard can show. If the settings hide what they may see, the
+  location says that nothing is currently shown for it. Only an administrator is told
+  what to change. The card makes the same difference.
 - **One view with all locations.** Home Assistant keeps the open view by its
   position in the list. With a view for each location, removing one would
   show the next location in its place, under the old address.
@@ -1383,7 +1392,10 @@ in `www/skyluma-card.js` beside the card, so one file brings both and
 - The card names the sources of what it shows. Riding holds both, laundry the weather,
   and ventilation each one while it has a value from it. For the others a Markdown
   card has the `attribution` of the entities that have a value, and is not there without
-  one.
+  one. Its template asks for each source by itself, and whether the card names it at
+  the moment: without weather riding has no attribution, though the air has values. Home
+  Assistant renders the template strictly and the Markdown card shows no error, so
+  `tests/test_credits.py` renders what the script writes in the same way.
 - `configRequired` makes Home Assistant ask for the settings before it creates the
   dashboard; the pencil opens the same editor later. A strategy has no ready form as a card
   has, so the editor is an element of its own with plain radio buttons and checkboxes.

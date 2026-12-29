@@ -64,7 +64,11 @@ While a data source does not answer, its values read *Unavailable* and
 return by themselves.
 
 A user whose access Home Assistant limits to certain entities sees only the
-locations and values that they may see.
+locations and values that they may see. While Home Assistant starts, it is not yet
+known which these are. Until then a location can be without its name.
+
+*Nothing is currently shown for this location* means that the settings of the
+dashboard hide what this user may see. An administrator can change them.
 
 ## Making it your own
 

@@ -45,6 +45,8 @@ const TEXT = {
   nothingShown: "Nothing to show. Switch something on in the settings of this card, or enable the entities of this location.",
   noAccess: "Your user account has no access to this SkyLuma location.",
   noAccessAtAll: "Your user account has no access to any SkyLuma location.",
+  nothingNow: "Nothing is currently shown for this location.",
+  notYet: "Home Assistant is starting. This page is complete once it has started.",
   nothingHere: "Nothing to show here. Switch a recommendation on in the settings of this dashboard, or enable the entities of this location.",
   namelessLocation: "SkyLuma location",
   previewWaiting: "The preview appears once your locations are loaded.",
@@ -128,6 +130,9 @@ export function findRoles(hass, deviceId) {
   return roles;
 }
 
+const isLimited = (hass) => hass.user?.is_admin === false;
+const isStarted = (hass) => hass.config?.state === "RUNNING" && Boolean(hass.states);
+
 /**
  * Whether the user may not see an entity.
  *
@@ -135,8 +140,10 @@ export function findRoles(hass, deviceId) {
  * Home Assistant runs, every enabled entity has a state, "unavailable" at
  * least. So one without a state is late before that, and out of reach after.
  */
-const isDenied = (hass, entityId) =>
-  hass.user?.is_admin === false && hass.config?.state === "RUNNING" && Boolean(hass.states) && !hass.states[entityId];
+const isDenied = (hass, entityId) => isLimited(hass) && isStarted(hass) && !hass.states[entityId];
+
+/** Why there is nothing: only an administrator can change it. */
+const nothing = (hass, forAdmin) => (isLimited(hass) ? TEXT.nothingNow : forAdmin);
 
 /** Whether the configuration, of a card or a dashboard, has an advice switched on. */
 const isWanted = (config, role) => config[ADVICE[role].option] !== false;
@@ -316,8 +323,12 @@ export function describe(hass, config) {
   const shown = wanted.filter((role) => states[role]);
   // While Home Assistant starts, an entity is known before it has a state.
   if (!shown.length) {
-    if (!wanted.length) return { problem: TEXT.nothingShown };
-    return { problem: wanted.every((role) => isDenied(hass, roles[role])) ? TEXT.noAccess : TEXT.waiting };
+    const denied = (role) => isDenied(hass, roles[role]);
+    const advice = Object.keys(ADVICE).filter((role) => roles[role]);
+    if (advice.length && advice.every(denied)) return { problem: TEXT.noAccess };
+    if (!wanted.length) return { problem: nothing(hass, TEXT.nothingShown) };
+    // What is switched off here may be just what the user can see.
+    return { problem: wanted.every(denied) ? TEXT.nothingNow : TEXT.waiting };
   }
 
   // The ready-made dashboard has the name as a heading above.
@@ -612,24 +623,51 @@ function adviceCard(deviceId, config) {
  * SkyLuma card does not name because it does not show the advice that holds it.
  *
  * Each source is the entities that show it, of which the first with a value is
- * asked. The ventilation advice names a source only while it has a value from
- * it, so a source with `unless` is left out just then. Without anything to
- * credit the card is not there.
+ * asked, and `unless` the advice that may name it, as describeCredits() does:
+ * ventilation while it has a value from it, the others while they have an
+ * attribution. One that is missing must be `none`: Home Assistant renders
+ * strictly, and an undefined one would take the whole text with it. Without
+ * anything to credit the card is not there.
  */
 function creditCard(sources) {
-  const said = sources.map(({ entities, unless }) => {
+  const said = sources.map(({ entities, unless = [] }) => {
     const ids = entities.map((id) => `'${id}'`).join(", ");
-    const credit = `[${ids}] | select('has_value') | map('state_attr', 'attribution') | list | first`;
-    if (!unless) return `(${credit})`;
-    const { entity, key } = unless;
-    const silent = `state_attr('${entity}', '${key}') is none and state_attr('${entity}', '${key}_status') != 'stale'`;
-    return `((${credit}) if ${silent} else none)`;
+    const credit = `[${ids}] | select('has_value') | map('state_attr', 'attribution') | list | first | default(none)`;
+    const silent = unless.map(({ entity, key }) =>
+      key
+        ? `state_attr('${entity}', '${key}') is none and state_attr('${entity}', '${key}_status') != 'stale'`
+        : `state_attr('${entity}', 'attribution') is none`,
+    );
+    return silent.length ? `((${credit}) if ${silent.join(" and ")} else none)` : `(${credit})`;
   });
   const content =
     `{% set said = [${said.join(", ")}] | select | unique | join(' ') %}{{ said }}` +
     "{% if 'Open-Meteo' in said %} [Open-Meteo](https://open-meteo.com/) · " +
     "[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/){% endif %}";
   return { ...note(content), show_empty: false };
+}
+
+// The locations this page showed when Home Assistant last ran, so the user may see them.
+const permitted = new Set();
+
+/**
+ * Whether a location can be named to the user.
+ *
+ * Until Home Assistant runs, one without any state may be late or out of
+ * reach. Until then it is without its name and without native cards, which
+ * would name it as well. The dashboard is written anew as soon as it runs.
+ */
+const isUncertain = (hass, deviceId) =>
+  isLimited(hass) &&
+  !isStarted(hass) &&
+  !permitted.has(deviceId) &&
+  !ownEntities(hass).some((entry) => entry.device_id === deviceId && hass.states?.[entry.entity_id]);
+
+/** Such a location: its card, which has the name and the advice once they come. */
+function buildUncertain(hass, deviceId, config) {
+  const roles = findRoles(hass, deviceId);
+  const { show_name: _, ...card } = adviceCard(deviceId, config);
+  return grid([Object.keys(ADVICE).some((role) => roles[role] && isWanted(config, role)) ? card : note(TEXT.notYet)]);
 }
 
 /** The sections of one location: the advice, then the weather and the air. */
@@ -665,26 +703,44 @@ function buildLocation(hass, deviceId, config) {
     grid_options: { columns: 12 },
   }));
 
-  const unless = (key) => (shows(VENTILATION) ? { unless: { entity: roles[VENTILATION], key } } : {});
+  const ventilation = (key) => (shows(VENTILATION) ? [{ entity: roles[VENTILATION], key }] : []);
+  const riding = shows("motorcycle_riding") ? roles.motorcycle_riding : null;
   const sources = [];
-  if (weather && !shows("laundry_drying") && !shows("motorcycle_riding")) {
-    sources.push({ entities: [weather], ...unless("outdoor_temperature") });
+  // Laundry and riding are without an attribution only while there is no weather.
+  if (weather && !shows("laundry_drying") && !riding) {
+    sources.push({ entities: [weather], unless: ventilation("outdoor_temperature") });
   }
-  if (air.length && !shows("motorcycle_riding")) {
-    sources.push({ entities: air.map((role) => roles[role]), ...unless("outdoor_pm25") });
+  // Riding needs the weather too, and without it names no source of the air either.
+  if (air.length) {
+    const unless = [...ventilation("outdoor_pm25"), ...(riding ? [{ entity: riding }] : [])];
+    sources.push({ entities: air.map((role) => roles[role]), unless });
   }
-  if (sources.length) (air.length ? airCards : weatherCards).push(creditCard(sources));
+  if (sources.length) {
+    (air.length ? airCards : weatherCards).push({
+      ...creditCard(sources),
+      // With a result riding has an attribution, so there is nothing to ask.
+      ...(riding ? { visibility: [{ condition: "state", entity: riding, state: ["unknown", "unavailable"] }] } : {}),
+    });
+  }
 
   const sections = Object.keys(ADVICE).some(shows) ? [[adviceCard(deviceId, config)]] : [];
   if (weather && air.length) {
     // The air has a column of its own where there are three, or else it
     // follows the weather, so that no column stays half empty.
-    sections.push([...weatherCards, ...airCards.map((card) => ({ ...card, visibility: [FEWER_COLUMNS] }))]);
+    sections.push([...weatherCards, ...airCards.map((card) => ({ ...card, visibility: [...(card.visibility ?? []), FEWER_COLUMNS] }))]);
     return [...sections.map(grid), { ...grid(airCards), visibility: [THREE_COLUMNS] }];
   }
   if (weather || air.length) sections.push([...weatherCards, ...airCards]);
-  // What the user may not see is not a location without entities.
-  if (!sections.length && seen.length === own.length) sections.push([note(TEXT.nothingHere)]);
+  if (!sections.length) {
+    // Out of reach is a location of which the user may see nothing that can be shown.
+    const showable = own.filter(
+      ({ entity_id: id, translation_key: role }) =>
+        id.startsWith("weather.") || AIR_ROLES.includes(role) || Object.hasOwn(ADVICE, role ?? ""),
+    );
+    if ((showable.length ? showable : own).some((entry) => seen.includes(entry))) {
+      sections.push([note(nothing(hass, TEXT.nothingHere))]);
+    }
+  }
   return sections.map(grid);
 }
 
@@ -706,11 +762,20 @@ export function buildDashboard(hass, config) {
   if (!hass.entities || !hass.devices || !found.length) return view([grid([{ type: "custom:skyluma-card" }])]);
 
   const locations = inOrder(hass, found)
-    .map((deviceId) => ({ deviceId, sections: buildLocation(hass, deviceId, config) }))
-    .filter(({ sections }) => sections.length);
+    .map((deviceId) =>
+      isUncertain(hass, deviceId)
+        ? { uncertain: buildUncertain(hass, deviceId, config) }
+        : { deviceId, sections: buildLocation(hass, deviceId, config) },
+    )
+    .filter(({ uncertain, sections }) => uncertain || sections.length);
+  if (isStarted(hass)) {
+    permitted.clear();
+    locations.forEach(({ deviceId }) => permitted.add(deviceId));
+  }
   if (!locations.length) return view([grid([note(TEXT.noAccessAtAll)])]);
   return view(
-    locations.flatMap(({ deviceId, sections }) => {
+    locations.flatMap(({ deviceId, sections, uncertain }) => {
+      if (uncertain) return [uncertain];
       const heading = nameOf(hass, deviceId) || TEXT.namelessLocation;
       return [
         {
