@@ -97,15 +97,21 @@ conditions:
               and as_datetime(before) - now() <= timedelta(minutes=ahead) }}
           # Once in four hours for the same laundry, so that neither a
           # forecast that wavers nor the next shower repeats it. Laundry hung
-          # out since the last run is other laundry. A restart also makes the
-          # toggle look new, but then this automation is as new as the toggle.
+          # out since the last run is other laundry. A restart makes the
+          # toggle look new too, but a state that was only restored was
+          # switched by nobody. A switch by an automation that a time or a
+          # device started does not name one either: that is told from a
+          # restart by the time since this automation began.
           - condition: template
             value_template: >-
               {% set last = this.attributes.last_triggered %}
-              {% set hung = states[outside].last_changed %}
+              {% set toggle = states[outside] %}
+              {% set switched = toggle.context.user_id is not none
+              or toggle.context.parent_id is not none
+              or toggle.last_changed
+              > as_datetime(this.last_changed) + timedelta(minutes=2) %}
               {{ last is none or now() - last >= timedelta(hours=4)
-              or (hung > last and hung
-              > as_datetime(this.last_changed) + timedelta(minutes=2)) }}
+              or (toggle.last_changed > last and switched) }}
       - condition: trigger
         id: brought_in
       - and:

@@ -12,10 +12,10 @@ from zoneinfo import ZoneInfo
 
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.components.blueprint.models import DomainBlueprints
-from homeassistant.core import CoreState, HomeAssistant, State
+from homeassistant.core import Context, CoreState, HomeAssistant, State
 from homeassistant.setup import async_setup_component
 import pytest
-from pytest_homeassistant.common import mock_restore_cache
+from pytest_homeassistant.common import MockUser, mock_restore_cache
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.skyluma.const import DOMAIN
@@ -100,15 +100,32 @@ async def automate(hass: HomeAssistant, *phones: str, **given: Any) -> None:
     assert len(hass.states.async_entity_ids("automation")) == len(phones)
 
 
-async def hang(hass: HomeAssistant, outside: bool = True) -> None:
+async def hang(
+    hass: HomeAssistant, outside: bool = True, context: Context | None = None
+) -> None:
     """Say that laundry was hung out, or brought in."""
     await hass.services.async_call(
         "input_boolean",
         "turn_on" if outside else "turn_off",
         {"entity_id": OUTSIDE},
         blocking=True,
+        context=context,
     )
     await hass.async_block_till_done()
+
+
+async def restart(hass: HomeAssistant, days: Days, toggle: str, last: str) -> Sky:
+    """Start Home Assistant at 13:10 with rain from 14:00 and what it restores."""
+    mock_restore_cache(
+        hass,
+        [State(OUTSIDE, toggle), State(AUTOMATION, "on", {"last_triggered": last})],
+    )
+    sky = await days.begin(days.at("13:10"), wet=[(MONDAY, 14, 17)])
+    hass.set_state(CoreState.not_running)
+    await automate(hass, await add_phone(hass))
+    await hass.async_start()
+    await hass.async_block_till_done()
+    return sky
 
 
 def warnings(pushed: Pushed) -> list[str]:
@@ -279,15 +296,7 @@ async def test_reload_of_skyluma_does_not_repeat_it(
 async def test_restart_while_rain_is_near(
     hass: HomeAssistant, pushed: Pushed, days: Days, last: str, messages: list[str]
 ) -> None:
-    mock_restore_cache(
-        hass,
-        [State(OUTSIDE, "on"), State(AUTOMATION, "on", {"last_triggered": last})],
-    )
-    sky = await days.begin(days.at("13:10"), wet=[(MONDAY, 14, 17)])
-    hass.set_state(CoreState.not_running)
-    await automate(hass, await add_phone(hass))
-    await hass.async_start()
-    await hass.async_block_till_done()
+    sky = await restart(hass, days, "on", last)
     assert warnings(pushed) == messages
 
     # And a forecast that wavers afterwards repeats nothing.
@@ -296,6 +305,57 @@ async def test_restart_while_rain_is_near(
     sky.wet = [(MONDAY, 14, 17)]
     await days.until(days.at("15:00"))
     assert warnings(pushed) == messages
+
+
+@pytest.fixture(params=["person", "automation"])
+def context(request: pytest.FixtureRequest, hass_admin_user: MockUser) -> Context:
+    """Return who switches the toggle: a person, or an automation of theirs."""
+    if request.param == "person":
+        return Context(user_id=hass_admin_user.id)
+    return Context(parent_id="what started the automation")
+
+
+async def test_laundry_hung_out_right_after_a_restart_is_other_laundry(
+    hass: HomeAssistant, pushed: Pushed, days: Days, context: Context
+) -> None:
+    sky = await restart(hass, days, "off", "2026-12-28T12:00:00.200000+00:00")
+    await days.until(days.at("13:10") + timedelta(seconds=30), after=2)
+    assert pushed.all == []
+
+    await hang(hass, context=context)
+    assert warnings(pushed) == ["Rain at 14:00 · 80%"]
+
+    # It is told once as well.
+    sky.wet = []
+    await days.until(days.at("13:45"))
+    sky.wet = [(MONDAY, 14, 17)]
+    await days.until(days.at("15:00"))
+    assert len(warnings(pushed)) == 1
+
+
+async def test_automation_that_is_armed_again_after_the_laundry_was_hung_out(
+    hass: HomeAssistant, pushed: Pushed, days: Days, context: Context
+) -> None:
+    await begin(hass, days, (11, 12), (14, 15))
+    await hang(hass, context=context)
+    await days.until(days.at("12:10"))
+    await hang(hass, outside=False, context=context)
+    await days.until(days.at("12:15"))
+    await hang(hass, context=context)
+    for action in ("turn_off", "turn_on"):
+        await hass.services.async_call(
+            "automation", action, {"entity_id": AUTOMATION}, blocking=True
+        )
+    await days.until(days.at("13:30"))
+    assert warnings(pushed) == ["Rain at 11:00 · 80%", "Rain at 14:00 · 80%"]
+
+    # Armed once more: this laundry was told of.
+    for action in ("turn_off", "turn_on"):
+        await hass.services.async_call(
+            "automation", action, {"entity_id": AUTOMATION}, blocking=True
+        )
+    await days.until(days.at("15:30"))
+    assert len(warnings(pushed)) == 2
 
 
 # --- The laundry is in --------------------------------------------------------------

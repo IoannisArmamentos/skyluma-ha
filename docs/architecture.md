@@ -881,8 +881,11 @@ is the user's toggle, and that it was told is the automation's
 `last_triggered`, which Home Assistant keeps across a restart. Its checks are
 therefore conditions of the automation and not of an action: a run that they
 stop does not count. Laundry is other laundry when the toggle was turned on
-after the last run. A restart renews the time of that change as well, but then
-the automation itself is as new.
+after the last run. A restart renews the time of that change as well, but a
+restored state has a context without a user and without a parent. A switch by
+an automation that a time or a device started has none either. It counts from two
+minutes after this automation began. Laundry that was hung out before a
+restart cannot be told from the laundry before it, so there the four hours hold.
 
 ### Units and colours
 
