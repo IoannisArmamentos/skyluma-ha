@@ -6,6 +6,8 @@ from pathlib import Path
 import re
 from typing import Any
 
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.template import Template
 from homeassistant.util import yaml as yaml_util
 import pytest
 
@@ -17,6 +19,7 @@ from .inventory import ACTIVITY_ENTITY_IDS, EARLIER_ENTITY_IDS, ENABLED_READINGS
 
 PAGE = Path(__file__).parents[1] / "docs" / "dashboard.md"
 RECOMMENDATION = "sensor.skyluma_home_ventilation_recommendation"
+CONDITIONS = "sensor.skyluma_home_ventilation_conditions"
 LAUNDRY = "sensor.skyluma_home_laundry_drying"
 RIDING = "sensor.skyluma_home_motorcycle_riding"
 FEEDBACK = "sensor.skyluma_home_feedback"
@@ -42,8 +45,8 @@ def tiles(view: dict[str, Any], entity_id: str) -> list[dict[str, Any]]:
 
 
 def states(tile: dict[str, Any]) -> list[str]:
-    """Return the states the tile is shown in."""
-    (condition,) = tile["visibility"]
+    """Return the states the tile is shown in, whatever the air outdoors is like."""
+    (condition,) = [one for one in tile["visibility"] if CONDITIONS not in str(one)]
     shown = condition["state"]
     return [shown] if isinstance(shown, str) else list(shown)
 
@@ -82,7 +85,11 @@ def test_every_state_of_an_advice_has_one_tile(
     entity_id: str, colours: dict[str, str]
 ) -> None:
     main, details = views()
-    shown = tiles(main, entity_id)
+    shown = [
+        tile
+        for tile in tiles(main, entity_id)
+        if tile["name"] != "Ventilate with caution"
+    ]
 
     assert Counter(state for tile in shown for state in states(tile)) == Counter(
         dict.fromkeys(colours, 1)
@@ -91,6 +98,59 @@ def test_every_state_of_an_advice_has_one_tile(
         assert {colours[state] for state in states(tile)} == {tile["color"]}
         assert tile["state_content"] == "summary"
         assert tile["tap_action"]["navigation_path"] == details["path"]
+
+
+def visible(hass: HomeAssistant, card: dict[str, Any]) -> bool:
+    """Return whether Home Assistant shows the card.
+
+    It hides one with a state condition about an entity that is not there,
+    `state_not` and `not` included. Only a template can ask about that.
+    """
+
+    def met(condition: dict[str, Any]) -> bool:
+        if condition["condition"] == "template":
+            found = Template(condition["value_template"], hass).async_render()
+            assert isinstance(found, bool)
+            return found
+        assert set(condition) == {"condition", "entity", "state"}
+        wanted = condition["state"]
+        state = hass.states.get(condition["entity"])
+        return state is not None and state.state in (
+            [wanted] if isinstance(wanted, str) else wanted
+        )
+
+    return all(map(met, card["visibility"]))
+
+
+@pytest.mark.parametrize("advice", [*Verdict, "unknown", "unavailable"])
+@pytest.mark.parametrize("outdoors", [*Level, "unavailable", None])
+async def test_the_advice_to_ventilate_is_green_only_without_a_warning(
+    hass: HomeAssistant, advice: str, outdoors: str | None
+) -> None:
+    main, details = views()
+    hass.states.async_set(RECOMMENDATION, advice)
+    if outdoors is not None:
+        hass.states.async_set(CONDITIONS, outdoors)
+    shown = [tile for tile in tiles(main, RECOMMENDATION) if visible(hass, tile)]
+    warnings = [tile for tile in tiles(main, CONDITIONS) if visible(hass, tile)]
+    explained = [
+        card
+        for section in details["sections"]
+        for card in section["cards"]
+        if "visibility" in card and CONDITIONS in str(card) and visible(hass, card)
+    ]
+
+    (tile,) = shown
+    colour = {Level.LESS_FAVOURABLE: AMBER, Level.UNFAVOURABLE: RED}.get(outdoors)
+    if advice != Verdict.VENTILATE or colour is None:
+        assert tile["name"] != "Ventilate with caution"
+        assert warnings == explained == []
+        return
+    assert (tile["name"], tile["color"]) == ("Ventilate with caution", AMBER)
+    (warning,) = warnings
+    assert (warning["name"], warning["color"]) == ("Outdoors now", colour)
+    assert warning["state_content"] == ["state", "summary"]
+    assert len(explained) == 1
 
 
 def test_too_cold_is_offered_only_while_it_can_be_rated() -> None:
@@ -133,8 +193,8 @@ def test_only_entities_that_are_enabled_from_the_start() -> None:
         re.findall(r"\b(?:sensor|button|weather)\.skyluma_home\w*", str(views()))
     )
     assert named <= enabled
-    assert len(named) == 20
-    assert "The views name twenty entities" in PAGE.read_text()
+    assert len(named) == 21
+    assert "The views name twenty-one entities" in PAGE.read_text()
 
 
 def test_details_say_that_riding_is_judged_by_the_weather_only() -> None:

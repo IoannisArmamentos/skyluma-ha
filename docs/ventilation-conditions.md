@@ -74,8 +74,9 @@ the two can differ:
 
 *Favourable* is no reason to ventilate against the recommendation. The other way round,
 take the conditions into account when they are not favourable. The SkyLuma card then
-shows them as a warning in the recommendation itself. The state of the recommendation
-and its [notification](notifications.md) do not have this warning.
+shows them as a warning in the recommendation itself, and the
+[notification](notifications.md#a-warning-of-bad-conditions-outdoors) does if you pick this
+sensor in its automation. The state of the recommendation does not change.
 
 On the [SkyLuma card](card.md) the conditions stand in place of the recommendation
 while no indoor sensor is selected. With one, the times are in the details of the
