@@ -1,0 +1,729 @@
+/*
+ * The SkyLuma dashboard card, loaded by the integration itself (card.py).
+ *
+ * It shows what the integration decided and decides nothing: no value is
+ * compared with a limit, no age is worked out and no sentence is read to find
+ * out what to do. What the card relies on is described in
+ * docs/architecture.md, "Dashboard card".
+ *
+ * One file without a build step or a library. Of Home Assistant's own elements
+ * only ha-card is used. The icons are from Material Design Icons
+ * (https://pictogrammers.com, Apache License 2.0).
+ */
+
+const ICONS = {
+  windowOpen: "M21 20V2H3V20H1V23H23V20M19 4V11H17V4M5 4H7V11H5M5 20V13H7V20M9 20V4H15V20M17 20V13H19V20Z",
+  windowClosed: "M21 20V2H3V20H1V23H23V20M19 4V11H13V4M5 4H11V11H5M5 20V13H11V20M13 20V13H19V20Z",
+  checkCircle: "M12 2C6.5 2 2 6.5 2 12S6.5 22 12 22 22 17.5 22 12 17.5 2 12 2M12 20C7.59 20 4 16.41 4 12S7.59 4 12 4 20 7.59 20 12 16.41 20 12 20M16.59 7.58L10 14.17L7.41 11.59L6 13L10 17L18 9L16.59 7.58Z",
+  help: "M11,18H13V16H11V18M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,6A4,4 0 0,0 8,10H10A2,2 0 0,1 12,8A2,2 0 0,1 14,10C14,12 11,11.75 11,15H13C13,12.75 16,12.5 16,10A4,4 0 0,0 12,6Z",
+  shirt: "M16,21H8A1,1 0 0,1 7,20V12.07L5.7,13.07C5.31,13.46 4.68,13.46 4.29,13.07L1.46,10.29C1.07,9.9 1.07,9.27 1.46,8.88L7.34,3H9C9,4.1 10.34,5 12,5C13.66,5 15,4.1 15,3H16.66L22.54,8.88C22.93,9.27 22.93,9.9 22.54,10.29L19.71,13.12C19.32,13.5 18.69,13.5 18.3,13.12L17,12.12V20A1,1 0 0,1 16,21",
+  shirtOutline: "M16,21H8A1,1 0 0,1 7,20V12.07L5.7,13.12C5.31,13.5 4.68,13.5 4.29,13.12L1.46,10.29C1.07,9.9 1.07,9.27 1.46,8.88L7.34,3H9C9,4.1 10.34,5 12,5C13.66,5 15,4.1 15,3H16.66L22.54,8.88C22.93,9.27 22.93,9.9 22.54,10.29L19.71,13.12C19.32,13.5 18.69,13.5 18.3,13.12L17,12.07V20A1,1 0 0,1 16,21M20.42,9.58L16.11,5.28C15.8,5.63 15.43,5.94 15,6.2C14.16,6.7 13.13,7 12,7C10.3,7 8.79,6.32 7.89,5.28L3.58,9.58L5,11L8,9H9V19H15V9H16L19,11L20.42,9.58Z",
+  hanger: "M12 4A3.5 3.5 0 0 0 8.5 7.5H10.5A1.5 1.5 0 0 1 12 6A1.5 1.5 0 0 1 13.5 7.5A1.5 1.5 0 0 1 12 9C11.45 9 11 9.45 11 10V11.75L2.4 18.2A1 1 0 0 0 3 20H21A1 1 0 0 0 21.6 18.2L13 11.75V10.85A3.5 3.5 0 0 0 15.5 7.5A3.5 3.5 0 0 0 12 4M12 13.5L18 18H6Z",
+  motorbike: "M17.42,10L13.41,6H9V8H12.59L14.59,10H6.5C4,10 2,12 2,14.5C2,17 4,19 6.5,19C8.72,19 10.56,17.38 10.92,15.27L13.04,14C13,14.17 13,14.33 13,14.5C13,17 15,19 17.5,19C20,19 22,17 22,14.5C22,12 20,10 17.5,10M8.84,15.26C8.5,16.27 7.58,17 6.47,17C5.09,17 3.97,15.88 3.97,14.5C3.97,13.12 5.09,12 6.47,12C7.59,12 8.5,12.74 8.84,13.75H6V15.25L8.84,15.26M17.47,17C16.09,17 14.97,15.88 14.97,14.5C14.97,13.12 16.09,12 17.47,12A2.5,2.5 0 0,1 19.97,14.5A2.5,2.5 0 0,1 17.47,17Z",
+  motorbikeOff: "M22.1 21.5L2.4 1.7L1.1 3L8.1 10H6.5C4 10 2 12 2 14.5S4 19 6.5 19C8.7 19 10.6 17.4 10.9 15.3L12.4 14.4L13 15C13.2 17.1 14.9 18.8 17 19L20.8 22.8L22.1 21.5M8.8 15.3C8.5 16.3 7.5 17 6.4 17C5.1 17 4 15.9 4 14.5S5.1 12 6.5 12C7.6 12 8.5 12.7 8.9 13.8H6V15.3H8.8M11.2 8L9.2 6H13.4L17.4 10H17.5C20 10 22 12 22 14.5C22 15.7 21.5 16.8 20.8 17.6L19.4 16.2C19.8 15.8 20 15.2 20 14.6C20 13.2 18.9 12.1 17.5 12.1C16.9 12.1 16.3 12.3 15.9 12.7L13.2 10H14.6L12.6 8H11.2Z",
+  snowflake: "M16.46,9.41L13,7.38V5.12L14.71,3.41L13.29,2L12,3.29L10.71,2L9.29,3.41L11,5.12V7.38L8.5,8.82L6.5,7.69L5.92,5.36L4,5.88L4.47,7.65L2.7,8.12L3.22,10.05L5.55,9.43L7.55,10.56V13.45L5.55,14.58L3.22,13.96L2.7,15.89L4.47,16.36L4,18.12L5.93,18.64L6.55,16.31L8.55,15.18L11,16.62V18.88L9.29,20.59L10.71,22L12,20.71L13.29,22L14.7,20.59L13,18.88V16.62L16.46,14.61M9.5,10.56L12,9.11L14.5,10.56V13.44L12,14.89L9.5,13.44M19,13V7H21V13H19M19,17V15H21V17H19Z",
+  chevron: "M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z",
+  check: "M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z",
+  cog: "M12,8A4,4 0 0,1 16,12A4,4 0 0,1 12,16A4,4 0 0,1 8,12A4,4 0 0,1 12,8M12,10A2,2 0 0,0 10,12A2,2 0 0,0 12,14A2,2 0 0,0 14,12A2,2 0 0,0 12,10M10,22C9.75,22 9.54,21.82 9.5,21.58L9.13,18.93C8.5,18.68 7.96,18.34 7.44,17.94L4.95,18.95C4.73,19.03 4.46,18.95 4.34,18.73L2.34,15.27C2.21,15.05 2.27,14.78 2.46,14.63L4.57,12.97L4.5,12L4.57,11L2.46,9.37C2.27,9.22 2.21,8.95 2.34,8.73L4.34,5.27C4.46,5.05 4.73,4.96 4.95,5.05L7.44,6.05C7.96,5.66 8.5,5.32 9.13,5.07L9.5,2.42C9.54,2.18 9.75,2 10,2H14C14.25,2 14.46,2.18 14.5,2.42L14.87,5.07C15.5,5.32 16.04,5.66 16.56,6.05L19.05,5.05C19.27,4.96 19.54,5.05 19.66,5.27L21.66,8.73C21.79,8.95 21.73,9.22 21.54,9.37L19.43,11L19.5,12L19.43,13L21.54,14.63C21.73,14.78 21.79,15.05 21.66,15.27L19.66,18.73C19.54,18.95 19.27,19.04 19.05,18.95L16.56,17.95C16.04,18.34 15.5,18.68 14.87,18.93L14.5,21.58C14.46,21.82 14.25,22 14,22H10M11.25,4L10.88,6.61C9.68,6.86 8.62,7.5 7.85,8.39L5.44,7.35L4.69,8.65L6.8,10.2C6.4,11.37 6.4,12.64 6.8,13.8L4.68,15.36L5.43,16.66L7.86,15.62C8.63,16.5 9.68,17.14 10.87,17.38L11.24,20H12.76L13.13,17.39C14.32,17.14 15.37,16.5 16.14,15.62L18.57,16.66L19.32,15.36L17.2,13.81C17.6,12.64 17.6,11.37 17.2,10.2L19.31,8.65L18.56,7.35L16.15,8.39C15.38,7.5 14.32,6.86 13.12,6.62L12.75,4H11.25Z",
+  cloudOff: "M19.8 22.6L17.15 20H6.5Q4.2 20 2.6 18.4T1 14.5Q1 12.58 2.19 11.08 3.38 9.57 5.25 9.15 5.33 8.95 5.4 8.76 5.5 8.57 5.55 8.35L1.4 4.2L2.8 2.8L21.2 21.2M6.5 18H15.15L7.1 9.95Q7.05 10.23 7.03 10.5 7 10.73 7 11H6.5Q5.05 11 4.03 12.03 3 13.05 3 14.5 3 15.95 4.03 17 5.05 18 6.5 18M11.13 14M21.6 18.75L20.15 17.35Q20.58 17 20.79 16.54 21 16.08 21 15.5 21 14.45 20.27 13.73 19.55 13 18.5 13H17V11Q17 8.93 15.54 7.46 14.08 6 12 6 11.33 6 10.7 6.16 10.07 6.33 9.5 6.68L8.05 5.23Q8.93 4.63 9.91 4.31 10.9 4 12 4 14.93 4 16.96 6.04 19 8.07 19 11 20.73 11.2 21.86 12.5 23 13.78 23 15.5 23 16.5 22.63 17.31 22.25 18.15 21.6 18.75M14.83 12.03Z",
+};
+
+// Words that no entity of the integration has.
+const TEXT = {
+  tooCold: "It was too cold",
+  lastTooCold: "Last time was too cold",
+  chooseSensor: "Choose a sensor",
+  checkSensors: "Check indoor sensors",
+  more: "History and details",
+  offline: "It returns by itself when the data source answers.",
+  ridingLimits: "Weather only: the state of the road and official warnings are not known.",
+  noLocation: "No SkyLuma location is set up.",
+  chooseLocation: "There are several SkyLuma locations. Choose one in the settings of this card.",
+  goneLocation: "The chosen SkyLuma location was not found. It may be disabled or removed. Enable it again, or choose another one in the settings of this card.",
+  waiting: "The advice is not there yet. It appears by itself.",
+  nothingShown: "Nothing to show. Switch something on in the settings of this card, or enable the entities of this location.",
+};
+
+const GREEN = "#2e9e4f";
+const RED = "#db4437";
+const AMBER = "#d98200";
+const BLUE = "#0288d1";
+const GREY = "#808080";
+const UNKNOWN_LOOK = [GREY, "help"];
+
+// Every kind of advice by its role: the name of its switch in the
+// configuration, and the colour and icon of each state. A state that is not
+// here, also one that is added later, gets the grey question mark.
+export const ADVICE = {
+  ventilation_recommendation: {
+    option: "ventilation",
+    label: "Ventilation",
+    looks: {
+      ventilate: [GREEN, "windowOpen"],
+      do_not_ventilate: [RED, "windowClosed"],
+      no_action_needed: [BLUE, "checkCircle"],
+      no_recommendation: [AMBER, "windowOpen"],
+      insufficient_data: UNKNOWN_LOOK,
+    },
+  },
+  laundry_drying: {
+    option: "laundry",
+    label: "Laundry drying",
+    looks: {
+      favourable: [GREEN, "shirt"],
+      less_favourable: [AMBER, "shirtOutline"],
+      unfavourable: [RED, "hanger"],
+    },
+  },
+  motorcycle_riding: {
+    option: "riding",
+    label: "Motorcycle riding",
+    looks: {
+      favourable: [GREEN, "motorbike"],
+      less_favourable: [AMBER, "motorbike"],
+      unfavourable: [RED, "motorbikeOff"],
+    },
+  },
+};
+const VENTILATION = "ventilation_recommendation";
+
+// The weather sources by the provider the ventilation advice names, and by how
+// the attribution of every other entity begins. The last one is any other
+// provider. A sentence that is not here is shown as it is.
+export const WEATHER_SOURCES = [
+  { provider: "openmeteo", sentence: "Weather data by Open-Meteo.com" },
+  { provider: "openweather", sentence: "Weather data by OpenWeather" },
+  { sentence: "Weather data provided through SkyLuma" },
+];
+
+export const STYLES = { compact: "Compact", tiles: "Tiles" };
+const DEFAULT_STYLE = "compact";
+
+const known = (value) => value !== null && value !== undefined && value !== "";
+
+/** The devices that are SkyLuma locations. */
+export function findLocations(hass) {
+  const found = new Set();
+  for (const entry of Object.values(hass.entities ?? {})) {
+    if (entry.platform === "skyluma" && entry.device_id) found.add(entry.device_id);
+  }
+  return [...found];
+}
+
+/** The entity IDs of a location by role. The role is the translation key. */
+export function findRoles(hass, deviceId) {
+  const roles = {};
+  for (const entry of Object.values(hass.entities)) {
+    if (entry.platform === "skyluma" && entry.device_id === deviceId && entry.translation_key) {
+      roles[entry.translation_key] = entry.entity_id;
+    }
+  }
+  return roles;
+}
+
+/**
+ * The location a card is for, or why there is none.
+ *
+ * The only location needs no choice. A location that was chosen and is gone is
+ * never replaced by another one without being asked.
+ */
+export function resolveLocation(hass, config) {
+  const locations = findLocations(hass);
+  if (config.device_id) {
+    return locations.includes(config.device_id)
+      ? { deviceId: config.device_id }
+      : { problem: locations.length ? TEXT.goneLocation : TEXT.noLocation };
+  }
+  if (locations.length === 1) return { deviceId: locations[0] };
+  return { problem: locations.length ? TEXT.chooseLocation : TEXT.noLocation };
+}
+
+export function checkConfig(config) {
+  if (!config || typeof config !== "object") throw new Error("Invalid configuration");
+  // The editor leaves an emptied field out, or empty.
+  if (known(config.card_style) && !Object.hasOwn(STYLES, config.card_style)) {
+    throw new Error(`card_style must be one of: ${Object.keys(STYLES).join(", ")}`);
+  }
+  if (known(config.device_id) && typeof config.device_id !== "string") {
+    throw new Error("device_id must be the ID of a SkyLuma location");
+  }
+  for (const { option } of Object.values(ADVICE)) {
+    if (known(config[option]) && typeof config[option] !== "boolean") {
+      throw new Error(`${option} must be true or false`);
+    }
+  }
+}
+
+/**
+ * Indoor and outdoor PM2.5 side by side, or null.
+ *
+ * Both values, or, while the advice waits for data, the one there is beside
+ * the integration's word for why the other cannot be used.
+ */
+function compareAir(hass, state) {
+  const values = state.attributes;
+  const sides = ["indoor_pm25", "outdoor_pm25"].map((key) => ({
+    label: hass.formatEntityAttributeName(state, key),
+    value: known(values[key]) ? hass.formatEntityAttributeValue(state, key) : null,
+    note: known(values[key])
+      ? known(values[`${key}_kind`])
+        ? hass.formatEntityAttributeValue(state, `${key}_kind`)
+        : ""
+      : known(values[`${key}_status`])
+        ? hass.formatEntityAttributeValue(state, `${key}_status`)
+        : "",
+  }));
+  const present = sides.filter((side) => side.value !== null).length;
+  return present === 2 || (present === 1 && state.state === "insufficient_data") ? sides : null;
+}
+
+/** What can be said or done about the feedback, from the Feedback sensor alone. */
+function describeFeedback(hass, states) {
+  const feedback = states.feedback_status;
+  // The button is always available; only the sensor says if a rating counts.
+  if (feedback?.state === "active" || feedback?.state === "previous") {
+    if (!states.too_cold || states.too_cold.state === "unavailable") return null;
+    return {
+      press: states.too_cold.entity_id,
+      text: feedback.state === "active" ? TEXT.tooCold : TEXT.lastTooCold,
+    };
+  }
+  if (feedback?.state !== "already_rated") return null;
+  const said = hass.formatEntityState(feedback);
+  const { ratings, ratings_needed: needed } = feedback.attributes;
+  // The rating that raises the minimum starts the count again.
+  const minimum = states.min_outdoor_temperature;
+  if (ratings === 0 && minimum) {
+    const name = hass.formatEntityName(minimum, { type: "entity" });
+    return { rated: `${said} · ${name}: ${hass.formatEntityState(minimum)}` };
+  }
+  return { rated: ratings ? `${said} · ${ratings}/${needed}` : said };
+}
+
+/**
+ * Whether a look at the sensors helps, and which. Only an administrator can
+ * change them. The integration tells one that was never chosen from one that
+ * is silent, too old or gone.
+ */
+function describeSensors(hass, ventilation) {
+  const problem = ventilation?.attributes.indoor_sensor_problem;
+  if (!known(problem) || !hass.user?.is_admin) return null;
+  return problem === "not_configured" ? TEXT.chooseSensor : TEXT.checkSensors;
+}
+
+/**
+ * Whose data the card shows: `air` when there is any air quality, and
+ * `weather` with its source, or null.
+ *
+ * What is shown decides, not which entities are enabled: the ventilation
+ * advice holds outdoor values without an attribution. It does name the
+ * provider of the weather. Where that is not told, because the entity is
+ * disabled or its state is an older one, any other entity of the location that
+ * credits the source is asked.
+ */
+function describeCredits(states, shown) {
+  const has = (role) => shown.includes(role) && known(states[role].attributes.attribution);
+  const outdoors = (key) =>
+    shown.includes(VENTILATION) &&
+    (known(states[VENTILATION].attributes[key]) || states[VENTILATION].attributes[`${key}_status`] === "stale");
+  const air = outdoors("outdoor_pm25") || has("motorcycle_riding");
+  if (!outdoors("outdoor_temperature") && !has("laundry_drying") && !has("motorcycle_riding")) {
+    return { air, weather: null };
+  }
+  const provider = states[VENTILATION]?.attributes.weather_provider;
+  // No weather is in use, only its age is told. An older state lacks the attribute.
+  if (provider === null) return { air, weather: null };
+  if (known(provider)) {
+    return { air, weather: WEATHER_SOURCES.find((one) => one.provider === provider) ?? WEATHER_SOURCES.at(-1) };
+  }
+  const named = Object.values(states)
+    .map((state) => state.attributes.attribution)
+    .filter(known);
+  const source = WEATHER_SOURCES.find(({ sentence }) => named.some((one) => one.startsWith(sentence)));
+  const own = ["laundry_drying", "outdoor_temperature", "motorcycle_riding"]
+    .map((role) => states[role]?.attributes.attribution)
+    .find(known);
+  return { air, weather: source ?? (own ? { sentence: own } : { unnamed: true }) };
+}
+
+function describeAdvice(hass, role, state) {
+  const values = state.attributes;
+  const [color, icon] = ADVICE[role].looks[state.state] ?? UNKNOWN_LOOK;
+  const unavailable = state.state === "unavailable";
+  const days = ["today_summary", "tomorrow_summary"]
+    .filter((key) => !unavailable && known(values[key]))
+    .map((key) => ({ label: hass.formatEntityAttributeName(state, key), text: values[key] }));
+  return {
+    role,
+    entityId: state.entity_id,
+    color,
+    icon,
+    unavailable,
+    name: hass.formatEntityName(state, { type: "entity" }),
+    // An activity without enough data is "unknown", which the integration
+    // has better words for as the state of the present hour.
+    said:
+      state.state === "unknown" && role !== VENTILATION
+        ? hass.formatEntityAttributeValue(state, "current_conditions", "unknown")
+        : hass.formatEntityState(state),
+    reason: unavailable ? "" : (values.summary ?? ""),
+    // While now is a good time, the reason already says until when to start.
+    next: state.state === "favourable" ? null : (days[0] ?? null),
+    days,
+    explanation: unavailable ? TEXT.offline : (values.explanation ?? ""),
+    limits: role === "motorcycle_riding" ? TEXT.ridingLimits : "",
+    air: role === VENTILATION && !unavailable ? compareAir(hass, state) : null,
+  };
+}
+
+/** Everything both styles show, or `{ problem }`. */
+export function describe(hass, config) {
+  if (!hass.entities || !hass.devices) return { problem: TEXT.waiting };
+  const { deviceId, problem } = resolveLocation(hass, config);
+  if (problem) return { problem };
+
+  const states = {};
+  const roles = findRoles(hass, deviceId);
+  for (const [role, entityId] of Object.entries(roles)) {
+    if (hass.states[entityId]) states[role] = hass.states[entityId];
+  }
+  const wanted = Object.keys(ADVICE).filter((role) => config[ADVICE[role].option] !== false && roles[role]);
+  const shown = wanted.filter((role) => states[role]);
+  // While Home Assistant starts, an entity is known before it has a state.
+  if (!shown.length) return { problem: wanted.length ? TEXT.waiting : TEXT.nothingShown };
+
+  const device = hass.devices[deviceId];
+  const place = device?.name_by_user || device?.name || "";
+  const advice = shown.map((role) => describeAdvice(hass, role, states[role]));
+  if (advice.every((item) => item.unavailable)) {
+    return { place, offline: { said: advice[0].said, text: TEXT.offline }, advice: [] };
+  }
+
+  const ventilation = shown.includes(VENTILATION) ? states[VENTILATION] : null;
+  return {
+    place,
+    offline: null,
+    advice,
+    feedback: ventilation ? describeFeedback(hass, states) : null,
+    sensors: describeSensors(hass, ventilation),
+    credits: { ...describeCredits(states, shown), dark: Boolean(hass.themes?.darkMode) },
+  };
+}
+
+/* ---------- From the description to HTML ---------- */
+
+const ENTITIES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+const esc = (text) => String(text ?? "").replace(/[&<>"']/g, (one) => ENTITIES[one]);
+const icon = (name) =>
+  `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="${ICONS[name]}"/></svg>`;
+
+/** Text in which a time or a number is not parted from the word beside it. */
+const prose = (text) =>
+  esc(text)
+    .replace(/ (?=\d{1,2}:\d{2})/g, "\u00a0")
+    .replace(/(\d) (?=°|[^\s·]+\/|mm\b|mph\b)/g, "$1\u00a0");
+/** The same for a line made of parts: it breaks between them if it can. */
+const parts = (text) =>
+  String(text)
+    .split(" · ")
+    .map((part, at, all) => `<span class="part">${prose(part)}${at < all.length - 1 ? "\u00a0·" : ""}</span>`)
+    .join(" ");
+
+const line = (kind, text) => (text ? `<span class="${kind}">${parts(text)}</span>` : "");
+const day = ({ label, text }) => `<b>${esc(label)}<span class="sr">: </span></b><span>${parts(text)}</span>`;
+
+/** The part that opens and closes, the same in both styles. */
+function renderHead(item, open) {
+  const main = item.role === VENTILATION;
+  const title = main
+    ? `<span class="title">${esc(item.said)}</span>`
+    : `<span class="title"><span>${esc(item.name)}<span class="sr">: </span></span><span class="state">${esc(item.said)}</span></span>`;
+  return `<button type="button" class="head" data-key="${item.role}" data-toggle="${item.role}"
+      aria-expanded="${open}" aria-controls="more-${item.role}">
+    <span class="round">${icon(item.icon)}</span>
+    <span class="text">${title} ${line("reason", item.reason)}
+      ${item.next ? `<span class="when">${day(item.next)}</span>` : ""}</span>
+    <span class="chevron">${icon("chevron")}</span>
+  </button>`;
+}
+
+function renderMore(item, open) {
+  const days = item.days.length
+    ? `<ul>${item.days.map((one) => `<li>${day(one)}</li>`).join("")}</ul>`
+    : "";
+  return `<div class="more" id="more-${item.role}" ${open ? "" : "hidden"}>
+    ${item.explanation ? `<p>${prose(item.explanation)}</p>` : ""}${days}
+    ${item.limits ? `<p>${esc(item.limits)}</p>` : ""}
+    <button type="button" class="link" data-key="info-${item.role}" data-info="${esc(item.entityId)}">${TEXT.more}</button>
+  </div>`;
+}
+
+function renderAir(sides, tag) {
+  if (!sides) return "";
+  const cells = sides.map(
+    ({ label, value, note }) => `<${tag} class="side"><div class="label">${esc(label)}</div>
+      <div>${value === null ? "" : `<span class="value">${esc(value)}</span> μg/m³ `}<span class="note">${esc(note)}</span></div></${tag}>`,
+  );
+  return cells.join("");
+}
+
+/** A rating that still counts and the way to the sensors do not exclude each other. */
+function renderActions({ feedback, sensors }, busy) {
+  const rating = feedback?.press
+    ? `<button type="button" class="action" data-key="rate" data-press="${esc(feedback.press)}" aria-disabled="${busy}">${icon("snowflake")}${esc(feedback.text)}</button>`
+    : feedback
+      ? `<div class="rated">${icon("check")}${esc(feedback.rated)}</div>`
+      : "";
+  const look = sensors
+    ? `<button type="button" class="action" data-key="sensors" data-go="/config/integrations/integration/skyluma">${icon("cog")}${esc(sensors)}</button>`
+    : "";
+  return rating + look;
+}
+
+function renderOffline({ said, text }) {
+  return `<div class="main" style="--tone:${GREY}"><div class="head"><span class="round">${icon("cloudOff")}</span>
+    <span class="text"><span class="title">${esc(said)}</span>${line("reason", text)}</span></div></div>`;
+}
+
+const link = (href, text) => `<a data-key="${text}" href="${href}" target="_blank" rel="noreferrer">${text}</a>`;
+const OPEN_METEO = link("https://open-meteo.com/", "Open-Meteo.com");
+const LICENCE = link("https://creativecommons.org/licenses/by/4.0/", "CC BY 4.0");
+const OPEN_WEATHER = link("https://openweathermap.org/", "OpenWeather");
+const ODBL = link("https://opendatacommons.org/licenses/odbl/", "ODbL");
+const CAMS = link("https://atmosphere.copernicus.eu/", "Copernicus CAMS");
+
+/**
+ * Each source, its licence and that the data was changed, each said once.
+ *
+ * OpenWeather asks for its logo as well. The name is in the line, so the logo
+ * is not read aloud.
+ */
+function renderCredits({ air, weather, dark }) {
+  const said = [];
+  const openMeteo = weather?.provider === "openmeteo";
+  const openWeather = weather?.provider === "openweather";
+  if (air && openMeteo) {
+    said.push(`Data by ${OPEN_METEO}, ${LICENCE}`, `Air quality from ${CAMS}`);
+  } else {
+    if (openMeteo) said.push(`Weather data by ${OPEN_METEO}, ${LICENCE}`);
+    else if (openWeather) said.push(`Weather data provided by ${OPEN_WEATHER}, ${ODBL}`);
+    else if (weather?.unnamed) said.push(`Weather data by ${OPEN_METEO}${air ? "" : ` (${LICENCE})`} or OpenWeather`);
+    else if (weather) said.push(esc(weather.sentence));
+    if (air) said.push(`Air quality from ${CAMS} by ${OPEN_METEO}, ${LICENCE}`);
+  }
+  if (!said.length) return "";
+  const logo = openWeather
+    ? `<img class="logo" src="/skyluma_card/openweather-logo${dark ? "-negative" : ""}.png" width="91" height="40" alt="">`
+    : "";
+  return `<div class="credits">${logo}${said.map((one) => `<span class="part">${one}\u00a0·</span>`).join(" ")} <span class="part">Adapted by SkyLuma</span></div>`;
+}
+
+/** The two styles differ in how the same parts are put together, not in the parts. */
+const LAYOUTS = {
+  compact(view, open, busy) {
+    const parts = view.advice.map((item) => {
+      const main = item.role === VENTILATION;
+      const air = item.air ? `<div class="air">${renderAir(item.air, "div")}</div>` : "";
+      return `<div class="${main ? "main" : "row"}" style="--tone:${item.color}">
+        ${renderHead(item, open.has(item.role))}${air}${renderMore(item, open.has(item.role))}${main ? renderActions(view, busy) : ""}</div>`;
+    });
+    return `<ha-card><div class="place">${esc(view.place)}</div>
+      ${view.offline ? renderOffline(view.offline) : parts.join("")}${renderCredits(view.credits ?? {})}</ha-card>`;
+  },
+
+  tiles(view, open, busy) {
+    const parts = view.advice.map((item) => {
+      const main = item.role === VENTILATION;
+      const air = item.air ? `<div class="air">${renderAir(item.air, "ha-card")}</div>` : "";
+      return `<ha-card class="${main ? "main" : "row"}" style="--tone:${item.color}">
+        ${renderHead(item, open.has(item.role))}${renderMore(item, open.has(item.role))}${main ? renderActions(view, busy) : ""}</ha-card>${air}`;
+    });
+    return `<div class="place">${esc(view.place)}</div>
+      <div class="grid">${view.offline ? `<ha-card class="wide">${renderOffline(view.offline)}</ha-card>` : parts.join("")}</div>
+      ${renderCredits(view.credits ?? {})}`;
+  },
+};
+
+export function render(view, style, open = new Set(), busy = false) {
+  if (view.problem) return `<ha-card><p class="problem">${esc(view.problem)}</p></ha-card>`;
+  return LAYOUTS[style](view, open, busy);
+}
+
+// Tones are mixed with the theme's own text and card colours, so they get
+// darker on a light theme and lighter on a dark one.
+const CSS = `
+  :host { display: block; container-type: inline-size; color: var(--primary-text-color); }
+  * { box-sizing: border-box; }
+  ha-card { overflow: hidden; }
+  [hidden] { display: none !important; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  button { font: inherit; color: inherit; background: none; border: 0; margin: 0; padding: 0; text-align: start; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  :focus-visible { outline: 2px solid var(--primary-text-color); outline-offset: -3px; border-radius: 12px; }
+  svg { display: block; width: 24px; height: 24px; flex: none; }
+  p { margin: 0; }
+  .problem { padding: 16px; line-height: 1.4; }
+
+  .head { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; }
+  .round { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+    color: color-mix(in srgb, var(--tone) 78%, var(--primary-text-color)); background: color-mix(in srgb, var(--tone) 16%, transparent); }
+  .main .round { width: 48px; height: 48px; color: #fff; background: color-mix(in srgb, var(--tone) 88%, #000); }
+  .main .round svg { width: 28px; height: 28px; }
+  .text { flex: 1; min-width: 0; overflow-wrap: anywhere; text-wrap: pretty; }
+  .title { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 12px; font-size: 15px; line-height: 1.45; font-weight: 500; }
+  .main .title { font-size: 22px; line-height: 1.25; font-weight: 600; }
+  .state { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; font-size: 14px; }
+  .state::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: color-mix(in srgb, var(--tone) 78%, var(--primary-text-color)); }
+  .reason, .when { display: block; font-size: 14px; line-height: 1.45; color: var(--secondary-text-color); }
+  .main .reason { font-size: 15px; margin-top: 2px; color: var(--primary-text-color); }
+  .part { display: inline-block; max-width: 100%; }
+  .when b { margin-inline-end: 8px; }
+  .when .part { display: inline; }
+  .more ul { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; }
+  .more li { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; }
+  /* Opened, both days are below. */
+  [aria-expanded="true"] .when { display: none; }
+  .when b, .more b { font-weight: 500; color: var(--primary-text-color); }
+  .chevron { color: var(--secondary-text-color); transition: transform 0.15s; }
+  [aria-expanded="true"] .chevron { transform: rotate(180deg); }
+  @media (prefers-reduced-motion: reduce) { .chevron { transition: none; } }
+
+  .air { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(96px, 100%), 1fr)); gap: 8px; }
+  .side { min-width: 0; padding: 8px 12px; overflow-wrap: anywhere; font-size: 14px; line-height: 1.4; }
+  .label, .note { color: var(--secondary-text-color); }
+  .value { font-size: 20px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .label, .side .note { font-size: 13px; }
+
+  .more { font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+  .more p + p, .more ul, .more ul + p { margin: 8px 0 0; }
+  .more ul { padding: 0; list-style: none; }
+  .link { min-height: 44px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+  .action { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 16px; border-radius: 22px;
+    font-size: 15px; font-weight: 500; line-height: 1.3; background: var(--ha-card-background, var(--card-background-color, #fff));
+    border: 1px solid color-mix(in srgb, var(--primary-text-color) 55%, transparent); }
+  .action:focus-visible { border-radius: 22px; }
+  .action:hover { background: color-mix(in srgb, var(--primary-text-color) 6%, var(--ha-card-background, var(--card-background-color, #fff))); }
+  .action[aria-disabled="true"] { opacity: 0.6; cursor: progress; }
+  .main .action + .action { margin-top: -6px; }
+  .action svg, .rated svg { width: 20px; height: 20px; }
+  .rated { display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 1.4; }
+  .credits { font-size: 12px; line-height: 1.4; color: var(--secondary-text-color); }
+  .credits .logo { display: block; margin-bottom: 6px; }
+  .credits a { color: inherit; white-space: nowrap; }
+
+  .place { overflow-wrap: anywhere; }
+  .compact .place { padding: 12px 16px 0; font-size: 14px; color: var(--secondary-text-color); }
+  .compact .main { display: flow-root; margin: 12px; border-radius: 14px;
+    background: color-mix(in srgb, var(--tone) 13%, var(--ha-card-background, var(--card-background-color, #fff))); }
+  .compact .main .head { padding: 14px; }
+  .compact .air { margin: 0 14px 14px; }
+  .compact .side { border-radius: 10px; background: var(--ha-card-background, var(--card-background-color, #fff)); }
+  .compact .row { margin: 0 12px; border-top: 1px solid var(--divider-color); }
+  .compact .main + .row, .compact .place + .row { border-top: 0; }
+  .compact .row .head { padding: 10px 4px; }
+  .compact .more { padding: 0 14px 10px; }
+  .compact .row .more { padding: 0 4px 8px; }
+  .compact .action, .tiles .action { width: calc(100% - 28px); margin: 0 14px 14px; }
+  .compact .rated, .tiles .rated { margin: 0 14px 14px; }
+  .compact .credits { padding: 10px 16px 14px; }
+
+  .tiles .place { padding: 0 4px 8px; font-size: 16px; font-weight: 500; }
+  .tiles .grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-items: start; }
+  .tiles .head { padding: 10px 12px; }
+  .tiles .main .head { padding: 14px; }
+  .tiles .more { padding: 0 14px 8px; }
+  .tiles .credits { padding: 8px 4px 0; }
+  /* Large text on a small screen: the words get the whole width. */
+  @container (max-width: 259px) {
+    .head { flex-wrap: wrap; justify-content: space-between; }
+    .text { flex-basis: 100%; order: 1; }
+    .main .title { font-size: 19px; }
+    .more ul, .more li { display: block; }
+  }
+  @container (min-width: 520px) {
+    .tiles .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tiles .grid > .main, .tiles .grid > .air, .tiles .grid > .wide, .tiles .grid > .row:only-child { grid-column: 1 / -1; }
+  }
+`;
+
+/* ---------- The element ---------- */
+
+// Outside a browser, as in the tests of the functions above, there is no element.
+if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
+  class SkyLumaCard extends HTMLElement {
+    constructor() {
+      super();
+      this._open = new Set();
+      this._busy = false;
+      this._own = [];
+      this.attachShadow({ mode: "open" });
+      // The status line stays in place while the rest is drawn anew, because
+      // only a change inside an existing one is read aloud.
+      this.shadowRoot.innerHTML = `<style>${CSS}</style><div id="view"></div><div id="said" class="sr" role="status"></div>`;
+      this._view = this.shadowRoot.getElementById("view");
+      this._said = this.shadowRoot.getElementById("said");
+      this._view.addEventListener("click", (event) => this._clicked(event));
+    }
+
+    static getConfigForm() {
+      return {
+        schema: [
+          { name: "device_id", required: true, selector: { device: { integration: "skyluma" } } },
+          {
+            name: "card_style",
+            required: true,
+            selector: {
+              select: {
+                mode: "dropdown",
+                options: Object.entries(STYLES).map(([value, label]) => ({ value, label })),
+              },
+            },
+          },
+          ...Object.values(ADVICE).map(({ option }) => ({ name: option, default: true, selector: { boolean: {} } })),
+        ],
+        computeLabel: ({ name }) =>
+          ({ device_id: "Location", card_style: "Card style" })[name] ??
+          Object.values(ADVICE).find(({ option }) => option === name)?.label,
+        assertConfig: checkConfig,
+      };
+    }
+
+    static getStubConfig(hass) {
+      const locations = findLocations(hass);
+      return { ...(locations.length === 1 ? { device_id: locations[0] } : {}), card_style: DEFAULT_STYLE };
+    }
+
+    setConfig(config) {
+      checkConfig(config);
+      this._config = config;
+      this._draw();
+    }
+
+    set hass(hass) {
+      this._hass = hass;
+      if (this._changed()) this._draw();
+    }
+
+    getCardSize() {
+      return 6;
+    }
+
+    getGridOptions() {
+      return { columns: 12, min_columns: 6 };
+    }
+
+    /** Whether anything the card shows can have changed since the last look. */
+    _changed() {
+      const { entities, devices, states, user, themes, formatEntityState } = this._hass;
+      if (this._entities !== entities) {
+        this._entities = entities;
+        this._own = Object.values(entities ?? {})
+          .filter((entry) => entry.platform === "skyluma")
+          .map((entry) => entry.entity_id);
+      }
+      // The formatters are new functions after a change of the language or the
+      // number format, and once the translations have arrived.
+      const seen = [entities, devices, user, themes, formatEntityState, ...this._own.map((id) => states[id])];
+      const same = this._seen?.length === seen.length && seen.every((one, at) => one === this._seen[at]);
+      this._seen = seen;
+      return !same;
+    }
+
+    _draw() {
+      if (!this._hass || !this._config) return;
+      const view = describe(this._hass, this._config);
+      const style = this._config.card_style || DEFAULT_STYLE;
+      const html = render(view, style, this._open, this._busy);
+      if (this._rated && view.feedback?.rated) {
+        this._rated = false;
+        this._said.textContent = view.feedback.rated;
+      }
+      if (html === this._html && style === this._view.className) return;
+      this._focus = this.shadowRoot.activeElement?.dataset.key ?? this._focus;
+      this._html = html;
+      this._view.className = style;
+      this._view.innerHTML = html;
+      if (this._focus) this._restoreFocus();
+    }
+
+    /**
+     * What had the focus keeps it. When it is gone, the advice gets it.
+     *
+     * The page stays where it is: somebody who tapped an advice and scrolled on
+     * must not be taken back to it by the next value of a sensor.
+     */
+    async _restoreFocus() {
+      // What is in a new ha-card cannot have the focus before that is drawn.
+      const drawing = (this._drawing = {});
+      await Promise.all([...this._view.querySelectorAll("ha-card")].map((card) => card.updateComplete));
+      // Drawn again meanwhile: that drawing gives the focus back.
+      if (drawing !== this._drawing) return;
+      const key = this._focus;
+      this._focus = undefined;
+      // Something else was given the focus meanwhile.
+      if (document.activeElement && document.activeElement !== document.body) return;
+      const find = (key) => this._view.querySelector(`[data-key="${key}"]`);
+      (find(key) ?? find(VENTILATION))?.focus({ preventScroll: true });
+    }
+
+    /** In place, so that the focus and the position on the page stay. */
+    _toggle(role) {
+      const open = !this._open.delete(role);
+      if (open) this._open.add(role);
+      this._view.querySelector(`[data-key="${role}"]`).setAttribute("aria-expanded", open);
+      this._view.querySelector(`#more-${role}`).hidden = !open;
+      this._html = undefined;
+    }
+
+    _clicked(event) {
+      const button = event.target.closest("button");
+      if (!button) return;
+      const { toggle, info, go, press } = button.dataset;
+      if (toggle) {
+        this._toggle(toggle);
+      } else if (info) {
+        this.dispatchEvent(
+          new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: info } }),
+        );
+      } else if (go) {
+        history.pushState(null, "", go);
+        window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+      } else if (press) {
+        this._rate(press);
+      }
+    }
+
+    async _rate(entityId) {
+      if (this._busy) return;
+      this._busy = true;
+      this._said.textContent = "";
+      this._draw();
+      try {
+        // Whichever comes first, the answer or the new state of the sensor.
+        this._rated = true;
+        await this._hass.callService("button", "press", { entity_id: entityId });
+      } catch {
+        // Home Assistant shows and reads out why it was refused.
+        this._rated = false;
+      } finally {
+        this._busy = false;
+        this._draw();
+      }
+    }
+  }
+
+  customElements.define("skyluma-card", SkyLumaCard);
+  window.customCards = window.customCards || [];
+  window.customCards.push({
+    type: "skyluma-card",
+    name: "SkyLuma",
+    description: "When to ventilate, dry laundry outside and ride, with the reasons.",
+    documentationURL: "https://github.com/IoannisArmamentos/skyluma-ha/blob/main/docs/card.md",
+    preview: true,
+    getEntitySuggestion: (hass, entityId) => {
+      const entry = hass.entities[entityId];
+      return entry?.platform === "skyluma" && entry.device_id && Object.hasOwn(ADVICE, entry.translation_key)
+        ? { config: { type: "custom:skyluma-card", device_id: entry.device_id, card_style: DEFAULT_STYLE } }
+        : null;
+    },
+  });
+}

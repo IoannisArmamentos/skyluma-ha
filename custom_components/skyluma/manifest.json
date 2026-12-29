@@ -5,6 +5,7 @@
   "codeowners": ["@IoannisArmamentos"],
   "config_flow": true,
   "connectivity": ["cloud"],
+  "dependencies": ["frontend", "http"],
   "documentation": "https://github.com/IoannisArmamentos/skyluma-ha",
   "integration_type": "service",
   "iot_class": "cloud_polling",

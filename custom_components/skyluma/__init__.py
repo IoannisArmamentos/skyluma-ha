@@ -2,8 +2,10 @@
 
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers import config_validation as cv, issue_registry as ir
+from homeassistant.helpers.typing import ConfigType
 
+from .card import async_load_card, async_serve_card, async_unload_card
 from .const import DOMAIN
 from .coordinator import SkyLumaConfigEntry, SkyLumaCoordinator, SkyLumaRuntimeData
 from .indoor_sensors import async_follow_sensors
@@ -17,10 +19,21 @@ PLATFORMS = [
     Platform.WEATHER,
 ]
 
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Serve the dashboard card."""
+    await async_serve_card(hass)
+    return True
+
 
 async def async_setup_entry(hass: HomeAssistant, entry: SkyLumaConfigEntry) -> None:
     """Set up SkyLuma from a config entry."""
-    # Before anything can fail: a sensor renamed while SkyLuma could not be
+    # Before anything can fail: without its code a card on a dashboard is an
+    # error, with it the card says that there is no data at the moment.
+    await async_load_card(hass)
+    # Before anything can fail as well: a sensor renamed while SkyLuma could not be
     # reached must not be lost by the time it can.
     async_follow_sensors(hass, entry)
     coordinator = SkyLumaCoordinator(hass, entry)
@@ -46,3 +59,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: SkyLumaConfigEntry) -> 
     ir.async_delete_issue(hass, DOMAIN, f"feedback_storage_{entry.entry_id}")
     for problem in SENSOR_ISSUES:
         ir.async_delete_issue(hass, DOMAIN, sensor_issue_id(problem, entry.entry_id))
+    # Not when an entry is unloaded: a page opened during a reload would be
+    # without the card until it is loaded again.
+    if not hass.config_entries.async_entries(DOMAIN):
+        async_unload_card(hass)

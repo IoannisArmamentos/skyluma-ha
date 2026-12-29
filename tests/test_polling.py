@@ -1154,6 +1154,34 @@ async def test_a_day_of_regular_operation(
     assert hass.states.get(SERVICE_STATUS).state == "operational"
 
 
+async def test_the_recommendation_names_the_provider_of_its_weather(
+    hass: HomeAssistant,
+    recorded_time: FrozenDateTimeFactory,
+    live: LiveServer,
+    entry: MockConfigEntry,
+) -> None:
+    """The dashboard card credits it, so a change must be written at once."""
+    hass.states.async_set(INDOOR, "40", PM25_ATTRIBUTES)
+    await setup_integration(hass, entry)
+
+    def provider() -> str | None:
+        found: str | None = hass.states.get(RECOMMENDATION).attributes[
+            "weather_provider"
+        ]
+        return found
+
+    assert provider() == "openmeteo"
+    for name in ("openweather", "another", "openmeteo"):
+        live._bodies["weather"]["provider"] = name
+        await live_steps(hass, recorded_time, 1)
+        assert provider() == name
+
+    # Weather that is no longer in use has no provider either.
+    live.fail("weather")
+    await live_steps(hass, recorded_time, 13)
+    assert provider() is None
+
+
 async def test_one_failed_weather_request_is_bridged_by_the_forecast(
     hass: HomeAssistant,
     recorded_time: FrozenDateTimeFactory,

@@ -513,6 +513,7 @@ class VentilationRecommendationSensor(SkyLumaEntity, SensorEntity):
             "reasons": [code.value for code in decision.reasons],
             "indoor_pm25": _value(decision.indoor_pm25),
             "indoor_pm25_status": decision.indoor_pm25.status.value,
+            "indoor_sensor_problem": decision.indoor_sensor_problem,
             "outdoor_pm25": _value(decision.outdoor_pm25),
             "outdoor_pm25_status": decision.outdoor_pm25.status.value,
             "outdoor_pm25_kind": _DATA_KINDS[decision.outdoor_pm25.source],
@@ -533,6 +534,7 @@ class VentilationRecommendationSensor(SkyLumaEntity, SensorEntity):
             ),
             "indoor_humidity_threshold": thresholds.indoor_humidity,
             "temperature_unit": unit,
+            "weather_provider": self._snapshots.weather.provider,
         }
 
 

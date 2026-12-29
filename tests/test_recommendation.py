@@ -370,6 +370,7 @@ async def test_attributes_describe_inputs_and_limits(
         ],
         "indoor_pm25": 40.0,
         "indoor_pm25_status": "fresh",
+        "indoor_sensor_problem": None,
         "outdoor_pm25": 8.0,
         "outdoor_pm25_status": "fresh",
         "outdoor_pm25_kind": "forecast",
@@ -386,6 +387,7 @@ async def test_attributes_describe_inputs_and_limits(
         "min_outdoor_temperature": 14.0,
         "indoor_humidity_threshold": None,
         "temperature_unit": "°C",
+        "weather_provider": "openmeteo",
         "device_class": "enum",
         "options": [
             "ventilate",

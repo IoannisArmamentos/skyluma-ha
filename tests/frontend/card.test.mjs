@@ -1,0 +1,729 @@
+// Tests of the dashboard card, run by tests/test_card.py with Node's own test runner.
+// No browser and no library: `describe` and `render` are plain functions, and
+// the element runs on the few parts of a page it uses.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+const COMPONENT = new URL("../../custom_components/skyluma/", import.meta.url);
+const SOURCE = readFileSync(new URL("www/skyluma-card.js", COMPONENT), "utf8");
+const WORDS = JSON.parse(readFileSync(new URL("translations/en.json", COMPONENT), "utf8")).entity;
+
+/* ---------- The parts of a page the element uses ---------- */
+
+class FakeNode {
+  constructor() {
+    this.listeners = {};
+    this.className = "";
+    this.textContent = "";
+    this.html = "";
+    this.drawn = 0;
+  }
+  set innerHTML(html) {
+    this.html = html;
+    this.found = {};
+    this.drawn += 1;
+  }
+  get innerHTML() {
+    return this.html;
+  }
+  addEventListener(type, listener) {
+    this.listeners[type] = listener;
+  }
+  querySelector(selector) {
+    if (!this.html.includes(selector.replace(/^\[(.*)\]$/, "$1").replace(/^#(.*)$/, 'id="$1"'))) return null;
+    const found = (this.found[selector] ??= { attributes: {} });
+    found.setAttribute = (name, value) => (found.attributes[name] = String(value));
+    found.focus = (options) => {
+      this.focused = selector;
+      this.focusOptions = options;
+    };
+    return found;
+  }
+  querySelectorAll() {
+    return [];
+  }
+}
+globalThis.HTMLElement = class {
+  attachShadow() {
+    const nodes = { view: new FakeNode(), said: new FakeNode() };
+    this.shadowRoot = Object.assign(new FakeNode(), { activeElement: null, getElementById: (id) => nodes[id] });
+    return this.shadowRoot;
+  }
+  dispatchEvent(event) {
+    (this.events ??= []).push(event);
+  }
+};
+const defined = new Map();
+globalThis.customElements = { get: (name) => defined.get(name), define: (name, element) => defined.set(name, element) };
+globalThis.window = {};
+globalThis.document = { body: {} };
+document.activeElement = document.body;
+
+// As a data URL, because Node takes a .js file for a module only in newer versions.
+const { ADVICE, STYLES, WEATHER_SOURCES, checkConfig, describe, render, resolveLocation } = await import(
+  `data:text/javascript;base64,${Buffer.from(SOURCE).toString("base64")}`
+);
+const Card = defined.get("skyluma-card");
+
+/* ---------- A Home Assistant with SkyLuma locations ---------- */
+
+const RECOMMENDATION = "ventilation_recommendation";
+const LAUNDRY = "laundry_drying";
+const RIDING = "motorcycle_riding";
+const words = (state) => WORDS[state.entity_id.split(".")[0]][state.role];
+
+function entities(changes = {}) {
+  const activity = {
+    state: "favourable",
+    attributes: {
+      summary: "Dry for 4 hours · Start by 16:00",
+      explanation: "Favourable for starting now.",
+      today_summary: "Start by 16:00 · Dry",
+      tomorrow_summary: null,
+      attribution: "Weather data by Open-Meteo.com (CC BY 4.0).",
+    },
+  };
+  const all = {
+    [RECOMMENDATION]: {
+      state: "ventilate",
+      attributes: {
+        summary: "High indoor PM2.5 · 38 μg/m³",
+        explanation: "Ventilate briefly: indoor PM2.5 is high.",
+        reasons: ["indoor_pm25_elevated"],
+        indoor_pm25: 38,
+        indoor_pm25_status: "fresh",
+        outdoor_pm25: 8.5,
+        outdoor_pm25_status: "fresh",
+        outdoor_pm25_kind: "forecast",
+      },
+    },
+    [LAUNDRY]: activity,
+    [RIDING]: activity,
+    feedback_status: { state: "active", attributes: { ratings: 0, ratings_needed: 3 } },
+    min_outdoor_temperature: { state: "13.0", attributes: {} },
+    too_cold: { domain: "button", state: "unknown", attributes: {} },
+  };
+  for (const [role, change] of Object.entries(changes)) {
+    if (change === null) delete all[role];
+    else
+      all[role] = {
+        ...all[role],
+        ...change,
+        attributes: { ...all[role]?.attributes, ...change.attributes },
+      };
+  }
+  return all;
+}
+
+/** `places` maps the ID of a device to the changes of its entities. */
+function home(places = { one: {} }) {
+  const hass = {
+    entities: { "sensor.other": { entity_id: "sensor.other", platform: "other", device_id: "x" } },
+    devices: {},
+    states: {},
+    user: { is_admin: true },
+    calls: [],
+    formatEntityState: (state) => words(state).state?.[state.state] ?? { unavailable: "Unavailable" }[state.state] ?? state.state,
+    formatEntityName: (state) => words(state).name,
+    formatEntityAttributeName: (state, key) => words(state).state_attributes[key].name,
+    formatEntityAttributeValue: (state, key, value = state.attributes[key]) =>
+      words(state).state_attributes[key].state?.[value] ?? String(value),
+    async callService(...call) {
+      this.calls.push(call);
+    },
+  };
+  for (const [place, changes] of Object.entries(places)) {
+    hass.devices[place] = { name: `SkyLuma ${place}`, name_by_user: null };
+    for (const [role, { domain = "sensor", ...state }] of Object.entries(entities(changes))) {
+      // Not what the integration would call it: the card must not guess IDs.
+      const entity_id = `${domain}.renamed_${place}_${role.length}_${role[0]}`;
+      hass.entities[entity_id] = { entity_id, platform: "skyluma", device_id: place, translation_key: role };
+      hass.states[entity_id] = { entity_id, role, ...state };
+    }
+  }
+  return hass;
+}
+const change = (hass, changes) => ({ ...hass, states: { ...hass.states, ...home({ one: changes }).states } });
+const pick = (view, role) => view.advice.find((item) => item.role === role);
+const text = (html) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+const styles = Object.keys(STYLES);
+
+/* ---------- Tests ---------- */
+
+test("every state of an advice has a look, and only those", () => {
+  for (const [role, { looks }] of Object.entries(ADVICE)) {
+    assert.deepEqual(Object.keys(looks).sort(), Object.keys(WORDS.sensor[role].state).sort());
+  }
+});
+
+test("a state that is added later is shown in grey, in Home Assistant's words", () => {
+  const item = pick(describe(home({ one: { [RECOMMENDATION]: { state: "new_state" } } }), {}), RECOMMENDATION);
+  assert.deepEqual([item.said, item.icon], ["new_state", "help"]);
+});
+
+test("the only location is found without being chosen", () => {
+  assert.deepEqual(resolveLocation(home(), {}), { deviceId: "one" });
+  assert.equal(describe(home(), {}).place, "SkyLuma one");
+});
+
+test("of several locations none is taken without being asked", () => {
+  const hass = home({ one: {}, two: {} });
+  assert.match(describe(hass, {}).problem, /several/);
+  assert.equal(describe(hass, { device_id: "two" }).place, "SkyLuma two");
+});
+
+test("a location that is gone is not replaced by the one that is left", () => {
+  assert.match(describe(home(), { device_id: "gone" }).problem, /was not found.*disabled or removed/);
+  assert.match(describe(home({}), { device_id: "gone" }).problem, /No SkyLuma location/);
+});
+
+test("the name the user gave a location is used", () => {
+  const hass = home();
+  hass.devices.one.name_by_user = "Cabin";
+  assert.equal(describe(hass, {}).place, "Cabin");
+});
+
+for (const role of Object.keys(ADVICE)) {
+  test(`${role} can be switched off, and its entity can be disabled`, () => {
+    const off = describe(home(), { [ADVICE[role].option]: false });
+    const disabled = describe(home({ one: { [role]: null } }), {});
+    for (const view of [off, disabled]) {
+      assert.deepEqual(view.advice.map((item) => item.role), Object.keys(ADVICE).filter((one) => one !== role));
+    }
+  });
+}
+
+test("without ventilation there is no feedback and no question about sensors", () => {
+  const view = describe(home(), { ventilation: false });
+  assert.deepEqual([view.feedback, view.sensors], [null, null]);
+});
+
+test("a card with everything switched off says so", () => {
+  assert.match(describe(home(), { ventilation: false, laundry: false, riding: false }).problem, /Nothing to show/);
+});
+
+test("both PM2.5 values are shown side by side, the forecast marked as one", () => {
+  const { air } = pick(describe(home(), {}), RECOMMENDATION);
+  assert.deepEqual(air, [
+    { label: "Indoor PM2.5", value: "38", note: "" },
+    { label: "Outdoor PM2.5", value: "8.5", note: "Forecast" },
+  ]);
+});
+
+test("zero is a value", () => {
+  const { air } = pick(describe(home({ one: { [RECOMMENDATION]: { attributes: { outdoor_pm25: 0 } } } }), {}), RECOMMENDATION);
+  assert.equal(air[1].value, "0");
+});
+
+test("a missing value is never a number, and says why it is not there", () => {
+  for (const [status, word] of [["missing", "Missing"], ["stale", "Outdated"], ["invalid", "Invalid"]]) {
+    const attributes = { indoor_pm25: null, indoor_pm25_status: status, reasons: [`indoor_pm25_${status}`] };
+    const { air } = pick(describe(home({ one: { [RECOMMENDATION]: { state: "insufficient_data", attributes } } }), {}), RECOMMENDATION);
+    assert.deepEqual(air[0], { label: "Indoor PM2.5", value: null, note: word });
+    assert.equal(air[1].value, "8.5");
+  }
+});
+
+test("no comparison when it is not what the advice waits for, or when there is nothing to compare", () => {
+  const without = { indoor_pm25: null, indoor_pm25_status: "missing" };
+  const humidity = { state: "ventilate", attributes: { ...without, reasons: ["indoor_humidity_high"] } };
+  const nothing = { state: "insufficient_data", attributes: { ...without, outdoor_pm25: null, outdoor_pm25_status: "stale" } };
+  for (const one of [humidity, nothing]) {
+    assert.equal(pick(describe(home({ one: { [RECOMMENDATION]: one } }), {}), RECOMMENDATION).air, null);
+  }
+});
+
+const waiting = (indoor_sensor_problem, feedback = "no_recommendation") => ({
+  [RECOMMENDATION]: { state: "insufficient_data", attributes: { indoor_sensor_problem, indoor_pm25: null, indoor_pm25_status: "missing", summary: "Same words" } },
+  feedback_status: { state: feedback, attributes: { ratings: 1 } },
+});
+
+test("a sensor that was never chosen is to be chosen, any other to be checked", () => {
+  const problems = Object.keys(WORDS.sensor[RECOMMENDATION].state_attributes.indoor_sensor_problem.state);
+  assert.ok(problems.includes("not_configured") && problems.includes("too_old"));
+  for (const problem of problems) {
+    const hass = home({ one: waiting(problem) });
+    const text = problem === "not_configured" ? "Choose a sensor" : "Check indoor sensors";
+    assert.equal(describe(hass, {}).sensors, text, problem);
+    assert.equal(describe({ ...hass, user: { is_admin: false } }, {}).sensors, null);
+  }
+});
+
+test("missing outdoor data is no question about indoor sensors", () => {
+  assert.equal(describe(home({ one: waiting(null) }), {}).sensors, null);
+});
+
+test("a rating that still counts and the way to the sensors are offered together", () => {
+  const actions = (hass, style) =>
+    [...render(describe(hass, {}), style).matchAll(/class="action" data-key="(\w+)"/g)].map((one) => one[1]);
+  for (const style of styles) {
+    const hass = home({ one: waiting("unavailable", "previous") });
+    assert.deepEqual(actions(hass, style), ["rate", "sensors"]);
+    assert.deepEqual(actions({ ...hass, user: { is_admin: false } }, style), ["rate"]);
+    const rated = home({ one: waiting("unavailable", "already_rated") });
+    assert.deepEqual(actions(rated, style), ["sensors"]);
+    assert.match(render(describe(rated, {}), style), /Already rated · 1\/3/);
+    for (const state of ["expired", "limit_reached", "no_recommendation"]) {
+      assert.deepEqual(actions(home({ one: waiting("unavailable", state) }), style), ["sensors"], state);
+    }
+  }
+});
+
+test("behaviour never depends on the words of a sentence", () => {
+  const strange = { attributes: { summary: "No indoor PM2.5 sensor. Keep windows closed", explanation: "Too cold, unavailable" } };
+  const plain = describe(home(), {});
+  const view = describe(home({ one: { [RECOMMENDATION]: strange, [LAUNDRY]: strange } }), {});
+  assert.deepEqual([view.feedback, view.sensors, view.offline], [plain.feedback, plain.sensors, plain.offline]);
+  assert.deepEqual(view.advice.map((item) => item.color), plain.advice.map((item) => item.color));
+});
+
+test("Too cold is offered only while the Feedback sensor says a rating counts", () => {
+  const offered = { active: "It was too cold", previous: "Last time was too cold" };
+  for (const state of Object.keys(WORDS.sensor.feedback_status.state)) {
+    const { feedback } = describe(home({ one: { feedback_status: { state } } }), {});
+    assert.equal(feedback?.press ? feedback.text : undefined, offered[state], state);
+  }
+  for (const change of [{ too_cold: null }, { too_cold: { state: "unavailable" } }, { feedback_status: null }]) {
+    assert.equal(describe(home({ one: change }), {}).feedback, null);
+  }
+});
+
+test("an earlier recommendation can be rated whatever the advice is now", () => {
+  const view = describe(home({ one: { [RECOMMENDATION]: { state: "do_not_ventilate" }, feedback_status: { state: "previous" } } }), {});
+  assert.equal(view.feedback.text, "Last time was too cold");
+});
+
+test("a rating is confirmed with the count, or with the minimum it raised", () => {
+  const rated = (ratings) =>
+    describe(home({ one: { feedback_status: { state: "already_rated", attributes: { ratings } } } }), {}).feedback.rated;
+  assert.equal(rated(1), "Already rated · 1/3");
+  assert.equal(rated(0), "Already rated · Minimum outdoor temperature: 13.0");
+});
+
+test("a time ahead is shown unless now is a good time", () => {
+  const tomorrow = { today_summary: null, tomorrow_summary: "Start by 10:00 · Dry" };
+  const next = (change) => pick(describe(home({ one: { [LAUNDRY]: change } }), {}), LAUNDRY).next;
+  assert.equal(next({}), null);
+  assert.deepEqual(next({ state: "unfavourable" }), { label: "Today", text: "Start by 16:00 · Dry" });
+  assert.deepEqual(next({ state: "unfavourable", attributes: tomorrow }), { label: "Tomorrow", text: "Start by 10:00 · Dry" });
+  assert.equal(next({ state: "unfavourable", attributes: { today_summary: null } }), null);
+});
+
+test("an activity that cannot be judged has the integration's words for it", () => {
+  const item = pick(describe(home({ one: { [LAUNDRY]: { state: "unknown" } } }), {}), LAUNDRY);
+  assert.deepEqual([item.said, item.icon], ["Not enough data", "help"]);
+});
+
+test("one part that is unavailable leaves the others", () => {
+  const view = describe(home({ one: { [LAUNDRY]: { state: "unavailable", attributes: { summary: undefined } } } }), {});
+  assert.equal(view.offline, null);
+  assert.equal(pick(view, LAUNDRY).said, "Unavailable");
+  assert.equal(pick(view, RIDING).said, "Favourable");
+});
+
+test("when nothing is available there is one message and no action", () => {
+  const gone = Object.fromEntries([...Object.keys(ADVICE), "feedback_status", "too_cold"].map((role) => [role, { state: "unavailable" }]));
+  const view = describe(home({ one: gone }), {});
+  for (const style of styles) {
+    const html = render(view, style);
+    assert.equal(html.match(/Unavailable/g).length, 1);
+    assert.doesNotMatch(html, /<button|undefined|null/);
+  }
+});
+
+test("both styles say the same and offer the same", () => {
+  const situations = [
+    {},
+    { [RECOMMENDATION]: { state: "do_not_ventilate" }, [LAUNDRY]: { state: "unfavourable" }, feedback_status: { state: "previous" } },
+    { [RECOMMENDATION]: { state: "insufficient_data", attributes: { indoor_pm25: null, indoor_pm25_status: "missing", reasons: ["indoor_pm25_missing"] } } },
+    { feedback_status: { state: "already_rated", attributes: { ratings: 2 } } },
+  ];
+  const buttons = (html) => [...html.matchAll(/data-key="([^"]+)"/g)].map((one) => one[1]).sort();
+  const said = (html) => text(html).split(" ").sort().join(" ");
+  for (const one of situations) {
+    const view = describe(home({ one }), {});
+    const [compact, tiles] = styles.map((style) => render(view, style, new Set([RIDING])));
+    assert.equal(said(compact), said(tiles));
+    assert.deepEqual(buttons(compact), buttons(tiles));
+    assert.doesNotMatch(compact + tiles, /undefined|null|NaN/);
+  }
+});
+
+test("the limits of the riding advice are always there", () => {
+  for (const style of styles) {
+    assert.match(render(describe(home(), {}), style), /the state of the road and official warnings are not known/);
+  }
+});
+
+test("what a name or a sentence holds is text, not markup", () => {
+  const bad = `<img src=x onerror="alert(1)">`;
+  const hass = home({ one: { [RECOMMENDATION]: { attributes: { summary: bad, explanation: bad } } } });
+  hass.devices.one.name_by_user = bad;
+  for (const style of styles) assert.doesNotMatch(render(describe(hass, {}), style), /<img/);
+});
+
+test("a wrong configuration is refused", () => {
+  for (const bad of [{ card_style: "wide" }, { card_style: "toString" }, { device_id: ["one"] }, { riding: "no" }, null]) {
+    assert.throws(() => checkConfig(bad));
+  }
+  for (const good of [{}, { card_style: "", device_id: null }, { type: "custom:skyluma-card", card_style: "tiles", device_id: "one", riding: false }]) checkConfig(good);
+});
+
+test("the picker starts with compact, and with the location only when there is one", () => {
+  assert.deepEqual(Card.getStubConfig(home()), { device_id: "one", card_style: "compact" });
+  assert.deepEqual(Card.getStubConfig(home({ one: {}, two: {} })), { card_style: "compact" });
+  const [offer] = window.customCards;
+  const hass = home({ two: {} });
+  const id = (role) => Object.values(hass.entities).find((one) => one.translation_key === role).entity_id;
+  assert.equal(offer.getEntitySuggestion(hass, id(LAUNDRY)).config.device_id, "two");
+  assert.equal(offer.getEntitySuggestion(hass, id("feedback_status")), null);
+  assert.equal(offer.getEntitySuggestion(hass, "sensor.other"), null);
+});
+
+test("a clock time and a number stay with the word they belong to", () => {
+  const tied = (words) => {
+    const view = describe(home({ one: { [LAUNDRY]: { attributes: { summary: words, explanation: words } } } }), {});
+    return /<span class="reason">(.*?)<\/span><\/span>|<span class="reason">(.*?)<\/span>/s.exec(render(view, "tiles").split('data-key="laundry_drying"')[1])[0];
+  };
+  const html = tied("Dry, recent rain unchecked · Start by 20:00");
+  assert.match(html, /Start by\u00a020:00/);
+  assert.match(tied("Strong gusts · 68 km/h"), /68\u00a0km\/h/);
+  assert.match(tied("High PM2.5 indoors"), /PM2\.5 indoors/);
+});
+
+test("a day is set apart from its times, and said only once when opened", () => {
+  const view = describe(home({ one: { [LAUNDRY]: { state: "unfavourable" } } }), {});
+  for (const style of styles) {
+    const html = render(view, style, new Set([LAUNDRY]));
+    assert.match(html, /<span class="when"><b>Today<span class="sr">: <\/span><\/b><span>/);
+    assert.match(html, /\[aria-expanded="true"\] \.when|<li><b>Today/);
+  }
+  assert.match(SOURCE, /\[aria-expanded="true"\] \.when \{ display: none; \}/);
+});
+
+test("every field of the editor has a label", () => {
+  const { schema, computeLabel } = Card.getConfigForm();
+  assert.deepEqual(schema.map(({ name }) => name), ["device_id", "card_style", "ventilation", "laundry", "riding"]);
+  assert.ok(schema.every((field) => computeLabel(field)));
+});
+
+/* ---------- Credits ---------- */
+
+const WEATHER = "Weather data by Open-Meteo.com (CC BY 4.0)";
+const AIR = "Air quality forecast from CAMS by Open-Meteo.com (CC BY 4.0)";
+const BOTH_SHOWN = "Data by Open-Meteo.com, CC BY 4.0 · Air quality from Copernicus CAMS · Adapted by SkyLuma";
+const attributed = (attribution, state = "favourable") => ({ state, attributes: { attribution } });
+/** A location as it is from the start, with the sources each entity names. */
+const sources = ({ weather = WEATHER, adapted = "" } = {}) => ({
+  [LAUNDRY]: attributed(`${weather}${adapted}.`),
+  [RIDING]: attributed(`${weather}${adapted}. ${AIR}${adapted}.`),
+  outdoor_temperature: attributed(`${weather}${adapted}.`, "18"),
+  outdoor_pm25: attributed(`Air quality, UV and pollen forecast from CAMS by Open-Meteo.com (CC BY 4.0)${adapted}.`, "8"),
+  wind_speed: attributed(`${weather}${adapted}.`, "4"),
+  [RECOMMENDATION]: { attributes: { outdoor_temperature: 18 } },
+});
+const without = (all, ...roles) => ({ ...all, ...Object.fromEntries(roles.map((role) => [role, null])) });
+function credit(changes, config = {}) {
+  const view = describe(home({ one: changes }), config);
+  const footers = styles.map((style) => /<div class="credits">(.*?)<\/div>/s.exec(render(view, style))?.[1] ?? "");
+  assert.equal(footers[0], footers[1]);
+  return { html: footers[0], said: plain(footers[0]) };
+}
+const plain = (html) => text(html).replace(/ ([,.])/g, "$1").trim();
+
+test("the credit names each source once and links to it and to the licence", () => {
+  for (const adapted of ["", ", adapted by SkyLuma"]) {
+    const { html, said } = credit(sources({ adapted }));
+    assert.equal(said, BOTH_SHOWN);
+    for (const link of ["https://open-meteo.com/", "https://atmosphere.copernicus.eu/", "https://creativecommons.org/licenses/by/4.0/"]) {
+      assert.equal(html.split(`href="${link}"`).length, 2, link);
+    }
+  }
+});
+
+test("disabling entities takes no credit away from what is still shown", () => {
+  const all = sources();
+  for (const gone of [[RIDING], [RIDING, "outdoor_pm25"], [RIDING, LAUNDRY, "outdoor_temperature"], [RIDING, LAUNDRY, "outdoor_pm25", "outdoor_temperature"]]) {
+    assert.equal(credit(without(all, ...gone)).said, BOTH_SHOWN, String(gone));
+  }
+  assert.equal(credit(all, { laundry: false, riding: false }).said, BOTH_SHOWN);
+});
+
+test("without any entity that names a source both possible ones are named", () => {
+  const { said } = credit(without(sources(), RIDING, LAUNDRY, "outdoor_pm25", "outdoor_temperature", "wind_speed"));
+  assert.equal(said, "Weather data by Open-Meteo.com or OpenWeather · Air quality from Copernicus CAMS by Open-Meteo.com, CC BY 4.0 · Adapted by SkyLuma");
+});
+
+test("only what the card shows is credited", () => {
+  assert.equal(credit(sources(), { ventilation: false, riding: false }).said, "Weather data by Open-Meteo.com, CC BY 4.0 · Adapted by SkyLuma");
+  const noWeather = { attributes: { outdoor_temperature: null } };
+  const down = Object.fromEntries([LAUNDRY, RIDING].map((role) => [role, { state: "unknown", attributes: { attribution: null } }]));
+  const air = "Air quality from Copernicus CAMS by Open-Meteo.com, CC BY 4.0 · Adapted by SkyLuma";
+  assert.equal(credit({ [RECOMMENDATION]: noWeather, ...down }).said, air);
+});
+
+const OPEN_WEATHER = "Weather data by OpenWeather, provided through SkyLuma";
+const CAMS_AIR = "Air quality from Copernicus CAMS by Open-Meteo.com, CC BY 4.0";
+const OPEN_WEATHER_SHOWN = `Weather data provided by OpenWeather, ODbL · ${CAMS_AIR} · Adapted by SkyLuma`;
+const from = (weather_provider, all = sources()) => ({
+  ...all,
+  [RECOMMENDATION]: { attributes: { ...all[RECOMMENDATION]?.attributes, weather_provider } },
+});
+const LOGO = /<img[^>]*src="\/skyluma_card\/openweather-logo(-negative)?\.png"[^>]*>/g;
+
+test("weather from another provider is not credited to Open-Meteo", () => {
+  const all = sources({ weather: OPEN_WEATHER });
+  // By the provider itself, and by the sentences where that is not told.
+  for (const changes of [all, from("openweather", all), from("openweather")]) {
+    const { html, said } = credit(changes);
+    assert.equal(said, OPEN_WEATHER_SHOWN);
+    assert.equal(html.match(LOGO).length, 1);
+    for (const link of ["https://openweathermap.org/", "https://opendatacommons.org/licenses/odbl/"]) {
+      assert.equal(html.split(`href="${link}"`).length, 2, link);
+    }
+  }
+  const other = `Weather data provided through SkyLuma · ${CAMS_AIR} · Adapted by SkyLuma`;
+  assert.equal(credit(sources({ weather: "Weather data provided through SkyLuma" })).said, other);
+  assert.equal(credit(from("a-new-one")).said, other);
+  // A source that is added later is shown in the integration's own words.
+  assert.equal(credit(sources({ weather: "Weather data by <New>" })).said, `Weather data by &lt;New&gt;. · ${CAMS_AIR} · Adapted by SkyLuma`);
+});
+
+test("the provider is known whichever entities are disabled", () => {
+  const roles = [RIDING, LAUNDRY, "outdoor_pm25", "outdoor_temperature", "wind_speed"];
+  for (let mask = 0; mask < 2 ** roles.length; mask += 1) {
+    const gone = roles.filter((_, at) => mask & (2 ** at));
+    assert.equal(credit(without(from("openmeteo"), ...gone)).said, BOTH_SHOWN, String(gone));
+    const open = credit(without(from("openweather", sources({ weather: OPEN_WEATHER })), ...gone));
+    assert.equal(open.said, OPEN_WEATHER_SHOWN, String(gone));
+  }
+  const weather = sources({ weather: OPEN_WEATHER });
+  assert.equal(credit(without(weather, RECOMMENDATION)).said, OPEN_WEATHER_SHOWN);
+  assert.equal(credit(without(weather, RECOMMENDATION, RIDING)).said, "Weather data provided by OpenWeather, ODbL · Adapted by SkyLuma");
+});
+
+test("weather that has expired is not credited, and is again once it returns", () => {
+  const air = `${CAMS_AIR} · Adapted by SkyLuma`;
+  const down = { state: "unknown", attributes: { attribution: null } };
+  const gone = { [LAUNDRY]: down, [RIDING]: down, outdoor_temperature: { ...down, state: "unavailable" }, wind_speed: { ...down, state: "unavailable" } };
+  const temperature = { outdoor_temperature: null, outdoor_temperature_status: "stale", outdoor_pm25: 8.5, outdoor_pm25_status: "fresh" };
+  const expired = { ...sources(), ...gone, [RECOMMENDATION]: { state: "insufficient_data", attributes: { ...temperature, weather_provider: null } } };
+  for (const changes of [expired, without(expired, LAUNDRY, RIDING, "outdoor_temperature", "wind_speed")]) {
+    const { html, said } = credit(changes);
+    assert.equal(said, air);
+    assert.doesNotMatch(html, /openweather|<img/i);
+  }
+  // An older integration does not tell the provider: both possible ones stay named.
+  const { weather_provider, ...older } = expired[RECOMMENDATION].attributes;
+  const legacy = { ...expired, [RECOMMENDATION]: { state: "insufficient_data", attributes: older } };
+  assert.equal(credit(legacy).said, `Weather data by Open-Meteo.com or OpenWeather · ${air}`);
+
+  for (const card_style of styles) {
+    const card = place(home({ one: expired }), { card_style });
+    const said = () => plain(/<div class="credits">(.*?)<\/div>/s.exec(card._view.html)[1]);
+    assert.equal(said(), air);
+    for (const [provider, weather, shown] of [["openweather", OPEN_WEATHER, OPEN_WEATHER_SHOWN], ["openmeteo", WEATHER, BOTH_SHOWN]]) {
+      card.hass = home({ one: from(provider, sources({ weather })) });
+      assert.equal(said(), shown);
+      card.hass = home({ one: expired });
+      assert.equal(said(), air);
+    }
+  }
+});
+
+test("the logo is there for OpenWeather alone, in the ink of the theme", () => {
+  assert.doesNotMatch(credit(from("openmeteo")).html, /openweather/i);
+  const hass = home({ one: from("openweather") });
+  const drawn = (darkMode) => render(describe({ ...hass, themes: { darkMode } }, {}), "tiles").match(LOGO).join();
+  assert.match(drawn(false), /openweather-logo\.png/);
+  assert.match(drawn(true), /openweather-logo-negative\.png/);
+  for (const name of ["openweather-logo.png", "openweather-logo-negative.png"]) {
+    assert.ok(readFileSync(new URL(`www/${name}`, COMPONENT)).length);
+  }
+});
+
+test("a change of the provider or of the theme changes the credit at once", () => {
+  const hass = home({ one: from("openmeteo") });
+  const card = place(hass);
+  assert.doesNotMatch(card._view.html, LOGO);
+  const later = { ...hass, states: { ...hass.states, ...home({ one: from("openweather") }).states } };
+  card.hass = later;
+  assert.match(card._view.html, /openweather-logo\.png/);
+  card.hass = { ...later, themes: { darkMode: true } };
+  assert.match(card._view.html, /openweather-logo-negative\.png/);
+});
+
+test("the credits the card knows are those of the integration", () => {
+  const python = readFileSync(new URL("attribution.py", COMPONENT), "utf8");
+  for (const known of WEATHER_SOURCES) assert.ok(python.includes(`"${known.sentence}`), known.sentence);
+});
+
+/* ---------- The element ---------- */
+
+function place(hass, config = {}) {
+  const card = new Card();
+  card.setConfig(config);
+  card.hass = hass;
+  return card;
+}
+const press = (card, dataset) => card._view.listeners.click({ target: { closest: () => ({ dataset }) } });
+
+test("without a style the card is compact, and the style changes with the configuration", () => {
+  assert.equal(place(home(), { card_style: "" })._view.className, "compact");
+  const card = place(home());
+  assert.equal(card._view.className, "compact");
+  press(card, { toggle: LAUNDRY });
+  card.setConfig({ card_style: "tiles", riding: false });
+  assert.equal(card._view.className, "tiles");
+  assert.doesNotMatch(card._view.html, /data-key="motorcycle_riding"/);
+  assert.match(card._view.html, /data-key="laundry_drying"[^>]*\s+aria-expanded="true"/);
+});
+
+test("opening shows the details in place, without drawing the card anew", () => {
+  const card = place(home());
+  const { drawn } = card._view;
+  const [button, more] = [`[data-key="${LAUNDRY}"]`, `#more-${LAUNDRY}`];
+  press(card, { toggle: LAUNDRY });
+  assert.deepEqual([card._view.found[button].attributes["aria-expanded"], card._view.found[more].hidden], ["true", false]);
+  press(card, { toggle: LAUNDRY });
+  assert.deepEqual([card._view.found[button].attributes["aria-expanded"], card._view.found[more].hidden], ["false", true]);
+  assert.equal(card._view.drawn, drawn);
+});
+
+test("two cards do not share anything", () => {
+  const hass = home({ one: {}, two: {} });
+  const [a, b] = [place(hass, { device_id: "one" }), place(hass, { device_id: "two", card_style: "tiles" })];
+  press(a, { toggle: LAUNDRY });
+  for (const card of [a, b]) card.setConfig({ ...card._config, riding: false });
+  assert.match(a._view.html, /aria-expanded="true"/);
+  assert.doesNotMatch(b._view.html, /aria-expanded="true"/);
+  assert.match(b._view.html, /SkyLuma two/);
+});
+
+test("the card is drawn again only when something it shows has changed", () => {
+  const hass = home();
+  const card = place(hass);
+  const { drawn } = card._view;
+  card.hass = { ...hass, states: { ...hass.states, "sensor.other": { state: "5" } } };
+  assert.equal(card._view.drawn, drawn);
+  card.hass = change(hass, { [LAUNDRY]: { state: "unfavourable" } });
+  assert.equal(card._view.drawn, drawn + 1);
+});
+
+test("translations that arrive late are shown", () => {
+  const hass = home();
+  const card = place({ ...hass, formatEntityState: (state) => state.state });
+  assert.match(card._view.html, /class="title">ventilate</);
+  card.hass = hass;
+  assert.match(card._view.html, /class="title">Ventilate briefly</);
+});
+
+test("the location comes back by itself after the integration was reloaded", () => {
+  const hass = home();
+  const card = place(hass);
+  const gone = Object.fromEntries(Object.entries(hass.states).map(([id, state]) => [id, { ...state, state: "unavailable" }]));
+  card.hass = { ...hass, states: gone };
+  assert.match(card._view.html, /Unavailable/);
+  card.hass = hass;
+  assert.match(card._view.html, /Ventilate briefly/);
+});
+
+test("a rating is sent once, confirmed aloud, and the focus stays in the card", async () => {
+  const hass = home();
+  const card = place(hass);
+  card.shadowRoot.activeElement = { dataset: { key: "rate" } };
+  const entity = describe(hass, {}).feedback.press;
+  press(card, { press: entity });
+  press(card, { press: entity });
+  assert.match(card._view.html, /data-key="rate"[^>]*aria-disabled="true"/);
+  await new Promise(setImmediate);
+  assert.deepEqual(hass.calls, [["button", "press", { entity_id: entity }]]);
+  card.hass = change(hass, { feedback_status: { state: "already_rated", attributes: { ratings: 1 } } });
+  assert.equal(card.shadowRoot.getElementById("said").textContent, "Already rated · 1/3");
+  await new Promise(setImmediate);
+  assert.equal(card._view.focused, `[data-key="${RECOMMENDATION}"]`);
+  assert.deepEqual(card._view.focusOptions, { preventScroll: true });
+});
+
+/** A card whose advice was tapped, as it stands after the next new value. */
+async function updated(during = () => {}) {
+  const hass = home();
+  const card = place(hass);
+  card.shadowRoot.activeElement = { dataset: { key: LAUNDRY } };
+  card.hass = change(hass, { [RECOMMENDATION]: { attributes: { indoor_pm25: 39 } } });
+  card.shadowRoot.activeElement = null;
+  during(card, hass);
+  await new Promise(setImmediate);
+  return card;
+}
+
+test("a new value gives the focus back without scrolling to it", async () => {
+  const card = await updated();
+  assert.equal(card._view.focused, `[data-key="${LAUNDRY}"]`);
+  assert.deepEqual(card._view.focusOptions, { preventScroll: true });
+});
+
+test("a new value never takes the focus from something else", async () => {
+  try {
+    const card = await updated(() => (document.activeElement = { id: "another control" }));
+    assert.equal(card._view.focused, undefined);
+  } finally {
+    document.activeElement = document.body;
+  }
+  const hass = home();
+  const idle = place(hass);
+  idle.hass = change(hass, { [RECOMMENDATION]: { attributes: { indoor_pm25: 39 } } });
+  await new Promise(setImmediate);
+  assert.equal(idle._view.focused, undefined);
+});
+
+test("of two values in a row the last one gives the focus back", async () => {
+  const card = await updated((drawn, hass) => {
+    drawn._view.focused = undefined;
+    drawn.hass = change(hass, { [RECOMMENDATION]: { attributes: { indoor_pm25: 40 } } });
+  });
+  assert.equal(card._view.focused, `[data-key="${LAUNDRY}"]`);
+  assert.equal(card._focus, undefined);
+});
+
+test("everything that can have the focus has a name to find it again", () => {
+  const html = render(describe(home({ one: from("openweather") }), {}), "compact", new Set(Object.keys(ADVICE)));
+  for (const [tag] of html.matchAll(/<(?:a|button) [^>]*>/g)) assert.match(tag, /data-key="[^"]+"/);
+});
+
+test("a card that has nothing yet says so, and one set to show nothing says that", () => {
+  const hass = home();
+  const waits = /not there yet/;
+  // After a restart the entities are known before they have a state.
+  assert.match(describe({ ...hass, states: {} }, {}).problem, waits);
+  for (const missing of ["entities", "devices"]) {
+    for (const nothing of [null, undefined]) {
+      const early = { ...hass, [missing]: nothing };
+      assert.match(describe(early, { device_id: "one" }).problem, waits);
+      const card = place(early);
+      assert.match(card._view.html, waits);
+      card.hass = hass;
+      assert.doesNotMatch(card._view.html, waits);
+      assert.match(card._view.html, /SkyLuma one/);
+      assert.doesNotThrow(() => Card.getStubConfig(early));
+    }
+  }
+  const none = { ventilation: false, laundry: false, riding: false };
+  assert.match(describe({ ...hass, states: {} }, none).problem, /Nothing to show/);
+  const disabled = home({ one: without({}, RECOMMENDATION, LAUNDRY, RIDING) });
+  assert.match(describe(disabled, {}).problem, /Nothing to show/);
+});
+
+test("a long name wraps in both styles", () => {
+  assert.match(SOURCE, /\.place \{ overflow-wrap: anywhere; \}/);
+});
+
+test("a rating that is refused can be given again and is not confirmed", async () => {
+  const hass = { ...home(), callService: () => Promise.reject(new Error("refused")) };
+  const card = place(hass);
+  press(card, { press: describe(hass, {}).feedback.press });
+  await new Promise(setImmediate);
+  assert.match(card._view.html, /data-key="rate"[^>]*aria-disabled="false"/);
+  assert.equal(card.shadowRoot.getElementById("said").textContent, "");
+});
