@@ -1287,6 +1287,13 @@ card and integration always have the same version.
   `formatEntityName`), except for the few in `TEXT`.
 - **Two styles, one description.** `describe()` turns the states into what is
   said and offered. The styles only put the same parts together differently.
+- **What stays is not replaced.** `render()` gives the HTML of the whole card, and
+  `update()` changes the page only where it differs. A browser sends no click for a
+  button that is replaced while it is held down, and the focus would be lost.
+- **A press is about one recommendation.** The button carries its `recommended_at`.
+  If another one begins during the press, the button is a new one and nothing is
+  sent. A touch clicks what is under the finger at the end, so the card also
+  remembers what the button was about at the beginning.
 - Of Home Assistant's own elements only `ha-card` is used, because the others can
   change in any release.
 
@@ -1298,7 +1305,7 @@ Renaming one of these, or changing what it means, breaks the card.
 | --- | --- |
 | `ventilation_recommendation` | State; attributes `summary`, `explanation`, `indoor_sensor_problem`, `indoor_pm25`, `outdoor_pm25` and `outdoor_temperature` with `…_status`, `outdoor_pm25_kind`, `weather_provider` |
 | `laundry_drying`, `motorcycle_riding` | State; attributes `summary`, `explanation`, `today_summary`, `tomorrow_summary`, the translation of `current_conditions` for "not enough data" |
-| `feedback_status` | State; attributes `ratings`, `ratings_needed` |
+| `feedback_status` | State; attributes `ratings`, `ratings_needed`, `recommended_at` |
 | `too_cold` | Pressed with `button.press` |
 | `min_outdoor_temperature` | State, shown after the rating that raised it |
 | Every entity of the location | `attribution`: which provider the weather is from, where `weather_provider` is not told |
