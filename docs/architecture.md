@@ -686,10 +686,12 @@ has a running number. `track` is called after every decision:
 - `recover` marks a closed recommendation as `recovered`, and it never resumes
   then. `Decision.has_recovered` says when: PM2.5 is below its limit and humidity
   does not call for ventilation either. For a recommendation because of humidity,
-  humidity has to be below the limits at which that advice ends. A missing or old
-  reading is no recovery: where a humidity limit is set, clean PM2.5 alone is not
-  enough. The verdict cannot tell, because outdoor blockers and missing outdoor
-  data are judged before the indoor air.
+  humidity has to be below the limits at which that advice ends. A fresh
+  humidity below them is enough, whatever is known about the outdoor air; from
+  them on the difference in moisture decides. A missing or old reading is no
+  recovery: clean PM2.5 alone is enough only where no humidity limit is set or one
+  of its sensors was never selected. The verdict cannot tell, because outdoor
+  blockers and missing outdoor data are judged before the indoor air.
 
 Rating compares the number of the recommendation with the one rated last, which
 is why a recommendation cannot be counted twice, also not after a reload or a

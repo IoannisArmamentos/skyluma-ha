@@ -298,16 +298,21 @@ class Decision:
         the limits at which such advice ends, and a missing reading tells nothing.
         """
         limit, drier_by = self.thresholds.indoor_humidity, self.moisture_difference
-        humidity = self.indoor_humidity.value
+        humidity = self.indoor_humidity
+        # Without a limit or one of its sensors humidity never calls for anything.
+        judged = limit is not None and Reason.NOT_CONFIGURED not in (
+            humidity.reason,
+            self.indoor_temperature.reason,
+        )
         humid: bool | None = None
-        # The difference is known only with a fresh reading of the humidity.
-        if limit is not None and humidity is not None and drier_by is not None:
-            humid = (
-                humidity >= limit - HUMIDITY_RELEASE
-                and drier_by >= MOISTURE_MARGIN_CONTINUING
-                if for_humidity
-                else humidity >= limit and drier_by >= MOISTURE_MARGIN
-            )
+        if limit is not None and humidity.is_fresh and humidity.value is not None:
+            if humidity.value < limit - (HUMIDITY_RELEASE if for_humidity else 0):
+                # Dry enough, whatever the outdoor air holds.
+                humid = False
+            elif drier_by is not None:
+                humid = drier_by >= (
+                    MOISTURE_MARGIN_CONTINUING if for_humidity else MOISTURE_MARGIN
+                )
         if for_humidity or self.indoor_pm25.reason is Reason.NOT_CONFIGURED:
             return humid is False
         pm25 = self.indoor_pm25
@@ -315,7 +320,7 @@ class Decision:
             pm25.is_fresh
             and pm25.value is not None
             and pm25.value < self.thresholds.indoor_pm25
-            and (humid is False or limit is None)
+            and (humid is False or not judged)
         )
 
     @property

@@ -13,7 +13,10 @@ from homeassistant.core import HomeAssistant
 import pytest
 
 from custom_components.skyluma.const import (
+    CONF_INDOOR_HUMIDITY,
+    CONF_INDOOR_HUMIDITY_THRESHOLD,
     CONF_INDOOR_PM25,
+    CONF_INDOOR_TEMPERATURE,
     CONF_MIN_OUTDOOR_TEMPERATURE,
     DOMAIN,
 )
@@ -22,6 +25,8 @@ from custom_components.skyluma.coordinator import _OUTDOOR
 from .conftest import advance
 from .test_blueprint import (  # noqa: F401
     HOME,
+    HUMIDITY,
+    TEMPERATURE,
     Pushed,
     add_phone,
     announcements,
@@ -268,6 +273,150 @@ async def test_reset_brings_back_rated_advice_against_humidity(
     goes_on = humidity in (55, 58, 70)
     assert (state(hass).state == "ventilate") is goes_on
     await report_climate(hass, 70)
+
+    assert state(hass).state == "ventilate"
+    assert state(hass, FEEDBACK).state == ("active" if new else "already_rated")
+    assert len(announcements(pushed)) == new
+
+
+async def report(hass: HomeAssistant, entity_id: str, value: float | str) -> None:
+    """Let one of the room's climate sensors report."""
+    unit = "%" if entity_id == HUMIDITY else "°C"
+    hass.states.async_set(
+        entity_id, str(value), {"unit_of_measurement": unit}, force_update=True
+    )
+    await hass.async_block_till_done()
+
+
+@pytest.mark.parametrize("recovers", [True, False])
+@pytest.mark.parametrize("missing", ["outdoor humidity", "indoor temperature"])
+async def test_smoke_after_a_reset_in_a_dry_room_with_data_missing(
+    hass: HomeAssistant,
+    recorded_time: FrozenDateTimeFactory,
+    pushed: Pushed,  # noqa: F811
+    serve,
+    weather_response: dict[str, Any],
+    missing: str,
+    recovers: bool,
+) -> None:
+    """A room below its humidity limit is dry, whatever the outdoor air holds."""
+    if missing == "outdoor humidity":
+        for hour in (weather_response["current"], *weather_response["hourly"]):
+            hour["humidity"] = None
+    await start_humid(hass, serve)
+    serve(temperature=12.5)
+    await advance(hass, recorded_time, timedelta(minutes=30, seconds=2))
+    await report_climate(hass, 50)
+    if missing == "indoor temperature":
+        await report(hass, TEMPERATURE, GONE)
+    await rate_new_recommendations(hass, 3)
+    assert state(hass).state == "do_not_ventilate"
+    pushed.clear()
+
+    await advance(hass, recorded_time, timedelta(minutes=5))
+    if recovers:
+        await set_indoor(hass, CLEAN)
+    await set_indoor(hass, HIGH)
+    await press(hass, RESET)
+
+    assert state(hass).state == "ventilate"
+    assert state(hass, FEEDBACK).state == ("active" if recovers else "already_rated")
+    assert len(announcements(pushed)) == recovers
+
+
+@pytest.mark.parametrize("recovers", [True, False])
+@pytest.mark.parametrize("reason", ["pm25", "humidity"])
+async def test_air_that_recovers_after_a_restart_without_weather(
+    hass: HomeAssistant,
+    recorded_time: FrozenDateTimeFactory,
+    pushed: Pushed,  # noqa: F811
+    serve,
+    reason: str,
+    recovers: bool,
+) -> None:
+    async def call_for_ventilation(calls: bool) -> None:
+        if reason == "pm25":
+            await set_indoor(hass, HIGH if calls else CLEAN)
+        else:
+            await report_climate(hass, 70 if calls else 50)
+
+    await start_humid(hass, serve)
+    await call_for_ventilation(True)
+    await tap(hass, button(announcements(pushed)[0]))
+    pushed.clear()
+
+    serve(temperature=None)
+    await restart(hass)
+    if recovers:
+        await call_for_ventilation(False)
+    await call_for_ventilation(True)
+    assert state(hass).state == "insufficient_data"
+    serve(temperature=14)
+    await advance(hass, recorded_time, timedelta(minutes=30, seconds=2))
+    await call_for_ventilation(True)
+
+    assert state(hass).state == "ventilate"
+    assert state(hass, FEEDBACK).state == ("active" if recovers else "already_rated")
+    assert len(announcements(pushed)) == recovers
+
+
+@pytest.mark.parametrize("pm25", [True, False])
+@pytest.mark.parametrize(("humidity", "new"), [(50, True), (55, False), (68, False)])
+async def test_room_that_dries_while_the_thermometer_is_silent(
+    hass: HomeAssistant,
+    recorded_time: FrozenDateTimeFactory,
+    pushed: Pushed,  # noqa: F811
+    serve,
+    pm25: bool,
+    humidity: float,
+    new: bool,
+) -> None:
+    await start_humid(hass, serve, pm25=pm25)
+    await report_climate(hass, 70)
+    await tap(hass, button(announcements(pushed)[0]))
+    pushed.clear()
+
+    await report(hass, TEMPERATURE, GONE)
+    await report(hass, HUMIDITY, humidity)
+    await advance(hass, recorded_time, timedelta(minutes=20))
+    # Humid again before the thermometer is back.
+    await report(hass, HUMIDITY, 70)
+    await report(hass, TEMPERATURE, 22)
+
+    assert state(hass).state == "ventilate"
+    assert state(hass, FEEDBACK).state == ("active" if new else "already_rated")
+    assert len(announcements(pushed)) == new
+
+
+@pytest.mark.parametrize(
+    ("chosen", "new"),
+    [
+        ({CONF_INDOOR_TEMPERATURE: TEMPERATURE}, True),
+        ({CONF_INDOOR_HUMIDITY: HUMIDITY}, True),
+        # Chosen, but it gives nothing: that is no recovery.
+        ({CONF_INDOOR_TEMPERATURE: TEMPERATURE, CONF_INDOOR_HUMIDITY: HUMIDITY}, False),
+    ],
+)
+async def test_humidity_limit_without_the_sensors_it_needs(
+    hass: HomeAssistant,
+    recorded_time: FrozenDateTimeFactory,
+    pushed: Pushed,  # noqa: F811
+    serve,
+    chosen: dict[str, str],
+    new: bool,
+) -> None:
+    serve(temperature=12.5)
+    await report(hass, TEMPERATURE, 22)
+    await report(hass, HUMIDITY, 70 if new else GONE)
+    await start(hass, indoor="10", **{CONF_INDOOR_HUMIDITY_THRESHOLD: 60.0}, **chosen)
+    await automate(hass, {**HOME, "phone": await add_phone(hass)})
+    await rate_new_recommendations(hass, 3)
+    pushed.clear()
+
+    await advance(hass, recorded_time, timedelta(minutes=5))
+    await set_indoor(hass, CLEAN)
+    await set_indoor(hass, HIGH)
+    await press(hass, RESET)
 
     assert state(hass).state == "ventilate"
     assert state(hass, FEEDBACK).state == ("active" if new else "already_rated")

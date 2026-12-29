@@ -531,8 +531,28 @@ def test_lines_fit_a_narrow_tile(humidity: float, continuing: bool) -> None:
         ({"indoor": 10, "indoor_humidity": OLD_HUMIDITY}, False, False),
         ({"indoor": 10, "indoor_temperature": OLD_TEMPERATURE}, False, False),
         ({"indoor": 10, "outdoor_humidity": None}, False, False),
-        # Without a limit there is no humidity to wait for.
+        # A room that is dry enough has, whatever else is unknown.
+        ({"indoor": 10, "indoor_humidity": 54.9, "outdoor_humidity": None}, True, True),
+        ({"indoor": 10, "indoor_humidity": 55, "outdoor_humidity": None}, True, False),
+        (
+            {"indoor": 10, "indoor_humidity": 59.9, "outdoor_humidity": None},
+            True,
+            False,
+        ),
+        ({"indoor": 10, "indoor_humidity": 60, "outdoor_humidity": None}, False, False),
+        (
+            {
+                "indoor": 10,
+                "indoor_humidity": 50,
+                "indoor_temperature": OLD_TEMPERATURE,
+            },
+            True,
+            True,
+        ),
+        # Without a limit or a sensor it needs there is no humidity to wait for.
         ({"indoor": 10, "limit": None}, True, False),
+        ({"indoor": 10, "indoor_humidity": None}, True, False),
+        ({"indoor": 10, "indoor_temperature": None}, True, False),
         # Without a sensor for PM2.5 humidity is the only reason there is.
         ({"indoor": None, "indoor_humidity": 50}, True, True),
         ({"indoor": None, "indoor_humidity": 68}, False, False),
