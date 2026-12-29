@@ -136,10 +136,57 @@ Home Assistant sends nothing later when it was not running at the chosen time.
 A time in the hour that is left out when the clocks go forward is skipped on
 that day; in the hour that comes twice, the message is sent once.
 
-## Laundry
+## Bring the laundry in
+
+A third blueprint warns you before rain, snow or a storm reaches laundry that
+hangs outside:
+
+> **Bring the laundry in**<br>
+> Rain at 14:00 · 80%
+
+You say that laundry is outside with a toggle. While it is off, nothing is
+sent. It needs SkyLuma 0.5.0 or newer; with an older version no notification
+comes.
+
+1. In **Settings → Devices & services → Helpers**, create a **Toggle**, for
+   example "Laundry outside", and put it on your dashboard. One you already
+   have for laundry will do.
+2. In **Settings → Automations & scenes → Blueprints**, choose **Import
+   blueprint** and enter
+   `https://github.com/IoannisArmamentos/skyluma-ha/blob/main/blueprints/automation/skyluma/bring_laundry_in.yaml`.
+3. Create an automation from it. Pick the **Laundry drying** sensor, the
+   toggle, and the phone with the Home Assistant app.
+4. Optionally change how long before you are told: one hour unless you change it.
+
+Turn the toggle on when you hang laundry out. When you have brought it in, tap
+**It's in** on the notification or turn the toggle off yourself. Both take the
+notification away.
+
+- **It warns of** rain, thunderstorms, freezing rain, snow and the other causes
+  listed under [`bring_in_before`](laundry.md#attributes), by day and by night.
+  Rain counts from a chance of 40 % or an amount of 0.1 mm in an hour. "Rain
+  risk" means that only the chance is that high. It does not warn of darkness,
+  humid air or frost, which only keep laundry from drying; there is an
+  [automation to copy](laundry.md#examples) for those.
+- **The time** is the start of the forecast hour, so the rain can begin at any
+  moment of it. If a new forecast brings rain closer than the time you
+  chose, you are told at once, and also when you hang laundry out shortly
+  before rain.
+- **You are told once.** The same laundry is not announced again within four
+  hours, whether the forecast wavers, another shower follows or Home Assistant
+  restarts. Running the automation by hand counts as a notification too.
+- The notification is not changed when the forecast changes later.
+
+It is a forecast for an area of several kilometres: a local shower can come
+without a warning. Without a usable forecast nothing is sent.
+
+Use one automation for each phone, with the same toggle. The button on one
+phone then clears the notification on all of them.
+
+## When laundry can go out
 
 [Laundry drying](laundry.md#examples) has two automations to copy: when laundry
-can go out, and when to take it in.
+can go out, and when it dries no more.
 
 ## Motorcycle riding
 

@@ -111,6 +111,8 @@ async def test_state_and_attributes(
         "tomorrow_summary": (
             "Start between 07:00 and 13:00 · Not ideal: humid, cool air"
         ),
+        "bring_in_before": None,
+        "bring_in_summary": None,
         "reasons": ["dark"],
         "current_conditions": "less_favourable",
         "current_reasons": ["cold_air", "humidity", "low_sun"],

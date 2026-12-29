@@ -8,11 +8,12 @@ from .activity import ActivityPlan, summarize
 from .explanation import (
     PHRASES,
     Units,
+    bring_laundry_in,
     explain_laundry,
     laundry_on,
     summarize_laundry,
 )
-from .laundry import LaundryPlan, plan_laundry
+from .laundry import LaundryPlan, first_to_spoil, plan_laundry
 from .motorcycle import (
     MotorcyclePlan,
     Precipitation,
@@ -50,9 +51,11 @@ __all__ = [
     "Units",
     "VentilationPlan",
     "Window",
+    "bring_laundry_in",
     "explain_laundry",
     "explain_motorcycle",
     "explain_ventilation",
+    "first_to_spoil",
     "laundry_on",
     "motorcycle_on",
     "plan_laundry",

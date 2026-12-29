@@ -1,6 +1,6 @@
 """Sensors with the outdoor conditions SkyLuma reports for a location."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, override
@@ -276,6 +276,8 @@ class ActivitySensorEntityDescription(SensorEntityDescription):
     summary_fn: Callable[[SkyLumaContext], str]
     explanation_fn: Callable[[SkyLumaContext], str]
     days_fn: Callable[[SkyLumaContext], dict[str, str | None]]
+    # What only this activity has to tell.
+    own_fn: Callable[[SkyLumaContext], Mapping[str, Any]] = lambda _: {}
 
 
 ACTIVITIES: tuple[ActivitySensorEntityDescription, ...] = (
@@ -286,6 +288,7 @@ ACTIVITIES: tuple[ActivitySensorEntityDescription, ...] = (
         summary_fn=lambda context: context.laundry_summary,
         explanation_fn=lambda context: context.laundry_explanation,
         days_fn=lambda context: context.laundry_days,
+        own_fn=lambda context: context.laundry_outside,
     ),
     ActivitySensorEntityDescription(
         key=MOTORCYCLE_KEY,
@@ -558,7 +561,14 @@ class ActivitySensor(SkyLumaEntity, SensorEntity):
 
     entity_description: ActivitySensorEntityDescription
     _unrecorded_attributes = frozenset(
-        {"summary", "explanation", "today_date", "today_summary", "tomorrow_summary"}
+        {
+            "summary",
+            "explanation",
+            "today_date",
+            "today_summary",
+            "tomorrow_summary",
+            "bring_in_summary",
+        }
     )
 
     def __init__(
@@ -608,6 +618,7 @@ class ActivitySensor(SkyLumaEntity, SensorEntity):
             "summary": self.entity_description.summary_fn(self._snapshots),
             "explanation": self.entity_description.explanation_fn(self._snapshots),
             **self.entity_description.days_fn(self._snapshots),
+            **self.entity_description.own_fn(self._snapshots),
             **summary,
         }
 

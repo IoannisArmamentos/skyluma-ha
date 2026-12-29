@@ -869,6 +869,21 @@ hour or a day begins. A run with the same local date and minute as the last one
 is the repeated hour of a change of the clocks and is left out. The tag of its
 message is made of the automation's own ID, so nothing else can replace it.
 
+### Laundry that is outside
+
+`bring_in_before` and `bring_in_summary` of the laundry sensor (`first_to_spoil()`,
+`bring_laundry_in()`) name the first hour whose rating holds a reason that spoils
+laundry. They add no limit of their own. `reasons` and `summary` cannot stand
+in for them: an hour that is dark or humid hides the rain that follows.
+
+The blueprint `bring_laundry_in.yaml` keeps nothing itself. That laundry is outside
+is the user's toggle, and that it was told is the automation's
+`last_triggered`, which Home Assistant keeps across a restart. Its checks are
+therefore conditions of the automation and not of an action: a run that they
+stop does not count. Laundry is other laundry when the toggle was turned on
+after the last run. A restart renews the time of that change as well, but then
+the automation itself is as new.
+
 ### Units and colours
 
 Wind, visibility and the other values are worded in the units Home Assistant
@@ -1512,7 +1527,9 @@ application's answers. `tests/test_laundry_sensor.py` and
 and attributes, following the clock without a request, an old forecast, both
 sources and the unit system. `tests/test_good_times_blueprint.py` runs the
 daily message: either day at any time of the day, silence, zones, changes of the
-clocks, restarts and several locations. The automations of the two pages are run as they
+clocks, restarts and several locations. `tests/test_bring_laundry_in_blueprint.py`
+runs the warning to bring laundry in: when it comes, that it comes once, and the
+toggle. The automations of the two pages are run as they
 are written there.
 
 The dashboard card is tested in `tests/frontend/card.test.mjs` with the test
