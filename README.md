@@ -334,7 +334,8 @@ Reloading the integration does not get data sooner.
   Elsewhere the pollen sensors stay *Unknown*.
 - **The ventilation recommendation looks at PM2.5, temperature and, if you
   set a limit, humidity.** Wind, rain, CO₂, noise and security are not
-  considered. It does not detect or prevent mould.
+  considered. The SkyLuma card adds a warning when storms, wind, rain or other
+  pollutants speak against it. It does not detect or prevent mould.
 - **The ventilation conditions judge the outdoor air only.** Whether a room needs
   ventilating takes an indoor sensor.
 - **Laundry drying uses fixed rules of thumb.** Its limits cannot be changed,

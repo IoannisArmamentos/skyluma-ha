@@ -1305,6 +1305,8 @@ the planner and the wording, and differs in this:
   unfavourable: otherwise a cold winter would have no time for months. So that it
   cannot be mistaken for advice, such a time is only in the line about its day,
   labelled and with its reason.
+- **Hours of the day are whole ones** (`by_day()`): an hour from 21:30 to 22:30 is not
+  suggested. Laundry and riding go by the start of the hour, like the application.
 - **Without a favourable time a day has its best two hours** (`times_on()`, from
   the runs `spells_on()` gives). The longest run, which the planner ranks first,
   would be the whole cold day.
@@ -1368,7 +1370,7 @@ Renaming one of these, or changing what it means, breaks the card.
 | --- | --- |
 | `ventilation_recommendation` | State; attributes `summary`, `explanation`, `indoor_sensor_problem`, `indoor_pm25`, `outdoor_pm25` and `outdoor_temperature` with `…_status`, `outdoor_pm25_kind`, `weather_provider` |
 | `laundry_drying`, `motorcycle_riding` | State; attributes `summary`, `explanation`, `today_summary`, `tomorrow_summary`, the translation of `current_conditions` for "not enough data" |
-| `ventilation_conditions` | State; attributes as for laundry and riding. In place of the advice while `indoor_sensor_problem` is `not_configured`, otherwise only its two days among the details of the advice |
+| `ventilation_conditions` | State; attributes as for laundry and riding. In place of the advice while `indoor_sensor_problem` is `not_configured`, otherwise its two days are among the details of the advice. While the advice is `ventilate` and this is `less_favourable` or `unfavourable`, its state, `summary` and `explanation` are shown as a warning and the advice is amber |
 | `feedback_status` | State; attributes `ratings`, `ratings_needed`, `recommended_at` |
 | `too_cold` | Names the location in `skyluma.rate_too_cold` |
 | `min_outdoor_temperature` | State, shown after the rating that raised it |

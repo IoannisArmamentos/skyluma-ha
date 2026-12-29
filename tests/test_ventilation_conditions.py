@@ -152,6 +152,26 @@ async def test_it_follows_the_measurements_of_the_recommendation(
     )
 
 
+@pytest.mark.parametrize(
+    "bad", [{"icon": "95"}, {"windGusts": 19.0}, {"europeanAqiCategory": "very-poor"}]
+)
+async def test_the_advice_does_not_know_what_else_is_bad_outdoors(
+    hass: HomeAssistant, server: Server, bad: dict[str, Any]
+) -> None:
+    """Both states are told apart, and the card shows them together."""
+    index = "europeanAqiCategory" in bad
+    if index:
+        for reading in (server.environment["current"], *server.environment["hourly"]):
+            reading.update(bad)
+    await set_indoor(hass, "80")
+    changed = {} if index else {f"h{at}": bad for at in range(-3, 48)}
+    await begin(hass, server, {CONF_INDOOR_PM25: INDOOR}, **changed)
+    assert state(hass, ADVICE).state == "ventilate"
+    assert state(hass, CONDITIONS).state == "unfavourable"
+    assert state(hass, CONDITIONS).attributes["summary"]
+    assert state(hass, CONDITIONS).attributes["today_summary"] is None
+
+
 @pytest.mark.parametrize("silent", [STATE_UNAVAILABLE, STATE_UNKNOWN, "broken"])
 async def test_a_silent_sensor_changes_the_advice_alone(
     hass: HomeAssistant, server: Server, silent: str

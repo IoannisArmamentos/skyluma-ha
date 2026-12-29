@@ -510,6 +510,10 @@ class Explainer:
                 return True
         return not held
 
+    def _none(self, plan: Plan) -> str:
+        """Return which phrase says that there is no suitable time."""
+        return "none_uncertain" if self._uncertain(plan) else "none"
+
     def _best(self, plan: Plan) -> list[str]:
         if (best := plan.best) is not None:
             sentences = [self._suggested("best", best, plan)]
@@ -525,7 +529,7 @@ class Explainer:
         end = plan.hours[-1].time + HOUR
         sentences = [
             self._say(
-                "none_uncertain" if self._uncertain(plan) else "none",
+                self._none(plan),
                 hours=self._hours(plan.minimum),
                 start=self._hour_of_day(SUGGESTED_FROM),
                 end=self._hour_of_day(SUGGESTED_UNTIL),

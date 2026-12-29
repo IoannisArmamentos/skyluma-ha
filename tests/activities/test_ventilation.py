@@ -1,6 +1,7 @@
 """The outdoor air for ventilating: rules, times, missing data, clocks and words."""
 
 from datetime import UTC, datetime, timedelta
+import re
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -397,6 +398,79 @@ def test_a_forecast_that_begins_later() -> None:
     assert line(skip=(0, 1)) == "Partial forecast · Good from 15:00"
 
 
+COLD: dict[str, Any] = {"temperature": 5.0}
+RULED_OUT = "No favourable time between 06:00 and 22:00 in the forecast"
+NOT_RULED_OUT = "does not have the data to rule one out"
+
+
+@pytest.mark.parametrize(
+    ("gap", "hours"),
+    [
+        *((gap, hours) for gap in ("skip", "no_air") for hours in ((0,), (0, 1), (1,))),
+        # Without its weather the last hour is no gap: the forecast ends there.
+        ("no_air", (47,)),
+    ],
+)
+def test_no_time_is_ruled_out_where_data_is_missing(
+    gap: str, hours: tuple[int, ...]
+) -> None:
+    """Also when it is missing before the first hour there is, or at the end."""
+    given: dict[str, Any] = {gap: hours}
+    said = text(every=COLD, **given)
+    assert NOT_RULED_OUT in said
+    assert RULED_OUT not in said
+
+
+def test_hours_of_the_night_that_are_missing_hide_nothing() -> None:
+    # From 02:00 to 04:00.
+    said = text(every=COLD, skip=(13, 14))
+    assert RULED_OUT in said
+    assert NOT_RULED_OUT not in said
+
+
+def test_a_missing_present_hour_is_said_in_words() -> None:
+    said = text(every=COLD, skip=(0, 1))
+    assert said.startswith(
+        "Not enough data to judge the outdoor conditions this hour: the forecast "
+        "does not cover it."
+    )
+    assert "1 hours" not in said
+
+
+@pytest.mark.parametrize("minutes", [1, 20, 59])
+@pytest.mark.parametrize("gap", [None, 4])
+def test_the_rest_of_a_favourable_hour_is_not_denied(
+    minutes: int, gap: int | None
+) -> None:
+    """Too short to be suggested, but favourable until it ends."""
+    now = START + timedelta(minutes=minutes)
+    given: dict[str, Any] = {
+        "every": COLD,
+        "h0": {"temperature": 18.0},
+        "skip": () if gap is None else (gap,),
+    }
+    assert line(now, **given) == "Good outdoor air · Until 14:00"
+    said = text(now, **given)
+    assert said.startswith("Outdoor conditions are favourable for ventilating this")
+    assert "No favourable time" not in said
+    assert "No later favourable time between 06:00 and 22:00" in said
+    assert (NOT_RULED_OUT in said) is (gap is not None)
+    # Nor is a colder time offered for a day that is favourable right now.
+    today, tomorrow = days(now, **given)
+    assert today is None
+    assert tomorrow is not None
+    assert tomorrow.startswith("Less favourable")
+    found = summarize(plan(now, **given))
+    assert found["best_start"] is found["next_start"] is None
+    assert found["suitable_until"] == START + HOUR
+
+
+def test_a_whole_favourable_hour_is_suggested() -> None:
+    given: dict[str, Any] = {"every": COLD, "h0": {"temperature": 18.0}}
+    assert days(START, **given)[0] == "Favourable until 14:00"
+    assert "Best outdoor conditions" in text(START, **given)
+
+
 def test_optional_checks_that_were_not_made_are_named() -> None:
     missing = {
         "europeanAqiCategory": None,
@@ -442,7 +516,7 @@ def test_the_night_is_rated_and_not_suggested() -> None:
         (
             "Asia/Kolkata",
             datetime(2026, 11, 15, 2, tzinfo=UTC),
-            ["Favourable until 22:30", "Favourable 06:30\N{EN DASH}22:30"],
+            ["Favourable until 21:30", "Favourable 06:30\N{EN DASH}21:30"],
         ),
         # In summer on the other side of the date line.
         (
@@ -472,6 +546,54 @@ def test_without_a_named_zone_the_offset_counts_then_home_assistants() -> None:
     now = START + timedelta(minutes=10)
     assert days(zone=None, offset=-8 * 3600)[0] == "Favourable 06:00\N{EN DASH}22:00"
     assert plan(now, zone=None, offset=None, local_zone=KOLKATA).zone is KOLKATA
+
+
+@pytest.mark.parametrize(
+    ("zone", "first", "last"),
+    [
+        ("Asia/Kolkata", "06:30", "21:30"),
+        ("Asia/Kathmandu", "06:45", "21:45"),
+        ("Australia/Adelaide", "06:30", "21:30"),
+        ("America/St_Johns", "06:30", "21:30"),
+        ("Asia/Dubai", "06:00", "22:00"),
+    ],
+)
+def test_an_hour_must_lie_wholly_within_the_day(
+    zone: str, first: str, last: str
+) -> None:
+    """Also where hours of the forecast begin at half past or a quarter to."""
+    found = plan(zone=zone)
+    assert found.plan is not None
+    local = ZoneInfo(zone)
+    windows = found.plan.windows
+    assert windows
+    for window in windows:
+        start, end = window.start.astimezone(local), window.end.astimezone(local)
+        assert start.date() == end.date()
+        assert f"{end:%H:%M}" <= last <= "22:00"
+        assert window.end - max(window.start, NOW) >= HOUR
+        assert window.start <= NOW or f"{start:%H:%M}" >= first >= "06:00"
+    assert days(zone=zone)[1] == f"Favourable {first}\N{EN DASH}{last}"
+    # The least bad time of a cold day keeps to the same hours. The mildest
+    # ones are just before the night.
+    mild = {
+        f"h{at}": {"temperature": 11.0}
+        for at in range(48)
+        if (START + at * HOUR).astimezone(local).hour in (21, 22, 23)
+    }
+    for said in filter(None, days(zone=zone, every={"temperature": 5.0}, **mild)):
+        assert said.startswith("Less favourable")
+        assert max(re.findall(r"\d\d:\d\d", said)) <= last
+
+
+def test_the_last_hours_of_the_day_give_no_time_after_ten() -> None:
+    """At 21:40 in Kolkata the hour from 21:30 is rated, and not suggested."""
+    now = datetime(2026, 11, 15, 16, 10, tzinfo=UTC)
+    given: dict[str, Any] = {"start": now.replace(minute=0), "zone": "Asia/Kolkata"}
+    found = plan(now, **given).plan
+    assert found is not None
+    assert found.start.level is Level.FAVOURABLE
+    assert days(now, **given)[0] is None
 
 
 @pytest.mark.parametrize(

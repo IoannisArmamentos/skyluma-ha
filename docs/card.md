@@ -72,6 +72,12 @@ button **Choose a sensor**.
 With a sensor, also while it is silent, the recommendation stands there as always. Its
 details then have the times in the forecast that suit ventilating.
 
+The recommendation goes by PM2.5, temperature and humidity only. When it says to
+ventilate while the conditions are not favourable, for example in a thunderstorm, strong
+gusts or very poor air, it is amber instead of green and has a warning below it:
+**Outdoors now** with the conditions and their main reason. The details explain
+them. This needs the **Ventilation conditions** entity to be enabled.
+
 ### Feedback
 
 **It was too cold** appears only while a rating counts. For an hour after a

@@ -44,6 +44,17 @@ ENGLISH: Mapping[str, str] = {
         "No favourable time between {start} and {end} was found, but the forecast, "
         "which ends {day} at {time}, does not have the data to rule one out."
     ),
+    # While the present hour is favourable, but too little is left of it.
+    "none_later": (
+        "No later favourable time between {start} and {end} in the forecast, which "
+        "ends {day} at {time}."
+    ),
+    "none_later_uncertain": (
+        "No later favourable time between {start} and {end} was found, but the "
+        "forecast, which ends {day} at {time}, does not have the data to rule one "
+        "out."
+    ),
+    "missing_forecast": "the forecast does not cover it",
     # What this never says otherwise.
     "outdoors_only": (
         "This is about the outdoor air only, not about whether your rooms need "
@@ -143,9 +154,21 @@ class _Explainer(Explainer):
 
     def _uncertain(self, plan: Plan) -> bool:
         """Return whether hours that are missing or unknown could be favourable."""
-        first, last = plan.hours[0].time, plan.hours[-1].time
-        whole = (last - first) // HOUR + 1 == len(plan.hours)
-        return not whole or plan.unknown_hours > 0 or plan.hours_considered == 0
+        rated = {hour.time: hour for hour in plan.hours}
+        # Also the hours from now on that are missing before the first one.
+        moment = plan.hours[-1].time
+        while moment + HOUR > self._now:
+            hour = rated.get(moment)
+            unknown = hour is None or hour.level is Level.UNKNOWN
+            if unknown and rules.by_day(moment, self._zone):
+                return True
+            moment -= HOUR
+        return plan.hours_considered == 0
+
+    def _none(self, plan: Plan) -> str:
+        if plan.start.level is not Level.FAVOURABLE:
+            return super()._none(plan)
+        return "none_later_uncertain" if self._uncertain(plan) else "none_later"
 
     def _brief_name(self, finding: Finding) -> str:
         if finding.kind not in ("pm25", "cold_air", "heat") or finding.value is None:

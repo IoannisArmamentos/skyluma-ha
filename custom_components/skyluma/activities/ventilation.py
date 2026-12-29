@@ -32,7 +32,7 @@ to every household, and no reason to recommend anything either.
 """
 
 from dataclasses import dataclass, replace
-from datetime import UTC, date, datetime, timedelta, tzinfo
+from datetime import UTC, date, datetime, time as clock, timedelta, tzinfo
 from typing import Final
 
 from ..context import (
@@ -53,6 +53,8 @@ from .activity import ActivityPlan, read_forecast
 from .motorcycle import judge_air_quality
 from .plan import (
     HOUR,
+    SUGGESTED_FROM,
+    SUGGESTED_UNTIL,
     Finding,
     HourVerdict,
     Level,
@@ -95,6 +97,20 @@ class VentilationPlan(ActivityPlan):
 
     minimum: timedelta = MINIMUM
     thresholds: VentilationThresholds
+
+
+def by_day(time: datetime, zone: tzinfo) -> bool:
+    """Return whether the hour from `time` lies wholly in the suggested hours.
+
+    Where the offset from UTC is no whole number of hours, an hour that begins
+    before 22:00 can end after it.
+    """
+    start, end = time.astimezone(zone), (time + HOUR).astimezone(zone)
+    return (
+        start.date() == end.date()
+        and start.hour >= SUGGESTED_FROM
+        and end.time() <= clock(SUGGESTED_UNTIL)
+    )
 
 
 def rate_hour(  # noqa: PLR0912, PLR0913 - one rule after the other
@@ -241,7 +257,7 @@ def plan_ventilation(  # noqa: PLR0913 - the forecasts, the clock and two zones
                 temperature=temperature,
                 air_quality=air,
                 thresholds=thresholds,
-                night=hour.night,
+                night=not by_day(hour.time, forecast.zone),
             )
         )
     plan = plan_windows(hours, now=now, minimum=MINIMUM, any_hour=True)
@@ -268,14 +284,21 @@ def times_on(
     """Return the favourable times of a day, best first, or one less favourable.
 
     Without a favourable time it is the two hours with the fewest kinds of
-    drawback, then the least cold or hot ones, then the first.
+    drawback, then the least cold or hot ones, then the first. None is named
+    for today while less than an hour is left of a favourable one.
     """
     favourable = tuple(
         window
         for window in windows_on(plan, day, now=now, zone=zone)
         if window.level is Level.FAVOURABLE
     )
-    if favourable:
+    current = plan.start.current
+    if favourable or (
+        current is not None
+        and current.fits
+        and current.level is Level.FAVOURABLE
+        and day == now.astimezone(zone).date()
+    ):
         return favourable
 
     def drawbacks(window: Window) -> tuple[int, float]:

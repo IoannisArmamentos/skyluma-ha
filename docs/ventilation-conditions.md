@@ -44,7 +44,9 @@ temperature and your minimum, such as "8 °C, below 12 °C minimum".
 ## Times
 
 Times are at least one hour long, between 06:00 and 22:00 at the location, within the
-forecast of about 48 hours. They follow the location's time zone, also across
+forecast of about 48 hours. They are made of whole forecast hours. Where these begin at
+half past or a quarter to, as in India or Nepal, only those that lie wholly between
+06:00 and 22:00 count: 06:30 to 21:30 in India. They follow the location's time zone, also across
 a change of the clocks.
 
 - **Favourable times** are ranked longer first, then earlier. Only these are in
@@ -64,12 +66,16 @@ the two can differ:
 
 | Recommendation | Ventilation conditions | Because |
 | --- | --- | --- |
+| Ventilate briefly | Less favourable or Unfavourable | A storm, strong wind, heavy rain, heat or another pollutant: the recommendation goes by PM2.5, temperature and humidity only. |
 | No action needed | Favourable | The air outside is good, and your rooms do not need it. |
 | Do not ventilate | Less favourable | It is colder outside than your minimum. |
 | Do not ventilate | Favourable | Only with a limit for indoor humidity: the outdoor air is more humid than your rooms. |
 | Insufficient data | any | No indoor sensor is selected, or it is silent. |
 
-When they differ, follow the recommendation.
+*Favourable* is no reason to ventilate against the recommendation. The other way round,
+take the conditions into account when they are not favourable. The SkyLuma card then
+shows them as a warning in the recommendation itself. The state of the recommendation
+and its [notification](notifications.md) do not have this warning.
 
 On the [SkyLuma card](card.md) the conditions stand in place of the recommendation
 while no indoor sensor is selected. With one, the times are in the details of the
@@ -85,7 +91,7 @@ recommendation.
 - A missing or unknown hour ends a time. It is never bridged.
 - The index, gusts, precipitation and the weather type are optional. A check that
   was not made is named in `not_checked` and in the texts.
-- When no favourable time is found and hours are missing, the explanation says that
+- When no favourable time is found and hours between 06:00 and 22:00 are missing, the explanation says that
   the forecast does not have the data to rule one out.
 
 ## Attributes
@@ -95,7 +101,7 @@ recommendation.
 | `summary` | One line: the main reason, then until when it stays favourable or when it is next, such as "Good outdoor air · Until 19:00". Not stored in the history. |
 | `explanation` | The state, the reasons and the best time in sentences. Not stored in the history. |
 | `today_date` | The date of today at the location. Not stored in the history. |
-| `today_summary`, `tomorrow_summary` | The times of that day, such as "Favourable 06:00–08:00 and 16:00–22:00" (the two best ones) or "Less favourable 14:00–16:00 · 9 °C, below 12 °C minimum". Empty when there are none. Not stored in the history. |
+| `today_summary`, `tomorrow_summary` | The times of that day, such as "Favourable 06:00–08:00 and 16:00–22:00" (the two best ones) or "Less favourable 14:00–16:00 · 9 °C, below 12 °C minimum". Empty when there are none, and for today while less than an hour is left of its only favourable time: `summary` has that. Not stored in the history. |
 | `reasons`, `current_reasons` | Why the state is what it is, as the codes above, `missing_pm25`, `missing_temperature`, `forecast_incomplete` or `no_forecast`. `current_reasons` also has the less important ones. |
 | `current_conditions` | The same as the state, with `unknown` as a value. |
 | `suitable_until` | Until when the hours from now on are all favourable. Empty when the present hour is not. |
