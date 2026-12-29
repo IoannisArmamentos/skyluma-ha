@@ -16,6 +16,7 @@ from custom_components.skyluma.adaptation import (
     airing,
     feedback_view,
     rebase,
+    recover,
     reset,
     submit_too_cold,
     track,
@@ -192,6 +193,46 @@ def test_reason_is_not_stored() -> None:
 
     restored = AdaptationState.from_dict(state.as_dict())
     assert airing(restored, minutes(1)) == Airing(for_humidity=False)
+
+
+# The indoor air recovers
+
+
+def test_recovered_air_ends_an_interrupted_recommendation_for_good() -> None:
+    state = track(START, Verdict.VENTILATE, minutes(0))
+    # While ventilating is recommended there is nothing to end.
+    assert recover(state) is state
+
+    state = recover(track(state, Verdict.INSUFFICIENT_DATA, minutes(5)))
+
+    assert airing(state, minutes(5)) is None
+    assert recover(state) is state
+    assert number(track(state, Verdict.VENTILATE, minutes(6))) == 2
+
+
+@pytest.mark.parametrize("recovered", [False, True])
+@pytest.mark.parametrize("stored", [False, True])
+@pytest.mark.parametrize("lowered_by", ["reset", "rebase"])
+def test_lowered_minimum_brings_back_only_what_has_not_recovered(
+    recovered: bool, stored: bool, lowered_by: str
+) -> None:
+    state = rate(rate(rate(START, 10), 20), 30)
+    state = track(state, Verdict.DO_NOT_VENTILATE, minutes(32))
+    if recovered:
+        state = recover(state)
+    if stored:
+        state = AdaptationState.from_dict(state.as_dict())
+
+    if lowered_by == "reset":
+        state = reset(state, now=minutes(40))
+    else:
+        state = rebase(state, 11.0, now=minutes(40))
+    state = track(state, Verdict.VENTILATE, minutes(41))
+
+    assert number(state) == (4 if recovered else 3)
+    assert status(state, 41) is (
+        FeedbackStatus.ACTIVE if recovered else FeedbackStatus.ALREADY_RATED
+    )
 
 
 # The heat outside, while the room's temperature is not known

@@ -59,6 +59,7 @@ from .adaptation import (
     airing,
     feedback_view,
     rebase,
+    recover,
     reset,
     submit_too_cold,
     track,
@@ -468,6 +469,11 @@ class SkyLumaContext:
                 for_humidity=current is not None and current.for_humidity
             ),
         )
+        current = self.adaptation.recommendation
+        if current is not None and self.decision.has_recovered(
+            for_humidity=current.for_humidity
+        ):
+            self.adaptation = recover(self.adaptation)
         # Made from the snapshot, never the other way round: nothing the
         # weather entity shows can reach the decision.
         self.weather = self.weather_at(self.snapshot.created_at)

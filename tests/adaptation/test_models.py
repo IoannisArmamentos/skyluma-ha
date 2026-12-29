@@ -131,6 +131,7 @@ def _changed(path: tuple[Any, ...], value: Any) -> dict[str, Any]:
         _changed(("recommendation", "number"), True),
         _changed(("recommendation", "number"), ...),
         _changed(("recommendation", "resumable"), "yes"),
+        _changed(("recommendation", "recovered"), "yes"),
         _changed(("recommendation", "started_at"), "yesterday"),
         _changed(("recommendation", "started_at"), "2026-12-26T12:00:00"),
         _changed(("recommendation", "ended_at"), 12),
@@ -144,6 +145,12 @@ def _changed(path: tuple[Any, ...], value: Any) -> dict[str, Any]:
 def test_damaged_state_is_rejected_as_a_whole(data: Any) -> None:
     with pytest.raises(ValueError, match="Invalid adaptation state"):
         AdaptationState.from_dict(data)
+
+
+def test_state_written_before_recovery_was_remembered_is_read() -> None:
+    data = _changed(("recommendation", "recovered"), ...)
+
+    assert AdaptationState.from_dict(data) == FULL
 
 
 # Damaged data

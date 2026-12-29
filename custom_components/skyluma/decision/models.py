@@ -291,6 +291,33 @@ class Decision:
             and humidity >= limit - HUMIDITY_RELEASE
         )
 
+    def has_recovered(self, *, for_humidity: bool) -> bool:
+        """Return whether the indoor air no longer calls for ventilation.
+
+        `for_humidity` says what called for it. Humidity is then compared with
+        the limits at which such advice ends, and a missing reading tells nothing.
+        """
+        limit, drier_by = self.thresholds.indoor_humidity, self.moisture_difference
+        humidity = self.indoor_humidity.value
+        humid: bool | None = None
+        # The difference is known only with a fresh reading of the humidity.
+        if limit is not None and humidity is not None and drier_by is not None:
+            humid = (
+                humidity >= limit - HUMIDITY_RELEASE
+                and drier_by >= MOISTURE_MARGIN_CONTINUING
+                if for_humidity
+                else humidity >= limit and drier_by >= MOISTURE_MARGIN
+            )
+        if for_humidity or self.indoor_pm25.reason is Reason.NOT_CONFIGURED:
+            return humid is False
+        pm25 = self.indoor_pm25
+        return (
+            pm25.is_fresh
+            and pm25.value is not None
+            and pm25.value < self.thresholds.indoor_pm25
+            and not humid
+        )
+
     @property
     def humidity_unchecked(self) -> bool:
         """Return whether PM2.5 alone said that nothing is to be done."""

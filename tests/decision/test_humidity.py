@@ -513,3 +513,39 @@ def test_lines_fit_a_narrow_tile(humidity: float, continuing: bool) -> None:
             )
         )
         assert len(said) <= 42
+
+
+# When the air has recovered
+
+
+@pytest.mark.parametrize(
+    ("given", "from_pm25", "from_humidity"),
+    [
+        ({"indoor": 10}, False, False),
+        ({"indoor": 40, "indoor_humidity": 50}, False, True),
+        ({"indoor": 24.9, "indoor_humidity": 50}, True, True),
+        # Between the limits to begin and to end only advice that began goes on.
+        ({"indoor": 10, "indoor_humidity": 57}, True, False),
+        # What is unknown has not recovered, and PM2.5 does not wait for humidity.
+        ({"indoor": OLD_PM25, "indoor_humidity": 50}, False, True),
+        ({"indoor": 10, "indoor_humidity": OLD_HUMIDITY}, True, False),
+        ({"indoor": 10, "limit": None}, True, False),
+        # Without a sensor for PM2.5 humidity is the only reason there is.
+        ({"indoor": None, "indoor_humidity": 50}, True, True),
+        ({"indoor": None, "indoor_humidity": 68}, False, False),
+        ({"indoor": None, "indoor_humidity": OLD_HUMIDITY}, False, False),
+        # The outdoor data takes no part in whether PM2.5 has fallen.
+        (
+            {"indoor": 10, "outdoor": OLD_OUTDOOR_PM25, "indoor_humidity": 50},
+            True,
+            True,
+        ),
+    ],
+)
+def test_air_has_recovered_when_nothing_calls_for_ventilation(
+    given: dict[str, Any], from_pm25: bool, from_humidity: bool
+) -> None:
+    decision = judge(**given)
+
+    assert decision.has_recovered(for_humidity=False) is from_pm25
+    assert decision.has_recovered(for_humidity=True) is from_humidity

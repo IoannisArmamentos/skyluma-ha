@@ -236,7 +236,8 @@ What counts as a recommendation:
   rated once.
 - If data is lost for up to an hour, for instance while a sensor is offline
   or Home Assistant restarts, and the state then returns to *Ventilate
-  briefly*, it is still the same recommendation.
+  briefly*, it is still the same recommendation. If the indoor air was seen to
+  recover in the meantime, the next one is new.
 - When indoor PM2.5 reaches its limit during a recommendation because of
   humidity, that is a new recommendation.
 - When it gets too hot outside the recommendation ends, and a later one is new.
@@ -258,7 +259,8 @@ Limits and interaction with the configuration:
 - Each configured location learns on its own.
 - A recommendation counts once. Resetting, or changing the configured minimum,
   does not make a recommendation you already rated rateable again, also not
-  when the reset itself brings the same advice back within an hour.
+  when the reset itself brings the same advice back within an hour. If the indoor
+  air had recovered and got worse again since, that is a new recommendation.
 
 The count, the learned value and a log of the latest 50 changes (time, previous
 value, new value, reason) are stored in Home Assistant's own storage. They

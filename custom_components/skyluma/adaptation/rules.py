@@ -69,16 +69,11 @@ def _next(
         or (current.for_humidity and humidity is None)
     )
     if current.ended_at is None:
-        return replace(
-            current,
-            ended_at=now,
-            resumable=interrupted,
-            for_humidity=current.for_humidity and interrupted,
-        )
+        return replace(current, ended_at=now, resumable=interrupted)
     if interrupted:
         return current
     # Conditions changed while the data was back: it will not resume.
-    return replace(current, resumable=False, for_humidity=False)
+    return replace(current, resumable=False)
 
 
 def track(
@@ -106,6 +101,20 @@ def track(
     if recommendation == state.recommendation:
         return state
     return replace(state, recommendation=recommendation)
+
+
+def recover(state: AdaptationState) -> AdaptationState:
+    """Return the state after the indoor air no longer called for ventilation.
+
+    A recommendation that has ended is then over for good, whatever ended it and
+    whatever was missing: air that gets bad again is another episode.
+    """
+    current = state.recommendation
+    if current is None or current.ended_at is None or current.recovered:
+        return state
+    return replace(
+        state, recommendation=replace(current, resumable=False, recovered=True)
+    )
 
 
 def airing(state: AdaptationState, now: datetime) -> Airing | None:
@@ -206,13 +215,15 @@ def _continuing(state: AdaptationState) -> Recommendation | None:
 
     Raising the minimum may have ended the recommendation that was just rated.
     If lowering it brings the same advice back shortly afterwards, that is the
-    same recommendation and not a new one to rate.
+    same recommendation and not a new one to rate. Bad air that came after the
+    air had recovered is not the same.
     """
     recommendation = state.recommendation
     if (
         recommendation is not None
         and recommendation.ended_at is not None
         and recommendation.number == state.last_rated
+        and not recommendation.recovered
     ):
         return replace(recommendation, resumable=True)
     return recommendation

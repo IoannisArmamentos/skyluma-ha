@@ -650,6 +650,7 @@ of changes. Every rule takes a state and returns a new one.
 | --- | --- |
 | `track(state, verdict, now)` | Follows the recommendation, see below. |
 | `feedback_view(state, now, maximum)` | Says whether a rating is possible and on what: `active`, `previous`, `already_rated`, `expired`, `no_recommendation` or `limit_reached`, with the times of the recommendation and the end of the time to rate it. |
+| `recover(state)` | Applied when the indoor air no longer calls for ventilation, see below. |
 | `submit_too_cold(state, now, maximum)` | Counts a rating; the third adds 1 °C to the adjustment, sets the count to 0 and logs the change. Raises `FeedbackError` with the status when it is not `active` or `previous`. |
 | `reset(state, now)` | Clears adjustment and count. Logged when the minimum changes. |
 | `rebase(state, baseline, now)` | Applied at setup. A baseline that differs from the stored one clears adjustment and count, and is logged when the minimum changes. |
@@ -677,6 +678,12 @@ has a running number. `track` is called after every decision:
 - `for_humidity` is not stored. After a restart a humidity sensor that reports
   after the PM2.5 sensor starts a new one.
 - A closed recommendation can be rated for one hour.
+- `recover` marks a closed recommendation as `recovered`, and it never resumes
+  then. `Decision.has_recovered` says when: PM2.5 is below its limit and humidity
+  does not call for ventilation either. For a recommendation because of humidity,
+  humidity has to be below the limits at which that advice ends. A missing reading
+  is no recovery. The verdict cannot tell, because outdoor blockers and missing
+  outdoor data are judged before the indoor air.
 
 Rating compares the number of the recommendation with the one rated last, which
 is why a recommendation cannot be counted twice, also not after a reload or a
@@ -684,7 +691,8 @@ restart. The third rating leaves the count at 0 but keeps the rated number.
 `reset` and `rebase` keep it too. Raising the minimum can end the very
 recommendation that was rated; if a reset or a lower baseline brings the same
 advice back within an hour, `reset` and `rebase` have marked it resumable,
-so it continues as the same, already rated recommendation. `reset` does so only
+so it continues as the same, already rated recommendation. Not so when it has
+`recovered`: bad air after that is another episode. `reset` marks it only
 when there is a learned adjustment to remove: otherwise the minimum stays the
 same and did not end the recommendation.
 
@@ -754,7 +762,8 @@ meaning yet. The rules for changes:
   that hold today: options that are not stored use their defaults, and the
   remembered sensor IDs (`indoor_sensor_ids`) are derived again at setup when
   they are missing. An entry from an earlier release therefore works
-  unchanged, and an earlier release ignores the new key.
+  unchanged, and an earlier release ignores the new key. `recovered` in the stored
+  recommendation was added this way after 0.3.0.
 - **Changing or removing a key of the options or entry data** takes a new
   minor version and an `async_migrate_entry` that rewrites it. Home Assistant
   refuses to set up an entry whose major version is newer than the code, so
