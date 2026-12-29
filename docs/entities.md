@@ -53,10 +53,11 @@ and needs no indoor sensor.
   amount, rain probability and gust are those of that whole hour; the
   temperature, the wind, the UV index and the condition are those at its
   start.
-- **With an older SkyLuma server a shower can show one hour late in the
-  condition.** Open-Meteo's code describes rain or snow of the hour before.
-  A current server and Open-Meteo Direct put it on the hour it belongs to. A
-  server from before that correction passes it on unmoved, so the first hour
+- **With an older self-hosted SkyLuma server a shower can show one hour late in
+  the condition.** `skyluma.app` and Open-Meteo Direct are not affected.
+  Open-Meteo's code describes rain or snow of the hour before, and they put it on
+  the hour it belongs to. A self-hosted server from before that correction
+  passes it on unmoved, so the first hour
   of rain may look cloudy and the first dry hour rainy; the amounts and
   probabilities are in the right hour either way.
 - **A day** is a calendar day at the location, also when your Home Assistant

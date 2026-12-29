@@ -32,7 +32,7 @@ nothing. Each recommendation is announced once: not again after a restart
 of Home Assistant, and not again when a sensor reading was missing for up
 to an hour and the same recommendation goes on. While the reading is
 missing the notification is taken away, because "ventilate now" is not
-known then, and the dashboard reads *Not enough data*. It is not sent
+known then, and the recommendation reads *Insufficient data*. It is not sent
 again when the reading returns; the recommendation can still be rated on
 the dashboard.
 
