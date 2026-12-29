@@ -13,7 +13,7 @@ one location the title also names the place. The notification goes away when
 the recommendation ends. The button is left out when the minimum temperature is
 already at its upper limit.
 
-It needs a SkyLuma version newer than 0.3.0. With an older one the notification
+It needs SkyLuma 0.4.0 or newer. With an older version the notification
 comes, but its **Too cold** button counts nothing. Update SkyLuma first, then import
 the blueprint again.
 
