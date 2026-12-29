@@ -40,6 +40,10 @@ tap rates it. A recommendation that has ended can still be rated for an hour.
 The tile then reads **Last time was too cold**, because a rating is about that
 earlier recommendation and not about the present advice.
 
+**Ventilate with caution**, in amber, stands in place of **Ventilate now** while the
+[outdoor conditions](ventilation-conditions.md) are less favourable or unfavourable, for
+example in a thunderstorm. The tile **Outdoors now** below it says why.
+
 A line that is too long for a narrow screen or a large font is cut off at its
 end. The reason comes first, and the details have the rest.
 
@@ -85,9 +89,19 @@ tiles open only the first.
 To keep the old view and only gain the short advice, copy the advice tiles of
 the main view into it and add the details view.
 
+### Adding the outdoor warning to views you already have
+
+An update of the integration does not change your views. Until you change them they go
+on saying **Ventilate now** in green also in a thunderstorm. Replace the YAML of both views
+with that below, or, if you changed yours, copy from the main view the tile
+**Ventilate now** with its new second condition, the tile **Ventilate with caution** and
+the two tiles **Outdoors now**, and from the details the card that begins with
+`{% set c = 'sensor.skyluma_home_ventilation_conditions' %}`. This needs a version of SkyLuma
+with the **Ventilation conditions** sensor, which 0.4.0 does not have yet.
+
 ### Entity IDs
 
-The views name twenty entities: `weather.skyluma_home` and others starting
+The views name twenty-one entities: `weather.skyluma_home` and others starting
 with `sensor.skyluma_home_` or `button.skyluma_home_`. The part after
 `skyluma_` comes from the name of the entry at the time it was added:
 
@@ -139,6 +153,65 @@ sections:
           - condition: state
             entity: sensor.skyluma_home_ventilation_recommendation
             state: ventilate
+          - condition: template
+            value_template: "{{ states('sensor.skyluma_home_ventilation_conditions') not in ['less_favourable', 'unfavourable'] }}"
+        grid_options:
+          columns: 12
+      - type: tile
+        entity: sensor.skyluma_home_ventilation_recommendation
+        name: Ventilate with caution
+        icon: mdi:window-open-variant
+        color: '#d98200'
+        state_content: summary
+        tap_action: *details
+        icon_tap_action: *details
+        visibility:
+          - condition: state
+            entity: sensor.skyluma_home_ventilation_recommendation
+            state: ventilate
+          - condition: state
+            entity: sensor.skyluma_home_ventilation_conditions
+            state:
+              - less_favourable
+              - unfavourable
+        grid_options:
+          columns: 12
+      - type: tile
+        entity: sensor.skyluma_home_ventilation_conditions
+        name: Outdoors now
+        icon: mdi:alert
+        color: '#d98200'
+        state_content:
+          - state
+          - summary
+        tap_action: *details
+        icon_tap_action: *details
+        visibility:
+          - condition: state
+            entity: sensor.skyluma_home_ventilation_recommendation
+            state: ventilate
+          - condition: state
+            entity: sensor.skyluma_home_ventilation_conditions
+            state: less_favourable
+        grid_options:
+          columns: 12
+      - type: tile
+        entity: sensor.skyluma_home_ventilation_conditions
+        name: Outdoors now
+        icon: mdi:alert
+        color: '#db4437'
+        state_content:
+          - state
+          - summary
+        tap_action: *details
+        icon_tap_action: *details
+        visibility:
+          - condition: state
+            entity: sensor.skyluma_home_ventilation_recommendation
+            state: ventilate
+          - condition: state
+            entity: sensor.skyluma_home_ventilation_conditions
+            state: unfavourable
         grid_options:
           columns: 12
       - type: tile
@@ -455,6 +528,21 @@ sections:
           {{ (why.get(states(r)) if state_attr(r, 'indoor_humidity_threshold') is none) or state_attr(r, 'explanation') or 'No recommendation at the moment. It returns by itself when the data source answers.' }}
       - type: markdown
         content: |-
+          {% set c = 'sensor.skyluma_home_ventilation_conditions' %}
+          **Outdoors now: {{ state_translated(c) }}.** The advice above goes by PM2.5, temperature and humidity only. Take the outdoor conditions into account as well.
+
+          {{ state_attr(c, 'explanation') }}
+        visibility:
+          - condition: state
+            entity: sensor.skyluma_home_ventilation_recommendation
+            state: ventilate
+          - condition: state
+            entity: sensor.skyluma_home_ventilation_conditions
+            state:
+              - less_favourable
+              - unfavourable
+      - type: markdown
+        content: |-
           {% set r = 'sensor.skyluma_home_ventilation_recommendation' %}
           {% set m = 'sensor.skyluma_home_minimum_outdoor_temperature' %}
           {% set u = state_attr(m, 'temperature_unit') or '' %}
@@ -604,7 +692,8 @@ sections:
 
 - **Now**: the advice on ventilating, on drying laundry and on the weather for
   riding a motorcycle, and the "It was too cold" tile while a rating is
-  possible. Leave out the tiles of an advice you have no use for.
+  possible. Bad conditions outdoors are named below the advice to ventilate. Leave out
+  the tiles of an advice you have no use for.
 - **Outdoors now** and **Forecast**: temperature, how it feels, humidity, wind
   and the chance of rain in the present hour, then the days ahead.
 - **Air quality and sun**: the European AQI and the UV index with their

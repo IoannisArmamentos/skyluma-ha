@@ -1,8 +1,9 @@
 # SkyLuma for Home Assistant
 
 A Home Assistant custom integration that brings a weather and air-quality
-forecast into Home Assistant and, together with a PM2.5 sensor of your own,
-tells you whether now is a good time to ventilate. The forecast comes from
+forecast into Home Assistant and tells you when the outdoor air suits
+ventilating. Together with a PM2.5 sensor of your own it also tells you whether
+your rooms need it now. The forecast comes from
 [Open-Meteo](https://open-meteo.com/), asked directly or through a
 [SkyLuma](https://skyluma.app) server: you choose for each location.
 
@@ -38,6 +39,8 @@ if it does not appear.
   pollen, dew point, visibility and more) are there to enable if you want them.
 - **A ventilation recommendation** that combines your indoor PM2.5 reading
   with the outdoor forecast and explains itself in a sentence.
+- **Ventilation conditions**: whether the outdoor air suits ventilating, now and
+  over the next two days, without any sensor of your own.
 - **Laundry drying**: whether laundry hung out now would dry, and the best
   time in the forecast to hang it out, from the hourly forecast.
 - **Motorcycle riding**: whether the forecast weather suits riding now, and when
@@ -47,7 +50,7 @@ if it does not appear.
 - **Status entities** that tell whether the data source answers and how old
   the data is.
 
-Each location is one device with 45 entities, 26 of them in use from the start.
+Each location is one device with 46 entities, 27 of them in use from the start.
 [Entities](docs/entities.md) lists them all with their states and attributes.
 
 The integration advises only. It never opens a window or switches a device.
@@ -74,6 +77,23 @@ to the configured value. The rules are fixed; the only thing learned is that
 minimum temperature, and only from those button presses.
 [Ventilation recommendation and feedback](docs/recommendation.md) has the
 details.
+
+### Ventilation conditions
+
+The **Ventilation conditions** sensor rates the outdoor air alone, so it works
+without an indoor sensor. It never says that your rooms need ventilating.
+
+| State | When |
+| --- | --- |
+| Favourable | Outdoor PM2.5 is 15 μg/m³ or less, it is neither too cold nor hot outside, and nothing below applies. |
+| Less favourable | PM2.5 between 15 and 25 μg/m³, colder than your minimum (12 °C), 30 °C or more, poor air, strong gusts or heavy rain. |
+| Unfavourable | PM2.5 of 25 μg/m³ or more, 35 °C or more, very poor air, gusts from 61 km/h (17 m/s) or a thunderstorm. |
+| Unknown | Outdoor PM2.5 or the temperature is missing or too old. |
+
+It names the favourable times of today and tomorrow. On a day without one it names
+the least bad two hours, marked as less favourable and with the reason. The
+recommendation above does not depend on it.
+[Ventilation conditions](docs/ventilation-conditions.md) has the details.
 
 ### Laundry drying
 
@@ -112,7 +132,8 @@ attributes and examples for automations.
 
 ### Indoor sensors
 
-Weather and outdoor air quality need nothing but a location. The recommendation
+Weather, outdoor air quality and the ventilation conditions need nothing but a
+location. The ventilation recommendation
 normally needs **one indoor PM2.5 sensor** that is already an entity in Home Assistant,
 from any integration, with the device class PM2.5 and a unit of μg/m³ or mg/m³.
 A reading counts for two hours. Most sensors report far more often; one that
@@ -313,7 +334,10 @@ Reloading the integration does not get data sooner.
   Elsewhere the pollen sensors stay *Unknown*.
 - **The ventilation recommendation looks at PM2.5, temperature and, if you
   set a limit, humidity.** Wind, rain, CO₂, noise and security are not
-  considered. It does not detect or prevent mould.
+  considered. The SkyLuma card adds a warning when storms, wind, rain or other
+  pollutants speak against it. It does not detect or prevent mould.
+- **The ventilation conditions judge the outdoor air only.** Whether a room needs
+  ventilating takes an indoor sensor.
 - **Laundry drying uses fixed rules of thumb.** Its limits cannot be changed,
   and it does not consider pollen.
 - **Motorcycle riding judges the weather at one place.** Road conditions,
@@ -375,6 +399,7 @@ Assistant.
 
 - [Entities](docs/entities.md)
 - [Ventilation recommendation and feedback](docs/recommendation.md)
+- [Ventilation conditions](docs/ventilation-conditions.md)
 - [Laundry drying](docs/laundry.md)
 - [Motorcycle riding](docs/motorcycle.md)
 - [Notifications](docs/notifications.md)

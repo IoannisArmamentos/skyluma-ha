@@ -60,19 +60,9 @@ ENGLISH: Mapping[str, str] = {
     "wind_gusts_unknown": "wind {value} with unknown gusts, which can be stronger",
     "recent_rain": "precipitation forecast for the hours before",
     "visibility": "visibility {value}",
-    "air_quality": "air quality {category} ({scale})",
-    "scale_european": "European index",
-    "scale_us": "US index",
-    "category_poor": "poor",
-    "category_very-poor": "very poor",
-    "category_extremely-poor": "extremely poor",
-    "category_unhealthy": "unhealthy",
-    "category_very-unhealthy": "very unhealthy",
-    "category_hazardous": "hazardous",
     "missing_forecast": "the forecast does not cover all of the next hour",
     "check_visibility": "visibility",
     "check_recent_rain": "precipitation in the hours before",
-    "check_air_quality": "air quality",
     "type_fog": "fog",
     "type_mist": "mist",
     # The line under the advice.
@@ -89,7 +79,6 @@ ENGLISH: Mapping[str, str] = {
     "brief_improves_day": "Improves {day} {time}",
     "brief_check_visibility": "visibility",
     "brief_check_recent_rain": "recent rain",
-    "brief_check_air_quality": "air quality",
     "brief_frostbite": "Extreme cold",
     "brief_heat": "Hot",
     "brief_cold_air": "Cold",
@@ -99,12 +88,7 @@ ENGLISH: Mapping[str, str] = {
     "brief_below_freezing": "Freezing",
     "brief_recent_rain": "Recent rain",
     "brief_visibility": "Poor visibility",
-    "brief_air_quality": "Poor air quality",
     # The line about one day, for a message sent ahead.
-    "day_range": "{start}–{end}",  # noqa: RUF001 - a range
-    "day_until": "Until {end}",
-    "day_two": "{first} and {second}",
-    "day_until_two": "{first}, then {second}",
     "day_gusts": "Gusts up to {gusts}",
     "day_wind_only": "Wind up to {wind}, gusts unknown",
 }
@@ -114,8 +98,6 @@ PHRASES: Mapping[str, Mapping[str, str]] = {"en": ENGLISH}
 
 _FEET_PER_METRE = 1 / 0.3048
 _WHOLE_TENS_FROM = 100
-# How many times of a day the line about it names.
-_DAY_TIMES = 2
 # About as many characters as a dashboard tile has room for on a phone.
 _LINE = 42
 
@@ -194,15 +176,6 @@ class _Explainer(Explainer):
         shown = self._near("distance", metres, digits, factor)
         return f"{shown} {FEET if feet else 'm'}"
 
-    def _finding(self, finding: Finding) -> str:
-        if finding.kind == "air_quality":
-            return self._say(
-                "air_quality",
-                category=self._say(f"category_{finding.category}"),
-                scale=self._say(f"scale_{finding.scale}"),
-            )
-        return super()._finding(finding)
-
     def _strongest(self, plan: Plan) -> tuple[float | None, float | None]:
         """Return the highest wind and gust of the hours a ride now takes."""
         if "forecast" in plan.start.missing:
@@ -235,18 +208,8 @@ class _Explainer(Explainer):
         good = [one for one in windows if one.level is Level.FAVOURABLE]
         if not good:
             return []
-        times = sorted(good[:_DAY_TIMES], key=lambda one: one.start)
-        said = [
-            self._say("day_until", end=self._clock(one.end))
-            if one.start <= self._now
-            else self._say(
-                "day_range", start=self._clock(one.start), end=self._clock(one.end)
-            )
-            for one in times
-        ]
-        if len(said) > 1:
-            key = "day_until_two" if times[0].start <= self._now else "day_two"
-            said = [self._say(key, first=said[0], second=said[1])]
+        times = self._day_times(good)
+        said = [self._day_range(times)]
         if not all(one.dry for one in times):
             said.append(self._say("day_hardly_wet"))
         hours = [

@@ -447,6 +447,28 @@ def windows_on(
     )
 
 
+def spells_on(
+    plan: Plan, day: date, hours: int, *, now: datetime, zone: tzinfo
+) -> tuple[Window, ...]:
+    """Return every run of just so many hours that fit on one day, in time order.
+
+    Like a window each still lasts the minimum. For a day without a favourable
+    time, whose longest run would say nothing.
+    """
+    fitting = [
+        hour
+        for hour in plan.hours
+        if hour.fits and hour.time.astimezone(zone).date() == day
+    ]
+    runs = (fitting[at : at + hours] for at in range(len(fitting) - hours + 1))
+    return tuple(
+        _window(run)
+        for run in runs
+        if run[-1].time - run[0].time == (hours - 1) * HOUR
+        and run[-1].time + HOUR - max(run[0].time, now) >= plan.minimum
+    )
+
+
 def plan_windows(
     hours: Iterable[HourVerdict],
     *,

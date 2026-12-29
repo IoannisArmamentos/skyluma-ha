@@ -190,6 +190,24 @@ ENGLISH: Mapping[str, str] = {
     "day_hardly_wet": "Low rain risk",
     "day_not_ideal": "Not ideal: {reasons}",
     "day_unchecked": "{checks} unchecked",
+    # The times of a day by when they begin and end.
+    "day_range": "{start}–{end}",  # noqa: RUF001 - a range
+    "day_until": "Until {end}",
+    "day_two": "{first} and {second}",
+    "day_until_two": "{first}, then {second}",
+    # For the activities that look at the air quality.
+    "air_quality": "air quality {category} ({scale})",
+    "scale_european": "European index",
+    "scale_us": "US index",
+    "category_poor": "poor",
+    "category_very-poor": "very poor",
+    "category_extremely-poor": "extremely poor",
+    "category_unhealthy": "unhealthy",
+    "category_very-unhealthy": "very unhealthy",
+    "category_hazardous": "hazardous",
+    "check_air_quality": "air quality",
+    "brief_check_air_quality": "air quality",
+    "brief_air_quality": "Poor air quality",
 }
 
 # The catalogue of each supported language, by language code.
@@ -201,6 +219,8 @@ _MENTIONED_CHANCE = 20
 _MENTIONED_AMOUNT = 0.1
 # How many reasons the line about one day names.
 _DAY_REASONS = 2
+# How many times of a day it names, where it names several.
+_DAY_TIMES = 2
 # Which of several reasons in the same hour is the one worth a line.
 _BRIEF_ORDER = (
     "tornado",
@@ -372,6 +392,12 @@ class Explainer:
     def _finding(self, finding: Finding) -> str:
         if finding.kind == "rain":
             return self._rain(finding)
+        if finding.kind == "air_quality":
+            return self._say(
+                "air_quality",
+                category=self._say(f"category_{finding.category}"),
+                scale=self._say(f"scale_{finding.scale}"),
+            )
         if finding.condition is not None:
             kind = self._say(f"type_{finding.condition}")
             return self._say("condition", condition=kind)
@@ -484,6 +510,10 @@ class Explainer:
                 return True
         return not held
 
+    def _none(self, plan: Plan) -> str:
+        """Return which phrase says that there is no suitable time."""
+        return "none_uncertain" if self._uncertain(plan) else "none"
+
     def _best(self, plan: Plan) -> list[str]:
         if (best := plan.best) is not None:
             sentences = [self._suggested("best", best, plan)]
@@ -499,7 +529,7 @@ class Explainer:
         end = plan.hours[-1].time + HOUR
         sentences = [
             self._say(
-                "none_uncertain" if self._uncertain(plan) else "none",
+                self._none(plan),
                 hours=self._hours(plan.minimum),
                 start=self._hour_of_day(SUGGESTED_FROM),
                 end=self._hour_of_day(SUGGESTED_UNTIL),
@@ -678,6 +708,25 @@ class Explainer:
             quality,
             *self._day_unchecked(window.unchecked),
         ]
+
+    def _day_times(self, ranked: Sequence[Window]) -> list[Window]:
+        """Return the times of a day that are named, in their order."""
+        return sorted(ranked[:_DAY_TIMES], key=lambda one: one.start)
+
+    def _day_range(self, times: Sequence[Window]) -> str:
+        """Return one or two times of a day by when they begin and end."""
+        said = [
+            self._say("day_until", end=self._clock(one.end))
+            if one.start <= self._now
+            else self._say(
+                "day_range", start=self._clock(one.start), end=self._clock(one.end)
+            )
+            for one in times
+        ]
+        if len(said) == 1:
+            return said[0]
+        key = "day_until_two" if times[0].start <= self._now else "day_two"
+        return self._say(key, first=said[0], second=said[1])
 
     def _day_unchecked(self, unchecked: Sequence[str]) -> list[str]:
         """Return that checks were not made in that time, if there are any."""

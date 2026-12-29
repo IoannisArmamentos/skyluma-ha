@@ -4,7 +4,8 @@ blueprint:
     Sends a notification to a phone when SkyLuma recommends ventilating, with
     a "Too cold" button that counts as feedback on that recommendation. The
     button is left out when the minimum temperature cannot go higher. The
-    notification goes away when the recommendation ends. Nothing is opened,
+    notification goes away when the recommendation ends. It can also warn of
+    bad conditions outdoors, such as a thunderstorm. Nothing is opened,
     closed or switched: the decision stays yours. Needs SkyLuma 0.4.0 or
     newer.
   domain: automation
@@ -36,6 +37,20 @@ blueprint:
           filter:
             - integration: skyluma
               domain: button
+    outdoors:
+      name: Ventilation conditions
+      description: >-
+        Optional. The "Ventilation conditions" sensor of the same location. The
+        notification then begins with a warning when the conditions outdoors
+        are less favourable or unfavourable. A sensor of another location is
+        ignored.
+      default: ""
+      selector:
+        entity:
+          filter:
+            - integration: skyluma
+              domain: sensor
+              device_class: enum
     phone:
       name: Phone
       description: The device with the Home Assistant app that gets the notification.
@@ -70,6 +85,7 @@ variables:
   recommendation: !input recommendation
   feedback: !input feedback
   too_cold: !input too_cold
+  outdoors: !input outdoors
   quiet_from: !input quiet_from
   quiet_until: !input quiet_until
   # One notification per location, and a button that belongs to one
@@ -135,12 +151,25 @@ actions:
                 {{ device_attr(recommendation, 'name_by_user')
                 or (device_attr(recommendation, 'name') or '')
                 | replace('SkyLuma ', '', 1) }}
+              # What the recommendation does not know: storms, wind, rain and
+              # other pollutants. First in the message, so that it is not
+              # what a phone cuts off.
+              warning: >-
+                {% if outdoors
+                and device_id(outdoors) == device_id(recommendation)
+                and states(outdoors) in ['less_favourable', 'unfavourable'] %}
+                {{ ['Outdoors now: ' ~ state_translated(outdoors),
+                state_attr(outdoors, 'summary')] | select | join(' · ') }}
+                {% endif %}
           - domain: mobile_app
             type: notify
             device_id: !input phone
-            title: "Ventilate now{{ ' · ' ~ place if several }}"
+            title: >-
+              {{ 'Ventilate with caution' if warning else 'Ventilate now' }}
+              {{- ' · ' ~ place if several }}
             message: >-
-              {{ state_attr(recommendation, 'summary')
+              {{ warning ~ '\n' if warning }}
+              {{- state_attr(recommendation, 'summary')
               or state_attr(recommendation, 'explanation')
               or 'Ventilation is recommended now.' }}
             data:

@@ -26,10 +26,18 @@ from .motorcycle_explanation import (
     summarize_motorcycle,
 )
 from .plan import Finding, HourVerdict, Level, Plan, StartNow, Window
+from .ventilation import VentilationPlan, plan_ventilation
+from .ventilation_explanation import (
+    PHRASES as VENTILATION_PHRASES,
+    explain_ventilation,
+    summarize_ventilation,
+    ventilation_on,
+)
 
 __all__ = [
     "MOTORCYCLE_PHRASES",
     "PHRASES",
+    "VENTILATION_PHRASES",
     "ActivityPlan",
     "Finding",
     "HourVerdict",
@@ -40,15 +48,20 @@ __all__ = [
     "Precipitation",
     "StartNow",
     "Units",
+    "VentilationPlan",
     "Window",
     "explain_laundry",
     "explain_motorcycle",
+    "explain_ventilation",
     "laundry_on",
     "motorcycle_on",
     "plan_laundry",
     "plan_motorcycle",
+    "plan_ventilation",
     "remember_precipitation",
     "summarize",
     "summarize_laundry",
     "summarize_motorcycle",
+    "summarize_ventilation",
+    "ventilation_on",
 ]

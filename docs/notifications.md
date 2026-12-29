@@ -23,7 +23,9 @@ the blueprint again.
 2. Create an automation from it and pick the **Ventilation recommendation**
    sensor, the **Feedback** sensor and the **Too cold** button of one
    location, and the phone with the Home Assistant app.
-3. Optionally set quiet hours. A recommendation that begins in them is not
+3. Optionally pick the **Ventilation conditions** sensor of the same location for a
+   [warning of bad conditions outdoors](#a-warning-of-bad-conditions-outdoors).
+4. Optionally set quiet hours. A recommendation that begins in them is not
    announced, and not later either: by then it may no longer hold.
 
 Use one automation per location and per phone. A button on an older
@@ -53,9 +55,40 @@ From 30 °C outside on, "Temp. unknown" in the message means that the selected
 indoor temperature sensor gave no reading, so the room could not be compared
 with the heat.
 
-If you imported the blueprint before, import it again: Home Assistant keeps the copy
-it has. The earlier copy goes on working, but a tap that is handled late can count
-for a newer recommendation.
+### A warning of bad conditions outdoors
+
+The recommendation goes by PM2.5, temperature and humidity only. With the
+[Ventilation conditions](ventilation-conditions.md) sensor picked, the notification also
+says when something else speaks against opening a window, such as a thunderstorm, strong
+gusts or very poor air:
+
+> **Ventilate with caution**<br>
+> Outdoors now: Unfavourable · Thunder this hour<br>
+> High indoor PM2.5 · 40 μg/m³
+
+That is so while the conditions are *Less favourable* or *Unfavourable*. Otherwise, also
+while they are unknown or unavailable, the notification is the usual one. The warning only
+changes the words: whether and when a notification is sent, and what a rating
+counts, stay the same. It is about the moment of sending. The notification is
+not changed when the weather turns later; the dashboard follows it.
+
+Pick the sensor of the same location. One of another location is ignored, and then there
+is no warning.
+
+### If you imported the blueprint before
+
+Home Assistant keeps the copy it has, and that copy goes on working as before. To get
+the warning:
+
+1. Update SkyLuma. The version 0.4.0 does not have the **Ventilation conditions** sensor yet.
+2. In **Settings → Automations & scenes → Blueprints**, open the menu of *SkyLuma
+   ventilation recommendation* and choose **Re-import blueprint**. Your automations
+   keep everything you picked, and nothing changes in what they send.
+3. Open each automation made from it, pick the **Ventilation conditions** sensor of its
+   location, and save.
+
+A copy from before SkyLuma 0.4.0 should be imported again in any case: with it, a tap that
+is handled late can count for a newer recommendation.
 
 ## Good times outdoors, once a day
 

@@ -40,7 +40,9 @@ weather and the air quality remain.
 
 Each location has its name as a heading, then:
 
-- the [SkyLuma card](card.md) with the advice, the reasons and the feedback;
+- the [SkyLuma card](card.md) with the advice, the reasons and the feedback, or
+  [the outdoor air for ventilating](card.md#ventilation-without-an-indoor-sensor)
+  while no indoor sensor is selected;
 - Home Assistant's own weather card with the days and the next hours;
 - the European AQI, PM10 and the UV index, and the US AQI if you enabled that
   sensor. Outdoor PM2.5 is in the SkyLuma card, and has a tile of its own

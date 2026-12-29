@@ -40,7 +40,7 @@ from .coordinator import SkyLumaConfigEntry
 from .decision import ReasonCode, Verdict
 from .entity import SkyLumaEntity
 from .health import Endpoint, ServiceStatus, problems, service_status
-from .manager import LAUNDRY_KEY, MOTORCYCLE_KEY, SkyLumaContext
+from .manager import LAUNDRY_KEY, MOTORCYCLE_KEY, VENTILATION_KEY, SkyLumaContext
 from .models import POLLEN_LEVELS, POLLEN_TYPES
 from .readings import LEVELLED_POLLEN, WEATHER_KEYS, Reading, code
 from .units import difference_from_celsius, from_celsius
@@ -294,6 +294,16 @@ ACTIVITIES: tuple[ActivitySensorEntityDescription, ...] = (
         summary_fn=lambda context: context.motorcycle_summary,
         explanation_fn=lambda context: context.motorcycle_explanation,
         days_fn=lambda context: context.motorcycle_days,
+    ),
+    # The outdoor air alone. The recommendation, which knows the room, is another
+    # sensor.
+    ActivitySensorEntityDescription(
+        key=VENTILATION_KEY,
+        translation_key=VENTILATION_KEY,
+        activity_fn=lambda context: context.ventilation,
+        summary_fn=lambda context: context.ventilation_summary,
+        explanation_fn=lambda context: context.ventilation_explanation,
+        days_fn=lambda context: context.ventilation_days,
     ),
 )
 REASON = SensorEntityDescription(

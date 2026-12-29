@@ -326,6 +326,145 @@ test("a sensor that was never chosen is to be chosen, any other to be checked", 
   }
 });
 
+/* ---------- The outdoor air, with and without an indoor sensor ---------- */
+
+const CONDITIONS = "ventilation_conditions";
+const outdoors = (state = "favourable", attributes = {}) => ({
+  [CONDITIONS]: {
+    state,
+    attributes: {
+      summary: "Good outdoor air · Until 19:00",
+      explanation: "This is about the outdoor air only.",
+      today_summary: "Favourable until 19:00",
+      tomorrow_summary: "Less favourable 14:00–16:00 · 8 °C, below 12 °C minimum",
+      ...attributes,
+    },
+  },
+});
+
+test("without a sensor the outdoor air is shown in place of the advice, and never as one", () => {
+  const hass = home({ one: { ...waiting("not_configured"), ...outdoors() } });
+  const view = describe(hass, {});
+  const item = pick(view, RECOMMENDATION);
+  assert.deepEqual([item.name, item.said, item.icon, item.air], ["Ventilation conditions", "Favourable", "windy", null]);
+  assert.equal(view.advice.length, 3);
+  assert.equal(view.sensors, null);
+  for (const style of styles) {
+    const html = render(view, style);
+    const closed = text(html.split('class="more"')[0]);
+    assert.match(closed, /Ventilation conditions : Favourable Good outdoor air · Until 19:00/);
+    assert.doesNotMatch(text(html), /Not enough data|Ventilate now|Insufficient/);
+    // Choosing a sensor is offered once, among the details.
+    assert.equal(html.match(/data-key="sensors"/g).length, 1);
+    assert.ok(html.indexOf('data-key="sensors"') > html.indexOf('id="more-ventilation_recommendation"'));
+    assert.match(text(html), /lets SkyLuma say when your rooms need ventilating/);
+  }
+});
+
+test("every state of the outdoor air has its colour, and none the open window", () => {
+  const looks = Object.keys(WORDS.sensor[CONDITIONS].state).concat("unknown").map((state) => {
+    const item = pick(describe(home({ one: { ...waiting("not_configured"), ...outdoors(state) } }), {}), RECOMMENDATION);
+    assert.notEqual(item.icon, "windowOpen");
+    return [state, item.said, item.color, item.icon];
+  });
+  assert.deepEqual(looks, [
+    ["favourable", "Favourable", "#2e9e4f", "windy"],
+    ["less_favourable", "Less favourable", "#d98200", "windy"],
+    ["unfavourable", "Unfavourable", "#db4437", "windy"],
+    ["unknown", "Not enough data", "#808080", "help"],
+  ]);
+});
+
+test("only an administrator is asked to choose a sensor", () => {
+  const hass = { ...home({ one: { ...waiting("not_configured"), ...outdoors() } }), user: { is_admin: false } };
+  assert.doesNotMatch(render(describe(hass, {}), "compact"), /data-key="sensors"|lets SkyLuma say/);
+});
+
+test("with a sensor, also a silent one, the advice stays and the outdoor air is among its details", () => {
+  for (const changes of [{}, waiting("unavailable"), waiting("too_old"), waiting("entity_removed"), waiting(null)]) {
+    const plain = describe(home({ one: changes }), {});
+    const view = describe(home({ one: { ...changes, ...outdoors() } }), {});
+    const { outlook, ...item } = pick(view, RECOMMENDATION);
+    assert.deepEqual(item, pick(plain, RECOMMENDATION));
+    assert.deepEqual({ ...view, advice: null }, { ...plain, advice: null });
+    assert.deepEqual(outlook.map(({ label }) => label), ["Today", "Tomorrow"]);
+    for (const style of styles) {
+      const [closed, opened] = render(view, style).split('id="more-ventilation_recommendation"');
+      assert.doesNotMatch(closed, /19:00/);
+      assert.match(text(opened), /Forecast of the outdoor air alone.*Today : Favourable until 19:00.*Tomorrow : Less favourable/);
+    }
+  }
+});
+
+const storm = (state = "unfavourable") =>
+  outdoors(state, {
+    summary: "Thunder this hour",
+    explanation: "Outdoor conditions are unfavourable for ventilating this hour: thunderstorm forecast.",
+    today_summary: null,
+    tomorrow_summary: null,
+  });
+
+test("the advice to ventilate never stands alone while the outdoor air is not favourable", () => {
+  for (const [state, said, color] of [["unfavourable", "Unfavourable", "#db4437"], ["less_favourable", "Less favourable", "#d98200"]]) {
+    const plain = pick(describe(home(), {}), RECOMMENDATION);
+    const view = describe(home({ one: storm(state) }), {});
+    const { caution, outlook, ...item } = pick(view, RECOMMENDATION);
+    // The advice itself is the integration's. Only its green is gone.
+    assert.deepEqual(item, { ...plain, color: "#d98200" });
+    assert.notEqual(plain.color, item.color);
+    assert.equal(caution.color, color);
+    assert.deepEqual(outlook, []);
+    assert.equal(view.feedback.text, "It was too cold");
+    for (const style of styles) {
+      const [closed, opened] = render(view, style).split('id="more-ventilation_recommendation"');
+      assert.match(text(closed), new RegExp(`Ventilate briefly Outdoors now: ${said} · Thunder this hour High indoor PM2.5`));
+      assert.match(text(opened), /goes by PM2.5, temperature and humidity only.*thunderstorm forecast/);
+    }
+  }
+});
+
+test("there is no warning beside a favourable or unknown outdoor air, or any other advice", () => {
+  const quiet = (changes) => {
+    const view = describe(home({ one: changes }), {});
+    assert.equal(pick(view, RECOMMENDATION).caution, undefined);
+    assert.doesNotMatch(render(view, "compact"), /Outdoors now|goes by PM2.5/);
+  };
+  for (const state of ["favourable", "unknown", "unavailable"]) quiet(storm(state));
+  quiet({});
+  for (const state of Object.keys(WORDS.sensor[RECOMMENDATION].state).filter((one) => one !== "ventilate")) {
+    quiet({ [RECOMMENDATION]: { state }, ...storm() });
+  }
+});
+
+test("the warning comes and goes on an open page", () => {
+  const hass = home({ one: outdoors() });
+  const card = place(hass);
+  const said = () => text(card._view.html);
+  assert.doesNotMatch(said(), /Outdoors now/);
+  card.hass = change(hass, storm());
+  assert.match(said(), /Outdoors now: Unfavourable · Thunder this hour/);
+  card.hass = change(hass, outdoors());
+  assert.doesNotMatch(said(), /Outdoors now/);
+});
+
+test("without times there is no word about the outdoor air", () => {
+  const view = describe(home({ one: outdoors("unfavourable", { today_summary: null, tomorrow_summary: null }) }), {});
+  assert.doesNotMatch(render(view, "compact"), /outdoor air alone/);
+});
+
+test("without the sensor for the outdoor air the card is as it was", () => {
+  for (const one of [waiting("not_configured"), { ...waiting("not_configured"), ...outdoors("unavailable") }]) {
+    const view = describe(home({ one }), {});
+    assert.equal(pick(view, RECOMMENDATION).said, "Insufficient data");
+    assert.equal(view.sensors, "Choose a sensor");
+  }
+});
+
+test("the switch for ventilation covers the outdoor air", () => {
+  const view = describe(home({ one: { ...waiting("not_configured"), ...outdoors() } }), { ventilation: false });
+  assert.deepEqual(view.advice.map((item) => item.role), [LAUNDRY, RIDING]);
+});
+
 test("missing outdoor data is no question about indoor sensors", () => {
   assert.equal(describe(home({ one: waiting(null) }), {}).sensors, null);
 });

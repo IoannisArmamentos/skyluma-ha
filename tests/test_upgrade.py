@@ -130,10 +130,28 @@ def earlier_entry(
         ({**EARLIER, **ADDED, **WEATHER, **FURTHER}, LATEST),
         (
             {**EARLIER, **ADDED, **WEATHER, **FURTHER, "laundry_drying": "sensor"},
-            {"motorcycle_riding": "sensor"},
+            {"motorcycle_riding": "sensor", "ventilation_conditions": "sensor"},
+        ),
+        (
+            {
+                **EARLIER,
+                **ADDED,
+                **WEATHER,
+                **FURTHER,
+                "laundry_drying": "sensor",
+                "motorcycle_riding": "sensor",
+            },
+            {"ventilation_conditions": "sensor"},
         ),
     ],
-    ids=["14 entities", "19 entities", "20 entities", "43 entities", "44 entities"],
+    ids=[
+        "14 entities",
+        "19 entities",
+        "20 entities",
+        "43 entities",
+        "44 entities",
+        "45 entities",
+    ],
 )
 async def test_entry_of_an_earlier_version_keeps_everything(
     hass: HomeAssistant,
@@ -172,7 +190,7 @@ async def test_entry_of_an_earlier_version_keeps_everything(
     # Every entity is the one it was, under the entity ID it had.
     assert {unique_id: after[unique_id] for unique_id in before} == before
     assert set(after) - set(before) == {f"{entry.entry_id}_{key}" for key in new}
-    assert len(after) == AT_MOST == 45
+    assert len(after) == AT_MOST == 46
     # Of the further sensors only four are in use until the user asks for
     # more; none of the earlier entities was disabled or enabled for them.
     by_unique_id = {

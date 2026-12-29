@@ -63,6 +63,7 @@ pytestmark = pytest.mark.usefixtures("recorded_time")
 BLUEPRINTS = Path(__file__).parents[1] / "blueprints" / "automation"
 HOME = {"recommendation": RECOMMENDATION, "feedback": FEEDBACK, "too_cold": TOO_COLD}
 CABIN = {key: value.replace("home", "cabin") for key, value in HOME.items()}
+CONDITIONS = "sensor.skyluma_home_ventilation_conditions"
 HOME_TAG = f"skyluma_ventilation_{RECOMMENDATION}"
 
 
@@ -279,6 +280,148 @@ async def test_nothing_is_operated(hass: HomeAssistant, pushed: Pushed) -> None:
     # Two messages to the phone, and one service.
     assert len(pushed.all) == 2
     assert called == [("skyluma", "rate_too_cold")]
+
+
+# --- Bad conditions outdoors ------------------------------------------------------
+
+USUAL = ("Ventilate now", "High indoor PM2.5 · 40 μg/m³")
+
+
+@pytest.fixture
+def outdoors(
+    pushed: Pushed,
+    serve,
+    weather_response: dict[str, Any],
+    environment_response: dict[str, Any],
+):
+    """Return a function that changes every hour of the forecasts."""
+
+    def change(**values: Any) -> None:
+        for answer in (weather_response, environment_response):
+            for hour in answer["hourly"]:
+                hour.update({key: values[key] for key in values if key in hour})
+        serve()
+
+    change(icon="1", windSpeed=3.0, windGusts=6.0, europeanAqiCategory="good")
+    return change
+
+
+async def announced(hass: HomeAssistant, pushed: Pushed) -> tuple[str, str]:
+    """Let a recommendation begin and return the title and message sent."""
+    await set_indoor(hass, "40")
+    assert state(hass).state == "ventilate"
+    (sent,) = pushed.all
+    assert sent["data"]["tag"] == HOME_TAG
+    assert button(sent)
+    return sent["title"], sent["message"]
+
+
+@pytest.mark.parametrize(
+    ("bad", "warning"),
+    [
+        ({"icon": "95"}, "Unfavourable · Thunder this hour"),
+        ({"windGusts": 19.0}, "Unfavourable · Strong gusts · 68 km/h"),
+        ({"europeanAqiCategory": "very-poor"}, "Unfavourable · Poor air quality"),
+        ({"windGusts": 15.0}, "Less favourable · Strong gusts · 54 km/h"),
+    ],
+)
+async def test_bad_conditions_outdoors_are_said_first(
+    hass: HomeAssistant, pushed: Pushed, outdoors, bad: dict[str, Any], warning: str
+) -> None:
+    outdoors(**bad)
+    await start_without_recommendation(hass, outdoors=CONDITIONS)
+    assert await announced(hass, pushed) == (
+        "Ventilate with caution",
+        f"Outdoors now: {warning}\n{USUAL[1]}",
+    )
+    # A rating and the end are what they are without a warning.
+    await tap(hass, button(pushed.all[0]))
+    assert state(hass, RATINGS).state == "1"
+    await set_indoor(hass, "10")
+    assert pushed.all[1]["message"] == "clear_notification"
+    assert len(pushed.all) == 2
+
+
+@pytest.mark.parametrize("given", [{}, {"outdoors": ""}])
+async def test_without_the_optional_sensor_nothing_is_different(
+    hass: HomeAssistant, pushed: Pushed, outdoors, given: dict[str, Any]
+) -> None:
+    outdoors(icon="95")
+    await start_without_recommendation(hass, **given)
+    assert state(hass, CONDITIONS).state == "unfavourable"
+    assert await announced(hass, pushed) == USUAL
+
+
+@pytest.mark.parametrize("now", ["favourable", "unknown", "unavailable", None])
+async def test_there_is_no_warning_unless_the_conditions_are_known_to_be_bad(
+    hass: HomeAssistant,
+    pushed: Pushed,
+    outdoors,
+    caplog: pytest.LogCaptureFixture,
+    now: str | None,
+) -> None:
+    await start_without_recommendation(hass, outdoors=CONDITIONS)
+    assert state(hass, CONDITIONS).state == "favourable"
+    if now is None:
+        hass.states.async_remove(CONDITIONS)
+    else:
+        hass.states.async_set(CONDITIONS, now, {"summary": "Not to be read"})
+    assert await announced(hass, pushed) == USUAL
+    assert "ERROR" not in caplog.text
+
+
+async def test_a_change_of_the_conditions_sends_nothing(
+    hass: HomeAssistant, pushed: Pushed, outdoors
+) -> None:
+    await start_without_recommendation(hass, outdoors=CONDITIONS)
+    assert await announced(hass, pushed) == USUAL
+    for now in ("unfavourable", "less_favourable", "favourable"):
+        hass.states.async_set(CONDITIONS, now, {"summary": "Thunder this hour"})
+        await hass.async_block_till_done()
+    assert len(pushed.all) == 1
+
+
+async def test_quiet_hours_hold_back_a_warning_as_well(
+    hass: HomeAssistant, pushed: Pushed, outdoors
+) -> None:
+    outdoors(icon="95")
+    await start_without_recommendation(
+        hass, outdoors=CONDITIONS, quiet_from="00:00:00", quiet_until="23:59:59"
+    )
+    await set_indoor(hass, "40")
+    assert state(hass).state == "ventilate"
+    assert pushed.all == []
+
+
+async def test_only_the_same_location_can_warn(
+    hass: HomeAssistant, pushed: Pushed, outdoors
+) -> None:
+    outdoors(icon="95")
+    await start(hass, indoor="10")
+    cabin = MockConfigEntry(
+        domain=DOMAIN,
+        title="Cabin",
+        data={CONF_URL: URL, CONF_LATITUDE: 46.0, CONF_LONGITUDE: 7.0},
+    )
+    await setup_integration(hass, cabin)
+    elsewhere = CONDITIONS.replace("home", "cabin")
+    assert state(hass, elsewhere).state == "unfavourable"
+    wrong, right = await add_phone(hass, "Wrong"), await add_phone(hass, "Right")
+    await automate(
+        hass,
+        {**HOME, "phone": wrong, "outdoors": elsewhere},
+        {**HOME, "phone": right, "outdoors": CONDITIONS},
+    )
+
+    await set_indoor(hass, "40")
+
+    (sent,) = pushed.to(wrong)
+    assert (sent["title"], sent["message"]) == ("Ventilate now · Home", USUAL[1])
+    (sent,) = pushed.to(right)
+    assert sent["title"] == "Ventilate with caution · Home"
+    assert sent["message"].startswith(
+        "Outdoors now: Unfavourable · Thunder this hour\n"
+    )
 
 
 # --- Unknown and unavailable ------------------------------------------------------

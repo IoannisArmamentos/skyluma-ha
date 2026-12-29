@@ -61,6 +61,23 @@ the entity.
 | Blue | Nothing to do |
 | Grey | Not enough data |
 
+### Ventilation without an indoor sensor
+
+While no indoor sensor is selected there is no recommendation. The card then shows
+the [ventilation conditions](ventilation-conditions.md) in its place, with an icon of
+their own: whether the outdoor air suits ventilating, not whether your rooms need
+it. The details have the times of today and tomorrow and, for administrators, the
+button **Choose a sensor**.
+
+With a sensor, also while it is silent, the recommendation stands there as always. Its
+details then have the times in the forecast that suit ventilating.
+
+The recommendation goes by PM2.5, temperature and humidity only. When it says to
+ventilate while the conditions are not favourable, for example in a thunderstorm, strong
+gusts or very poor air, it is amber instead of green and has a warning below it:
+**Outdoors now** with the conditions and their main reason. The details explain
+them. This needs the **Ventilation conditions** entity to be enabled.
+
 ### Feedback
 
 **It was too cold** appears only while a rating counts. For an hour after a
@@ -73,7 +90,8 @@ minimum outdoor temperature, and the card shows the new minimum. See
 
 | The card says | Meaning |
 | --- | --- |
-| Insufficient data · No indoor PM2.5 sensor | No sensor is selected. |
+| Insufficient data · No indoor PM2.5 sensor | No sensor is selected, and the **Ventilation conditions** entity is disabled. |
+| Ventilation conditions · Not enough data | No sensor is selected, and the forecast of PM2.5 or of the weather is missing or too old. |
 | Insufficient data · No indoor PM2.5 data | A sensor is selected, but has no value at the moment. |
 | Insufficient data · Old indoor PM2.5 data | The sensor has not reported for two hours. |
 | Unavailable | The data source did not answer and there is no earlier answer that may still be used. It returns by itself. |
