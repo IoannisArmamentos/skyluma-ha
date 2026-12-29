@@ -385,3 +385,110 @@ async def test_pm25_falls_in_great_heat_while_the_room_stays_humid(
     await report_room(hass, 45)
     assert state(hass).state == "ventilate"
     assert len(announcements(pushed)) == 1
+
+
+async def report_humidity(hass: HomeAssistant, value: float) -> None:
+    """Let the room's humidity sensor report, and no other."""
+    hass.states.async_set(
+        HUMIDITY, str(value), {"unit_of_measurement": "%"}, force_update=True
+    )
+    await hass.async_block_till_done()
+
+
+async def start_humid_in_great_heat(
+    hass: HomeAssistant, serve: Any, weather: dict[str, Any], humidity: float = 70
+) -> None:
+    """Set up a home at 38 °C with 35.5 °C outside, where the air is drier."""
+    for hour in (weather["current"], *weather["hourly"]):
+        hour["humidity"] = 40
+    serve(temperature=35.5)
+    await report_climate(hass, 50)
+    await start(
+        hass,
+        indoor="10",
+        **{
+            CONF_INDOOR_TEMPERATURE: TEMPERATURE,
+            CONF_INDOOR_HUMIDITY: HUMIDITY,
+            CONF_INDOOR_HUMIDITY_THRESHOLD: 60.0,
+        },
+    )
+    await automate(hass, {**HOME, "phone": await add_phone(hass)})
+    await report_room(hass, 38)
+    await report_humidity(hass, humidity)
+
+
+@pytest.mark.parametrize("silent", [20, 55])
+@pytest.mark.parametrize("humidity", [56, 58, 59.9])
+async def test_humidity_that_wanders_in_great_heat_is_announced_once(
+    hass: HomeAssistant,
+    recorded_time: FrozenDateTimeFactory,
+    pushed: Pushed,  # noqa: F811
+    serve,
+    weather_response: dict[str, Any],
+    humidity: float,
+    silent: int,
+) -> None:
+    """Between the limits to begin and to end, an old thermometer ends nothing."""
+    await start_humid_in_great_heat(hass, serve, weather_response)
+
+    for _ in range(60 // silent):
+        await silence(hass, recorded_time, silent)
+        await report_humidity(hass, humidity)
+        # What is shown stays: nothing is advised without a present reading.
+        assert state(hass).state == "no_action_needed"
+        await report_room(hass, 38)
+        assert state(hass).state == "ventilate"
+        await report_humidity(hass, 70)
+
+    assert len(announcements(pushed)) == 1
+
+
+@pytest.mark.parametrize(
+    "between",
+    [
+        pytest.param({"humidity": 50}, id="the room has dried"),
+        pytest.param({"room": 29}, id="the room was cooled"),
+        pytest.param({"silent": 65}, id="silent for too long"),
+    ],
+)
+async def test_humid_room_in_great_heat_is_announced_again(
+    hass: HomeAssistant,
+    recorded_time: FrozenDateTimeFactory,
+    pushed: Pushed,  # noqa: F811
+    serve,
+    weather_response: dict[str, Any],
+    between: dict[str, float],
+) -> None:
+    await start_humid_in_great_heat(hass, serve, weather_response)
+
+    await silence(hass, recorded_time, 20)
+    await report_humidity(hass, 58)
+    await silence(hass, recorded_time, int(between.get("silent", 5)))
+    await report_humidity(hass, between.get("humidity", 58))
+    await report_room(hass, between.get("room", 38))
+    await report_room(hass, 38)
+    await report_humidity(hass, 70)
+
+    assert state(hass).state == "ventilate"
+    assert len(announcements(pushed)) == 2
+
+
+async def test_pm25_that_fell_in_great_heat_does_not_wait_for_humidity(
+    hass: HomeAssistant,
+    recorded_time: FrozenDateTimeFactory,
+    pushed: Pushed,  # noqa: F811
+    serve,
+    weather_response: dict[str, Any],
+) -> None:
+    """Humidity below its limit keeps only advice against humidity going."""
+    await start_humid_in_great_heat(hass, serve, weather_response, humidity=58)
+    await set_indoor(hass, "40")
+    assert len(announcements(pushed)) == 1
+
+    await silence(hass, recorded_time, 20)
+    await set_indoor(hass, "10")
+    await report_room(hass, 38)
+    assert state(hass).state == "no_action_needed"
+    await set_indoor(hass, "40")
+
+    assert len(announcements(pushed)) == 2

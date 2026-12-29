@@ -250,9 +250,10 @@ class Decision:
             and not silent_for_a_while
         )
 
-    @property
-    def heat_unchecked(self) -> bool:
+    def heat_unchecked(self, *, for_humidity: bool) -> bool:
         """Return whether a present reading of the room could lift the heat.
+
+        `for_humidity` says whether advice against humidity is going on.
 
         The sensor is only silent for a while, what it said last does not by
         itself make it too hot outside, and nothing else is in the way.
@@ -260,7 +261,10 @@ class Decision:
         difference = self.last_difference
         outdoor = self.outdoor_pm25.value
         return (
-            self.too_hot_outside
+            (
+                self.too_hot_outside
+                or (for_humidity and self._humidity_is_nearly_acceptable)
+            )
             and outdoor is not None
             and outdoor <= self.thresholds.outdoor_pm25_clean
             and (
@@ -270,6 +274,21 @@ class Decision:
             and not self.room_is_present
             and difference is not None
             and difference < HOTTER_BY
+        )
+
+    @property
+    def _humidity_is_nearly_acceptable(self) -> bool:
+        """Return whether humidity is below its limit, but not by enough to end advice.
+
+        No action is needed then, and the heat is not named as what holds advice
+        that is going on back.
+        """
+        humidity, limit = self.indoor_humidity.value, self.thresholds.indoor_humidity
+        return (
+            ReasonCode.INDOOR_HUMIDITY_ACCEPTABLE in self.reasons
+            and humidity is not None
+            and limit is not None
+            and humidity >= limit - HUMIDITY_RELEASE
         )
 
     @property

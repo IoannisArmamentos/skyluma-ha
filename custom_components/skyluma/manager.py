@@ -456,6 +456,7 @@ class SkyLumaContext:
             airing=airing(self.adaptation, self.snapshot.created_at),
             last_indoor_temperature=self._last_indoor_temperature,
         )
+        current = self.adaptation.recommendation
         self.adaptation = track(
             self.adaptation,
             self.decision.verdict,
@@ -463,7 +464,9 @@ class SkyLumaContext:
             humidity=None
             if self.decision.humidity_unchecked
             else self.decision.airs_humidity,
-            heat_unchecked=self.decision.heat_unchecked,
+            heat_unchecked=self.decision.heat_unchecked(
+                for_humidity=current is not None and current.for_humidity
+            ),
         )
         # Made from the snapshot, never the other way round: nothing the
         # weather entity shows can reach the decision.

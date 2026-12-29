@@ -578,7 +578,10 @@ explanation then say so.
 
 `heat_unchecked` is true when only the missing present reading is in the way: the
 outdoor air is clean, and indoor PM2.5 or the humidity still calls for ventilating.
-`track` then interrupts the recommendation and does not end it.
+`track` then interrupts the recommendation and does not end it. Advice against
+humidity goes on down to 5 points below the limit (see below). There the verdict is
+`no_action_needed` without a word about the heat, and still only the reading is in
+the way, so `for_humidity` says whether such advice is going on.
 
 ### Humidity
 
