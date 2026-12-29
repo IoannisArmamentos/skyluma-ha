@@ -627,7 +627,9 @@ function adviceCard(deviceId, config) {
  * ventilation while it has a value from it, the others while they have an
  * attribution. One that is missing must be `none`: Home Assistant renders
  * strictly, and an undefined one would take the whole text with it. Without
- * anything to credit the card is not there.
+ * anything to credit it is empty, and `text_only` leaves no box around that.
+ * `show_empty: false` must not be used: it takes the empty card off the page,
+ * where it no longer follows its template, so the credit would never return.
  */
 function creditCard(sources) {
   const said = sources.map(({ entities, unless = [] }) => {
@@ -644,7 +646,7 @@ function creditCard(sources) {
     `{% set said = [${said.join(", ")}] | select | unique | join(' ') %}{{ said }}` +
     "{% if 'Open-Meteo' in said %} [Open-Meteo](https://open-meteo.com/) · " +
     "[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/){% endif %}";
-  return { ...note(content), show_empty: false };
+  return { ...note(content), text_only: true };
 }
 
 // The locations this page showed when Home Assistant last ran, so the user may see them.

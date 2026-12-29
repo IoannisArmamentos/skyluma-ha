@@ -139,7 +139,9 @@ class OpenCard:
         """Return what can be read, nothing while the card is hidden."""
         errors = [one for one in self.results if isinstance(one, TemplateError)]
         assert not errors
-        assert self._card["show_empty"] is False
+        # `show_empty: false` would take the empty card off the page for good.
+        assert self._card["text_only"] is True
+        assert "show_empty" not in self._card
         for condition in self._card.get("visibility", []):
             if condition["condition"] == "state":
                 state = self._hass.states.get(condition["entity"])

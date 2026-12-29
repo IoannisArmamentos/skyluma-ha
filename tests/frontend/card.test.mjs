@@ -978,7 +978,22 @@ test("native cards are credited where the card does not do it", () => {
   assert.equal(credit({}, { [RIDING]: null }), credit({ riding: false }));
   // What has no value is not shown, and so not credited.
   assert.match(credit({ riding: false }), /select\('has_value'\)/);
-  for (const card of creditCards(sectionsOf(house(), { riding: false }))) assert.equal(card.show_empty, false);
+});
+
+test("a credit that becomes empty stays on the page, to return with the data", () => {
+  for (const riding of [true, false]) {
+    for (const laundry of [true, false]) {
+      for (const ventilation of [true, false]) {
+        const cards = creditCards(sectionsOf(house(), { ventilation, laundry, riding }));
+        assert.equal(cards.length, 2);
+        for (const card of cards) {
+          assert.equal(card.text_only, true);
+          // Home Assistant would take the empty card off the page and end its template.
+          assert.equal("show_empty" in card, false);
+        }
+      }
+    }
+  }
 });
 
 test("while riding has a result no credit is asked for beside it", () => {
