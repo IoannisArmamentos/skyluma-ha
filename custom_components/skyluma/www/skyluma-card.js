@@ -1,10 +1,11 @@
 /*
- * The SkyLuma dashboard card, loaded by the integration itself (card.py).
+ * The SkyLuma dashboard card and the ready-made dashboard around it, loaded by
+ * the integration itself (card.py).
  *
- * It shows what the integration decided and decides nothing: no value is
+ * The card shows what the integration decided and decides nothing: no value is
  * compared with a limit, no age is worked out and no sentence is read to find
- * out what to do. What the card relies on is described in
- * docs/architecture.md, "Dashboard card".
+ * out what to do. What both rely on is described in docs/architecture.md,
+ * "Dashboard card" and "Ready-made dashboard".
  *
  * One file without a build step or a library. Of Home Assistant's own elements
  * only ha-card is used. The icons are from Material Design Icons
@@ -147,7 +148,7 @@ export function checkConfig(config) {
   if (known(config.device_id) && typeof config.device_id !== "string") {
     throw new Error("device_id must be the ID of a SkyLuma location");
   }
-  for (const { option } of Object.values(ADVICE)) {
+  for (const option of [...Object.values(ADVICE).map((one) => one.option), "show_name"]) {
     if (known(config[option]) && typeof config[option] !== "boolean") {
       throw new Error(`${option} must be true or false`);
     }
@@ -293,7 +294,8 @@ export function describe(hass, config) {
   if (!shown.length) return { problem: wanted.length ? TEXT.waiting : TEXT.nothingShown };
 
   const device = hass.devices[deviceId];
-  const place = device?.name_by_user || device?.name || "";
+  // The ready-made dashboard has the name as a heading above.
+  const place = config.show_name === false ? "" : device?.name_by_user || device?.name || "";
   const advice = shown.map((role) => describeAdvice(hass, role, states[role]));
   if (advice.every((item) => item.unavailable)) {
     return { place, offline: { said: advice[0].said, text: TEXT.offline }, advice: [] };
@@ -331,6 +333,8 @@ const parts = (text) =>
 
 const line = (kind, text) => (text ? `<span class="${kind}">${parts(text)}</span>` : "");
 const day = ({ label, text }) => `<b>${esc(label)}<span class="sr">: </span></b><span>${parts(text)}</span>`;
+
+const renderPlace = ({ place }) => (place ? `<div class="place">${esc(place)}</div>` : "");
 
 /** The part that opens and closes, the same in both styles. */
 function renderHead(item, open) {
@@ -427,7 +431,7 @@ const LAYOUTS = {
       return `<div class="${main ? "main" : "row"}" style="--tone:${item.color}">
         ${renderHead(item, open.has(item.role))}${air}${renderMore(item, open.has(item.role))}${main ? renderActions(view, busy) : ""}</div>`;
     });
-    return `<ha-card><div class="place">${esc(view.place)}</div>
+    return `<ha-card>${renderPlace(view)}
       ${view.offline ? renderOffline(view.offline) : parts.join("")}${renderCredits(view.credits ?? {})}</ha-card>`;
   },
 
@@ -438,7 +442,7 @@ const LAYOUTS = {
       return `<ha-card class="${main ? "main" : "row"}" style="--tone:${item.color}">
         ${renderHead(item, open.has(item.role))}${renderMore(item, open.has(item.role))}${main ? renderActions(view, busy) : ""}</ha-card>${air}`;
     });
-    return `<div class="place">${esc(view.place)}</div>
+    return `${renderPlace(view)}
       <div class="grid">${view.offline ? `<ha-card class="wide">${renderOffline(view.offline)}</ha-card>` : parts.join("")}</div>
       ${renderCredits(view.credits ?? {})}`;
   },
@@ -518,7 +522,7 @@ const CSS = `
   .compact .air { margin: 0 14px 14px; }
   .compact .side { border-radius: 10px; background: var(--ha-card-background, var(--card-background-color, #fff)); }
   .compact .row { margin: 0 12px; border-top: 1px solid var(--divider-color); }
-  .compact .main + .row, .compact .place + .row { border-top: 0; }
+  .compact .main + .row, .compact .place + .row, .compact .row:first-child { border-top: 0; }
   .compact .row .head { padding: 10px 4px; }
   .compact .more { padding: 0 14px 10px; }
   .compact .row .more { padding: 0 4px 8px; }
@@ -533,7 +537,7 @@ const CSS = `
   .tiles .more { padding: 0 14px 8px; }
   .tiles .credits { padding: 8px 4px 0; }
   /* Large text on a small screen: the words get the whole width. */
-  @container (max-width: 259px) {
+  @container (max-width: 271px) {
     .head { flex-wrap: wrap; justify-content: space-between; }
     .text { flex-basis: 100%; order: 1; }
     .main .title { font-size: 19px; }
@@ -545,7 +549,137 @@ const CSS = `
   }
 `;
 
-/* ---------- The element ---------- */
+/* ---------- The ready-made dashboard ---------- */
+
+const DASHBOARD = "skyluma";
+// Shown if they are enabled. PM2.5 is not here, because the card has it.
+const AIR_ROLES = ["european_aqi", "us_aqi", "outdoor_pm10", "uv_index"];
+const THREE_COLUMNS = { condition: "view_columns", min: 3 };
+const FEWER_COLUMNS = { condition: "view_columns", max: 2 };
+
+/** The first location that was set up comes first; a new name moves nothing. */
+const inOrder = (hass, locations) =>
+  locations.sort((one, other) => (hass.devices[one]?.created_at ?? 0) - (hass.devices[other]?.created_at ?? 0));
+
+/**
+ * The credit in the words of the entities, for native cards whose source the
+ * SkyLuma card does not name because the advice that holds it is disabled.
+ */
+function creditCard(entityIds) {
+  const said = entityIds.map((id) => `state_attr('${id}', 'attribution')`).join(", ");
+  return {
+    type: "markdown",
+    content:
+      `{% set said = [${said}] | select | unique | join(' ') %}{{ said }}` +
+      "{% if 'Open-Meteo' in said %} [Open-Meteo](https://open-meteo.com/) · " +
+      "[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/){% endif %}",
+  };
+}
+
+/** The sections of one location: the advice, then the weather and the air. */
+function buildLocation(hass, deviceId, style) {
+  const roles = findRoles(hass, deviceId);
+  // The weather entity has the name of the location and so no translation key.
+  const weather = Object.values(hass.entities).find(
+    (entry) => entry.platform === "skyluma" && entry.device_id === deviceId && entry.entity_id.startsWith("weather."),
+  )?.entity_id;
+  const air = AIR_ROLES.map((role) => roles[role]).filter(Boolean);
+
+  // As high as its content: the fixed height cuts large text off, and leaves a
+  // gap while there is no weather.
+  const forecast = { type: "weather-forecast", entity: weather, show_forecast: true, grid_options: { rows: "auto" } };
+  const weatherCards = weather
+    ? [
+        { ...forecast, show_current: true, forecast_type: "daily" },
+        {
+          ...forecast,
+          show_current: false,
+          forecast_type: "hourly",
+          // One card is enough to say that there is no weather.
+          visibility: [{ condition: "state", entity: weather, state_not: "unavailable" }],
+        },
+      ]
+    : [];
+  const airCards = air.map((entity) => ({
+    type: "tile",
+    entity,
+    name: { type: "entity" },
+    state_content: entity === roles.outdoor_pm10 ? "state" : ["state", "category"],
+    grid_options: { columns: 12 },
+  }));
+
+  const advice = Object.keys(ADVICE).some((role) => roles[role]);
+  const uncredited = [
+    ...(weather && !advice ? [weather] : []),
+    ...(air.length && !roles[VENTILATION] && !roles.motorcycle_riding ? [air[0]] : []),
+  ];
+  if (uncredited.length) (air.length ? airCards : weatherCards).push(creditCard(uncredited));
+
+  const sections = [];
+  // With nothing else to show the card says why.
+  if (advice || !(weather || air.length)) {
+    sections.push([{ type: "custom:skyluma-card", device_id: deviceId, card_style: style, show_name: false }]);
+  }
+  if (weather && air.length) {
+    // The air has a column of its own where there are three, or else it
+    // follows the weather, so that no column stays half empty.
+    sections.push([...weatherCards, ...airCards.map((card) => ({ ...card, visibility: [FEWER_COLUMNS] }))]);
+    return [...sections.map(grid), { ...grid(airCards), visibility: [THREE_COLUMNS] }];
+  }
+  if (weather || air.length) sections.push([...weatherCards, ...airCards]);
+  return sections.map(grid);
+}
+
+const grid = (cards) => ({ type: "grid", cards });
+
+/**
+ * The configuration of the whole dashboard, from the registries alone.
+ *
+ * All locations are on one view. Home Assistant keeps an open view by its
+ * position: with a view for each, one that is removed would leave the next
+ * location in its place.
+ */
+export function buildDashboard(hass, config) {
+  checkConfig(config);
+  const style = config.card_style || DEFAULT_STYLE;
+  const locations = inOrder(hass, findLocations(hass));
+  const sections = locations.flatMap((deviceId) => {
+    const device = hass.devices[deviceId];
+    const name = device?.name_by_user || device?.name || "";
+    // As wide as the view, so that every location starts on a row of its own.
+    const heading = {
+      ...grid([{ type: "heading", heading: name, heading_style: "title", icon: "mdi:map-marker-outline" }]),
+      column_span: 3,
+    };
+    return [heading, ...buildLocation(hass, deviceId, style)];
+  });
+  return {
+    views: [
+      {
+        type: "sections",
+        title: "SkyLuma",
+        path: DASHBOARD,
+        max_columns: 3,
+        // Without a location the card says so.
+        sections: sections.length ? sections : [grid([{ type: "custom:skyluma-card" }])],
+      },
+    ],
+  };
+}
+
+const EDITOR_CSS = `
+  :host { display: block; color: var(--primary-text-color); }
+  fieldset { border: 0; margin: 0 0 16px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  legend { padding: 0 0 8px; font-weight: 500; }
+  label { flex: 1 1 120px; display: flex; align-items: center; gap: 12px; min-height: 48px; box-sizing: border-box; padding: 8px 16px;
+    border: 1px solid var(--divider-color); border-radius: 12px; cursor: pointer; }
+  label:has(:checked) { border-color: var(--primary-color); background: color-mix(in srgb, var(--primary-color) 10%, transparent); }
+  label:has(:focus-visible) { outline: 2px solid var(--primary-text-color); outline-offset: 2px; }
+  input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--primary-color); }
+  #preview { max-width: 420px; margin: 0 auto; }
+`;
+
+/* ---------- The elements ---------- */
 
 // Outside a browser, as in the tests of the functions above, there is no element.
 if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
@@ -711,7 +845,96 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
     }
   }
 
+  /** The settings of the dashboard: the style, with the card of a real location below. */
+  class SkyLumaDashboardEditor extends HTMLElement {
+    constructor() {
+      super();
+      this.attachShadow({ mode: "open" });
+      const choices = Object.entries(STYLES).map(
+        ([value, label]) => `<label><input type="radio" name="style" id="${value}" value="${value}">${label}</label>`,
+      );
+      this.shadowRoot.innerHTML = `<style>${EDITOR_CSS}</style>
+        <fieldset id="styles"><legend>Card style</legend>${choices.join("")}</fieldset><div id="preview" inert></div>`;
+      this.shadowRoot.getElementById("styles").addEventListener("change", (event) => {
+        const config = { ...this._config, card_style: event.target.value };
+        this.setConfig(config);
+        this.dispatchEvent(new CustomEvent("config-changed", { bubbles: true, composed: true, detail: { config } }));
+      });
+    }
+
+    setConfig(config) {
+      checkConfig(config);
+      this._config = config;
+      this._show();
+    }
+
+    set hass(hass) {
+      this._hass = hass;
+      this._show();
+    }
+
+    _show() {
+      if (!this._hass || !this._config) return;
+      const style = this._config.card_style || DEFAULT_STYLE;
+      this.shadowRoot.getElementById(style).checked = true;
+      if (!this._card) {
+        const [first] = inOrder(this._hass, findLocations(this._hass));
+        if (!first) return;
+        this._location = first;
+        this._card = document.createElement("skyluma-card");
+        this.shadowRoot.getElementById("preview").append(this._card);
+      }
+      if (style !== this._style) this._card.setConfig({ device_id: this._location, card_style: style });
+      this._style = style;
+      this._card.hass = this._hass;
+    }
+  }
+
+  // Dashboards that were generated, by their configuration.
+  const generated = new WeakSet();
+
+  /** What Home Assistant calls a dashboard strategy: it writes the dashboard on every load. */
+  class SkyLumaDashboard extends HTMLElement {
+    // The style is asked for before the dashboard is created.
+    static configRequired = true;
+
+    static async generate(config, hass) {
+      generated.add(config);
+      return buildDashboard(hass, config);
+    }
+
+    /**
+     * Only when the dashboard would be another one, because drawing it anew
+     * closes what was opened. The registries change for every integration.
+     */
+    static shouldRegenerate(config, before, now) {
+      // This file came later than Home Assistant waits for it: it shows an
+      // error, which this replaces.
+      if (!generated.has(config)) return true;
+      if (before.entities === now.entities && before.devices === now.devices) return false;
+      return JSON.stringify(buildDashboard(before, config)) !== JSON.stringify(buildDashboard(now, config));
+    }
+
+    static getConfigElement() {
+      return document.createElement("skyluma-dashboard-editor");
+    }
+
+    static getCreateSuggestions() {
+      return { title: "SkyLuma", icon: "mdi:window-open-variant" };
+    }
+  }
+
   customElements.define("skyluma-card", SkyLumaCard);
+  customElements.define("skyluma-dashboard-editor", SkyLumaDashboardEditor);
+  customElements.define(`ll-strategy-dashboard-${DASHBOARD}`, SkyLumaDashboard);
+  window.customStrategies = window.customStrategies || [];
+  window.customStrategies.push({
+    type: DASHBOARD,
+    strategyType: "dashboard",
+    name: "SkyLuma",
+    description: "Advice, weather and air quality for all your SkyLuma locations.",
+    documentationURL: "https://github.com/IoannisArmamentos/skyluma-ha/blob/main/docs/skyluma-dashboard.md",
+  });
   window.customCards = window.customCards || [];
   window.customCards.push({
     type: "skyluma-card",

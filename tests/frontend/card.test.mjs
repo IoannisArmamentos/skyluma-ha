@@ -47,7 +47,7 @@ class FakeNode {
 globalThis.HTMLElement = class {
   attachShadow() {
     const nodes = { view: new FakeNode(), said: new FakeNode() };
-    this.shadowRoot = Object.assign(new FakeNode(), { activeElement: null, getElementById: (id) => nodes[id] });
+    this.shadowRoot = Object.assign(new FakeNode(), { activeElement: null, getElementById: (id) => (nodes[id] ??= new FakeNode()) });
     return this.shadowRoot;
   }
   dispatchEvent(event) {
@@ -61,7 +61,7 @@ globalThis.document = { body: {} };
 document.activeElement = document.body;
 
 // As a data URL, because Node takes a .js file for a module only in newer versions.
-const { ADVICE, STYLES, WEATHER_SOURCES, checkConfig, describe, render, resolveLocation } = await import(
+const { ADVICE, STYLES, WEATHER_SOURCES, buildDashboard, checkConfig, describe, render, resolveLocation } = await import(
   `data:text/javascript;base64,${Buffer.from(SOURCE).toString("base64")}`
 );
 const Card = defined.get("skyluma-card");
@@ -726,4 +726,188 @@ test("a rating that is refused can be given again and is not confirmed", async (
   await new Promise(setImmediate);
   assert.match(card._view.html, /data-key="rate"[^>]*aria-disabled="false"/);
   assert.equal(card.shadowRoot.getElementById("said").textContent, "");
+});
+
+test("the name of the location can be left out, and is there otherwise", () => {
+  for (const style of styles) {
+    assert.match(render(describe(home(), {}), style), /class="place">SkyLuma one</);
+    assert.doesNotMatch(render(describe(home(), { show_name: false }), style), /class="place"/);
+  }
+  assert.throws(() => checkConfig({ show_name: "no" }), /show_name/);
+});
+
+/* ---------- The ready-made dashboard ---------- */
+
+const NATIVE = {
+  european_aqi: { state: "24", attributes: {} },
+  outdoor_pm10: { state: "15", attributes: {} },
+  uv_index: { state: "4.2", attributes: {} },
+};
+const NO_ADVICE = { [RECOMMENDATION]: null, [LAUNDRY]: null, [RIDING]: null };
+
+/** Locations with the entities the native cards need; `weather: false` leaves that one out. */
+function house(places = { one: {} }) {
+  const hass = home(
+    Object.fromEntries(Object.entries(places).map(([place, { weather, ...changes }]) => [place, { ...NATIVE, ...changes }])),
+  );
+  Object.entries(places).forEach(([place, { weather }], at) => {
+    hass.devices[place].created_at = 100 - at;
+    // It has the name of the device, and so no translation key.
+    const entity_id = `weather.called_${place}`;
+    if (weather !== false) hass.entities[entity_id] = { entity_id, platform: "skyluma", device_id: place, translation_key: undefined };
+  });
+  return hass;
+}
+const Strategy = defined.get("ll-strategy-dashboard-skyluma");
+const sectionsOf = (hass, config = {}) => buildDashboard(hass, config).views[0].sections;
+const cardsOf = (section) => section.cards.map((card) => card.type);
+const nativeEntities = (sections) => sections.flatMap((section) => section.cards.map((card) => card.entity)).filter(Boolean);
+
+test("Home Assistant is told of the dashboard once", () => {
+  const [entry, ...more] = window.customStrategies;
+  assert.deepEqual([entry.type, entry.strategyType, entry.name, more.length], ["skyluma", "dashboard", "SkyLuma", 0]);
+  assert.equal(Strategy.configRequired, true);
+  assert.equal(Strategy.getCreateSuggestions().title, "SkyLuma");
+});
+
+test("a location has a heading, the advice, the weather and the air", () => {
+  const [heading, advice, weather, air, ...more] = sectionsOf(house());
+  assert.equal(more.length, 0);
+  assert.equal(heading.cards[0].heading, "SkyLuma one");
+  assert.deepEqual(advice.cards, [
+    { type: "custom:skyluma-card", device_id: "one", card_style: "compact", show_name: false },
+  ]);
+  assert.deepEqual(cardsOf(weather), ["weather-forecast", "weather-forecast", "tile", "tile", "tile"]);
+  assert.deepEqual(cardsOf(air), ["tile", "tile", "tile"]);
+});
+
+test("the air is shown once at every width", () => {
+  const [, , weather, air] = sectionsOf(house());
+  for (const columns of [1, 2, 3]) {
+    const seen = ({ visibility = [] }) =>
+      visibility.every(({ condition, min = 0, max = 9 }) => condition !== "view_columns" || (columns >= min && columns <= max));
+    const tiles = [weather, air].filter(seen).flatMap((section) => section.cards).filter(seen).filter((card) => card.type === "tile");
+    assert.equal(new Set(tiles.map((card) => card.entity)).size, 3);
+    assert.equal(tiles.length, 3);
+  }
+});
+
+test("the style is that of the configuration, and an unknown one is refused", async () => {
+  for (const style of styles) assert.equal(sectionsOf(house(), { card_style: style })[1].cards[0].card_style, style);
+  await assert.rejects(Strategy.generate({ type: "custom:skyluma", card_style: "round" }, house()), /card_style/);
+});
+
+test("every location holds only its own entities", () => {
+  const hass = house({ one: {}, two: {}, three: {} });
+  const sections = sectionsOf(hass);
+  const starts = sections.flatMap((section, at) => (section.cards[0].type === "heading" ? [at] : []));
+  // In the order they were set up: `house` gives the last one the earliest date.
+  assert.deepEqual(starts.map((at) => sections[at].cards[0].heading), ["SkyLuma three", "SkyLuma two", "SkyLuma one"]);
+  starts.forEach((at, index) => {
+    const place = sections[at].cards[0].heading.split(" ")[1];
+    const own = sections.slice(at, starts[index + 1]);
+    assert.equal(own[1].cards[0].device_id, place);
+    for (const id of nativeEntities(own)) assert.equal(hass.entities[id].device_id, place);
+    assert.equal(sections[at].column_span, 3);
+  });
+});
+
+test("a new name changes the heading and not the order", () => {
+  const hass = house({ one: {}, two: {} });
+  hass.devices.one.name_by_user = "AAA";
+  assert.deepEqual(
+    sectionsOf(hass).filter((section) => section.cards[0].type === "heading").map((section) => section.cards[0].heading),
+    ["SkyLuma two", "AAA"],
+  );
+});
+
+test("what is disabled leaves no empty section and no card without an entity", () => {
+  const no_air = { european_aqi: null, outdoor_pm10: null, uv_index: null };
+  const cases = [
+    [{ weather: false }, ["custom:skyluma-card", "tile"]],
+    [no_air, ["custom:skyluma-card", "weather-forecast"]],
+    [{ weather: false, ...no_air }, ["custom:skyluma-card"]],
+    [NO_ADVICE, ["weather-forecast", "tile", "markdown"]],
+    // The card says why there is nothing.
+    [{ weather: false, ...no_air, ...NO_ADVICE }, ["custom:skyluma-card"]],
+  ];
+  for (const [changes, types] of cases) {
+    const hass = house({ one: changes });
+    const sections = sectionsOf(hass);
+    assert.deepEqual([...new Set(sections.slice(1).flatMap(cardsOf))], types);
+    for (const section of sections) assert.ok(section.cards.length);
+    for (const id of nativeEntities(sections)) assert.ok(hass.entities[id]);
+  }
+});
+
+test("the US index is there once it is enabled", () => {
+  const hass = house({ one: { us_aqi: { state: "40", attributes: {} } } });
+  assert.equal(sectionsOf(hass)[3].cards.length, 4);
+});
+
+test("native cards are credited where the card cannot do it", () => {
+  const credit = (changes) =>
+    sectionsOf(house({ one: changes })).flatMap((section) => section.cards).find((card) => card.type === "markdown")?.content;
+  assert.equal(credit({}), undefined);
+  assert.equal(credit({ [RECOMMENDATION]: null }), undefined);
+  const air = credit({ [RECOMMENDATION]: null, [RIDING]: null });
+  assert.doesNotMatch(air, /weather\./);
+  assert.match(air, /attribution/);
+  assert.match(credit(NO_ADVICE), /weather\.called_one.*sensor\./);
+});
+
+test("without a location the dashboard says so", () => {
+  const [section] = sectionsOf(home({}));
+  assert.deepEqual(section.cards, [{ type: "custom:skyluma-card" }]);
+});
+
+test("the dashboard is written anew only when it would be another one", async () => {
+  const config = { type: "custom:skyluma" };
+  const hass = house({ one: {}, two: {} });
+  // Not generated yet: the page shows Home Assistant's error, because this file came late.
+  assert.equal(Strategy.shouldRegenerate(config, hass, hass), true);
+  await Strategy.generate(config, hass);
+  const again = (changed) => Strategy.shouldRegenerate(config, hass, { ...hass, ...changed });
+  assert.equal(again({ states: {} }), false);
+  assert.equal(again({ entities: { ...hass.entities, "light.new": { entity_id: "light.new", platform: "hue" } } }), false);
+  assert.equal(again({ devices: { ...hass.devices, one: { ...hass.devices.one, name_by_user: "Cabin" } } }), true);
+  assert.equal(again({ entities: house({ one: {} }).entities }), true);
+  const renamed = Object.fromEntries(
+    Object.entries(hass.entities).map(([id, entry]) => [id, id === "weather.called_one" ? { ...entry, entity_id: "weather.mine" } : entry]),
+  );
+  assert.equal(again({ entities: renamed }), true);
+});
+
+test("the tiles show what the integration has", () => {
+  const hass = house({ one: { us_aqi: { state: "40", attributes: {} } } });
+  for (const { entity, state_content: content } of sectionsOf(hass)[3].cards) {
+    const words = WORDS.sensor[hass.entities[entity].translation_key];
+    assert.ok(words);
+    if (content !== "state") assert.ok(words.state_attributes.category.state);
+  }
+});
+
+test("the editor starts with Compact, tells the choice and shows the first location", () => {
+  const Editor = defined.get("skyluma-dashboard-editor");
+  const made = [];
+  document.createElement = () => (made.push({ configs: [], setConfig(config) { this.configs.push(config); } }), made.at(-1));
+  FakeNode.prototype.append = function (child) {
+    this.child = child;
+  };
+  const editor = new Editor();
+  editor.setConfig({ type: "custom:skyluma" });
+  editor.hass = house({ one: {}, two: {} });
+  const radio = (id) => editor.shadowRoot.getElementById(id);
+  assert.equal(radio("compact").checked, true);
+  radio("styles").listeners.change({ target: { value: "tiles" } });
+  assert.equal(radio("tiles").checked, true);
+  assert.deepEqual(editor.events.map((event) => event.detail), [{ config: { type: "custom:skyluma", card_style: "tiles" } }]);
+  editor.hass = house({ one: {}, two: {} });
+  assert.deepEqual(made.map((card) => card.configs), [
+    [
+      { device_id: "two", card_style: "compact" },
+      { device_id: "two", card_style: "tiles" },
+    ],
+  ]);
+  assert.throws(() => editor.setConfig({ card_style: "round" }), /card_style/);
 });

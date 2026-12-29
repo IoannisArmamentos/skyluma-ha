@@ -53,6 +53,7 @@ from .api import (
     SkyLumaResponseError,
     normalize_url,
 )
+from .card import card_is_loaded
 from .const import (
     CONF_CONFIRM_REPLACED,
     CONF_INDOOR_HUMIDITY_THRESHOLD,
@@ -601,6 +602,8 @@ class SkyLumaConfigFlow(ConfigFlow, domain=DOMAIN):
                     options=async_remember_sensors(
                         self.hass, {CONF_INDOOR_PM25: entity_id} if entity_id else {}
                     ),
+                    # The page this dialog is on was loaded without the card.
+                    description=None if card_is_loaded(self.hass) else "first_location",
                 )
 
         return self.async_show_form(

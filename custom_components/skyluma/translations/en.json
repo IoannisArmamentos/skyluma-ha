@@ -95,6 +95,9 @@
       "invalid_response_open_meteo": "Open-Meteo answered with something other than a forecast. This location can be checked again at {retry_time}, in about {retry_minutes} min; until then Open-Meteo is not asked again. A different location can be checked at once.",
       "asked_recently_open_meteo": "Open-Meteo was not asked again: the last check of this location failed a short while ago. It can be checked again at {retry_time}, in about {retry_minutes} min. A different location can be checked at once."
     },
+    "create_entry": {
+      "first_location": "SkyLuma has a ready-made dashboard. To add it, first **load this page again** in your browser or close and reopen the app. Then go to **Settings → Dashboards → Add dashboard** and choose **SkyLuma**."
+    },
     "abort": {
       "already_configured": "This location is already configured.",
       "reconfigure_successful": "The configuration was updated."
