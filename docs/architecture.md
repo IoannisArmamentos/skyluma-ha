@@ -45,7 +45,7 @@ custom_components/skyluma/
   adaptation/      learning from "too cold" feedback     no Home Assistant imports
     models.py        AdaptationState, Recommendation, AdaptationEvent
     rules.py         track(), feedback_view(), submit_too_cold(), reset(),
-                     rebase()
+                     recover(), rebase()
   store.py         local storage of the adaptation state
   manager.py       rebuilds snapshot and decision on reports, polls and expiry
   config_flow.py   setup, reconfiguration, indoor sensor selection
@@ -675,15 +675,18 @@ has a running number. `track` is called after every decision:
 - The hour is `FEEDBACK_WINDOW`: as long as a recommendation can be rated, it can
   also resume. A shorter time would count one episode with a late report as
   several, each announced and each rateable.
-- `for_humidity` is not stored. After a restart a humidity sensor that reports
-  after the PM2.5 sensor starts a new one.
+- `for_humidity` is stored, and kept when the recommendation ends. A humidity
+  sensor that reports late after a restart therefore starts no new one, and
+  rated advice against humidity that a reset brings back goes on down to the
+  lower limits, as it would have without the rating.
 - A closed recommendation can be rated for one hour.
 - `recover` marks a closed recommendation as `recovered`, and it never resumes
   then. `Decision.has_recovered` says when: PM2.5 is below its limit and humidity
   does not call for ventilation either. For a recommendation because of humidity,
-  humidity has to be below the limits at which that advice ends. A missing reading
-  is no recovery. The verdict cannot tell, because outdoor blockers and missing
-  outdoor data are judged before the indoor air.
+  humidity has to be below the limits at which that advice ends. A missing or old
+  reading is no recovery: where a humidity limit is set, clean PM2.5 alone is not
+  enough. The verdict cannot tell, because outdoor blockers and missing outdoor
+  data are judged before the indoor air.
 
 Rating compares the number of the recommendation with the one rated last, which
 is why a recommendation cannot be counted twice, also not after a reload or a
@@ -762,8 +765,8 @@ meaning yet. The rules for changes:
   that hold today: options that are not stored use their defaults, and the
   remembered sensor IDs (`indoor_sensor_ids`) are derived again at setup when
   they are missing. An entry from an earlier release therefore works
-  unchanged, and an earlier release ignores the new key. `recovered` in the stored
-  recommendation was added this way after 0.3.0.
+  unchanged, and an earlier release ignores the new key. `recovered` and
+  `for_humidity` in the stored recommendation were added this way after 0.3.0.
 - **Changing or removing a key of the options or entry data** takes a new
   minor version and an `async_migrate_entry` that rewrites it. Home Assistant
   refuses to set up an entry whose major version is newer than the code, so

@@ -188,11 +188,13 @@ def test_unknown_humidity_does_not_keep_a_recommendation_because_of_pm25() -> No
     assert number(track(state, Verdict.VENTILATE, minutes(11))) == 2
 
 
-def test_reason_is_not_stored() -> None:
+@pytest.mark.parametrize("ended", [False, True])
+def test_reason_is_stored(ended: bool) -> None:
     state = humid(START, 0)
+    if ended:
+        state = track(state, Verdict.DO_NOT_VENTILATE, minutes(5))
 
-    restored = AdaptationState.from_dict(state.as_dict())
-    assert airing(restored, minutes(1)) == Airing(for_humidity=False)
+    assert AdaptationState.from_dict(state.as_dict()) == state
 
 
 # The indoor air recovers

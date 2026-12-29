@@ -526,9 +526,12 @@ def test_lines_fit_a_narrow_tile(humidity: float, continuing: bool) -> None:
         ({"indoor": 24.9, "indoor_humidity": 50}, True, True),
         # Between the limits to begin and to end only advice that began goes on.
         ({"indoor": 10, "indoor_humidity": 57}, True, False),
-        # What is unknown has not recovered, and PM2.5 does not wait for humidity.
+        # What is unknown has not recovered.
         ({"indoor": OLD_PM25, "indoor_humidity": 50}, False, True),
-        ({"indoor": 10, "indoor_humidity": OLD_HUMIDITY}, True, False),
+        ({"indoor": 10, "indoor_humidity": OLD_HUMIDITY}, False, False),
+        ({"indoor": 10, "indoor_temperature": OLD_TEMPERATURE}, False, False),
+        ({"indoor": 10, "outdoor_humidity": None}, False, False),
+        # Without a limit there is no humidity to wait for.
         ({"indoor": 10, "limit": None}, True, False),
         # Without a sensor for PM2.5 humidity is the only reason there is.
         ({"indoor": None, "indoor_humidity": 50}, True, True),

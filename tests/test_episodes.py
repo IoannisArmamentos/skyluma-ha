@@ -17,6 +17,7 @@ from custom_components.skyluma.const import (
     CONF_MIN_OUTDOOR_TEMPERATURE,
     DOMAIN,
 )
+from custom_components.skyluma.coordinator import _OUTDOOR
 
 from .conftest import advance
 from .test_blueprint import (  # noqa: F401
@@ -183,3 +184,91 @@ async def test_smoke_after_rated_advice_against_humidity_is_new(
     assert state(hass, FEEDBACK).state == "active"
     (sent,) = announcements(pushed)
     assert sent["message"] == "High indoor PM2.5 · 40 μg/m³"
+
+
+async def restart(hass: HomeAssistant) -> None:
+    """Start the integration anew, without the answers it had in memory."""
+    (entry,) = hass.config_entries.async_entries(DOMAIN)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+    hass.data.pop(_OUTDOOR)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+@pytest.mark.parametrize("silent", [False, True])
+@pytest.mark.parametrize("missing", [{"outdoor_pm25": None}, {"temperature": None}, {}])
+async def test_room_that_is_humid_over_a_restart_is_announced_once(
+    hass: HomeAssistant,
+    recorded_time: FrozenDateTimeFactory,
+    pushed: Pushed,  # noqa: F811
+    serve,
+    missing: dict[str, None],
+    silent: bool,
+) -> None:
+    """Clean PM2.5 says nothing about the humidity the advice was about."""
+    await start_humid(hass, serve)
+    await report_climate(hass, 70)
+    await tap(hass, button(announcements(pushed)[0]))
+    began = state(hass, FEEDBACK).attributes["recommended_at"]
+
+    serve(**{"temperature": 14, **missing})
+    if silent:
+        await report_climate(hass, GONE)
+    await restart(hass)
+    serve(temperature=14)
+    for _ in range(4):
+        await advance(hass, recorded_time, timedelta(minutes=8))
+        await report_climate(hass, 70)
+
+    assert state(hass).state == "ventilate"
+    assert len(announcements(pushed)) == 1
+    assert state(hass, FEEDBACK).attributes["recommended_at"] == began
+    assert state(hass, FEEDBACK).state == "already_rated"
+
+
+@pytest.mark.parametrize(
+    ("humidity", "restarted", "new"),
+    [
+        (70, True, False),
+        # Between the limits at which advice begins and ends it has not recovered.
+        (58, False, False),
+        (58, True, False),
+        (55, True, False),
+        (GONE, True, False),
+        (54.9, False, True),
+        (54.9, True, True),
+    ],
+)
+async def test_reset_brings_back_rated_advice_against_humidity(
+    hass: HomeAssistant,
+    recorded_time: FrozenDateTimeFactory,
+    pushed: Pushed,  # noqa: F811
+    serve,
+    humidity: float | str,
+    restarted: bool,
+    new: bool,
+) -> None:
+    await start_humid(hass, serve)
+    for _ in range(3):
+        await report_climate(hass, 50)
+        await report_climate(hass, 80)
+        await press(hass)
+    serve(temperature=12.5)
+    await advance(hass, recorded_time, timedelta(minutes=30, seconds=2))
+    await report_climate(hass, 80)
+    assert state(hass).state == "do_not_ventilate"
+    pushed.clear()
+
+    await report_climate(hass, humidity)
+    if restarted:
+        await restart(hass)
+    await press(hass, RESET)
+    # Rated advice goes on down to 55 %, as it would have without the rating.
+    goes_on = humidity in (55, 58, 70)
+    assert (state(hass).state == "ventilate") is goes_on
+    await report_climate(hass, 70)
+
+    assert state(hass).state == "ventilate"
+    assert state(hass, FEEDBACK).state == ("active" if new else "already_rated")
+    assert len(announcements(pushed)) == new

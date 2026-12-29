@@ -315,7 +315,7 @@ class Decision:
             pm25.is_fresh
             and pm25.value is not None
             and pm25.value < self.thresholds.indoor_pm25
-            and not humid
+            and (humid is False or limit is None)
         )
 
     @property

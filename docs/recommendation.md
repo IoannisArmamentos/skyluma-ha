@@ -260,7 +260,12 @@ Limits and interaction with the configuration:
 - A recommendation counts once. Resetting, or changing the configured minimum,
   does not make a recommendation you already rated rateable again, also not
   when the reset itself brings the same advice back within an hour. If the indoor
-  air had recovered and got worse again since, that is a new recommendation.
+  air had recovered and got worse again since, that is a new recommendation. A
+  sensor without a usable reading does not count as recovered air.
+- Rated advice because of humidity that a reset brings back goes on until humidity is
+  5 points below your limit, like any such advice. With a limit of 60 % it can
+  therefore say *Ventilate briefly* at 55 to 60 % after a reset, although new advice
+  begins only at 60 %.
 
 The count, the learned value and a log of the latest 50 changes (time, previous
 value, new value, reason) are stored in Home Assistant's own storage. They

@@ -143,8 +143,7 @@ class Recommendation:
     ended_at: datetime | None = None
     # Whether it ended only because a reading is missing.
     resumable: bool = False
-    # Whether humidity is what calls for ventilation, also while a reading is
-    # missing. In memory only: a restart forgets it.
+    # Whether humidity is what called for ventilation, and not indoor PM2.5.
     for_humidity: bool = False
     # Whether the indoor air has recovered since it began. The next bad air is
     # then another recommendation, also when this one ended for another reason.
@@ -158,6 +157,7 @@ class Recommendation:
             "ended_at": None if self.ended_at is None else self.ended_at.isoformat(),
             "resumable": self.resumable,
             "recovered": self.recovered,
+            "for_humidity": self.for_humidity,
         }
 
     @classmethod
@@ -165,16 +165,18 @@ class Recommendation:
         """Read a stored recommendation. Raises KeyError, TypeError or ValueError."""
         if not isinstance(data["resumable"], bool):
             raise TypeError("resumable is not a truth value")
-        # Not there in what versions up to 0.3.0 wrote.
+        # Neither is in what versions up to 0.3.0 wrote.
         recovered = data.get("recovered", False)
-        if not isinstance(recovered, bool):
-            raise TypeError("recovered is not a truth value")
+        for_humidity = data.get("for_humidity", False)
+        if not isinstance(recovered, bool) or not isinstance(for_humidity, bool):
+            raise TypeError("recovered or for_humidity is not a truth value")
         return cls(
             number=_whole(data["number"]),
             started_at=_time(data["started_at"]),
             ended_at=_optional(_time, data["ended_at"]),
             resumable=data["resumable"],
             recovered=recovered,
+            for_humidity=for_humidity,
         )
 
 
