@@ -37,28 +37,28 @@
       },
       "indoor": {
         "title": "Indoor sensors (optional)",
-        "description": "With sensors inside your home SkyLuma can also tell you when to ventilate. Weather, air quality, laundry drying and motorcycle riding work without them.\n\nNo sensors, or not now? Leave the fields empty and submit. You can change everything later with **Configure** on the integration's page. Readings stay in Home Assistant and are never sent anywhere.",
+        "description": "With indoor sensors, SkyLuma can also recommend when to ventilate. Weather, air quality, laundry drying and motorcycle riding work without them.\n\nTo skip this step, leave the fields empty and submit. You can add or change sensors later with **Configure** on the integration's page.\n\nSkyLuma processes indoor readings locally and does not send them to weather providers.",
         "data": {
           "indoor_pm25": "Indoor PM2.5",
           "indoor_temperature": "Indoor temperature",
           "indoor_humidity": "Indoor relative humidity"
         },
         "data_description": {
-          "indoor_pm25": "Tells you to ventilate when there is much fine dust inside and the air outside is clean. This sensor alone is enough for recommendations. Air quality monitors and air purifiers often have one.",
-          "indoor_temperature": "Tells more precisely when it is too hot outside to ventilate, by comparing the room with the outdoor air. It gives no recommendations by itself.",
-          "indoor_humidity": "Together with the indoor temperature it can also call for ventilation when the air inside is humid, even without a PM2.5 sensor. If you select both, the next step asks whether you want that."
+          "indoor_pm25": "Recommends ventilation when indoor PM2.5 (fine dust) is high and the outdoor air is clean. Works without the other sensors. Air quality monitors and air purifiers often have one.",
+          "indoor_temperature": "Compares the room with the outdoor air to judge more precisely when it is too hot outside to ventilate. Gives no recommendations by itself.",
+          "indoor_humidity": "Together with indoor temperature, SkyLuma can also recommend ventilation when indoor humidity is high, even without a PM2.5 sensor. If you select both, the next step asks whether you want this."
         }
       },
       "humidity": {
-        "title": "Advice against humidity (optional)",
-        "description": "SkyLuma can also recommend ventilating when the air inside is humid and the air outside holds clearly less moisture. It is off unless you turn it on here.\n\nWithout it, temperature and humidity are only used for the heat check and the details, and recommendations need an indoor PM2.5 sensor.\n\nYou can change this later with **Configure** on the integration's page.",
+        "title": "Humidity-based ventilation (optional)",
+        "description": "SkyLuma can recommend ventilation when indoor humidity is high and the outdoor air holds clearly less moisture. This is off unless you turn it on.\n\nIf you leave it off, ventilation recommendations need an indoor PM2.5 sensor. Temperature is then used only to judge outdoor heat, and humidity only adds detail.\n\nYou can change this later with **Configure** on the integration's page.",
         "data": {
-          "humidity_advice": "Recommend ventilating against high humidity",
+          "humidity_advice": "Recommend ventilation when indoor humidity is high",
           "indoor_humidity_threshold": "Indoor humidity that calls for ventilation"
         },
         "data_description": {
-          "humidity_advice": "High PM2.5 outside, cold and heat still speak against ventilating.",
-          "indoor_humidity_threshold": "Used only if you turn this on. 60% is a common choice; choose more if your rooms are always above that."
+          "humidity_advice": "SkyLuma still advises against ventilation when outdoor PM2.5 is high or it is too cold or too hot outside.",
+          "indoor_humidity_threshold": "Used only if the option above is on. 60% is a common choice. Choose a higher value if your rooms are usually more humid than that."
         }
       },
       "reconfigure": {
@@ -123,7 +123,7 @@
     "step": {
       "init": {
         "title": "Sensors and limits",
-        "description": "Outdoor weather and air quality need no settings. Everything here is about ventilation recommendations, and all of it is optional.\n\n**Indoor sensors.** Recommendations need indoor PM2.5, or temperature and humidity together with a limit for indoor humidity. Without that limit, temperature and humidity only add context to the details. Pressure is not used yet. Clear a field to stop using a sensor. Readings stay in Home Assistant and are never sent to SkyLuma.",
+        "description": "Outdoor weather and air quality need no settings. Everything here is about ventilation recommendations, and all of it is optional.\n\n**Indoor sensors.** Recommendations need indoor PM2.5, or temperature and humidity together with a limit for indoor humidity. Without that limit, temperature and humidity only add context to the details. Pressure is not used yet. Clear a field to stop using a sensor. SkyLuma processes indoor readings locally and does not send them to weather providers.",
         "data": {
           "indoor_pm25": "Indoor PM2.5",
           "indoor_temperature": "Indoor temperature",

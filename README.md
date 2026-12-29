@@ -121,10 +121,10 @@ that sends only changes can be silent that long in steady, clean air: see
 [Sensors that report rarely](docs/recommendation.md#sensors-that-report-rarely).
 
 Indoor temperature and humidity sensors are optional. Together they add the
-indoor absolute humidity to the details. If you also turn on advice against
-humidity, during setup or later, SkyLuma recommends ventilating against high humidity when the air
-outside holds clearly less moisture, with or without a PM2.5 sensor. This is
-off until you turn it on; see
+indoor absolute humidity to the details. If you turn on humidity-based
+ventilation, during setup or later, SkyLuma also recommends ventilating when
+indoor humidity is high and the outdoor air holds clearly less moisture, with
+or without a PM2.5 sensor. This is off until you turn it on; see
 [Humidity](docs/recommendation.md#humidity).
 
 ## Requirements
@@ -173,13 +173,13 @@ to skip them and select sensors later.
 
 | Sensor | What it adds |
 | --- | --- |
-| Indoor PM2.5 | The recommendation to ventilate when there is much fine dust inside and the air outside is clean. It is enough on its own. |
-| Indoor temperature | A more precise answer to when it is too hot outside to ventilate. It gives no recommendations by itself. |
-| Indoor relative humidity | With the indoor temperature: advice against humid indoor air, with or without a PM2.5 sensor, if you want it. |
+| Indoor PM2.5 | Recommends ventilation when indoor PM2.5 (fine dust) is high and the outdoor air is clean. Works without the other sensors. |
+| Indoor temperature | Judges more precisely when it is too hot outside to ventilate. Gives no recommendations by itself. |
+| Indoor relative humidity | Together with indoor temperature: can recommend ventilation when indoor humidity is high, with or without a PM2.5 sensor. Off unless you turn it on. |
 
-If you select both temperature and humidity, a last step asks whether high
-humidity is to call for ventilation too. The switch is off, and 60 % is
-suggested as the limit. Nothing about humidity is recommended unless you turn it on.
+If you select both temperature and humidity, a last step offers humidity-based
+ventilation. The switch is off, and 60 % is suggested as the limit. Humidity
+leads to no recommendation unless you turn it on.
 
 - **Configure** on the integration's entry selects the indoor sensors and sets
   the limits. It can be changed at any time; the integration reloads itself.
