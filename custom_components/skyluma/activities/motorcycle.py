@@ -140,7 +140,7 @@ class MotorcyclePlan(ActivityPlan):
     minimum: timedelta = MINIMUM
 
 
-def _air_quality(reading: AirQualityReading | None) -> Finding | bool:
+def judge_air_quality(reading: AirQualityReading | None) -> Finding | bool:
     """Return the worst that either index says, else whether any is known."""
     if reading is None:
         return False
@@ -292,7 +292,7 @@ def rate_hour(  # noqa: PLR0912, PLR0913, PLR0915 - one rule after the other
             )
         )
 
-    judged = _air_quality(air_quality)
+    judged = judge_air_quality(air_quality)
     if isinstance(judged, Finding):
         findings.append(judged)
     elif not judged:

@@ -30,6 +30,9 @@
           "unfavourable": "mdi:motorbike-off"
         }
       },
+      "ventilation_conditions": {
+        "default": "mdi:weather-windy"
+      },
       "min_outdoor_temperature": {
         "default": "mdi:thermometer-low"
       },

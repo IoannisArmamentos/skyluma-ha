@@ -4,18 +4,19 @@ What the integration adds for each location, what each entity shows and what
 its states mean. For installation and a first overview see the
 [README](../README.md); the recommendation and feedback entities are
 described in [Ventilation recommendation and feedback](recommendation.md),
+the outdoor air for ventilating in [Ventilation conditions](ventilation-conditions.md),
 the laundry sensor in [Laundry drying](laundry.md) and the riding sensor in
 [Motorcycle riding](motorcycle.md).
 
 ## Overview
 
-Adding a location creates one service device with 45 entities, 26 of them in
+Adding a location creates one service device with 46 entities, 27 of them in
 use from the start. You find them under **Settings → Devices & services →
 SkyLuma**.
 
 | On the device page | Entities |
 | --- | --- |
-| Sensors | The [weather entity](#weather), named like the device; Outdoor PM2.5, PM10, temperature, humidity and pressure; Wind speed; Wind gusts; Ventilation recommendation; Ventilation reason; Laundry drying; Motorcycle riding; Feedback; Minimum outdoor temperature |
+| Sensors | The [weather entity](#weather), named like the device; Outdoor PM2.5, PM10, temperature, humidity and pressure; Wind speed; Wind gusts; Ventilation recommendation; Ventilation reason; Ventilation conditions; Laundry drying; Motorcycle riding; Feedback; Minimum outdoor temperature |
 | Controls | Too cold |
 | Configuration | Reset learned temperature |
 | Diagnostic | Service status; Weather connection; Air quality connection; Weather last update; Air quality last update; Too cold ratings |

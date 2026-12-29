@@ -37,7 +37,7 @@
       },
       "indoor": {
         "title": "Indoor sensors (optional)",
-        "description": "With indoor sensors, SkyLuma can also recommend when to ventilate. Weather, air quality, laundry drying and motorcycle riding work without them.\n\nTo skip this step, leave the fields empty and submit. You can add or change sensors later with **Configure** on the integration's page.\n\nSkyLuma processes indoor readings locally and does not send them to weather providers.",
+        "description": "With indoor sensors, SkyLuma can also recommend ventilation when your rooms need it. Weather, air quality, good times to ventilate, laundry drying and motorcycle riding work without them.\n\nTo skip this step, leave the fields empty and submit. You can add or change sensors later with **Configure** on the integration's page.\n\nSkyLuma processes indoor readings locally and does not send them to weather providers.",
         "data": {
           "indoor_pm25": "Indoor PM2.5",
           "indoor_temperature": "Indoor temperature",
@@ -598,6 +598,86 @@
           },
           "next_level": {
             "name": "Earliest time is",
+            "state": {
+              "favourable": "Favourable",
+              "less_favourable": "Less favourable",
+              "unfavourable": "Unfavourable"
+            }
+          },
+          "forecast_until": {
+            "name": "Forecast reaches until"
+          },
+          "not_checked": {
+            "name": "Not checked"
+          }
+        }
+      },
+      "ventilation_conditions": {
+        "name": "Ventilation conditions",
+        "state": {
+          "favourable": "Favourable",
+          "less_favourable": "Less favourable",
+          "unfavourable": "Unfavourable"
+        },
+        "state_attributes": {
+          "explanation": {
+            "name": "Explanation"
+          },
+          "summary": {
+            "name": "Summary"
+          },
+          "today_date": {
+            "name": "Date of today"
+          },
+          "today_summary": {
+            "name": "Today"
+          },
+          "tomorrow_summary": {
+            "name": "Tomorrow"
+          },
+          "reasons": {
+            "name": "Reasons"
+          },
+          "current_conditions": {
+            "name": "This hour alone",
+            "state": {
+              "favourable": "Favourable",
+              "less_favourable": "Less favourable",
+              "unfavourable": "Unfavourable",
+              "unknown": "Not enough data"
+            }
+          },
+          "current_reasons": {
+            "name": "Reasons for this hour"
+          },
+          "suitable_until": {
+            "name": "Favourable until"
+          },
+          "minimum_hours": {
+            "name": "Shortest time in hours"
+          },
+          "best_start": {
+            "name": "Best favourable time starts"
+          },
+          "best_end": {
+            "name": "Best favourable time ends"
+          },
+          "best_level": {
+            "name": "Best favourable time is",
+            "state": {
+              "favourable": "Favourable",
+              "less_favourable": "Less favourable",
+              "unfavourable": "Unfavourable"
+            }
+          },
+          "next_start": {
+            "name": "Earliest favourable time starts"
+          },
+          "next_end": {
+            "name": "Earliest favourable time ends"
+          },
+          "next_level": {
+            "name": "Earliest favourable time is",
             "state": {
               "favourable": "Favourable",
               "less_favourable": "Less favourable",

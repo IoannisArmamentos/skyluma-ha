@@ -2,7 +2,9 @@
 
 How the recommendation is decided, how "too cold" feedback changes it, and
 which indoor sensors and limits it uses. For installation and a first
-overview see the [README](../README.md).
+overview see the [README](../README.md). Whether the outdoor air suits ventilating,
+now and later and without an indoor sensor, is told by
+[Ventilation conditions](ventilation-conditions.md).
 
 ## Ventilation recommendation
 

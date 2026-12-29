@@ -108,6 +108,12 @@ async def async_get_config_entry_diagnostics(
             "uses_air_quality": runtime.context.motorcycle.uses_air_quality,
             "next_change_at": runtime.context.motorcycle.next_change_at,
         },
+        # The same about the outdoor air for ventilating.
+        "ventilation_conditions": {
+            **summarize(runtime.context.ventilation),
+            "uses_air_quality": runtime.context.ventilation.uses_air_quality,
+            "next_change_at": runtime.context.ventilation.next_change_at,
+        },
         "snapshot": asdict(runtime.context.snapshot),
         "decision": asdict(runtime.context.decision),
         "adaptation": {

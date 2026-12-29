@@ -38,20 +38,26 @@ from homeassistant.util import dt as dt_util
 from .activities import (
     MOTORCYCLE_PHRASES,
     PHRASES as LAUNDRY_PHRASES,
+    VENTILATION_PHRASES,
     ActivityPlan,
     LaundryPlan,
     MotorcyclePlan,
     Precipitation,
     Units,
+    VentilationPlan,
     explain_laundry,
     explain_motorcycle,
+    explain_ventilation,
     laundry_on,
     motorcycle_on,
     plan_laundry,
     plan_motorcycle,
+    plan_ventilation,
     remember_precipitation,
     summarize_laundry,
     summarize_motorcycle,
+    summarize_ventilation,
+    ventilation_on,
 )
 from .adaptation import (
     AdaptationState,
@@ -119,6 +125,7 @@ DEFAULT_THRESHOLDS = VentilationThresholds()
 # The keys the activity sensors are told of their changes by.
 LAUNDRY_KEY = "laundry_drying"
 MOTORCYCLE_KEY = "motorcycle_riding"
+VENTILATION_KEY = "ventilation_conditions"
 
 
 def thresholds_from_options(options: Mapping[str, Any]) -> VentilationThresholds:
@@ -224,6 +231,7 @@ class SkyLumaContext:
         self.readings: Readings
         self.laundry: LaundryPlan
         self.motorcycle: MotorcyclePlan
+        self.ventilation: VentilationPlan
         # The precipitation forecast for the hours just past, which a new
         # answer no longer has. In memory only.
         self._precipitation: Precipitation = {}
@@ -291,6 +299,27 @@ class SkyLumaContext:
     def motorcycle_days(self) -> dict[str, str | None]:
         """Return the good times for riding today and tomorrow, for a message."""
         return self._days_in_words(motorcycle_on, self.motorcycle, MOTORCYCLE_PHRASES)
+
+    @property
+    def ventilation_explanation(self) -> str:
+        """Return what the forecasts say about the outdoor air, in sentences."""
+        return self._activity_in_words(
+            explain_ventilation, self.ventilation, VENTILATION_PHRASES
+        )
+
+    @property
+    def ventilation_summary(self) -> str:
+        """Return how good the outdoor air is and until or from when."""
+        return self._activity_in_words(
+            summarize_ventilation, self.ventilation, VENTILATION_PHRASES
+        )
+
+    @property
+    def ventilation_days(self) -> dict[str, str | None]:
+        """Return when the outdoor air suits ventilating today and tomorrow."""
+        return self._days_in_words(
+            ventilation_on, self.ventilation, VENTILATION_PHRASES
+        )
 
     def _days_in_words(
         self,
@@ -506,6 +535,14 @@ class SkyLumaContext:
             zone=zone,
             local_zone=local_zone,
             earlier=self._precipitation,
+        )
+        self.ventilation = plan_ventilation(
+            now=now,
+            outdoor=outdoor,
+            present=self.snapshot.outdoor,
+            thresholds=self.decision.thresholds,
+            zone=zone,
+            local_zone=local_zone,
         )
 
     def weather_at(self, now: datetime) -> WeatherView:
@@ -727,6 +764,7 @@ class SkyLumaContext:
                 self.readings.next_change_at,
                 self.laundry.next_change_at,
                 self.motorcycle.next_change_at,
+                self.ventilation.next_change_at,
             )
             if moment is not None
         ]
@@ -803,6 +841,7 @@ class SkyLumaContext:
             # sentences name values in the units of the instance.
             LAUNDRY_KEY: (self.laundry, provider, self.hass.config.units),
             MOTORCYCLE_KEY: (self.motorcycle, provider, self.hass.config.units),
+            VENTILATION_KEY: (self.ventilation, provider, self.hass.config.units),
             **{
                 key: (
                     reading,

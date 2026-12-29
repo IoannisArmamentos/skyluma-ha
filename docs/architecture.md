@@ -42,6 +42,9 @@ custom_components/skyluma/
     explanation.py   explain_laundry(), summarize_laundry(): the plan in words,
                      as sentences and as one line, phrase catalogue
     motorcycle_explanation.py  the same for riding, on top of it
+    ventilation.py   rate_hour(), plan_ventilation(), times_on(): the outdoor air
+                     for ventilating, without any indoor reading
+    ventilation_explanation.py  the same for it, on top of explanation.py
   adaptation/      learning from "too cold" feedback     no Home Assistant imports
     models.py        AdaptationState, Recommendation, AdaptationEvent
     rules.py         track(), feedback_view(), submit_too_cold(), reset(),
@@ -1062,7 +1065,7 @@ coordinator.
 
 Twenty-three sensors show the other values of the two answers: four in use
 on a new location, nineteen disabled until the user enables them. With the
-[activity sensors](#activities) a new location has 26 entities in use and 45 at
+[activity sensors](#activities) a new location has 27 entities in use and 46 at
 most. `readings.py` builds one
 `Reading` per sensor from the answers already received, beside the snapshot
 and for the same moment. Like the weather view, the readings never feed back:
@@ -1199,7 +1202,7 @@ enumeration.
 ## Activities
 
 `activities/` judges an activity from the hourly forecasts: drying laundry
-outside and riding a motorcycle. It is plain Python, takes the answers already
+outside, riding a motorcycle and, by the outdoor air alone, ventilating. It is plain Python, takes the answers already
 received and asks for nothing. Like the weather view and the further sensors
 it is built beside the snapshot, for the same moment, and never feeds back:
 the ventilation decision, the adaptation and the health model do not know it
@@ -1286,6 +1289,26 @@ only used for the hours of the night, the calendar day of the sun times and the
 wording, so a change of the clocks needs no special case. A time the clock
 shows twice is written with its zone name.
 
+### Outdoor air for ventilating
+
+`ventilation.py` is not from the web application. It reuses the forecast hours,
+the planner and the wording, and differs in this:
+
+- **It feeds nothing back and reads no indoor sensor.** The decision engine does not
+  know it. It takes the engine's `VentilationThresholds`, so options and
+  learned minimum are the same, and for the present hour the snapshot's own PM2.5
+  and temperature. A favourable hour therefore never meets advice that is held
+  back by PM2.5, cold or heat outdoors; a test goes through the combinations.
+- **The state is the present hour alone** (`_present()`), because a window can be
+  closed at any moment.
+- **`best_*` and `next_*` are favourable times only.** Cold is less favourable, not
+  unfavourable: otherwise a cold winter would have no time for months. So that it
+  cannot be mistaken for advice, such a time is only in the line about its day,
+  labelled and with its reason.
+- **Without a favourable time a day has its best two hours** (`times_on()`, from
+  the runs `spells_on()` gives). The longest run, which the planner ranks first,
+  would be the whole cold day.
+
 ### Entity
 
 `ActivitySensor`, one for each activity, is an enumeration of the three levels;
@@ -1345,6 +1368,7 @@ Renaming one of these, or changing what it means, breaks the card.
 | --- | --- |
 | `ventilation_recommendation` | State; attributes `summary`, `explanation`, `indoor_sensor_problem`, `indoor_pm25`, `outdoor_pm25` and `outdoor_temperature` with `…_status`, `outdoor_pm25_kind`, `weather_provider` |
 | `laundry_drying`, `motorcycle_riding` | State; attributes `summary`, `explanation`, `today_summary`, `tomorrow_summary`, the translation of `current_conditions` for "not enough data" |
+| `ventilation_conditions` | State; attributes as for laundry and riding. In place of the advice while `indoor_sensor_problem` is `not_configured`, otherwise only its two days among the details of the advice |
 | `feedback_status` | State; attributes `ratings`, `ratings_needed`, `recommended_at` |
 | `too_cold` | Names the location in `skyluma.rate_too_cold` |
 | `min_outdoor_temperature` | State, shown after the rating that raised it |

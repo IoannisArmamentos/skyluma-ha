@@ -15,6 +15,7 @@
 const ICONS = {
   windowOpen: "M21 20V2H3V20H1V23H23V20M19 4V11H17V4M5 4H7V11H5M5 20V13H7V20M9 20V4H15V20M17 20V13H19V20Z",
   windowClosed: "M21 20V2H3V20H1V23H23V20M19 4V11H13V4M5 4H11V11H5M5 20V13H11V20M13 20V13H19V20Z",
+  windy: "M4,10A1,1 0 0,1 3,9A1,1 0 0,1 4,8H12A2,2 0 0,0 14,6A2,2 0 0,0 12,4C11.45,4 10.95,4.22 10.59,4.59C10.2,5 9.56,5 9.17,4.59C8.78,4.2 8.78,3.56 9.17,3.17C9.9,2.45 10.9,2 12,2A4,4 0 0,1 16,6A4,4 0 0,1 12,10H4M19,12A1,1 0 0,0 20,11A1,1 0 0,0 19,10C18.72,10 18.47,10.11 18.29,10.29C17.9,10.68 17.27,10.68 16.88,10.29C16.5,9.9 16.5,9.27 16.88,8.88C17.42,8.34 18.17,8 19,8A3,3 0 0,1 22,11A3,3 0 0,1 19,14H5A1,1 0 0,1 4,13A1,1 0 0,1 5,12H19M18,18H4A1,1 0 0,1 3,17A1,1 0 0,1 4,16H18A3,3 0 0,1 21,19A3,3 0 0,1 18,22C17.17,22 16.42,21.66 15.88,21.12C15.5,20.73 15.5,20.1 15.88,19.71C16.27,19.32 16.9,19.32 17.29,19.71C17.47,19.89 17.72,20 18,20A1,1 0 0,0 19,19A1,1 0 0,0 18,18Z",
   checkCircle: "M12 2C6.5 2 2 6.5 2 12S6.5 22 12 22 22 17.5 22 12 17.5 2 12 2M12 20C7.59 20 4 16.41 4 12S7.59 4 12 4 20 7.59 20 12 16.41 20 12 20M16.59 7.58L10 14.17L7.41 11.59L6 13L10 17L18 9L16.59 7.58Z",
   help: "M11,18H13V16H11V18M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,6A4,4 0 0,0 8,10H10A2,2 0 0,1 12,8A2,2 0 0,1 14,10C14,12 11,11.75 11,15H13C13,12.75 16,12.5 16,10A4,4 0 0,0 12,6Z",
   shirt: "M16,21H8A1,1 0 0,1 7,20V12.07L5.7,13.07C5.31,13.46 4.68,13.46 4.29,13.07L1.46,10.29C1.07,9.9 1.07,9.27 1.46,8.88L7.34,3H9C9,4.1 10.34,5 12,5C13.66,5 15,4.1 15,3H16.66L22.54,8.88C22.93,9.27 22.93,9.9 22.54,10.29L19.71,13.12C19.32,13.5 18.69,13.5 18.3,13.12L17,12.12V20A1,1 0 0,1 16,21",
@@ -36,6 +37,8 @@ const TEXT = {
   chooseSensor: "Choose a sensor",
   checkSensors: "Check indoor sensors",
   more: "History and details",
+  needSensor: "A sensor for indoor PM2.5, or for temperature and humidity, lets SkyLuma say when your rooms need ventilating.",
+  outlook: "Forecast of the outdoor air alone. The advice above also takes your rooms into account.",
   offline: "It returns by itself when the data source answers.",
   ridingLimits: "Weather only: the state of the road and official warnings are not known.",
   noLocation: "No SkyLuma location is set up.",
@@ -97,6 +100,14 @@ export const ADVICE = {
   },
 };
 const VENTILATION = "ventilation_recommendation";
+// The outdoor air alone. It stands in for the advice while no indoor sensor is
+// chosen, and has an icon of its own because it is no call to open a window.
+const CONDITIONS = "ventilation_conditions";
+const CONDITIONS_LOOKS = {
+  favourable: [GREEN, "windy"],
+  less_favourable: [AMBER, "windy"],
+  unfavourable: [RED, "windy"],
+};
 
 // The weather sources by the provider the ventilation advice names, and by how
 // the attribution of every other entity begins. The last one is any other
@@ -279,13 +290,17 @@ function describeCredits(states, shown) {
   return { air, weather: source ?? (own ? { sentence: own } : { unnamed: true }) };
 }
 
-function describeAdvice(hass, role, state) {
+/** What an activity says about today and tomorrow. */
+const describeDays = (hass, state) =>
+  ["today_summary", "tomorrow_summary"]
+    .filter((key) => state.state !== "unavailable" && known(state.attributes[key]))
+    .map((key) => ({ label: hass.formatEntityAttributeName(state, key), text: state.attributes[key] }));
+
+function describeAdvice(hass, role, state, looks = ADVICE[role].looks) {
   const values = state.attributes;
-  const [color, icon] = ADVICE[role].looks[state.state] ?? UNKNOWN_LOOK;
+  const [color, icon] = looks[state.state] ?? UNKNOWN_LOOK;
   const unavailable = state.state === "unavailable";
-  const days = ["today_summary", "tomorrow_summary"]
-    .filter((key) => !unavailable && known(values[key]))
-    .map((key) => ({ label: hass.formatEntityAttributeName(state, key), text: values[key] }));
+  const days = describeDays(hass, state);
   return {
     role,
     entityId: state.entity_id,
@@ -307,6 +322,27 @@ function describeAdvice(hass, role, state) {
     limits: role === "motorcycle_riding" ? TEXT.ridingLimits : "",
     air: role === VENTILATION && !unavailable ? compareAir(hass, state) : null,
   };
+}
+
+/**
+ * The ventilation advice with the forecast of the outdoor air.
+ *
+ * Without an indoor sensor there never is any advice, so the outdoor air is
+ * shown in its place. With one, also while it is silent, the advice stays as it
+ * is and the forecast is among its details.
+ */
+function describeVentilation(hass, advice, outdoors) {
+  const item = describeAdvice(hass, VENTILATION, advice);
+  if (!outdoors || outdoors.state === "unavailable" || item.unavailable) return item;
+  if (advice.state === "insufficient_data" && advice.attributes.indoor_sensor_problem === "not_configured") {
+    return {
+      ...describeAdvice(hass, CONDITIONS, outdoors, CONDITIONS_LOOKS),
+      role: VENTILATION,
+      outdoors: true,
+      sensors: describeSensors(hass, advice),
+    };
+  }
+  return { ...item, outlook: describeDays(hass, outdoors) };
 }
 
 /** Everything both styles show, or `{ problem }`. */
@@ -334,7 +370,11 @@ export function describe(hass, config) {
 
   // The ready-made dashboard has the name as a heading above.
   const place = config.show_name === false ? "" : nameOf(hass, deviceId);
-  const advice = shown.map((role) => describeAdvice(hass, role, states[role]));
+  const advice = shown.map((role) =>
+    role === VENTILATION
+      ? describeVentilation(hass, states[role], states[CONDITIONS])
+      : describeAdvice(hass, role, states[role]),
+  );
   if (advice.every((item) => item.unavailable)) {
     return { place, offline: { said: advice[0].said, text: TEXT.offline }, advice: [] };
   }
@@ -345,7 +385,8 @@ export function describe(hass, config) {
     offline: null,
     advice,
     feedback: ventilation ? describeFeedback(hass, states) : null,
-    sensors: describeSensors(hass, ventilation),
+    // Without a sensor the way to choose one is among the details.
+    sensors: advice.some((item) => item.outdoors) ? null : describeSensors(hass, ventilation),
     credits: { ...describeCredits(states, shown), dark: Boolean(hass.themes?.darkMode) },
   };
 }
@@ -378,7 +419,7 @@ const renderPlace = ({ place }) => (place ? `<div class="place">${esc(place)}</d
 function renderHead(item, open) {
   const main = item.role === VENTILATION;
   const title = main
-    ? `<span class="title">${esc(item.said)}</span>`
+    ? `${item.outdoors ? `<span class="what">${esc(item.name)}<span class="sr">: </span></span>` : ""}<span class="title">${esc(item.said)}</span>`
     : `<span class="title"><span>${esc(item.name)}<span class="sr">: </span></span><span class="state">${esc(item.said)}</span></span>`;
   return `<button type="button" class="head" data-key="${item.role}" data-toggle="${item.role}"
       aria-expanded="${open}" aria-controls="more-${item.role}">
@@ -389,13 +430,18 @@ function renderHead(item, open) {
   </button>`;
 }
 
+const renderSensors = (text) =>
+  `<button type="button" class="action" data-key="sensors" data-go="/config/integrations/integration/skyluma">${icon("cog")}${esc(text)}</button>`;
+
+const renderDays = (days) => (days.length ? `<ul>${days.map((one) => `<li>${day(one)}</li>`).join("")}</ul>` : "");
+
 function renderMore(item, open) {
-  const days = item.days.length
-    ? `<ul>${item.days.map((one) => `<li>${day(one)}</li>`).join("")}</ul>`
-    : "";
+  const days = renderDays(item.days);
   return `<div class="more" id="more-${item.role}" ${open ? "" : "hidden"}>
     ${item.explanation ? `<p>${prose(item.explanation)}</p>` : ""}${days}
     ${item.limits ? `<p>${esc(item.limits)}</p>` : ""}
+    ${item.outlook?.length ? `<p>${esc(TEXT.outlook)}</p>${renderDays(item.outlook)}` : ""}
+    ${item.sensors ? `<p>${esc(TEXT.needSensor)}</p>${renderSensors(item.sensors)}` : ""}
     <button type="button" class="link" data-key="info-${item.role}" data-info="${esc(item.entityId)}">${TEXT.more}</button>
   </div>`;
 }
@@ -416,10 +462,7 @@ function renderActions({ feedback, sensors }, busy) {
     : feedback
       ? `<div class="rated">${icon("check")}${esc(feedback.rated)}</div>`
       : "";
-  const look = sensors
-    ? `<button type="button" class="action" data-key="sensors" data-go="/config/integrations/integration/skyluma">${icon("cog")}${esc(sensors)}</button>`
-    : "";
-  return rating + look;
+  return rating + (sensors ? renderSensors(sensors) : "");
 }
 
 function renderOffline({ said, text }) {
@@ -512,6 +555,7 @@ const CSS = `
   .main .round svg { width: 28px; height: 28px; }
   .text { flex: 1; min-width: 0; overflow-wrap: anywhere; text-wrap: pretty; }
   .title { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 12px; font-size: 15px; line-height: 1.45; font-weight: 500; }
+  .what { display: block; font-size: 14px; line-height: 1.45; }
   .main .title { font-size: 22px; line-height: 1.25; font-weight: 600; }
   .state { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; font-size: 14px; }
   .state::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: color-mix(in srgb, var(--tone) 78%, var(--primary-text-color)); }
@@ -565,6 +609,7 @@ const CSS = `
   .compact .more { padding: 0 14px 10px; }
   .compact .row .more { padding: 0 4px 8px; }
   .compact .action, .tiles .action { width: calc(100% - 28px); margin: 0 14px 14px; }
+  .compact .more .action, .tiles .more .action { width: 100%; margin: 10px 0 0; }
   .compact .rated, .tiles .rated { margin: 0 14px 14px; }
   .compact .credits { padding: 10px 16px 14px; }
 

@@ -60,6 +60,7 @@ READINGS = {**ENABLED_READINGS, **DISABLED_READINGS}
 ACTIVITIES = {
     "laundry_drying": "laundry_drying",
     "motorcycle_riding": "motorcycle_riding",
+    "ventilation_conditions": "ventilation_conditions",
 }
 ACTIVITY_ENTITY_IDS = {f"sensor.skyluma_home_{name}" for name in ACTIVITIES.values()}
 
