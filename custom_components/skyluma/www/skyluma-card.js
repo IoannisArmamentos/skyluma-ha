@@ -43,6 +43,14 @@ const TEXT = {
   goneLocation: "The chosen SkyLuma location was not found. It may be disabled or removed. Enable it again, or choose another one in the settings of this card.",
   waiting: "The advice is not there yet. It appears by itself.",
   nothingShown: "Nothing to show. Switch something on in the settings of this card, or enable the entities of this location.",
+  noAccess: "Your user account has no access to this SkyLuma location.",
+  noAccessAtAll: "Your user account has no access to any SkyLuma location.",
+  nothingHere: "Nothing to show here. Switch a recommendation on in the settings of this dashboard, or enable the entities of this location.",
+  namelessLocation: "SkyLuma location",
+  previewWaiting: "The preview appears once your locations are loaded.",
+  previewNone: "There is no SkyLuma location for a preview. The dashboard shows each location once it is set up.",
+  previewHidden: "All recommendations are hidden. The dashboard still shows the weather and the air quality of each location.",
+  previewDisabled: "No location has these recommendations enabled, so there is no preview.",
 };
 
 const GREEN = "#2e9e4f";
@@ -102,25 +110,41 @@ const DEFAULT_STYLE = "compact";
 
 const known = (value) => value !== null && value !== undefined && value !== "";
 
+/** The enabled entities of all SkyLuma locations. The registry may not be there yet. */
+const ownEntities = (hass) =>
+  Object.values(hass.entities ?? {}).filter((entry) => entry?.platform === "skyluma" && entry.device_id);
+
 /** The devices that are SkyLuma locations. */
 export function findLocations(hass) {
-  const found = new Set();
-  for (const entry of Object.values(hass.entities ?? {})) {
-    if (entry.platform === "skyluma" && entry.device_id) found.add(entry.device_id);
-  }
-  return [...found];
+  return [...new Set(ownEntities(hass).map((entry) => entry.device_id))];
 }
 
 /** The entity IDs of a location by role. The role is the translation key. */
 export function findRoles(hass, deviceId) {
   const roles = {};
-  for (const entry of Object.values(hass.entities)) {
-    if (entry.platform === "skyluma" && entry.device_id === deviceId && entry.translation_key) {
-      roles[entry.translation_key] = entry.entity_id;
-    }
+  for (const entry of ownEntities(hass)) {
+    if (entry.device_id === deviceId && entry.translation_key) roles[entry.translation_key] = entry.entity_id;
   }
   return roles;
 }
+
+/**
+ * Whether the user may not see an entity.
+ *
+ * Everybody gets the whole registry, but only the states they may read. Once
+ * Home Assistant runs, every enabled entity has a state, "unavailable" at
+ * least. So one without a state is late before that, and out of reach after.
+ */
+const isDenied = (hass, entityId) =>
+  hass.user?.is_admin === false && hass.config?.state === "RUNNING" && Boolean(hass.states) && !hass.states[entityId];
+
+/** Whether the configuration, of a card or a dashboard, has an advice switched on. */
+const isWanted = (config, role) => config[ADVICE[role].option] !== false;
+
+const nameOf = (hass, deviceId) => {
+  const device = hass.devices?.[deviceId];
+  return device?.name_by_user || device?.name || "";
+};
 
 /**
  * The location a card is for, or why there is none.
@@ -288,14 +312,16 @@ export function describe(hass, config) {
   for (const [role, entityId] of Object.entries(roles)) {
     if (hass.states[entityId]) states[role] = hass.states[entityId];
   }
-  const wanted = Object.keys(ADVICE).filter((role) => config[ADVICE[role].option] !== false && roles[role]);
+  const wanted = Object.keys(ADVICE).filter((role) => isWanted(config, role) && roles[role]);
   const shown = wanted.filter((role) => states[role]);
   // While Home Assistant starts, an entity is known before it has a state.
-  if (!shown.length) return { problem: wanted.length ? TEXT.waiting : TEXT.nothingShown };
+  if (!shown.length) {
+    if (!wanted.length) return { problem: TEXT.nothingShown };
+    return { problem: wanted.every((role) => isDenied(hass, roles[role])) ? TEXT.noAccess : TEXT.waiting };
+  }
 
-  const device = hass.devices[deviceId];
   // The ready-made dashboard has the name as a heading above.
-  const place = config.show_name === false ? "" : device?.name_by_user || device?.name || "";
+  const place = config.show_name === false ? "" : nameOf(hass, deviceId);
   const advice = shown.map((role) => describeAdvice(hass, role, states[role]));
   if (advice.every((item) => item.unavailable)) {
     return { place, offline: { said: advice[0].said, text: TEXT.offline }, advice: [] };
@@ -552,38 +578,69 @@ const CSS = `
 /* ---------- The ready-made dashboard ---------- */
 
 const DASHBOARD = "skyluma";
-// Shown if they are enabled. PM2.5 is not here, because the card has it.
-const AIR_ROLES = ["european_aqi", "us_aqi", "outdoor_pm10", "uv_index"];
+// Shown if they are enabled, and PM2.5 only where the card does not have it.
+const AIR_ROLES = ["european_aqi", "us_aqi", "outdoor_pm25", "outdoor_pm10", "uv_index"];
+// The UV index begins with its category, because its unit repeats the name and
+// large text would cut the category off.
+const TILE_CONTENT = { european_aqi: ["state", "category"], us_aqi: ["state", "category"], uv_index: ["category", "state"] };
 const THREE_COLUMNS = { condition: "view_columns", min: 3 };
 const FEWER_COLUMNS = { condition: "view_columns", max: 2 };
 
-/** The first location that was set up comes first; a new name moves nothing. */
-const inOrder = (hass, locations) =>
-  locations.sort((one, other) => (hass.devices[one]?.created_at ?? 0) - (hass.devices[other]?.created_at ?? 0));
+const grid = (cards) => ({ type: "grid", cards });
+const note = (content) => ({ type: "markdown", content });
 
-/**
- * The credit in the words of the entities, for native cards whose source the
- * SkyLuma card does not name because the advice that holds it is disabled.
- */
-function creditCard(entityIds) {
-  const said = entityIds.map((id) => `state_attr('${id}', 'attribution')`).join(", ");
+/** The first location that was set up comes first; a new name moves nothing. */
+function inOrder(hass, locations) {
+  const since = (deviceId) => hass.devices?.[deviceId]?.created_at ?? Number.MAX_VALUE;
+  return [...locations].sort((one, other) => since(one) - since(other));
+}
+
+/** The card of a location below a heading, with the settings of the dashboard. */
+function adviceCard(deviceId, config) {
+  const hidden = Object.keys(ADVICE).filter((role) => !isWanted(config, role));
   return {
-    type: "markdown",
-    content:
-      `{% set said = [${said}] | select | unique | join(' ') %}{{ said }}` +
-      "{% if 'Open-Meteo' in said %} [Open-Meteo](https://open-meteo.com/) · " +
-      "[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/){% endif %}",
+    type: "custom:skyluma-card",
+    device_id: deviceId,
+    card_style: config.card_style || DEFAULT_STYLE,
+    show_name: false,
+    ...Object.fromEntries(hidden.map((role) => [ADVICE[role].option, false])),
   };
 }
 
+/**
+ * The credit in the words of the entities, for native cards whose source the
+ * SkyLuma card does not name because it does not show the advice that holds it.
+ *
+ * Each source is the entities that show it, of which the first with a value is
+ * asked. The ventilation advice names a source only while it has a value from
+ * it, so a source with `unless` is left out just then. Without anything to
+ * credit the card is not there.
+ */
+function creditCard(sources) {
+  const said = sources.map(({ entities, unless }) => {
+    const ids = entities.map((id) => `'${id}'`).join(", ");
+    const credit = `[${ids}] | select('has_value') | map('state_attr', 'attribution') | list | first`;
+    if (!unless) return `(${credit})`;
+    const { entity, key } = unless;
+    const silent = `state_attr('${entity}', '${key}') is none and state_attr('${entity}', '${key}_status') != 'stale'`;
+    return `((${credit}) if ${silent} else none)`;
+  });
+  const content =
+    `{% set said = [${said.join(", ")}] | select | unique | join(' ') %}{{ said }}` +
+    "{% if 'Open-Meteo' in said %} [Open-Meteo](https://open-meteo.com/) · " +
+    "[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/){% endif %}";
+  return { ...note(content), show_empty: false };
+}
+
 /** The sections of one location: the advice, then the weather and the air. */
-function buildLocation(hass, deviceId, style) {
-  const roles = findRoles(hass, deviceId);
+function buildLocation(hass, deviceId, config) {
+  const own = ownEntities(hass).filter((entry) => entry.device_id === deviceId);
+  const seen = own.filter((entry) => !isDenied(hass, entry.entity_id));
+  const roles = Object.fromEntries(seen.map((entry) => [entry.translation_key, entry.entity_id]));
   // The weather entity has the name of the location and so no translation key.
-  const weather = Object.values(hass.entities).find(
-    (entry) => entry.platform === "skyluma" && entry.device_id === deviceId && entry.entity_id.startsWith("weather."),
-  )?.entity_id;
-  const air = AIR_ROLES.map((role) => roles[role]).filter(Boolean);
+  const weather = seen.find((entry) => entry.entity_id.startsWith("weather."))?.entity_id;
+  const shows = (role) => Boolean(roles[role]) && isWanted(config, role);
+  const air = AIR_ROLES.filter((role) => roles[role] && !(role === "outdoor_pm25" && shows(VENTILATION)));
 
   // As high as its content: the fixed height cuts large text off, and leaves a
   // gap while there is no weather.
@@ -600,26 +657,25 @@ function buildLocation(hass, deviceId, style) {
         },
       ]
     : [];
-  const airCards = air.map((entity) => ({
+  const airCards = air.map((role) => ({
     type: "tile",
-    entity,
+    entity: roles[role],
     name: { type: "entity" },
-    state_content: entity === roles.outdoor_pm10 ? "state" : ["state", "category"],
+    state_content: TILE_CONTENT[role] ?? "state",
     grid_options: { columns: 12 },
   }));
 
-  const advice = Object.keys(ADVICE).some((role) => roles[role]);
-  const uncredited = [
-    ...(weather && !advice ? [weather] : []),
-    ...(air.length && !roles[VENTILATION] && !roles.motorcycle_riding ? [air[0]] : []),
-  ];
-  if (uncredited.length) (air.length ? airCards : weatherCards).push(creditCard(uncredited));
-
-  const sections = [];
-  // With nothing else to show the card says why.
-  if (advice || !(weather || air.length)) {
-    sections.push([{ type: "custom:skyluma-card", device_id: deviceId, card_style: style, show_name: false }]);
+  const unless = (key) => (shows(VENTILATION) ? { unless: { entity: roles[VENTILATION], key } } : {});
+  const sources = [];
+  if (weather && !shows("laundry_drying") && !shows("motorcycle_riding")) {
+    sources.push({ entities: [weather], ...unless("outdoor_temperature") });
   }
+  if (air.length && !shows("motorcycle_riding")) {
+    sources.push({ entities: air.map((role) => roles[role]), ...unless("outdoor_pm25") });
+  }
+  if (sources.length) (air.length ? airCards : weatherCards).push(creditCard(sources));
+
+  const sections = Object.keys(ADVICE).some(shows) ? [[adviceCard(deviceId, config)]] : [];
   if (weather && air.length) {
     // The air has a column of its own where there are three, or else it
     // follows the weather, so that no column stays half empty.
@@ -627,13 +683,14 @@ function buildLocation(hass, deviceId, style) {
     return [...sections.map(grid), { ...grid(airCards), visibility: [THREE_COLUMNS] }];
   }
   if (weather || air.length) sections.push([...weatherCards, ...airCards]);
+  // What the user may not see is not a location without entities.
+  if (!sections.length && seen.length === own.length) sections.push([note(TEXT.nothingHere)]);
   return sections.map(grid);
 }
 
-const grid = (cards) => ({ type: "grid", cards });
-
 /**
- * The configuration of the whole dashboard, from the registries alone.
+ * The configuration of the whole dashboard, from the registries and, for a
+ * user with limited access, from which entities have a state.
  *
  * All locations are on one view. Home Assistant keeps an open view by its
  * position: with a view for each, one that is removed would leave the next
@@ -641,42 +698,54 @@ const grid = (cards) => ({ type: "grid", cards });
  */
 export function buildDashboard(hass, config) {
   checkConfig(config);
-  const style = config.card_style || DEFAULT_STYLE;
-  const locations = inOrder(hass, findLocations(hass));
-  const sections = locations.flatMap((deviceId) => {
-    const device = hass.devices[deviceId];
-    const name = device?.name_by_user || device?.name || "";
-    // As wide as the view, so that every location starts on a row of its own.
-    const heading = {
-      ...grid([{ type: "heading", heading: name, heading_style: "title", icon: "mdi:map-marker-outline" }]),
-      column_span: 3,
-    };
-    return [heading, ...buildLocation(hass, deviceId, style)];
+  const view = (sections) => ({
+    views: [{ type: "sections", title: "SkyLuma", path: DASHBOARD, max_columns: 3, sections }],
   });
-  return {
-    views: [
-      {
-        type: "sections",
-        title: "SkyLuma",
-        path: DASHBOARD,
-        max_columns: 3,
-        // Without a location the card says so.
-        sections: sections.length ? sections : [grid([{ type: "custom:skyluma-card" }])],
-      },
-    ],
-  };
+  const found = findLocations(hass);
+  // The card says that the registries are not there yet, or have no location.
+  if (!hass.entities || !hass.devices || !found.length) return view([grid([{ type: "custom:skyluma-card" }])]);
+
+  const locations = inOrder(hass, found)
+    .map((deviceId) => ({ deviceId, sections: buildLocation(hass, deviceId, config) }))
+    .filter(({ sections }) => sections.length);
+  if (!locations.length) return view([grid([note(TEXT.noAccessAtAll)])]);
+  return view(
+    locations.flatMap(({ deviceId, sections }) => {
+      const heading = nameOf(hass, deviceId) || TEXT.namelessLocation;
+      return [
+        {
+          ...grid([{ type: "heading", heading, heading_style: "title", icon: "mdi:map-marker-outline" }]),
+          // As wide as the view, so that every location starts on a row of its own.
+          column_span: 3,
+          // Where one location ends and the next begins.
+          ...(locations.length > 1 ? { background: true } : {}),
+        },
+        ...sections,
+      ];
+    }),
+  );
 }
 
 const EDITOR_CSS = `
-  :host { display: block; color: var(--primary-text-color); }
-  fieldset { border: 0; margin: 0 0 16px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  :host { display: block; container-type: inline-size; color: var(--primary-text-color); }
+  fieldset { border: 0; min-width: 0; margin: 0 0 16px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
   legend { padding: 0 0 8px; font-weight: 500; }
-  label { flex: 1 1 120px; display: flex; align-items: center; gap: 12px; min-height: 48px; box-sizing: border-box; padding: 8px 16px;
+  label { flex: 1 1 100%; display: flex; align-items: center; gap: 12px; min-height: 48px; box-sizing: border-box; padding: 8px 16px;
     border: 1px solid var(--divider-color); border-radius: 12px; cursor: pointer; }
   label:has(:checked) { border-color: var(--primary-color); background: color-mix(in srgb, var(--primary-color) 10%, transparent); }
   label:has(:focus-visible) { outline: 2px solid var(--primary-text-color); outline-offset: 2px; }
+  #styles label { flex-basis: 120px; }
+  @container (min-width: 600px) { #shown label { flex-basis: 0; } }
   input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--primary-color); }
+  label:has([role="switch"]) { justify-content: space-between; }
+  [role="switch"] { appearance: none; position: relative; width: 40px; height: 24px; border: 2px solid var(--secondary-text-color); border-radius: 12px; cursor: pointer; outline: none; }
+  [role="switch"]::before { content: ""; position: absolute; inset-block: 4px; inset-inline-start: 4px; width: 12px; border-radius: 50%; background: var(--secondary-text-color); }
+  [role="switch"]:checked { border-color: var(--primary-color); background: var(--primary-color); }
+  [role="switch"]:checked::before { inset-inline: auto 4px; background: var(--card-background-color, #fff); }
+  @media (forced-colors: active) { [role="switch"]:checked, [role="switch"]::before { background: CanvasText; } [role="switch"]:checked::before { background: Canvas; } }
+  #about { margin: 0 0 8px; line-height: 1.4; color: var(--secondary-text-color); }
   #preview { max-width: 420px; margin: 0 auto; }
+  [hidden] { display: none; }
 `;
 
 /* ---------- The elements ---------- */
@@ -845,7 +914,7 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
     }
   }
 
-  /** The settings of the dashboard: the style, with the card of a real location below. */
+  /** The settings of the dashboard, with the card of a real location below. */
   class SkyLumaDashboardEditor extends HTMLElement {
     constructor() {
       super();
@@ -853,13 +922,30 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
       const choices = Object.entries(STYLES).map(
         ([value, label]) => `<label><input type="radio" name="style" id="${value}" value="${value}">${label}</label>`,
       );
+      const switches = Object.values(ADVICE).map(
+        ({ option, label }) => `<label>${label}<input type="checkbox" role="switch" id="${option}" value="${option}"></label>`,
+      );
       this.shadowRoot.innerHTML = `<style>${EDITOR_CSS}</style>
-        <fieldset id="styles"><legend>Card style</legend>${choices.join("")}</fieldset><div id="preview" inert></div>`;
-      this.shadowRoot.getElementById("styles").addEventListener("change", (event) => {
-        const config = { ...this._config, card_style: event.target.value };
-        this.setConfig(config);
-        this.dispatchEvent(new CustomEvent("config-changed", { bubbles: true, composed: true, detail: { config } }));
-      });
+        <fieldset id="styles"><legend>Card style</legend>${choices.join("")}</fieldset>
+        <fieldset id="shown"><legend>Show recommendations</legend>${switches.join("")}</fieldset>
+        <p id="about" role="status"></p><div id="preview" inert></div>`;
+      this._part("styles").addEventListener("change", ({ target }) => this._choose({ card_style: target.value }));
+      // Only what is switched off is stored, as in a dashboard without these settings.
+      this._part("shown").addEventListener("change", ({ target }) =>
+        this._choose({ [target.value]: target.checked ? undefined : false }),
+      );
+    }
+
+    _part(id) {
+      return this.shadowRoot.getElementById(id);
+    }
+
+    _choose(changes) {
+      const config = Object.fromEntries(
+        Object.entries({ ...this._config, ...changes }).filter(([, value]) => value !== undefined),
+      );
+      this.setConfig(config);
+      this.dispatchEvent(new CustomEvent("config-changed", { bubbles: true, composed: true, detail: { config } }));
     }
 
     setConfig(config) {
@@ -873,34 +959,56 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
       this._show();
     }
 
+    /** The location of the preview, or why there is none. Any will do: only the settings are chosen here. */
+    _find() {
+      const hass = this._hass;
+      if (!hass.entities || !hass.devices) return { about: TEXT.previewWaiting };
+      const locations = inOrder(hass, findLocations(hass));
+      if (!locations.length) return { about: TEXT.previewNone };
+      const wanted = Object.keys(ADVICE).filter((role) => isWanted(this._config, role));
+      if (!wanted.length) return { about: TEXT.previewHidden };
+      const location = locations.find((deviceId) => {
+        const roles = findRoles(hass, deviceId);
+        return wanted.some((role) => roles[role]);
+      });
+      if (!location) return { about: TEXT.previewDisabled };
+      return { location, about: `Preview: ${nameOf(hass, location) || TEXT.namelessLocation}` };
+    }
+
     _show() {
       if (!this._hass || !this._config) return;
-      const style = this._config.card_style || DEFAULT_STYLE;
-      this.shadowRoot.getElementById(style).checked = true;
+      this._part(this._config.card_style || DEFAULT_STYLE).checked = true;
+      for (const [role, { option }] of Object.entries(ADVICE)) this._part(option).checked = isWanted(this._config, role);
+
+      const { location, about } = this._find();
+      // Read aloud when it changes, and only then.
+      if (this._part("about").textContent !== about) this._part("about").textContent = about;
+      this._part("preview").hidden = !location;
+      if (!location) return;
       if (!this._card) {
-        const [first] = inOrder(this._hass, findLocations(this._hass));
-        if (!first) return;
-        this._location = first;
         this._card = document.createElement("skyluma-card");
-        this.shadowRoot.getElementById("preview").append(this._card);
+        this._part("preview").append(this._card);
       }
-      if (style !== this._style) this._card.setConfig({ device_id: this._location, card_style: style });
-      this._style = style;
+      const config = adviceCard(location, this._config);
+      const settings = JSON.stringify(config);
+      if (settings !== this._settings) this._card.setConfig(config);
+      this._settings = settings;
       this._card.hass = this._hass;
     }
   }
 
-  // Dashboards that were generated, by their configuration.
-  const generated = new WeakSet();
+  // What was generated last, by the configuration it is for.
+  const generated = new WeakMap();
 
   /** What Home Assistant calls a dashboard strategy: it writes the dashboard on every load. */
   class SkyLumaDashboard extends HTMLElement {
-    // The style is asked for before the dashboard is created.
+    // The settings are asked for before the dashboard is created.
     static configRequired = true;
 
     static async generate(config, hass) {
-      generated.add(config);
-      return buildDashboard(hass, config);
+      const dashboard = buildDashboard(hass, config);
+      generated.set(config, JSON.stringify(dashboard));
+      return dashboard;
     }
 
     /**
@@ -912,7 +1020,7 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
       // error, which this replaces.
       if (!generated.has(config)) return true;
       if (before.entities === now.entities && before.devices === now.devices) return false;
-      return JSON.stringify(buildDashboard(before, config)) !== JSON.stringify(buildDashboard(now, config));
+      return JSON.stringify(buildDashboard(now, config)) !== generated.get(config);
     }
 
     static getConfigElement() {
