@@ -8,16 +8,21 @@ from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.const import CONF_LATITUDE, CONF_LOCATION, CONF_LONGITUDE, CONF_URL
 from homeassistant.core import HomeAssistant
-from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.data_entry_flow import FlowResultType, InvalidData
 from homeassistant.helpers import entity_registry as er
+import probatio
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.skyluma.card import async_load_card
 from custom_components.skyluma.const import (
+    CONF_HUMIDITY_ADVICE,
+    CONF_INDOOR_HUMIDITY,
+    CONF_INDOOR_HUMIDITY_THRESHOLD,
     CONF_INDOOR_PM25,
     CONF_INDOOR_SENSOR_IDS,
+    CONF_INDOOR_TEMPERATURE,
     CONF_SOURCE,
     DEFAULT_URL,
     DOMAIN,
@@ -31,6 +36,10 @@ USER_INPUT = {
     CONF_URL: f"{URL}/",
 }
 INDOOR = "sensor.living_room_pm25"
+CLIMATE = {
+    CONF_INDOOR_TEMPERATURE: "sensor.living_room_temperature",
+    CONF_INDOOR_HUMIDITY: "sensor.living_room_humidity",
+}
 PM25_ATTRIBUTES = {"device_class": "pm25", "unit_of_measurement": "μg/m³"}
 ENTRY_DATA = {
     CONF_SOURCE: SOURCE_SKYLUMA,
@@ -240,7 +249,8 @@ async def test_indoor_step_recovers_from_an_unsuitable_sensor(
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "indoor"
     assert result["errors"] == {CONF_INDOOR_PM25: error}
-    (field,) = result["data_schema"].schema
+    field = next(iter(result["data_schema"].schema))
+    assert field == CONF_INDOOR_PM25
     assert field.description == {"suggested_value": INDOOR}
 
     # The step can still be skipped.
@@ -566,6 +576,179 @@ async def test_setup_remembers_which_sensor_was_selected(
     assert result["options"] == {
         CONF_INDOOR_PM25: registered.entity_id,
         CONF_INDOOR_SENSOR_IDS: {CONF_INDOOR_PM25: registered.id},
+    }
+
+
+@pytest.fixture
+def climate(hass: HomeAssistant) -> dict[str, str]:
+    """Create an indoor thermometer that measures humidity too."""
+    for entity_id, value, device_class, unit in (
+        (CLIMATE[CONF_INDOOR_TEMPERATURE], "21.5", "temperature", "°C"),
+        (CLIMATE[CONF_INDOOR_HUMIDITY], "72", "humidity", "%"),
+    ):
+        hass.states.async_set(
+            entity_id,
+            value,
+            {"device_class": device_class, "unit_of_measurement": unit},
+        )
+    return CLIMATE
+
+
+async def test_indoor_step_offers_three_optional_sensors(
+    hass: HomeAssistant, mock_skyluma: AiohttpClientMocker
+) -> None:
+    result = await reach_indoor_step(hass)
+
+    fields = result["data_schema"].schema
+    assert list(fields) == [
+        CONF_INDOOR_PM25,
+        CONF_INDOOR_TEMPERATURE,
+        CONF_INDOOR_HUMIDITY,
+    ]
+    assert all(isinstance(field, probatio.Optional) for field in fields)
+
+
+@pytest.mark.parametrize(
+    "selected", [{CONF_INDOOR_TEMPERATURE}, {CONF_INDOOR_HUMIDITY}]
+)
+async def test_humidity_is_not_asked_about_without_both_sensors(
+    hass: HomeAssistant,
+    mock_skyluma: AiohttpClientMocker,
+    climate: dict[str, str],
+    selected: set[str],
+) -> None:
+    sensors = {option: climate[option] for option in selected}
+
+    result = await reach_indoor_step(hass)
+    result = await configure_flow(hass, result["flow_id"], sensors)
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["options"] == sensors
+
+
+@pytest.mark.parametrize("with_pm25", [False, True])
+@pytest.mark.parametrize(
+    ("answer", "limit"),
+    [
+        # Submitted as shown: the suggested limit alone turns nothing on.
+        ({}, None),
+        (
+            {CONF_HUMIDITY_ADVICE: False, CONF_INDOOR_HUMIDITY_THRESHOLD: 60},
+            None,
+        ),
+        ({CONF_HUMIDITY_ADVICE: False, CONF_INDOOR_HUMIDITY_THRESHOLD: 70}, None),
+        ({CONF_HUMIDITY_ADVICE: True, CONF_INDOOR_HUMIDITY_THRESHOLD: 60}, 60),
+        ({CONF_HUMIDITY_ADVICE: True, CONF_INDOOR_HUMIDITY_THRESHOLD: 70}, 70),
+    ],
+)
+async def test_humidity_advice_is_only_turned_on_by_the_user(
+    hass: HomeAssistant,
+    mock_skyluma: AiohttpClientMocker,
+    climate: dict[str, str],
+    with_pm25: bool,
+    answer: dict[str, Any],
+    limit: float | None,
+) -> None:
+    sensors = dict(climate)
+    if with_pm25:
+        hass.states.async_set(INDOOR, "12", PM25_ATTRIBUTES)
+        sensors[CONF_INDOOR_PM25] = INDOOR
+
+    result = await reach_indoor_step(hass)
+    result = await configure_flow(hass, result["flow_id"], sensors)
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "humidity"
+    assert {str(key): key.default() for key in result["data_schema"].schema} == {
+        CONF_HUMIDITY_ADVICE: False,
+        CONF_INDOOR_HUMIDITY_THRESHOLD: 60,
+    }
+
+    result = await configure_flow(hass, result["flow_id"], answer)
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["description"] == "first_location"
+    # The switch is a question, not a setting.
+    assert result["options"] == sensors | (
+        {} if limit is None else {CONF_INDOOR_HUMIDITY_THRESHOLD: limit}
+    )
+
+
+@pytest.mark.parametrize("limit", [39, 91])
+async def test_humidity_limit_outside_its_range_is_rejected(
+    hass: HomeAssistant,
+    mock_skyluma: AiohttpClientMocker,
+    climate: dict[str, str],
+    limit: float,
+) -> None:
+    result = await reach_indoor_step(hass)
+    result = await configure_flow(hass, result["flow_id"], climate)
+
+    with pytest.raises(InvalidData):
+        await configure_flow(
+            hass,
+            result["flow_id"],
+            {CONF_HUMIDITY_ADVICE: True, CONF_INDOOR_HUMIDITY_THRESHOLD: limit},
+        )
+
+
+async def test_humidity_step_aborts_when_the_location_was_added_meanwhile(
+    hass: HomeAssistant,
+    mock_skyluma: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+    climate: dict[str, str],
+) -> None:
+    result = await reach_indoor_step(hass)
+    result = await configure_flow(hass, result["flow_id"], climate)
+    mock_config_entry.add_to_hass(hass)
+
+    result = await configure_flow(hass, result["flow_id"], {})
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+
+
+async def test_indoor_step_reports_every_unsuitable_sensor(
+    hass: HomeAssistant, mock_skyluma: AiohttpClientMocker, climate: dict[str, str]
+) -> None:
+    """Each field has its own error, and the humidity step waits for them."""
+    swapped = {
+        CONF_INDOOR_TEMPERATURE: climate[CONF_INDOOR_HUMIDITY],
+        CONF_INDOOR_HUMIDITY: climate[CONF_INDOOR_TEMPERATURE],
+    }
+
+    result = await reach_indoor_step(hass)
+    result = await configure_flow(hass, result["flow_id"], swapped)
+
+    assert result["step_id"] == "indoor"
+    assert result["errors"] == dict.fromkeys(swapped, "wrong_device_class")
+
+    result = await configure_flow(hass, result["flow_id"], climate)
+    assert result["step_id"] == "humidity"
+
+
+async def test_setup_remembers_a_sensor_renamed_before_the_last_step(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    mock_skyluma: AiohttpClientMocker,
+    climate: dict[str, str],
+) -> None:
+    registered = entity_registry.async_get_or_create(
+        "sensor", "zigbee", "humidity", original_device_class="humidity"
+    )
+    result = await reach_indoor_step(hass)
+    result = await configure_flow(
+        hass, result["flow_id"], climate | {CONF_INDOOR_HUMIDITY: registered.entity_id}
+    )
+    entity_registry.async_update_entity(
+        registered.entity_id, new_entity_id="sensor.renamed"
+    )
+
+    result = await configure_flow(hass, result["flow_id"], {})
+
+    # The setup of the entry finds the sensor by it.
+    assert result["options"][CONF_INDOOR_SENSOR_IDS] == {
+        CONF_INDOOR_HUMIDITY: registered.id
     }
 
 

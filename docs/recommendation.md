@@ -103,9 +103,10 @@ What to know about the limits:
 
 ## Humidity
 
-Humidity can be a second reason to ventilate. It is off until you set
-**Indoor humidity that calls for ventilation** under **Configure**, and off
-again when you clear the field. It needs an indoor temperature and an indoor
+Humidity can be a second reason to ventilate. It is off until you turn it on
+during setup, which asks when you select both sensors, or set
+**Indoor humidity that calls for ventilation** under **Configure**. It is off
+again when you clear that field. It needs an indoor temperature and an indoor
 humidity sensor. 60 % is a common choice; a room that is always above your
 limit, as in many humid climates, needs a higher one to be of use.
 
@@ -297,7 +298,8 @@ valid.
 
 ## Indoor sensors and limits
 
-Open the integration's entry and choose **Configure** to select your indoor
+The setup offers the PM2.5, temperature and humidity sensors. Afterwards, open
+the integration's entry and choose **Configure** to select your indoor
 sensors and set the limits. You can change them at any time; the integration
 reloads itself.
 
