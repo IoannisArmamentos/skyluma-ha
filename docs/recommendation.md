@@ -8,20 +8,36 @@ now and later and without an indoor sensor, is told by
 
 ## Ventilation recommendation
 
-The **Ventilation recommendation** sensor has one of these states:
+### Which readings are required?
+
+SkyLuma needs usable outdoor PM2.5 and temperature readings. If you select
+an indoor PM2.5 sensor, its reading is also required, even when humidity
+advice is enabled. If you leave that sensor unconfigured, you need an indoor
+humidity limit, indoor temperature and humidity readings and outdoor humidity
+data. Missing, invalid or outdated required readings give *Insufficient data*.
+
+Indoor readings and outdoor air-quality data normally count for up to two
+hours. The weather forecast can be used for up to six hours. The [heat](#heat)
+check has separate rules for the age of an indoor temperature reading.
+
+### What the states mean
+
+This table shows the default limits for a new recommendation. You can change
+the PM2.5 limits and minimum outdoor temperature under **Configure**.
+The [heat](#heat) and [humidity](#humidity) sections explain when advice
+already in progress continues.
 
 | State | When |
 | --- | --- |
-| Insufficient data | A selected indoor PM2.5 sensor, outdoor PM2.5 or the outdoor temperature is missing, outdated or invalid, or no indoor PM2.5 sensor is selected and no limit for [indoor humidity](#humidity) is set. Indoor readings count for two hours, the air-quality forecast for two hours and the weather forecast for six. |
-| Do not ventilate | Outdoor PM2.5 is 25 μg/m³ or more, or it is colder outside than the minimum outdoor temperature (12 °C unless configured or [learned](#feedback) otherwise). Either is enough, however clean the indoor air is. |
-| No action needed | Indoor PM2.5 is below 25 μg/m³. |
-| Ventilate briefly | Indoor PM2.5 is 25 μg/m³ or more and outdoor PM2.5 is 15 μg/m³ or less. |
-| No recommendation | Indoor PM2.5 is 25 μg/m³ or more, and outdoor PM2.5 is between 15 and 25 μg/m³ or it is [too hot outside](#heat). |
+| Insufficient data | A required reading is missing, invalid or outdated, or neither source of indoor advice is configured. |
+| Do not ventilate | Outdoor PM2.5 is at least 25 μg/m³ or the temperature is below the effective minimum (initially 12 °C). Opening the windows can also be discouraged when it would make a humid room wetter or too warm. |
+| Ventilate briefly | Indoor PM2.5 is at least 25 μg/m³, outdoor PM2.5 is at most 15 μg/m³ and the temperature is suitable. High humidity can also trigger this advice when opening the windows would help dry the room. |
+| No recommendation | Indoor PM2.5 is high but outdoor PM2.5 is above 15 and below 25 μg/m³, or it is too hot to ventilate despite high indoor PM2.5. Humidity advice can also be inconclusive. |
+| No action needed | No available indoor reading calls for ventilation, and outdoor pollution and cold do not rule it out. If humidity could not be checked, the explanation says so. |
 
-The rules are checked in this order and the first that applies decides. The
-PM2.5 limits and the minimum temperature can be changed under **Configure**.
-With a limit for indoor humidity, further rules follow; see
-[Humidity](#humidity).
+After checking the required readings, SkyLuma checks outdoor pollution and
+cold first. High indoor PM2.5 takes priority. If indoor PM2.5 is below its
+limit or the sensor is unconfigured, SkyLuma checks humidity when enabled.
 
 Temperatures in the explanation, in the attributes and in the options are shown
 in the unit of your Home Assistant (°C or °F). Limits are stored and compared in
@@ -33,8 +49,17 @@ notifications; `explanation` is a sentence such
 as "Ventilate briefly: indoor PM2.5 is 40 μg/m³ (at or above 25), outdoor PM2.5
 is forecast at 8 μg/m³ (at or below 15) and the outdoor temperature is estimated
 at 18 °C (at least 12)."; `reasons` lists the factors as codes; the remaining
-attributes give the values used, their status and the limits. Both texts are
-in the language of Home Assistant itself, if it is [one of SkyLuma's](card.md#language),
+attributes give the values used, their status and the limits:
+
+- **Status**: `indoor_pm25_status`, `outdoor_pm25_status`, `outdoor_temperature_status`
+  and `indoor_humidity_status` are `fresh`, `stale`, `missing` or `invalid`.
+- **`indoor_sensor_problem`** says why an indoor reading that the advice waits for cannot
+  be used, such as `not_configured`, `unavailable` or `too_old`. It is empty otherwise.
+- **`min_outdoor_temperature`** is the minimum in use, with what was learned from feedback.
+- **`weather_provider`** is `openmeteo`, `openweather` or the name another server gives. It
+  is empty without usable weather.
+
+Both texts, `explanation` and `summary`, are in the language of Home Assistant itself, if it is [one of SkyLuma's](card.md#language),
 and in English for any other; `text_language` tells which, such as `en` or `de`. Entity names
 follow the language of Home Assistant itself as well; translated states and
 attribute labels follow the profile of each user.

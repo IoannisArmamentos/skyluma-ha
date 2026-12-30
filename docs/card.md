@@ -63,13 +63,15 @@ the entity.
 
 ### Ventilation without an indoor sensor
 
-While no indoor sensor is selected there is no recommendation. The card then shows
+A recommendation needs an indoor PM2.5 sensor, or temperature and humidity sensors
+with [humidity advice](recommendation.md#humidity) turned on. While they are not selected
+there is none. The card then shows
 the [ventilation conditions](ventilation-conditions.md) in its place, with an icon of
 their own: whether the outdoor air suits ventilating, not whether your rooms need
 it. The details have the times of today and tomorrow and, for administrators, the
 button **Choose a sensor**.
 
-With a sensor, also while it is silent, the recommendation stands there as always. Its
+With them, also while they are silent, the recommendation stands there as always. Its
 details then have the times in the forecast that suit ventilating.
 
 The recommendation goes by PM2.5, temperature and humidity only. When it says to

@@ -19,7 +19,7 @@ with Home Assistant, and only entities that are enabled from the start.
 ![The details](images/dashboard-details.png)
 
 The pictures are of a location that uses a SkyLuma server. With Open-Meteo
-Direct the credit in the last card ends without "adapted by SkyLuma".
+Direct the credits end without "adapted by SkyLuma".
 
 ## Reading a tile
 

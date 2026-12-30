@@ -49,6 +49,7 @@ custom_components/skyluma/
     models.py        AdaptationState, Recommendation, AdaptationEvent
     rules.py         track(), feedback_view(), submit_too_cold(), reset(),
                      recover(), rebase()
+  languages/       the sentences of each translation     no Home Assistant imports
   store.py         local storage of the adaptation state
   manager.py       rebuilds snapshot and decision on reports, polls and expiry
   config_flow.py   setup, reconfiguration, indoor sensor selection
@@ -63,7 +64,12 @@ custom_components/skyluma/
   services.py      the action that rates one named recommendation
   diagnostics.py   redacted diagnostics
   card.py          serving the dashboard card to the frontend
-  www/skyluma-card.js  the dashboard card and the ready-made dashboard
+  www/             skyluma-card.js: the dashboard card and the ready-made
+                   dashboard; OpenWeather's logos
+  services.yaml    the fields of that action for the UI
+  translations/    labels, forms, states and repairs in each language
+  icons.json       icons of entities and of the action
+  brand/           icon and logo of the integration
 ```
 
 Data collection (`api.py`, `open_meteo.py`, `models.py`, `coordinator.py`),
@@ -107,7 +113,7 @@ stays `None`; it is never replaced by zero.
 Two kinds of members are parsed differently. What the ventilation rules read
 (`provider`, `current`, `hourly` with temperature, humidity, pressure, wind
 and precipitation; of the environment the location, `fetchedAt`, the
-air-quality availability and PM values) is checked strictly: a wrong type
+air-quality availability, PM values and the European AQI) is checked strictly: a wrong type
 rejects the whole answer, and so does a number no float can hold
 or a time outside the limits below. Everything read for the weather entity
 or for the [further sensors](#further-sensors) is optional: a member that is
@@ -333,7 +339,7 @@ The distinctions they keep:
 ventilation rules need: `operational` when nothing is wrong, `degraded` when
 something is wrong and at least one of the two is current, `no_data` when
 neither is. Problem codes are `<endpoint>_request_failed` and
-`<endpoint>_data_<partial|stale|missing>`.
+`<endpoint>_data_<stale|missing|invalid>`.
 
 Times are absolute. No entity counts an age, so nothing is written to the
 recorder between requests. The explanation and the summary of the
@@ -509,7 +515,8 @@ explanation gives the same cause in a few words, so the two agree:
 | Older than two hours | stale (the last value is too old) |
 | No state and nothing known about it | missing (the selected sensor does not exist) |
 
-The verdict is `insufficient_data` in all of them.
+The verdict is `insufficient_data` in all of them, except in the first one with a
+humidity limit: then the humidity decides.
 
 Indoor readings are only read from Home Assistant's state machine. Sensor
 activity never causes a request to the data source, and nothing but the rounded location
@@ -843,8 +850,8 @@ not of the person looking. A change of it is shown at once.
 
 Each catalogue falls back by itself: a language that only some of them have is
 used there, and the other texts are in English. A template cannot read the
-language, so the attribute `text_language` of each sensor tells the one its own
-sentences are in; the blueprints choose their fixed words by it and are English without it.
+language, so the attribute `text_language` of the recommendation and of the three
+activity sensors tells the one their own sentences are in; the blueprints choose their fixed words by it and are English without it.
 The card has the words no entity has in `TEXTS` and chooses by the language of
 the user. All languages are in the one file, so that a page never has a card without
 its words. `credits` there are the beginnings of the sentences in `CREDITS`, by which the
@@ -852,7 +859,9 @@ card knows the provider whichever language the server speaks.
 
 To add a language: a module in `languages/` and its line in `LANGUAGES`, a translation
 file, its name among the states of `text_language` in every file, its words in `TEXTS`
-and in the table `words` of each blueprint. No logic changes.
+and in the table `words` of each blueprint. No logic changes. Its expected words also
+go into the tables of `tests/test_languages.py` and `tests/test_language_meaning.py`, and its
+name into the list in [the card's page](card.md#language).
 `tests/test_languages.py` and `tests/frontend/card.test.mjs` compare what is there
 with English, and build some hundred sentences in every language.
 
@@ -941,15 +950,16 @@ config flow, so more precise coordinates are neither stored nor sent to either
 source. The flow checks the chosen source with one air-quality request before
 it creates or changes an entry.
 
-The selected indoor sensors and the four limits are stored as entry options.
+The selected indoor sensors and the five limits are stored as entry options.
 Every sensor is optional, in setup and in the options flow alike: a field that
-is left empty or cleared is simply not stored. Setup offers the indoor PM2.5
-sensor in an optional second step, with the same selector and checks as the
-options flow; skipping it stores no options. Limits that are not stored use their defaults.
+is left empty or cleared is simply not stored. Setup offers sensors in optional
+steps after the location, with the same selectors and checks as the options flow;
+skipping them stores no options. Limits that are not stored use their defaults. The one for
+indoor humidity has none: not stored, humidity advice is off.
 
 A new entry is titled after the home (`hass.config.location_name`), else
 after the smallest non-passive zone the picked place lies in, else
-"Location"; a title that is taken gets the lowest free number ("Location 2").
+"Location" in the language of the instance; a title that is taken gets the lowest free number ("Location 2").
 Coordinates are not used: the title becomes the device name and the start of
 every entity ID. Zones are read from the state machine, so naming needs no
 request. Home Assistant does not let a flow ask for an entry's name; it is
@@ -989,7 +999,7 @@ describes it.
 Diagnostics redact the coordinates and the entry title (which may be the name
 of a zone), and the address of a server other than the public one. They
 contain the source, the snapshot, the decision, the further sensors'
-readings, how each endpoint is being reached and which quantities have a
+readings, the plans for laundry, riding and the ventilation conditions, how each endpoint is being reached and which quantities have a
 sensor, but no entity IDs.
 Of the adaptation they contain the configured and learned values, the count and
 the latest change, not the log.
@@ -1209,8 +1219,9 @@ chose, and writes the sensor itself when the registry changes.
 
 ### Limits
 
-Every member is read leniently and bounded where it is read, as described
-under [SkyLuma API](#skyluma-api). A reading additionally remembers which
+Every member but the European AQI is read leniently and bounded where it is read, as
+described under [SkyLuma API](#skyluma-api). The upper limits of the European AQI, the UV
+index and the visibility are applied in `readings.py`. A reading additionally remembers which
 optional members were there but unreadable (`malformed`), which is the
 difference between `invalid` and `not_reported`.
 
@@ -1327,8 +1338,8 @@ A plan holds no "now": its times are the starts of forecast hours. It changes
 when a forecast hour begins, the forecast's six hours of use end or a new day
 begins at the location (the texts name days, and midnight lies inside a
 forecast hour where the offset from UTC is not a whole hour), and
-`ActivityPlan.next_change_at` names that moment. For riding the end of the
-air-quality answer's two hours is one too. The manager adds it to the moments
+`ActivityPlan.next_change_at` names that moment. For riding and the ventilation
+conditions the end of the air-quality answer's two hours is one too. The manager adds it to the moments
 it wakes up for, so the sensor follows the clock between answers without a
 request. The minimum is strict, so a run of exactly four hours is a time to
 start only at the very moment its first hour begins. A plan made at exactly
@@ -1540,8 +1551,10 @@ being the only one in its domain.
 
 The context snapshot, the decision engine and the adaptation rules are tested
 as plain Python (`tests/context/`, `tests/decision/`, `tests/adaptation/`),
-including the exact freshness, threshold and time-window boundaries. The
-remaining tests run inside a Home Assistant test instance.
+including the exact freshness, threshold and time-window boundaries. So are the
+parsers and what is worked out from an answer, such as `tests/test_models.py`,
+`tests/test_forecast.py` and `tests/test_health.py`. The tests of entities, forms,
+storage and blueprints run inside a Home Assistant test instance.
 
 Tests use Home Assistant's own `pytest-homeassistant` package. HTTP is mocked
 with recorded SkyLuma and Open-Meteo answers (`tests/fixtures/`), except for

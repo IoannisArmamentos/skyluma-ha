@@ -27,7 +27,7 @@ hour that begins within the next four hours, not the present hour alone.
 | --- | --- |
 | Favourable | No rule speaks against any hour of the next four. Rules that could not be applied are named in `not_checked`. |
 | Less favourable | Laundry can be hung out, but at least one of those hours is less favourable: it will dry slowly. |
-| Unfavourable | At least one of those hours is unfavourable, or lies after 22:00. |
+| Unfavourable | At least one of those hours is unfavourable, or lies outside 06:00–22:00. |
 | Unknown | The forecast lacks data that is needed for one of those hours, has no entry for one of them (a gap, or it ends before four hours have passed), or there is no usable forecast. |
 
 A known obstacle counts before missing data: rain in two hours makes the state
@@ -147,8 +147,8 @@ Tomorrow 08:00".
 
 - **The reason** is the first obstacle ahead, with the hour it begins. "Rain"
   is said when an amount is forecast, "Rain risk" when only its chance is high
-  enough. "Dry" means that no precipitation is forecast in any of the four
-  hours. A check that was not made is named: "Dry, sun unchecked".
+  enough. "Dry" means that in each of the four hours no precipitation is forecast
+  and its chance is below 20 %. A check that was not made is named: "Dry, sun unchecked".
 - **Start by** is the last moment that leaves four hours, not the end of the
   suitable time, which is `next_end` or `suitable_until`.
 - **Good from**, **Good at** or just a day and a time, such as "Tomorrow

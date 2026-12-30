@@ -17,14 +17,19 @@ It needs SkyLuma 0.4.0 or newer. With an older version the notification
 comes, but its **Too cold** button counts nothing. Update SkyLuma first, then import
 the blueprint again.
 
-1. In **Settings → Automations & scenes → Blueprints**, choose **Import
-   blueprint** and enter
+1. Import the blueprint:
+
+   [![Import the blueprint: ventilation recommendation](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FIoannisArmamentos%2Fskyluma-ha%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fskyluma%2Fventilation_recommendation.yaml)
+
+   Or choose **Import blueprint** in **Settings → Automations & scenes →
+   Blueprints** and enter
    `https://github.com/IoannisArmamentos/skyluma-ha/blob/main/blueprints/automation/skyluma/ventilation_recommendation.yaml`.
 2. Create an automation from it and pick the **Ventilation recommendation**
    sensor, the **Feedback** sensor and the **Too cold** button of one
    location, and the phone with the Home Assistant app.
 3. Optionally pick the **Ventilation conditions** sensor of the same location for a
-   [warning of bad conditions outdoors](#a-warning-of-bad-conditions-outdoors).
+   [warning of bad conditions outdoors](#a-warning-of-bad-conditions-outdoors). This
+   sensor needs SkyLuma 0.5.0 or newer.
 4. Optionally set quiet hours. A recommendation that begins in them is not
    announced, and not later either: by then it may no longer hold.
 
@@ -116,8 +121,12 @@ laundry, riding a motorcycle or both:
 
 It needs SkyLuma 0.3.0 or newer; with an older version no message comes.
 
-1. In **Settings → Automations & scenes → Blueprints**, choose **Import
-   blueprint** and enter
+1. Import the blueprint:
+
+   [![Import the blueprint: good times outdoors](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FIoannisArmamentos%2Fskyluma-ha%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fskyluma%2Fgood_times_outdoors.yaml)
+
+   Or choose **Import blueprint** in **Settings → Automations & scenes →
+   Blueprints** and enter
    `https://github.com/IoannisArmamentos/skyluma-ha/blob/main/blueprints/automation/skyluma/good_times_outdoors.yaml`.
 2. Create an automation from it. Pick the **Laundry drying** sensor, the
    **Motorcycle riding** sensor or both, and the phone with the Home Assistant
@@ -166,8 +175,12 @@ comes.
 1. In **Settings → Devices & services → Helpers**, create a **Toggle**, for
    example "Laundry outside", and put it on your dashboard. One you already
    have for laundry will do.
-2. In **Settings → Automations & scenes → Blueprints**, choose **Import
-   blueprint** and enter
+2. Import the blueprint:
+
+   [![Import the blueprint: bring the laundry in](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FIoannisArmamentos%2Fskyluma-ha%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fskyluma%2Fbring_laundry_in.yaml)
+
+   Or choose **Import blueprint** in **Settings → Automations & scenes →
+   Blueprints** and enter
    `https://github.com/IoannisArmamentos/skyluma-ha/blob/main/blueprints/automation/skyluma/bring_laundry_in.yaml`.
 3. Create an automation from it. Pick the **Laundry drying** sensor, the
    toggle, and the phone with the Home Assistant app.
