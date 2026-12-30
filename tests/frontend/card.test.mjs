@@ -1552,7 +1552,7 @@ test("the card speaks the language of the user, and English where it has none", 
     const hass = { ...home({ one: from("openweather", { ...sources(), feedback_status: { state: "previous" } }) }), language };
     return styles.map((style) => text(render(describe(hass, {}), style))).join();
   };
-  for (const word of ["Την τελευταία φορά έκανε πολύ κρύο", "Ιστορικό και λεπτομέρειες", "Δεδομένα καιρού από το OpenWeather", "Με προσαρμογή από το SkyLuma"]) {
+  for (const word of ["Την τελευταία φορά έκανε πολύ κρύο", "Ιστορικό και λεπτομέρειες", "Δεδομένα καιρού από το OpenWeather", "Επεξεργασία από το SkyLuma"]) {
     assert.ok(shown("el").includes(word), word);
     assert.ok(!shown("en").includes(word), word);
   }

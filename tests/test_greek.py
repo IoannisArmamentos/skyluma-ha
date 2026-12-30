@@ -92,7 +92,9 @@ def test_translation_file_is_complete() -> None:
 def test_phrases_are_complete(english: dict[str, str], greek: dict[str, str]) -> None:
     assert greek.keys() == english.keys()
     for key, phrase in english.items():
-        assert fields(greek[key]) == fields(phrase), key
+        # A line too long for the gusts in English, which Greek has them last in.
+        more = {"value"} if key == "brief_valued_long" else set()
+        assert fields(greek[key]) == fields(phrase) | more, key
         assert not re.search("[A-Za-z]", SAME_IN_GREEK.sub("", greek[key])), key
 
 
@@ -116,11 +118,12 @@ async def test_texts_are_greek(hass: HomeAssistant, serve) -> None:
     advice = state(hass)
     assert advice.state == "ventilate"
     assert advice.attributes["text_language"] == "el"
-    assert advice.attributes["summary"] == "Υψηλά PM2.5 μέσα · 40 μg/m³"
+    assert advice.attributes["summary"] == "Υψηλά εσωτερικά PM2.5 · 40 μg/m³"
     assert advice.attributes["explanation"] == (
-        "Αερίστε για λίγο: τα PM2.5 μέσα είναι 40 μg/m³ (όριο: τουλάχιστον 25), "
-        "τα PM2.5 έξω προβλέπονται στα 8,5 μg/m³ (όριο: έως 15) και "
-        "η θερμοκρασία έξω εκτιμάται στους 18 °C (όριο: τουλάχιστον 12)."
+        "Αερίστε για λίγο: τα εσωτερικά PM2.5 είναι 40 μg/m³ "
+        "(όριο: τουλάχιστον 25), τα εξωτερικά PM2.5 προβλέπονται στα 8,5 μg/m³ "
+        "(όριο: έως 15) και η εξωτερική θερμοκρασία εκτιμάται στους 18 °C "
+        "(όριο: τουλάχιστον 12)."
     )
     for entity_id in (LAUNDRY, RIDING, CONDITIONS):
         attributes = state(hass, entity_id).attributes

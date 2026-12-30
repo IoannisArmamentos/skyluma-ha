@@ -25,7 +25,7 @@ ENGLISH: Mapping[str, str] = {
     ),
 }
 GREEK: Mapping[str, str] = {
-    "adapted": ", με προσαρμογή από το SkyLuma",
+    "adapted": ", με επεξεργασία από το SkyLuma",
     "open_meteo": "Δεδομένα καιρού από το Open-Meteo.com (CC BY 4.0)",
     "open_weather": "Δεδομένα καιρού από το OpenWeather, μέσω του SkyLuma",
     "other": "Δεδομένα καιρού μέσω του SkyLuma",

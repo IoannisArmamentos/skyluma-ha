@@ -1306,7 +1306,7 @@ async def test_notification_is_greek_where_the_texts_are(
 
     (sent,) = pushed.all
     assert sent["title"] == "Αερίστε τώρα"
-    assert sent["message"].startswith("Υψηλά PM2.5 μέσα · 40 μg/m³")
+    assert sent["message"].startswith("Υψηλά εσωτερικά PM2.5 · 40 μg/m³")
     (action,) = sent["data"]["actions"]
     assert action["title"] == "Πολύ κρύο"
 

@@ -8,98 +8,99 @@ GREEK: Mapping[str, str] = {
     "do_not_ventilate": "Αποφύγετε τον αερισμό λόγω {causes}: {facts}.",
     "no_action_needed": "Δεν χρειάζεται αερισμός: {indoor}.",
     "no_recommendation": (
-        "Καμία σύσταση: {indoor}, αλλά τα PM2.5 έξω προβλέπονται στα "
-        "{value} μg/m³, ανάμεσα στο όριο για καθαρό αέρα ({clean}) και στο "
-        "όριο για ρυπασμένο αέρα ({polluted})."
+        "Δεν δίνεται σύσταση: {indoor}, αλλά τα εξωτερικά PM2.5 προβλέπονται στα "
+        "{value} μg/m³, ανάμεσα στο όριο καθαρού αέρα ({clean}) και στο όριο "
+        "ρύπανσης ({polluted})."
     ),
     "ventilate_humidity": (
         "Αερίστε για λίγο: {humidity}, {moisture}, {outdoor} και {temperature}."
     ),
     "outdoor_air_more_humid": (
-        "Αποφύγετε τον αερισμό, γιατί ο αέρας έξω είναι υγρός: {humidity} και "
-        "{moisture}."
+        "Αποφύγετε τον αερισμό, επειδή ο εξωτερικός αέρας έχει πολλή υγρασία: "
+        "{humidity} και {moisture}."
     ),
     "outdoor_air_not_drier": (
-        "Καμία σύσταση: {humidity}, αλλά ο αερισμός δύσκολα θα τη μείωνε, "
+        "Δεν δίνεται σύσταση: {humidity}, αλλά ο αερισμός δύσκολα θα τη μείωνε, "
         "επειδή {moisture}."
     ),
     "too_hot_for_pm25": (
-        "Καμία σύσταση: {indoor}, αλλά με τον αερισμό θα έμπαινε ζέστη, επειδή "
-        "{heat}.{moderate} Περιορίστε την πηγή αν μπορείτε και χρησιμοποιήστε "
-        "απορροφητήρα ή καθαριστή αέρα, αν έχετε."
+        "Δεν δίνεται σύσταση: {indoor}, αλλά με τον αερισμό θα έμπαινε ζέστη στον "
+        "χώρο, επειδή {heat}.{moderate} Αν γίνεται, περιορίστε την πηγή τους και "
+        "χρησιμοποιήστε απορροφητήρα ή καθαριστή αέρα, εφόσον έχετε."
     ),
     "too_hot_for_humidity": (
         "Αποφύγετε τον αερισμό λόγω της ζέστης έξω: {heat}. {humidity}."
     ),
     "hotter_than_room": (
-        "{outside}, υψηλότερη από του δωματίου, που είναι {room} {unit}"
+        "{outside}, πάνω από τη θερμοκρασία του δωματίου ({room} {unit})"
     ),
     "hotter_than_last": (
         "{outside}, ενώ στην τελευταία μέτρηση το δωμάτιο είχε {room} {unit}"
     ),
     "hot_room_unknown": (
-        "{outside} (όριο: τουλάχιστον {limit}) και δεν είναι γνωστή η τωρινή "
-        "θερμοκρασία του δωματίου"
+        "{outside} (όριο: τουλάχιστον {limit}) και η τωρινή θερμοκρασία του "
+        "δωματίου δεν είναι γνωστή"
     ),
-    "outside_estimate": "η θερμοκρασία έξω εκτιμάται στους {value} {unit}",
-    "outside_forecast": "η θερμοκρασία έξω προβλέπεται στους {value} {unit}",
+    "outside_estimate": "η εξωτερική θερμοκρασία εκτιμάται στους {value} {unit}",
+    "outside_forecast": "η εξωτερική θερμοκρασία προβλέπεται στους {value} {unit}",
     "and_moderate": (
-        " Τα PM2.5 έξω προβλέπονται στα {value} μg/m³, πάνω από το όριο για "
-        "καθαρό αέρα ({clean})."
+        " Τα εξωτερικά PM2.5 προβλέπονται στα {value} μg/m³, πάνω από το όριο "
+        "καθαρού αέρα ({clean})."
     ),
     "insufficient_data": "Δεν υπάρχουν αρκετά δεδομένα για σύσταση: {problems}.",
     "and": " και ",
     "next_problem": "· ",
-    "indoor_pm25": "τα PM2.5 μέσα είναι {value} μg/m³ (όριο: {comparison} {limit})",
+    "indoor_pm25": "τα εσωτερικά PM2.5 είναι {value} μg/m³ ({comparison} {limit})",
     "outdoor_pm25": (
-        "τα PM2.5 έξω προβλέπονται στα {value} μg/m³ (όριο: {comparison} {limit})"
+        "τα εξωτερικά PM2.5 προβλέπονται στα {value} μg/m³ ({comparison} {limit})"
     ),
     "outdoor_temperature_estimate": (
-        "η θερμοκρασία έξω εκτιμάται στους {value} {unit} (όριο: {comparison} {limit})"
+        "η εξωτερική θερμοκρασία εκτιμάται στους {value} {unit} ({comparison} {limit})"
     ),
     "outdoor_temperature_forecast": (
-        "η θερμοκρασία έξω προβλέπεται στους {value} {unit} "
-        "(όριο: {comparison} {limit})"
+        "η εξωτερική θερμοκρασία προβλέπεται στους {value} {unit} ({comparison} "
+        "{limit})"
     ),
-    "indoor_humidity": "η υγρασία μέσα είναι {value}% (όριο: {comparison} {limit})",
+    "indoor_humidity": "η εσωτερική υγρασία είναι {value}% ({comparison} {limit})",
     "indoor_humidity_continuing": (
-        "η υγρασία μέσα είναι {value}% (η σύσταση ξεκίνησε στο {limit} και "
-        "σταματά κάτω από {end})"
+        "η εσωτερική υγρασία είναι {value}% (η σύσταση ξεκίνησε με όριο το {limit} "
+        "και λήγει κάτω από το {end})"
     ),
     "drier": (
-        "ο αέρας έξω έχει {value} g/m³ λιγότερη υγρασία (όριο: {comparison} {limit})"
+        "ο εξωτερικός αέρας έχει {value} g/m³ λιγότερη υγρασία ({comparison} {limit})"
     ),
     "more_humid": (
-        "ο αέρας έξω έχει {value} g/m³ περισσότερη υγρασία (όριο: {comparison} {limit})"
+        "ο εξωτερικός αέρας έχει {value} g/m³ περισσότερη υγρασία ({comparison} "
+        "{limit})"
     ),
     "hardly_drier": (
-        "ο αέρας έξω έχει μόνο {value} g/m³ λιγότερη υγρασία "
-        "(όριο: {comparison} {limit})"
+        "ο εξωτερικός αέρας έχει μόνο {value} g/m³ λιγότερη υγρασία ({comparison} "
+        "{limit})"
     ),
-    "similar_moisture": "ο αέρας έξω έχει περίπου την ίδια υγρασία",
-    "not_drier": "ο αέρας έξω δεν έχει λιγότερη υγρασία",
+    "similar_moisture": "ο εξωτερικός αέρας έχει περίπου την ίδια υγρασία",
+    "not_drier": "ο εξωτερικός αέρας δεν έχει λιγότερη υγρασία",
     "limit_raised": "{limit}, αυξημένο από {configured} με βάση τις αξιολογήσεις σας",
-    "at_or_above": "τουλάχιστον",
-    "at_or_below": "έως",
-    "below": "κάτω από",
-    "at_least": "τουλάχιστον",
+    "at_or_above": "όριο: τουλάχιστον",
+    "at_or_below": "όριο: έως",
+    "below": "κάτω από το όριο:",
+    "at_least": "όριο: τουλάχιστον",
     "cause_outdoor_pm25_high": "της ατμοσφαιρικής ρύπανσης",
-    "cause_outdoor_temperature_too_low": "της χαμηλής θερμοκρασίας έξω",
+    "cause_outdoor_temperature_too_low": "της χαμηλής εξωτερικής θερμοκρασίας",
     # Always after the Greek word for "for", so in the accusative.
-    "name_indoor_pm25": "τα PM2.5 μέσα",
-    "name_indoor_temperature": "τη θερμοκρασία μέσα",
-    "name_indoor_humidity": "την υγρασία μέσα",
-    "name_outdoor_humidity": "την υγρασία έξω",
-    "name_outdoor_pm25": "τα PM2.5 έξω",
-    "name_outdoor_temperature": "τη θερμοκρασία έξω",
+    "name_indoor_pm25": "τα εσωτερικά PM2.5",
+    "name_indoor_temperature": "την εσωτερική θερμοκρασία",
+    "name_indoor_humidity": "την εσωτερική υγρασία",
+    "name_outdoor_humidity": "την εξωτερική υγρασία",
+    "name_outdoor_pm25": "τα εξωτερικά PM2.5",
+    "name_outdoor_temperature": "την εξωτερική θερμοκρασία",
     "unusable": "{status} για {name}",
     "unusable_because": "{status} για {name} ({why})",
     "status_missing": "λείπουν δεδομένα",
-    "status_stale": "παλιά δεδομένα",
+    "status_stale": "δεν υπάρχουν πρόσφατα δεδομένα",
     "status_invalid": "μη έγκυρα δεδομένα",
     "why_not_configured": (
-        "δεν έχει επιλεγεί αισθητήρας· επιλέξτε έναν από τη «Διαμόρφωση» στη "
-        "σελίδα της ενσωμάτωσης"
+        "δεν έχει επιλεγεί αισθητήρας· μπορείτε να επιλέξετε έναν από τη "
+        "«Διαμόρφωση» στη σελίδα της ενσωμάτωσης"
     ),
     "why_entity_not_found": "ο επιλεγμένος αισθητήρας δεν υπάρχει",
     "why_entity_removed": (
@@ -110,52 +111,51 @@ GREEK: Mapping[str, str] = {
         "επιλέξτε άλλον από τη «Διαμόρφωση»"
     ),
     "why_entity_replaced": (
-        "στη θέση του επιλεγμένου αισθητήρα υπάρχει άλλη οντότητα· "
-        "επιβεβαιώστε την ή αλλάξτε την από τη «Διαμόρφωση»"
+        "τη θέση του επιλεγμένου αισθητήρα έχει πάρει άλλη οντότητα· επιβεβαιώστε "
+        "την ή αλλάξτε την από τη «Διαμόρφωση»"
     ),
     "why_unavailable": "ο αισθητήρας δεν είναι διαθέσιμος",
     "why_unknown": "ο αισθητήρας δεν έχει ακόμη τιμή",
-    "why_no_data": "το SkyLuma δεν τα έχει στείλει",
+    "why_no_data": "δεν έχουν ληφθεί από το SkyLuma",
     "why_value_not_reported": "το SkyLuma δεν δίνει τιμή",
-    "why_period_not_covered": "η πρόγνωση δεν καλύπτει την τωρινή ώρα",
+    "why_period_not_covered": "η πρόγνωση δεν καλύπτει την τρέχουσα ώρα",
     "why_not_numeric": "η τιμή δεν είναι αριθμός",
     "why_unsupported_unit": "η μονάδα μέτρησης δεν υποστηρίζεται",
-    "why_out_of_range": "η τιμή δεν είναι λογική",
-    "why_future_timestamp": "η ώρα τους είναι στο μέλλον",
+    "why_out_of_range": "η τιμή είναι εκτός λογικών ορίων",
+    "why_future_timestamp": "η τιμή έχει μελλοντική ώρα",
     "why_too_old": "η τελευταία τιμή είναι πολύ παλιά",
     "moisture_less": (
-        " Ο αέρας έξω έχει λιγότερη υγρασία από τον αέρα μέσα "
-        "({outdoor} έναντι {indoor} g/m³)."
+        " Ο εξωτερικός αέρας έχει λιγότερη υγρασία από τον εσωτερικό ({outdoor} "
+        "έναντι {indoor} g/m³)."
     ),
     "moisture_no_less": (
-        " Ο αέρας έξω δεν έχει λιγότερη υγρασία από τον αέρα μέσα "
-        "({outdoor} έναντι {indoor} g/m³)."
+        " Ο εξωτερικός αέρας δεν έχει λιγότερη υγρασία από τον εσωτερικό ({outdoor} "
+        "έναντι {indoor} g/m³)."
     ),
-    "pm25_not_measured": " Τα PM2.5 μέσα δεν μετριούνται.",
-    "humidity_not_checked": " Η υγρασία μέσα δεν ελέγχθηκε: {problems}.",
+    "pm25_not_measured": " Τα εσωτερικά PM2.5 δεν μετρώνται.",
+    "humidity_not_checked": " Η εσωτερική υγρασία δεν λήφθηκε υπόψη: {problems}.",
     "room_not_checked": (
-        " Δεν ήταν δυνατό να ελεγχθεί αν το δωμάτιο είναι πολύ πιο δροσερό από "
-        "έξω: {problem}."
+        " Δεν είναι γνωστό αν το δωμάτιο είναι πολύ πιο δροσερό από έξω: {problem}."
     ),
     "drier_but_cold": (
-        " Η υγρασία μέσα είναι υψηλή και ο αέρας έξω έχει λιγότερη, αλλά η "
-        "θερμοκρασία έξω είναι κάτω από το ελάχιστο που έχετε ορίσει."
+        " Η εσωτερική υγρασία είναι υψηλή και ο εξωτερικός αέρας έχει λιγότερη, αλλά "
+        "η εξωτερική θερμοκρασία είναι κάτω από το ελάχιστο που έχετε ορίσει."
     ),
-    "brief_ventilate": "Υψηλά PM2.5 μέσα · {indoor} μg/m³",
-    "brief_no_action_needed": "Χαμηλά PM2.5 μέσα · {indoor} μg/m³",
-    "brief_no_recommendation": "PM2.5 έξω · {outdoor} μg/m³",
-    "brief_outdoor_pm25_high": "Υψηλά PM2.5 έξω · {outdoor} μg/m³",
+    "brief_ventilate": "Υψηλά εσωτερικά PM2.5 · {indoor} μg/m³",
+    "brief_no_action_needed": "Χαμηλά εσωτερικά PM2.5 · {indoor} μg/m³",
+    "brief_no_recommendation": "Εξωτερικά PM2.5 · {outdoor} μg/m³",
+    "brief_outdoor_pm25_high": "Υψηλά εξωτερικά PM2.5 · {outdoor} μg/m³",
     "brief_outdoor_temperature_too_low": "Πολύ κρύο έξω · {temperature}",
-    "brief_room_unchecked": "Μέσα: PM2.5 {indoor} μg/m³ · Άγνωστη θερμ.",
-    "brief_too_hot_for_pm25": "PM2.5 μέσα {indoor} μg/m³ · Ζέστη έξω",
+    "brief_room_unchecked": "Μέσα: PM2.5 {indoor} μg/m³, άγνωστη θερμοκρασία",
+    "brief_too_hot_for_pm25": "Εσωτερικά PM2.5 {indoor} μg/m³ · Ζέστη έξω",
     "brief_outdoor_temperature_too_high": "Πολλή ζέστη έξω · {temperature}",
-    "brief_ventilate_humidity": "Υψηλή υγρασία μέσα · {humidity}%",
-    "brief_continuing": "Ακόμη αυξημένη υγρασία μέσα · {humidity}%",
-    "brief_outdoor_air_more_humid": "Περισσότερη υγρασία έξω παρά μέσα",
-    "brief_outdoor_air_not_drier": "Υψηλή υγρασία μέσα · Έξω όχι πιο ξηρά",
-    "brief_humidity_acceptable": "Όχι υψηλή υγρασία μέσα · {humidity}%",
-    "brief_humidity_not_checked": "Χαμηλά PM2.5 μέσα · Άγνωστη υγρασία",
-    "brief_both": "Υψηλά PM2.5 έξω · Πολύ κρύο",
+    "brief_ventilate_humidity": "Υψηλή εσωτερική υγρασία · {humidity}%",
+    "brief_continuing": "Ακόμη αυξημένη εσωτερική υγρασία · {humidity}%",
+    "brief_outdoor_air_more_humid": "Περισσότερη υγρασία έξω από ό,τι μέσα",
+    "brief_outdoor_air_not_drier": "Υψηλή υγρασία · Έξω όχι αισθητά λιγότερη",
+    "brief_humidity_acceptable": "Η εσωτερική υγρασία δεν είναι υψηλή · {humidity}%",
+    "brief_humidity_not_checked": "Χαμηλά εσωτερικά PM2.5 · Άγνωστη υγρασία",
+    "brief_both": "Υψηλά εξωτερικά PM2.5 · Πολύ κρύο",
     "brief_more": "{problem} · {count} ακόμη",
     "brief_missing": "Λείπουν δεδομένα για {name}",
     "brief_stale": "Παλιά δεδομένα για {name}",
@@ -165,12 +165,12 @@ GREEK: Mapping[str, str] = {
     "brief_entity_removed": "Αφαιρέθηκε ο αισθητήρας για {name}",
     "brief_entity_disabled": "Ανενεργός αισθητήρας για {name}",
     "brief_entity_replaced": "Άλλαξε ο αισθητήρας για {name}",
-    "brief_name_outdoor_temperature": "τη θερμοκρασία έξω",
-    "brief_name_indoor_temperature": "τη θερμοκρασία μέσα",
+    "brief_name_outdoor_temperature": "την εξωτερική θερμοκρασία",
+    "brief_name_indoor_temperature": "την εσωτερική θερμοκρασία",
 }
 
 # What differs for a location that asks Open-Meteo itself.
 GREEK_DIRECT: Mapping[str, str] = {
-    "why_no_data": "το Open-Meteo δεν τα έχει στείλει",
+    "why_no_data": "δεν έχουν ληφθεί από το Open-Meteo",
     "why_value_not_reported": "το Open-Meteo δεν δίνει τιμή",
 }

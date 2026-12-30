@@ -16,6 +16,7 @@ from freezegun.api import FrozenDateTimeFactory
 from homeassistant.components.blueprint.models import DomainBlueprints
 from homeassistant.const import CONF_LATITUDE, CONF_LONGITUDE, CONF_URL
 from homeassistant.core import HomeAssistant, State
+from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
 import pytest
 from pytest_homeassistant.common import (
@@ -655,7 +656,7 @@ async def test_zones_far_from_utc(
 @pytest.mark.parametrize(
     ("chosen", "message"),
     [
-        ("laundry", "🧺 Άπλωμα: Ξεκινήστε από 10:00 έως 14:00 · Χωρίς βροχή"),
+        ("laundry", "🧺 Άπλωμα: Απλώστε από τις 10:00 έως τις 14:00 · Χωρίς βροχή"),
         ("motorcycle", "🏍️ Μοτοσυκλέτα: 13:00–18:00 · Ριπές έως 22 km/h"),  # noqa: RUF001
     ],
 )
@@ -670,3 +671,62 @@ async def test_message_is_greek_where_the_texts_are(
     (sent,) = pushed.all
     assert sent["title"] == "SkyLuma · Σήμερα, 28 Δεκ"
     assert sent["message"] == message
+
+
+@pytest.mark.parametrize("without", ["removed", "unavailable", "never there", "older"])
+@pytest.mark.parametrize("left", ["laundry", "motorcycle"])
+async def test_language_is_that_of_the_sensor_that_tells_it(
+    hass: HomeAssistant, pushed: Pushed, days: Days, left: str, without: str
+) -> None:
+    hass.config.language = "el"
+    await days.begin(days.at("07:10"), wet=SHOWERS)
+    given = {**HOME, "phone": await add_phone(hass)}
+    other = "motorcycle" if left == "laundry" else "laundry"
+    if without == "never there":
+        given[other] = "sensor.gone"
+    await automate(hass, given)
+    await days.until(days.at("07:29"))
+    before = hass.states.get(HOME[other])
+    assert before is not None
+    if without == "removed":
+        er.async_get(hass).async_remove(HOME[other])
+        await hass.async_block_till_done()
+        assert hass.states.get(HOME[other]) is None
+    elif without == "unavailable":
+        hass.states.async_set(HOME[other], "unavailable")
+    elif without == "older":
+        told = {k: v for k, v in before.attributes.items() if k != "text_language"}
+        hass.states.async_set(HOME[other], before.state, told)
+    await days.until(days.at("07:31"))
+
+    (sent,) = pushed.all
+    # The day is in the title, or in the line where only that has a place.
+    assert sent["title"].startswith("SkyLuma · Σήμερα")
+    assert "28 Δεκ" in sent["title"] + sent["message"]
+    lines = sent["message"].splitlines()
+    labels = {"laundry": "🧺 Άπλωμα", "motorcycle": "🏍️ Μοτοσυκλέτα"}
+    expected = list(labels) if without == "older" else [left]
+    assert len(lines) == len(expected)
+    for line, one in zip(lines, expected, strict=True):
+        assert line.startswith(labels[one])
+
+
+@pytest.mark.parametrize("chosen", [["laundry"], ["motorcycle"], [*HOME]])
+async def test_message_is_english_where_no_sensor_tells_the_language(
+    hass: HomeAssistant, pushed: Pushed, days: Days, chosen: list[str]
+) -> None:
+    """As with a version of SkyLuma that knew English only."""
+    await days.begin(days.at("07:10"), wet=SHOWERS)
+    given = {one: HOME[one] for one in chosen}
+    await automate(hass, {**given, "phone": await add_phone(hass)})
+    await days.until(days.at("07:29"))
+    for entity_id in given.values():
+        now = hass.states.get(entity_id)
+        assert now is not None
+        told = {k: v for k, v in now.attributes.items() if k != "text_language"}
+        hass.states.async_set(entity_id, now.state, told)
+    await days.until(days.at("07:31"))
+
+    (sent,) = pushed.all
+    assert sent["title"] == "SkyLuma · Today, 28 Dec"
+    assert len(sent["message"].splitlines()) == len(chosen)

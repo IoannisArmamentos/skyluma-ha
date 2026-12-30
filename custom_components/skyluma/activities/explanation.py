@@ -633,7 +633,9 @@ class Explainer:
         # What was not looked at is said here too, not only in the sentences.
         if len(start.unchecked) == 1:
             check = self._say(f"brief_check_{start.unchecked[0]}")
-            return self._say("brief_unchecked", verdict=verdict, check=check)
+            said = self._say("brief_unchecked", verdict=verdict, check=check)
+            # A language may give the check a part of the line of its own.
+            return " · ".join(one[:1].upper() + one[1:] for one in said.split(" · "))
         if start.unchecked:
             count = str(len(start.unchecked))
             return self._say("brief_unchecked_several", verdict=verdict, count=count)

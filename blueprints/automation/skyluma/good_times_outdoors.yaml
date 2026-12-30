@@ -122,9 +122,11 @@ actions:
       forecast_day: !input forecast_day
       # Of this automation alone, whatever it is called.
       tag: "skyluma_times_{{ this.attributes.id | default(this.entity_id) }}"
-      # The fixed words follow the language of the texts of SkyLuma.
+      # The fixed words follow the language of the texts of SkyLuma. Either
+      # sensor can be left out, gone or unavailable, and then tells none.
       greek: >-
-        {{ state_attr(laundry or motorcycle, 'text_language') == 'el' }}
+        {{ 'el' in [laundry, motorcycle] | select
+        | map('state_attr', 'text_language') | list }}
       # The places are named when SkyLuma has more than one, and beside each
       # activity when the two are for different ones: the day can then be
       # another as well.
