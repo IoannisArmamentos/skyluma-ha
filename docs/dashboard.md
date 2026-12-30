@@ -99,6 +99,12 @@ the two tiles **Outdoors now**, and from the details the card that begins with
 `{% set c = 'sensor.skyluma_home_ventilation_conditions' %}`. This needs SkyLuma 0.5.0 or
 newer, which has the **Ventilation conditions** sensor.
 
+### Completing the credits in views you already have
+
+If your SkyLuma server uses OpenWeather, an older copy of these views names it without
+the link, licence and logo it asks for. Replace the last card of the main view with the
+one below, and add the last card of the details.
+
 ### Entity IDs
 
 The views name twenty-one entities: `weather.skyluma_home` and others starting
@@ -496,8 +502,16 @@ sections:
         content: |-
           {% set weather = state_attr('weather.skyluma_home', 'attribution') %}
           {% set air = state_attr('sensor.skyluma_home_european_aqi', 'attribution') %}
-          {{ weather or '' }} {{ air or '' }}
+          {% set said = [weather, air] | select | join(' ') %}
+          {{ said }}
+          {% if 'Open-Meteo' in said %}
           [Open-Meteo](https://open-meteo.com/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+          {% endif %}
+          {% if 'OpenWeather' in said %}
+          [OpenWeather](https://openweathermap.org/) · [ODbL](https://opendatacommons.org/licenses/odbl/)
+
+          <picture><source media="(prefers-color-scheme: dark)" srcset="/skyluma_card/openweather-logo-negative.png"><img src="/skyluma_card/openweather-logo.png" width="91" height="40" alt=""></picture>
+          {% endif %}
 ```
 
 ### The details
@@ -686,6 +700,20 @@ sections:
           columns: 6
       - type: markdown
         content: Outdoor values are model output for the area, not measurements at your address.
+      - type: markdown
+        content: |-
+          {% set weather = state_attr('weather.skyluma_home', 'attribution') %}
+          {% set air = state_attr('sensor.skyluma_home_european_aqi', 'attribution') %}
+          {% set said = [weather, air] | select | join(' ') %}
+          {{ said }}
+          {% if 'Open-Meteo' in said %}
+          [Open-Meteo](https://open-meteo.com/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+          {% endif %}
+          {% if 'OpenWeather' in said %}
+          [OpenWeather](https://openweathermap.org/) · [ODbL](https://opendatacommons.org/licenses/odbl/)
+
+          <picture><source media="(prefers-color-scheme: dark)" srcset="/skyluma_card/openweather-logo-negative.png"><img src="/skyluma_card/openweather-logo.png" width="91" height="40" alt=""></picture>
+          {% endif %}
 ```
 
 ## What the views show
@@ -699,7 +727,11 @@ sections:
 - **Air quality and sun**: the European AQI and the UV index with their
   categories, and the particulate values. The last card credits the sources of
   the data, in the words the entities give in their `attribution` attribute,
-  with links to Open-Meteo and to the licence.
+  with links to each provider and its licence. The details end with the same card.
+  OpenWeather, which a SkyLuma server may use, also asks for its logo. Its light
+  version is for dark mode on your device: if you chose a dark theme on a device in light
+  mode, or the other way round, put the file name you need in both places. Keep this card
+  when you change the views: the providers require the credit.
 - **Details**: why the advice is what it is; for ventilation the present values
   beside the limits and where they come from, for laundry and riding the
   explanation with the times and what could not be checked; what a rating would be about and how many

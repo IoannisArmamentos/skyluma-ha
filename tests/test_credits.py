@@ -15,7 +15,7 @@ import subprocess
 from typing import Any
 
 from freezegun.api import FrozenDateTimeFactory
-from homeassistant.const import STATE_UNAVAILABLE
+from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.exceptions import TemplateError
 from homeassistant.helpers import device_registry as dr, entity_registry as er
@@ -51,15 +51,31 @@ WEATHER = (
     "Weather data by Open-Meteo.com (CC BY 4.0), adapted by SkyLuma. "
     "UV index from CAMS by Open-Meteo.com (CC BY 4.0), adapted by SkyLuma."
 )
-WEATHER_WITHOUT_UV = WEATHER.partition(" UV index")[0]
 AIR = (
     "Air quality, UV and pollen forecast from CAMS by Open-Meteo.com (CC BY 4.0), "
     "adapted by SkyLuma."
+)
+OPEN_WEATHER = WEATHER.replace(
+    "Weather data by Open-Meteo.com (CC BY 4.0), adapted by SkyLuma.",
+    "Weather data by OpenWeather, provided through SkyLuma.",
 )
 LINKS = (
     "[Open-Meteo](https://open-meteo.com/) · "
     "[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)"
 )
+OPEN_WEATHER_LINKS = (
+    "[OpenWeather](https://openweathermap.org/) · "
+    "[ODbL](https://opendatacommons.org/licenses/odbl/)\n\n"
+    '<img src="/skyluma_card/openweather-logo.png" width="91" height="40" alt="">'
+)
+
+
+def with_links(said: str) -> str:
+    """Add what each provider that is named asks for, and nothing of another."""
+    links = [LINKS] if "Open-Meteo" in said else []
+    if "OpenWeather" in said:
+        links.append(OPEN_WEATHER_LINKS)
+    return f"{said} {' · '.join(links)}" if said else ""
 
 
 def credit_cards(
@@ -166,7 +182,20 @@ def expected(shown: dict[str, bool], *, weather: str, air: bool) -> str:
         said.append(weather)
     if air and not shown["ventilation"] and not (shown["riding"] and weather):
         said.append(AIR)
-    return " ".join([*said, LINKS]) if said else ""
+    return with_links(" ".join(said))
+
+
+@pytest.fixture(params=["openmeteo", "openweather"])
+def weather_credit(
+    request: pytest.FixtureRequest, weather_response: dict[str, Any]
+) -> str:
+    """Have the server use this provider, and return how it is credited."""
+    if request.param == "openmeteo":
+        return WEATHER
+    weather_response["provider"] = "openweather"
+    for entry in (weather_response["current"], *weather_response["hourly"]):
+        entry.update(icon="01d", conditionId=800)
+    return OPEN_WEATHER
 
 
 @pytest.mark.parametrize(
@@ -179,6 +208,7 @@ async def test_what_is_shown_is_credited_once(
     freezer: FrozenDateTimeFactory,
     mock_config_entry: MockConfigEntry,
     serve: Callable[..., None],
+    weather_credit: str,
     weather: bool,
     air: bool,
 ) -> None:
@@ -186,7 +216,8 @@ async def test_what_is_shown_is_credited_once(
     serve(outdoor_pm25=8.0 if air else None, temperature=18.0 if weather else None)
     await setup_integration(hass, mock_config_entry)
     cards = [OpenCard(hass, card) for card in credit_cards(hass, EVERY_CHOICE)]
-    source = (WEATHER if air else WEATHER_WITHOUT_UV) if weather else ""
+    source = weather_credit if air else weather_credit.partition(" UV index")[0]
+    source = source if weather else ""
     for shown, card in zip(EVERY_CHOICE, cards, strict=True):
         assert card.text == expected(shown, weather=source, air=air), shown
 
@@ -194,7 +225,7 @@ async def test_what_is_shown_is_credited_once(
     serve()
     await advance(hass, freezer, WEATHER_RETRY_INTERVAL * 1.05)
     for shown, card in zip(EVERY_CHOICE, cards, strict=True):
-        assert card.text == expected(shown, weather=WEATHER, air=True), shown
+        assert card.text == expected(shown, weather=weather_credit, air=True), shown
         card.close()
 
 
@@ -202,6 +233,7 @@ async def test_a_source_that_is_lost_takes_only_its_own_credit(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
     serve: Callable[..., None],
+    weather_credit: str,
 ) -> None:
     serve()
     await setup_integration(hass, mock_config_entry)
@@ -219,11 +251,31 @@ async def test_a_source_that_is_lost_takes_only_its_own_credit(
         await hass.async_block_till_done()
         return card.text
 
-    assert card.text == f"{WEATHER} {AIR} {LINKS}"
-    assert await switch(weather=False, air=True) == f"{AIR} {LINKS}"
+    assert card.text == with_links(f"{weather_credit} {AIR}")
+    assert await switch(weather=False, air=True) == with_links(AIR)
     assert await switch(weather=False, air=False) == ""
     assert [one.text for one in cards] == [""] * len(cards)
-    assert await switch(weather=True, air=False) == f"{WEATHER} {LINKS}"
-    assert await switch(weather=True, air=True) == f"{WEATHER} {AIR} {LINKS}"
+    assert await switch(weather=True, air=False) == with_links(weather_credit)
+    both = with_links(f"{weather_credit} {AIR}")
+    assert await switch(weather=True, air=True) == both
     for one in cards:
         one.close()
+
+
+async def test_weather_with_an_unknown_condition_is_credited(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    serve: Callable[..., None],
+    weather_credit: str,
+) -> None:
+    """The weather card then shows the temperature and the forecast all the same."""
+    serve()
+    await setup_integration(hass, mock_config_entry)
+    card = OpenCard(hass, credit_cards(hass, [NOTHING])[0])
+    (weather,) = hass.states.async_all("weather")
+
+    hass.states.async_set(weather.entity_id, STATE_UNKNOWN, weather.attributes)
+    await hass.async_block_till_done()
+
+    assert card.text == with_links(f"{weather_credit} {AIR}")
+    card.close()

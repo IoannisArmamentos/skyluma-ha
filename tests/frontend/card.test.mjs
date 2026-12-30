@@ -1209,6 +1209,9 @@ test("the dashboard is written anew only when it would be another one", async ()
   assert.equal(again({ entities: renamed }), true);
   // The cards choose their words themselves; only a sentence on the page is one of its own.
   assert.equal(again({ language: "el" }), false);
+  // The logo in the credit is that of the theme.
+  assert.equal(again({ themes: { darkMode: true } }), true);
+  assert.equal(again({ themes: { darkMode: false } }), false);
   const nobody = { ...limited(hass, () => false), language: "en" };
   await Strategy.generate(config, nobody);
   assert.equal(Strategy.shouldRegenerate(config, nobody, { ...nobody, language: "cs" }), false);
@@ -1323,6 +1326,18 @@ test("native cards are credited where the card does not do it", () => {
   assert.equal(credit({}, { [RIDING]: null }), credit({ riding: false }));
   // What has no value is not shown, and so not credited.
   assert.match(credit({ riding: false }), /select\('has_value'\)/);
+});
+
+test("the credit beside native cards has the logo of the theme, once", () => {
+  for (const [darkMode, name] of [[false, "openweather-logo.png"], [true, "openweather-logo-negative.png"]]) {
+    for (const config of COMBINATIONS) {
+      for (const { content } of creditCards(sectionsOf({ ...house(), themes: { darkMode } }, config))) {
+        assert.deepEqual(content.match(LOGO).map((logo) => /openweather-logo[^"]*/.exec(logo)[0]), [name]);
+        // Only while OpenWeather is named.
+        assert.ok(content.indexOf("{% if 'OpenWeather' in said %}") < content.search(LOGO));
+      }
+    }
+  }
 });
 
 test("a credit that becomes empty stays on the page, to return with the data", () => {

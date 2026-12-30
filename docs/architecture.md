@@ -1527,7 +1527,10 @@ in `www/skyluma-card.js` beside the card, so one file brings both and
 - The card names the sources of what it shows. Riding holds both, laundry the weather,
   and ventilation each one while it has a value from it. For the others a Markdown
   card has the `attribution` of the entities that have a value, and is empty without
-  one. It is `text_only`, so an empty one has no box. With `show_empty: false` Home
+  one. The weather is credited until it is unavailable, because its card shows values also
+  while the condition is unknown. The links and licences follow the providers that are
+  named, and OpenWeather's logo follows the theme, so `shouldRegenerate()` looks at that
+  too. It is `text_only`, so an empty one has no box. With `show_empty: false` Home
   Assistant would take it off the page and end its template, and the credit would not
   come back with the data. Its template asks for each source by itself, and whether the card names it at
   the moment: without weather riding has no attribution, though the air has values. Home
