@@ -52,7 +52,7 @@ docker run --rm -v "$PWD":/github/workspace ghcr.io/home-assistant/hassfest
 - Check card strings in `custom_components/skyluma/www/skyluma-card.js` and
   notification text in `blueprints/automation/skyluma/` where relevant.
   Test the rendered text, including units, times and threshold wording.
-- Before sharing diagnostics, review [what they contain](README.md#privacy)
+- Before sharing diagnostics, review [what they contain](docs/data-source.md#the-diagnostics-download)
   and remove personal readings and location details from attachments.
 - Keep pull requests small and focused, with a
   [conventional commit](https://www.conventionalcommits.org/) style title such

@@ -29,4 +29,4 @@ days. Please allow time for a fix before you publish anything.
 This repository is the integration for Home Assistant, with its dashboard card and
 blueprints. Report a problem in Home Assistant itself to
 [Home Assistant](https://www.home-assistant.io/security/). What the integration sends
-and stores is under [Privacy](README.md#privacy).
+and stores is under [What is sent, and to whom](docs/data-source.md#what-is-sent-and-to-whom).
