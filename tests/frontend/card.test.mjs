@@ -1463,6 +1463,42 @@ test("a wrong logo is said once, so that frequent values do not put the new dash
   }
 });
 
+test("a theme that changed while the page was loading gets its logo at the first change", async () => {
+  // The dashboard was generated for one theme, and every change told since has the other on both sides.
+  for (const [first, then, logo] of [[LIGHT, DARK, DARK_LOGO], [DARK, LIGHT, LIGHT_LOGO]]) {
+    const loading = (weather) => {
+      const hass = { ...withWeather(house(), weather), ...first };
+      return [hass, { ...hass, ...then }];
+    };
+    const config = { ...NOTHING_SHOWN };
+    const [hass, loaded] = loading(weatherOf(OPEN_WEATHER_SAID));
+    await Strategy.generate(config, hass);
+    const later = (state) => ({ ...loaded, states: { ...loaded.states, ...weatherOf(OPEN_WEATHER_SAID, state) } });
+    assert.equal(Strategy.shouldRegenerate(config, loaded, later("cloudy")), true);
+    // Not again before it is generated, and not after that either.
+    assert.equal(Strategy.shouldRegenerate(config, later("cloudy"), later("rainy")), false);
+    const anew = JSON.stringify(await Strategy.generate(config, later("rainy")));
+    assert.deepEqual(new Set(anew.match(/openweather-logo[^"\\]*/g)), logo);
+    assert.equal(Strategy.shouldRegenerate(config, later("rainy"), later("sunny")), false);
+
+    // Without a logo the page stays as it is.
+    const other = { ...NOTHING_SHOWN };
+    const [quiet, shown] = loading(weatherOf(OPEN_METEO_SAID));
+    await Strategy.generate(other, quiet);
+    assert.equal(Strategy.shouldRegenerate(other, shown, { ...shown, states: { ...shown.states } }), false);
+  }
+});
+
+test("each dashboard that is generated can ask for the logo again", async () => {
+  const page = await openDashboard({ ...NOTHING_SHOWN }, withWeather(house(), weatherOf(OPEN_WEATHER_SAID)));
+  for (const [theme, logo] of [[DARK, DARK_LOGO], [LIGHT, LIGHT_LOGO], [DARK, DARK_LOGO]]) {
+    assert.equal(await page.becomes(theme), true);
+    assert.deepEqual(page.logos(), logo);
+    assert.equal(await page.becomes({ states: { ...page.states() } }), false);
+  }
+  assert.equal(page.times(), 3);
+});
+
 test("what else changes is still noticed after another theme", async () => {
   const hass = withWeather(house({ one: {}, two: {} }), weatherOf(OPEN_METEO_SAID));
   const page = await openDashboard({ ...NOTHING_SHOWN }, hass);

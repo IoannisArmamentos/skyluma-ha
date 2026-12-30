@@ -2160,7 +2160,7 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
     static async generate(config, hass) {
       const page = { dark: isDark(hass), credited: [] };
       const dashboard = buildDashboard(hass, config, page);
-      generated.set(config, { ...page, text: JSON.stringify(dashboard) });
+      generated.set(config, { ...page, text: JSON.stringify(dashboard), logoRefreshRequested: false });
       return dashboard;
     }
 
@@ -2170,15 +2170,19 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
      *
      * The logo in a credit is that of the theme. Another theme matters only
      * while a logo is shown, which can also begin later, with other weather. It
-     * is said once: Home Assistant begins to wait again each time it is told.
+     * may have changed while the page was loading, so `before` is not asked. It is
+     * said once per dashboard: Home Assistant begins to wait again each time.
      */
     static shouldRegenerate(config, before, now) {
       // This file came later than Home Assistant waits for it: it shows an
       // error, which this replaces.
       const last = generated.get(config);
       if (!last) return true;
-      const hasWrongLogo = (hass) => isDark(hass) !== last.dark && last.credited.some((one) => showsLogo(hass, one));
-      if (hasWrongLogo(now) && !hasWrongLogo(before)) return true;
+      const hasWrongLogo = isDark(now) !== last.dark && last.credited.some((one) => showsLogo(now, one));
+      if (hasWrongLogo && !last.logoRefreshRequested) {
+        last.logoRefreshRequested = true;
+        return true;
+      }
       if (["entities", "devices", "language"].every((one) => before[one] === now[one])) return false;
       return JSON.stringify(buildDashboard(now, config, { dark: last.dark, credited: [] })) !== last.text;
     }
