@@ -100,7 +100,8 @@ newer, which has the **Ventilation conditions** sensor.
 
 If your SkyLuma server uses OpenWeather, an older copy of these views names it without
 the link, licence and logo it asks for. Replace the last card of the main view with the
-one below, and add the last card of the details.
+one below, and add the last card of the details. To take over the new arrangement of the
+details as well, replace the YAML of that whole view.
 
 ### Entity IDs
 
@@ -581,29 +582,7 @@ sections:
   - type: grid
     cards:
       - type: heading
-        heading: Laundry drying
-        heading_style: title
-        icon: mdi:hanger
-      - type: markdown
-        content: |-
-          {% set e = 'sensor.skyluma_home_laundry_drying' %}
-          {{ (state_attr(e, 'explanation') or 'No assessment at the moment.') | replace('. ', '.\n\n') }}
-  - type: grid
-    cards:
-      - type: heading
-        heading: Motorcycle riding
-        heading_style: title
-        icon: mdi:motorbike
-      - type: markdown
-        content: |-
-          {% set e = 'sensor.skyluma_home_motorcycle_riding' %}
-          {{ (state_attr(e, 'explanation') or 'No assessment at the moment.') | replace('. ', '.\n\n') }}
-
-          From the hourly forecast, which can differ from *Outdoors now*. Weather only: the state of the road and official warnings are not known.
-  - type: grid
-    cards:
-      - type: heading
-        heading: Your feedback
+        heading: Your ventilation feedback
         heading_style: title
         icon: mdi:thumbs-up-down-outline
       - type: markdown
@@ -684,9 +663,34 @@ sections:
           action: none
         grid_options:
           columns: 12
+  - type: grid
+    cards:
+      - type: heading
+        heading: Laundry drying
+        heading_style: title
+        icon: mdi:hanger
+      - type: markdown
+        content: |-
+          {% set e = 'sensor.skyluma_home_laundry_drying' %}
+          {{ (state_attr(e, 'explanation') or 'No assessment at the moment.') | replace('. ', '.\n\n') }}
+  - type: grid
+    cards:
+      - type: heading
+        heading: Motorcycle riding
+        heading_style: title
+        icon: mdi:motorbike
+      - type: markdown
+        content: |-
+          {% set e = 'sensor.skyluma_home_motorcycle_riding' %}
+          {{ (state_attr(e, 'explanation') or 'No assessment at the moment.') | replace('. ', '.\n\n') }}
+
+          From the hourly forecast, which can differ from *Outdoors now*. Weather only: the state of the road and official warnings are not known.
+  - type: grid
+    column_span: 2
+    cards:
       - type: heading
         heading: Data source
-        heading_style: subtitle
+        heading_style: title
         icon: mdi:cloud-check-outline
       - type: tile
         entity: sensor.skyluma_home_service_status
@@ -700,6 +704,8 @@ sections:
           columns: 6
       - type: markdown
         content: Outdoor values are model output for the area, not measurements at your address.
+        grid_options:
+          columns: 12
       - type: markdown
         content: |-
           {% set weather = state_attr('weather.skyluma_home', 'attribution') or '' %}
@@ -717,6 +723,8 @@ sections:
 
           <picture><source media="(prefers-color-scheme: dark)" srcset="/skyluma_card/openweather-logo-negative.png"><img src="/skyluma_card/openweather-logo.png" width="91" height="40" alt=""></picture>
           {% endif %}
+        grid_options:
+          columns: full
 ```
 
 ## What the views show

@@ -265,3 +265,22 @@ def test_both_views_credit_each_provider_once_and_as_it_asks(
         )
         if provider == "another":
             assert weather in shown
+
+
+def test_the_feedback_follows_the_ventilation_it_is_about() -> None:
+    """Beside it on a wide screen, right below it on a phone."""
+    _, details = views()
+    headings = [
+        card["heading"]
+        for section in details["sections"]
+        for card in section["cards"]
+        if card["type"] == "heading"
+    ]
+    assert headings == [
+        "Ventilation",
+        "Your ventilation feedback",
+        "Laundry drying",
+        "Motorcycle riding",
+        "Data source",
+    ]
+    assert len(details["sections"]) == len(headings)
