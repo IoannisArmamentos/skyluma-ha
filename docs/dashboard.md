@@ -710,6 +710,6 @@ A value that is missing shows as *Unavailable* or *Unknown* on its tile, and
 the advice turns grey when it cannot be given.
 
 Texts written in the views themselves, such as the headlines and the feedback
-messages, are in English; change them as you like. Entity states and names
-follow your language where a translation exists. The
+messages, are in English; change them as you like. Translated states
+follow the language of your profile, and entity names that of Home Assistant itself. The
 [ready-made dashboard](skyluma-dashboard.md) is in English and Greek.

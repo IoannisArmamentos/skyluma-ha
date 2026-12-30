@@ -35,7 +35,7 @@ class SkyLumaEntity(Entity):
     def _credit(self) -> Credit:
         """Return how the source of the data is named here."""
         return Credit(
-            direct=self._coordinator.direct, language=self._snapshots.text_language
+            direct=self._coordinator.direct, language=self._snapshots.language
         )
 
     async def async_update(self) -> None:

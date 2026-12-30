@@ -118,8 +118,17 @@ licences ask for it.
 
 ## Language
 
-SkyLuma speaks English and Greek; in any other language it is English. The
-advice, the names, the states and the card's own words follow the language of
-your Home Assistant profile. The reasons and the explanations follow the
-language of Home Assistant itself (**Settings → System → General**), because
-they are the same for everybody. If the two differ, the card shows both.
+SkyLuma speaks English and Greek; in any other language it is English. Two
+settings of Home Assistant decide which is shown:
+
+| What | Follows |
+| --- | --- |
+| States such as *Ventilate briefly*, attribute labels, the card's own words and its editor | The language of your profile |
+| Entity names such as *Laundry drying* | The language of Home Assistant itself (**Settings → System → General**) |
+| Short summaries, explanations and the source of the data under an entity | The language of Home Assistant itself |
+
+What follows Home Assistant itself is the same for everybody. If the two
+settings differ, the card shows both languages. After a change of the language
+of Home Assistant, summaries and explanations change at once; for the entity
+names, reload the integration or restart Home Assistant. A name that you gave
+an entity yourself never changes.

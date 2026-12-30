@@ -818,6 +818,10 @@ stored value, so converting back and forth cannot pass for a change.
 Entity names, states, attribute names and attribute values, messages of refused
 feedback, repair notices and the config and options flows are in
 `translations/en.json` and `el.json`; another language is another file there.
+States, attribute names and attribute values are translated for each user.
+Entity names are not: Home Assistant reads them in the language of the instance
+when it sets the entities up, so after a change of it they need a reload of the
+integration or a restart.
 Entity icons are in `icons.json`.
 
 The explanation is a sentence built from the decision, which Home Assistant's
@@ -831,8 +835,10 @@ the credits in both. A catalogue also has the `decimal_point`. Since a state
 attribute has one value for all users, the language is that of the instance,
 not of the person looking. A change of it is shown at once.
 
-A template cannot read that language, so the attribute `text_language` tells
-it; the blueprints choose their fixed words by it and are English without it.
+Each catalogue falls back by itself: a language that only some of them have is
+used there, and the other texts are in English. A template cannot read the
+language, so the attribute `text_language` of each sensor tells the one its own
+sentences are in; the blueprints choose their fixed words by it and are English without it.
 The card has the words no entity has in `TEXTS` and chooses by the language of
 the user.
 

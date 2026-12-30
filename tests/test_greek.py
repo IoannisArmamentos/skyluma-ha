@@ -20,7 +20,12 @@ from custom_components.skyluma.activities import (
     motorcycle_explanation as riding,
     ventilation_explanation as conditions,
 )
-from custom_components.skyluma.attribution import air_quality_source, weather_source
+from custom_components.skyluma.attribution import (
+    _WORDS as CREDITS,
+    air_quality_source,
+    weather_source,
+)
+from custom_components.skyluma.config_flow import _PLACES
 from custom_components.skyluma.const import (
     CONF_SOURCE,
     DOMAIN,
@@ -107,6 +112,26 @@ def test_words_of_one_activity_are_not_those_of_laundry(module: Any) -> None:
             assert not same, key
 
 
+CATALOGUES = {
+    "advice": decision.PHRASES,
+    "direct advice": decision.DIRECT_PHRASES,
+    "laundry": laundry.PHRASES,
+    "riding": riding.PHRASES,
+    "conditions": conditions.PHRASES,
+    "credits": CREDITS,
+    "new place": _PLACES,
+}
+
+
+@pytest.mark.parametrize("name", CATALOGUES)
+def test_every_catalogue_has_the_same_languages(name: str) -> None:
+    files = {file.stem for file in TRANSLATIONS.glob("*.json")}
+    assert set(CATALOGUES[name]) == files
+    states = "entity.sensor.laundry_drying.state_attributes.text_language.state."
+    told = {key.removeprefix(states) for key in texts("en") if key.startswith(states)}
+    assert told == files
+
+
 # --- What a Greek instance shows --------------------------------------------------
 
 
@@ -164,6 +189,71 @@ async def test_other_languages_are_told_in_english(
     assert attributes["text_language"] == "en"
     assert attributes["summary"] == "High indoor PM2.5 · 40 μg/m³"
     assert state(hass, LAUNDRY).attributes["attribution"].startswith("Weather data by")
+
+
+@pytest.mark.parametrize("name", ["advice", "laundry", "riding", "conditions"])
+async def test_language_that_only_one_catalogue_has(
+    hass: HomeAssistant, serve, monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    """Each sensor tells the language its own sentences are in."""
+    sensors = {
+        "advice": RECOMMENDATION,
+        "laundry": LAUNDRY,
+        "riding": RIDING,
+        "conditions": CONDITIONS,
+    }
+    # The Greek words stand in for those of a third language.
+    monkeypatch.setitem(CATALOGUES[name], "xx", CATALOGUES[name]["el"])
+    hass.config.language = "xx-YY"
+    serve(temperature=18)
+    await start(hass)
+
+    for one, entity_id in sensors.items():
+        attributes = state(hass, entity_id).attributes
+        greek = one == name
+        assert attributes["text_language"] == ("xx" if greek else "en")
+        for text in ("summary", "explanation"):
+            assert bool(re.match("[Α-Ω]", attributes[text])) == greek, (one, text)
+    credit = state(hass, LAUNDRY).attributes["attribution"]
+    assert credit.startswith("Weather data by")
+
+
+async def test_language_of_the_credits_alone(
+    hass: HomeAssistant, serve, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Also with a phrase that is not translated yet."""
+    known = {k: v for k, v in CREDITS["el"].items() if k != "adapted"}
+    monkeypatch.setitem(CREDITS, "xx", known)
+    hass.config.language = "xx"
+    serve(temperature=18)
+    await start(hass)
+
+    attributes = state(hass, LAUNDRY).attributes
+    assert attributes["text_language"] == "en"
+    assert attributes["attribution"].startswith("Δεδομένα καιρού ")
+    assert "adapted by SkyLuma" in attributes["attribution"]
+
+
+@pytest.mark.parametrize(
+    ("catalogues", "language"),
+    [(decision.PHRASES, "en"), (decision.DIRECT_PHRASES, "xx")],
+)
+async def test_advice_without_a_server_goes_by_its_own_catalogue(
+    hass: HomeAssistant,
+    serve,
+    monkeypatch: pytest.MonkeyPatch,
+    catalogues: Any,
+    language: str,
+) -> None:
+    monkeypatch.setitem(catalogues, "xx", catalogues["el"])
+    hass.config.language = "xx"
+    serve(temperature=18)
+    entry = await start(hass)
+    context = entry.runtime_data.context
+    monkeypatch.setattr(entry.runtime_data.coordinator, "direct", True)
+
+    assert context.text_language() == language
+    assert bool(re.match("[Α-Ω]", context.summary)) == (language == "xx")
 
 
 async def test_language_that_changes_is_used_at_once(

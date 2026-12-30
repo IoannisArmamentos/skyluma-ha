@@ -57,7 +57,7 @@ class Credit(TypedDict):
 
 
 def _say(key: str, language: str, *, adapted: bool = False) -> str:
-    words = _WORDS.get(language, ENGLISH)
+    words = {**ENGLISH, **_WORDS.get(language, ENGLISH)}
     return words[key] + (words["adapted"] if adapted else "")
 
 

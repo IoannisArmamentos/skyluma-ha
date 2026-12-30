@@ -546,7 +546,7 @@ class VentilationRecommendationSensor(SkyLumaEntity, SensorEntity):
             "indoor_humidity_threshold": thresholds.indoor_humidity,
             "temperature_unit": unit,
             "weather_provider": self._snapshots.weather.provider,
-            "text_language": self._snapshots.text_language,
+            "text_language": self._snapshots.text_language(),
         }
 
 
@@ -618,7 +618,7 @@ class ActivitySensor(SkyLumaEntity, SensorEntity):
             **self.entity_description.days_fn(self._snapshots),
             **self.entity_description.own_fn(self._snapshots),
             **summary,
-            "text_language": self._snapshots.text_language,
+            "text_language": self._snapshots.text_language(self.entity_description.key),
         }
 
 
