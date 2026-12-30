@@ -769,11 +769,6 @@ test("a change of the provider or of the theme changes the credit at once", () =
   assert.match(card._view.html, /openweather-logo-negative\.png/);
 });
 
-test("the credits the card knows are those of the integration", () => {
-  const python = readFileSync(new URL("attribution.py", COMPONENT), "utf8");
-  for (const sentence of WEATHER_SOURCES.flatMap(({ sentences }) => sentences)) assert.ok(python.includes(`"${sentence}`), sentence);
-});
-
 /* ---------- The element ---------- */
 
 function place(hass, config = {}) {
@@ -1216,7 +1211,7 @@ test("the dashboard is written anew only when it would be another one", async ()
   assert.equal(again({ language: "el" }), false);
   const nobody = { ...limited(hass, () => false), language: "en" };
   await Strategy.generate(config, nobody);
-  assert.equal(Strategy.shouldRegenerate(config, nobody, { ...nobody, language: "de" }), false);
+  assert.equal(Strategy.shouldRegenerate(config, nobody, { ...nobody, language: "cs" }), false);
   assert.equal(Strategy.shouldRegenerate(config, nobody, { ...nobody, language: "el" }), true);
 });
 
@@ -1541,10 +1536,18 @@ test("what is only hidden is not called out of reach", () => {
 
 /* ---------- Languages ---------- */
 
+const LANGUAGES = Object.keys(TEXTS);
+
 test("every language has all the words, with a place for the same values", () => {
   const shape = (words) =>
-    Object.fromEntries(Object.entries(words).map(([key, word]) => [key, typeof word === "object" ? shape(word) : typeof word === "function" ? word.length : typeof word]));
-  for (const [language, own] of Object.entries(TEXTS)) assert.deepEqual(shape(own), shape(TEXTS.en), language);
+    Object.fromEntries(Object.entries(words).map(([key, word]) => [key, typeof word === "object" ? shape(word) : (word.match(/\{\w+\}/g) ?? []).sort()]));
+  const flat = (words) => Object.values(words).flatMap((word) => (typeof word === "object" ? flat(word) : [word]));
+  assert.equal(LANGUAGES.length, 16);
+  for (const language of LANGUAGES) {
+    assert.deepEqual(shape(TEXTS[language]), shape(TEXTS.en), language);
+    // They are put into the page as they are.
+    for (const word of flat(TEXTS[language])) assert.match(word, /^[^<>&]+$/, language);
+  }
 });
 
 test("the card speaks the language of the user, and English where it has none", () => {
@@ -1556,8 +1559,11 @@ test("the card speaks the language of the user, and English where it has none", 
     assert.ok(shown("el").includes(word), word);
     assert.ok(!shown("en").includes(word), word);
   }
-  for (const language of ["de", "constructor", undefined]) assert.equal(shown(language), shown("en"));
-  assert.equal(shown("en-GB"), shown("en"));
+  assert.equal(new Set(LANGUAGES.map(shown)).size, LANGUAGES.length);
+  for (const language of ["cs", "constructor", undefined]) assert.equal(shown(language), shown("en"));
+  for (const [region, language] of Object.entries({ "en-GB": "en", "pt-BR": "pt", "es-419": "es", nn: "nb", no: "nb" })) {
+    assert.equal(shown(region), shown(language), region);
+  }
 });
 
 test("a card on the page follows the language when it changes", () => {
@@ -1567,6 +1573,35 @@ test("a card on the page follows the language when it changes", () => {
   card.hass = { ...hass, language: "el" };
   assert.match(card._view.html, /Έκανε πολύ κρύο/);
   assert.doesNotMatch(card._view.html, /too cold/i);
+});
+
+test("a card on the page can go through every language and back", () => {
+  const hass = { ...home(), language: "en" };
+  const card = place(hass);
+  const first = card._view.html;
+  const seen = new Set();
+  for (const language of LANGUAGES) {
+    card.hass = { ...hass, language };
+    seen.add(card._view.html);
+  }
+  assert.equal(seen.size, LANGUAGES.length);
+  card.hass = hass;
+  assert.equal(card._view.html, first);
+});
+
+test("every language of the server is credited in every language of the user", () => {
+  for (const provider of ["openmeteo", "openweather"]) {
+    for (const server of LANGUAGES) {
+      const weather = `${TEXTS[server].credits[provider]}.`;
+      for (const user of LANGUAGES) {
+        const said = (sentence) => {
+          const hass = { ...home({ one: sources({ weather: sentence }) }), language: user };
+          return text(render(describe(hass, {}), "tiles"));
+        };
+        assert.equal(said(weather), said(`${TEXTS.en.credits[provider]}.`), `${server} ${user}`);
+      }
+    }
+  }
 });
 
 test("the credit is the same whichever language Home Assistant writes it in", () => {

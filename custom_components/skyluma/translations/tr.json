@@ -1,0 +1,1716 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Veriler nereden gelsin?",
+        "description": "SkyLuma, bir konum için dışarıdaki hava durumunu ve hava kalitesini gösterir, ne zaman havalandırmanız gerektiğini de söyleyebilir. İki kaynak da aynı varlıkları sunar ve tahmin her iki durumda da Open-Meteo’nundur. Kaynağı daha sonra **Yeniden Yapılandır** ile değiştirebilirsiniz; bu sırada başka hiçbir şey değişmez.",
+        "menu_options": {
+          "open_meteo": "Open-Meteo Direct",
+          "skyluma": "SkyLuma Server"
+        },
+        "menu_option_descriptions": {
+          "open_meteo": "Home Assistant verileri doğrudan Open-Meteo’dan ister. Arada SkyLuma sunucusu yoktur. Open-Meteo ağ adresinizi ve yuvarlanmış konumu görür.",
+          "skyluma": "Bir SkyLuma sunucusu verileri sizin yerinize Open-Meteo’dan ister ve size iletir. Sunucu ağ adresinizi ve yuvarlanmış konumu görür; Open-Meteo yalnızca sunucuyu görür."
+        }
+      },
+      "open_meteo": {
+        "title": "Konum ekle (Open-Meteo Direct)",
+        "description": "Konum, evinizin veya içinde bulunduğu bölgenin adını alır. Adını sonradan değiştirebilir, entegrasyonu yeniden ekleyerek başka konumlar ekleyebilirsiniz.",
+        "data": {
+          "location": "Konum"
+        },
+        "data_description": {
+          "location": "Yeri haritadan seçin veya koordinatlarını girin. Koordinatlar gönderilmeden önce iki ondalık basamağa (yaklaşık 1 km) yuvarlanır."
+        }
+      },
+      "skyluma": {
+        "title": "Konum ekle (SkyLuma Server)",
+        "description": "Konum, evinizin veya içinde bulunduğu bölgenin adını alır. Adını sonradan değiştirebilir, entegrasyonu yeniden ekleyerek başka konumlar ekleyebilirsiniz.",
+        "data": {
+          "location": "Konum",
+          "url": "SkyLuma sunucusu"
+        },
+        "data_description": {
+          "location": "Yeri haritadan seçin veya koordinatlarını girin. Koordinatlar gönderilmeden önce iki ondalık basamağa (yaklaşık 1 km) yuvarlanır.",
+          "url": "Kendi SkyLuma sunucunuz yoksa varsayılanı koruyun."
+        }
+      },
+      "indoor": {
+        "title": "İç ortam sensörleri (isteğe bağlı)",
+        "description": "SkyLuma, iç ortam sensörleriyle odalarınızın havalandırılması gerektiğinde de öneride bulunabilir. Hava durumu, hava kalitesi, havalandırma için uygun zamanlar, çamaşır kurutma ve motosiklet sürüşü bunlar olmadan da çalışır.\n\nBu adımı atlamak için alanları boş bırakıp “Gönder” düğmesine basın. Sensörleri daha sonra entegrasyonun sayfasındaki **Yapılandır** ile ekleyebilir veya değiştirebilirsiniz.\n\nSkyLuma, iç ortam ölçümlerini yerel olarak işler ve hava durumu sağlayıcılarına göndermez.",
+        "data": {
+          "indoor_pm25": "İç ortam PM2.5",
+          "indoor_temperature": "İç ortam sıcaklığı",
+          "indoor_humidity": "İç ortam bağıl nemi"
+        },
+        "data_description": {
+          "indoor_pm25": "İç ortam PM2.5 (ince toz) düzeyi yüksek ve dış hava temiz olduğunda havalandırma önerir. Diğer sensörler olmadan çalışır. Hava kalitesi ölçerlerde ve hava temizleyicilerde çoğu zaman bulunur.",
+          "indoor_temperature": "Dışarısının havalandırma için ne zaman fazla sıcak olduğunu daha kesin değerlendirmek üzere odayı dış havayla karşılaştırır. Tek başına öneri vermez.",
+          "indoor_humidity": "SkyLuma, iç ortam sıcaklığıyla birlikte, PM2.5 sensörü olmasa bile iç ortam nemi yüksek olduğunda da havalandırma önerebilir. İkisini de seçerseniz sonraki adımda bunu isteyip istemediğiniz sorulur."
+        }
+      },
+      "humidity": {
+        "title": "Neme göre havalandırma (isteğe bağlı)",
+        "description": "SkyLuma, iç ortam nemi yüksek olduğunda ve dış hava belirgin biçimde daha az nem içerdiğinde havalandırma önerebilir. Siz açmadıkça bu özellik kapalıdır.\n\nKapalı bırakırsanız havalandırma önerileri için bir iç ortam PM2.5 sensörü gerekir. Bu durumda sıcaklık yalnızca dışarıdaki sıcağı değerlendirmek için kullanılır, nem ise yalnızca ayrıntı ekler.\n\nBunu daha sonra entegrasyonun sayfasındaki **Yapılandır** ile değiştirebilirsiniz.",
+        "data": {
+          "humidity_advice": "İç ortam nemi yüksek olduğunda havalandırma öner",
+          "indoor_humidity_threshold": "Havalandırma gerektiren iç ortam nemi"
+        },
+        "data_description": {
+          "humidity_advice": "SkyLuma, dış ortam PM2.5 düzeyi yüksek olduğunda veya dışarısı çok soğuk ya da çok sıcak olduğunda yine havalandırmamanızı önerir.",
+          "indoor_humidity_threshold": "Yalnızca yukarıdaki seçenek açıksa kullanılır. %60 yaygın bir seçimdir. Odalarınız genellikle bundan daha nemliyse daha yüksek bir değer seçin."
+        }
+      },
+      "reconfigure": {
+        "title": "Konumu veya veri kaynağını değiştir",
+        "description": "Bu konum şu anda **{current}** kullanıyor. Yalnızca konumu değiştirmek için aynı kaynağı, kaynağı değiştirmek için diğerini seçin.\n\nSensörler, sınırlar, varlıklar ve geri bildirimlerden öğrenilenler korunur. Bu konuma verdiğiniz ad da korunur.",
+        "menu_options": {
+          "reconfigure_open_meteo": "Open-Meteo Direct",
+          "reconfigure_skyluma": "SkyLuma Server"
+        },
+        "menu_option_descriptions": {
+          "reconfigure_open_meteo": "Home Assistant verileri doğrudan Open-Meteo’dan ister. Arada SkyLuma sunucusu yoktur. Open-Meteo ağ adresinizi ve yuvarlanmış konumu görür.",
+          "reconfigure_skyluma": "Bir SkyLuma sunucusu verileri sizin yerinize Open-Meteo’dan ister ve size iletir. Sunucu ağ adresinizi ve yuvarlanmış konumu görür; Open-Meteo yalnızca sunucuyu görür."
+        }
+      },
+      "reconfigure_open_meteo": {
+        "title": "Konum (Open-Meteo Direct)",
+        "description": "Sensörler, sınırlar, varlıklar ve geri bildirimlerden öğrenilenler korunur. Bu konuma verdiğiniz ad da korunur.",
+        "data": {
+          "location": "Konum"
+        },
+        "data_description": {
+          "location": "Yeri haritadan seçin veya koordinatlarını girin. Koordinatlar gönderilmeden önce iki ondalık basamağa (yaklaşık 1 km) yuvarlanır."
+        }
+      },
+      "reconfigure_skyluma": {
+        "title": "Konum ve sunucu (SkyLuma Server)",
+        "description": "Sensörler, sınırlar, varlıklar ve geri bildirimlerden öğrenilenler korunur. Bu konuma verdiğiniz ad da korunur.",
+        "data": {
+          "location": "Konum",
+          "url": "SkyLuma sunucusu"
+        },
+        "data_description": {
+          "location": "Yeri haritadan seçin veya koordinatlarını girin. Koordinatlar gönderilmeden önce iki ondalık basamağa (yaklaşık 1 km) yuvarlanır.",
+          "url": "Kendi SkyLuma sunucunuz yoksa varsayılanı koruyun."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "SkyLuma sunucusu yanıt vermedi veya şu anda yanıt veremiyor. Adresi denetleyin. Bu adres ve konum, yaklaşık {retry_minutes} dk sonra, saat {retry_time} itibarıyla yeniden denetlenebilir; o zamana kadar SkyLuma’ya yeni istek gönderilmez. Farklı bir adres veya konum hemen denetlenebilir.",
+      "invalid_response": "Sunucu, bir SkyLuma sunucusu gibi yanıt vermedi. Adresi denetleyin. Bu adres ve konum, yaklaşık {retry_minutes} dk sonra, saat {retry_time} itibarıyla yeniden denetlenebilir; o zamana kadar SkyLuma’ya yeni istek gönderilmez. Farklı bir adres veya konum hemen denetlenebilir.",
+      "invalid_url": "http:// veya https:// ile başlayan bir adres girin.",
+      "unknown": "Beklenmeyen hata.",
+      "entity_not_found": "Bu varlık yok.",
+      "unknown_measurement": "Bu sensörün ne cihaz sınıfı ne de birimi var, bu yüzden neyi ölçtüğü belli değil.",
+      "wrong_device_class": "Bu sensör başka bir şey ölçüyor.",
+      "unsupported_unit": "Bu sensörün birimi desteklenmiyor.",
+      "own_sensor": "Bu, SkyLuma’nın kendi dış ortam sensörlerinden biri. Evinizin içindeki havayı ölçen bir sensör seçin.",
+      "asked_recently": "SkyLuma’ya yeni istek gönderilmedi: bu adresin ve konumun son denetimi kısa süre önce başarısız oldu. Yaklaşık {retry_minutes} dk sonra, saat {retry_time} itibarıyla yeniden denetlenebilir. Farklı bir adres veya konum hemen denetlenebilir.",
+      "cannot_connect_open_meteo": "Open-Meteo yanıt vermedi veya şu anda yanıt veremiyor. Bu konum, yaklaşık {retry_minutes} dk sonra, saat {retry_time} itibarıyla yeniden denetlenebilir; o zamana kadar Open-Meteo’ya yeni istek gönderilmez. Farklı bir konum hemen denetlenebilir.",
+      "invalid_response_open_meteo": "Open-Meteo, tahmin dışında bir yanıt verdi. Bu konum, yaklaşık {retry_minutes} dk sonra, saat {retry_time} itibarıyla yeniden denetlenebilir; o zamana kadar Open-Meteo’ya yeni istek gönderilmez. Farklı bir konum hemen denetlenebilir.",
+      "asked_recently_open_meteo": "Open-Meteo’ya yeni istek gönderilmedi: bu konumun son denetimi kısa süre önce başarısız oldu. Yaklaşık {retry_minutes} dk sonra, saat {retry_time} itibarıyla yeniden denetlenebilir. Farklı bir konum hemen denetlenebilir."
+    },
+    "create_entry": {
+      "first_location": "SkyLuma’nın hazır bir kontrol paneli var. **Bu sayfayı yeniden yükleyin** (uygulamada: kapatıp yeniden açın), ardından **Ayarlar → Kontrol panelleri → Kontrol paneli ekle → SkyLuma** yolunu izleyin."
+    },
+    "abort": {
+      "already_configured": "Bu konum zaten yapılandırılmış.",
+      "reconfigure_successful": "Yapılandırma güncellendi."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Sensörler ve sınırlar",
+        "description": "Dışarıdaki hava durumu ve hava kalitesi için ayar gerekmez. Buradaki her şey havalandırma önerileriyle ilgilidir ve tamamı isteğe bağlıdır.\n\n**İç ortam sensörleri.** Öneriler için iç ortam PM2.5 değeri ya da sıcaklık ve nemle birlikte bir iç ortam nemi sınırı gerekir. Bu sınır olmadan sıcaklık ve nem yalnızca ayrıntılara bağlam ekler. Basınç henüz kullanılmıyor. Bir sensörü artık kullanmamak için alanını boşaltın. SkyLuma, iç ortam ölçümlerini yerel olarak işler ve hava durumu sağlayıcılarına göndermez.",
+        "data": {
+          "indoor_pm25": "İç ortam PM2.5",
+          "indoor_temperature": "İç ortam sıcaklığı",
+          "indoor_humidity": "İç ortam bağıl nemi",
+          "indoor_pressure": "İç ortam hava basıncı"
+        },
+        "data_description": {
+          "indoor_pm25": "Bir ölçüm, son bildiriminden sonra iki saat geçerlidir; bu, sıcaklık ve nem için de böyledir. Bu sensör kullanılamadığı sürece öneri verilmez.",
+          "indoor_temperature": "Dışarıdaki sıcakla karşılaştırılır. Dışarısı 35 °C (95 °F) ve üzerindeyken havalandırmaya yalnızca son 15 dakikadan bir ölçüm izin verebilir. Nemle birlikte, iç havanın ne kadar nem içerdiğini de gösterir.",
+          "indoor_humidity": "Aşağıdaki sınırlarda “Havalandırma gerektiren iç ortam nemi” ayarlanmadıkça yalnızca bağlam sağlar. Bunun için iç ortam sıcaklığı da gerekir.",
+          "indoor_pressure": "Henüz kullanılmıyor. Ölçümü yalnızca indirilen tanılama dosyasında görünür."
+        },
+        "sections": {
+          "replaced": {
+            "name": "Değiştirilen sensörler: onay",
+            "description": "Yukarıda seçilen bir sensör Home Assistant’tan kaldırıldı ve varlık kimliği artık başka bir varlığa ait. Bu varlık başka bir şey ölçüyor olabileceği için siz onaylayana kadar kullanılmaz.",
+            "data": {
+              "confirm_replaced_sensors": "Bundan sonra bu varlıkları kullan"
+            },
+            "data_description": {
+              "confirm_replaced_sensors": "Kastettiğiniz sensör olan her varlığı işaretleyin. Diğerlerini işaretsiz bırakın veya yukarıdan başka bir sensör seçin. İşaretlemeden kaydetmek bunlarda hiçbir şeyi değiştirmez."
+            }
+          },
+          "limits": {
+            "name": "Öneri sınırları",
+            "description": "Havalandırmanın ne zaman önerileceğini veya önerilmeyeceğini belirler. Varsayılanlar çoğu eve uygundur.",
+            "data": {
+              "indoor_pm25_threshold": "Havalandırma gerektiren iç ortam PM2.5",
+              "outdoor_pm25_clean_threshold": "Havalandırma için en yüksek dış ortam PM2.5",
+              "outdoor_pm25_polluted_threshold": "Havalandırmaya engel dış ortam PM2.5",
+              "min_outdoor_temperature": "En düşük dış ortam sıcaklığı",
+              "indoor_humidity_threshold": "Havalandırma gerektiren iç ortam nemi"
+            },
+            "data_description": {
+              "indoor_pm25_threshold": "İç ortam PM2.5 düzeyi bu değerde veya üzerindeyken havalandırma göz önüne alınır.",
+              "outdoor_pm25_clean_threshold": "Havalandırma yalnızca dış ortam PM2.5 düzeyi bu değerde veya altındayken önerilir.",
+              "outdoor_pm25_polluted_threshold": "Dış ortam PM2.5 düzeyi bu değerde veya üzerindeyken havalandırmamanız önerilir. İki dış ortam sınırı arasında öneri verilmez.",
+              "min_outdoor_temperature": "Dışarısı bundan daha soğukken havalandırmamanız önerilir. “Çok soğuk” geri bildirimi, kullanılan değeri bunun üzerine çıkarır. Bu değeri değiştirirseniz geri bildirimlerden öğrenilenler silinir.",
+              "indoor_humidity_threshold": "İsteğe bağlı. Boşsa nem dikkate alınmaz; %60 yaygın bir seçimdir. Bir değer girerseniz iç ortam nemi bu değerde veya üzerindeyken ve dış hava belirgin biçimde daha az nem içeriyorken de havalandırma önerilir. İç ortam sıcaklık ve nem sensörleri gerekir."
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "entity_not_found": "Bu varlık yok.",
+      "unknown_measurement": "Bu sensörün ne cihaz sınıfı ne de birimi var, bu yüzden neyi ölçtüğü belli değil.",
+      "wrong_device_class": "Bu sensör başka bir şey ölçüyor.",
+      "unsupported_unit": "Bu sensörün birimi desteklenmiyor.",
+      "clean_above_polluted": "“Havalandırma için en yüksek dış ortam PM2.5”, “Havalandırmaya engel dış ortam PM2.5” değerinden yüksek olamaz.",
+      "own_sensor": "Bu, SkyLuma’nın kendi dış ortam sensörlerinden biri. Evinizin içindeki havayı ölçen bir sensör seçin.",
+      "replacement_changed": "Bu form açıkken sensörler değişti, bu yüzden hiçbir şey onaylanmadı veya kaydedilmedi. “Değiştirilen sensörler” bölümünü denetleyip yeniden gönderin."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "outdoor_pm25": {
+        "name": "Dış ortam PM2.5",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Değer türü",
+            "state": {
+              "forecast": "Tahmin",
+              "estimate": "Hesaplanan değer"
+            }
+          },
+          "valid_from": {
+            "name": "Geçerlilik başlangıcı"
+          }
+        }
+      },
+      "outdoor_pm10": {
+        "name": "Dış ortam PM10",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Değer türü",
+            "state": {
+              "forecast": "Tahmin",
+              "estimate": "Hesaplanan değer"
+            }
+          },
+          "valid_from": {
+            "name": "Geçerlilik başlangıcı"
+          }
+        }
+      },
+      "outdoor_temperature": {
+        "name": "Dış ortam sıcaklığı",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Değer türü",
+            "state": {
+              "forecast": "Tahmin",
+              "estimate": "Hesaplanan değer"
+            }
+          },
+          "valid_from": {
+            "name": "Geçerlilik başlangıcı"
+          }
+        }
+      },
+      "outdoor_humidity": {
+        "name": "Dış ortam nemi",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Değer türü",
+            "state": {
+              "forecast": "Tahmin",
+              "estimate": "Hesaplanan değer"
+            }
+          },
+          "valid_from": {
+            "name": "Geçerlilik başlangıcı"
+          }
+        }
+      },
+      "outdoor_pressure": {
+        "name": "Dış ortam basıncı",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Değer türü",
+            "state": {
+              "forecast": "Tahmin",
+              "estimate": "Hesaplanan değer"
+            }
+          },
+          "valid_from": {
+            "name": "Geçerlilik başlangıcı"
+          }
+        }
+      },
+      "wind_speed": {
+        "name": "Rüzgâr hızı",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Değer türü",
+            "state": {
+              "forecast": "Tahmin",
+              "estimate": "Hesaplanan değer"
+            }
+          },
+          "valid_from": {
+            "name": "Geçerlilik başlangıcı"
+          }
+        }
+      },
+      "wind_gusts": {
+        "name": "Rüzgâr hamlesi",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Değer türü",
+            "state": {
+              "forecast": "Tahmin",
+              "estimate": "Hesaplanan değer"
+            }
+          },
+          "valid_from": {
+            "name": "Geçerlilik başlangıcı"
+          }
+        }
+      },
+      "ventilation_recommendation": {
+        "name": "Havalandırma önerisi",
+        "state": {
+          "ventilate": "Kısa süre havalandırın",
+          "do_not_ventilate": "Havalandırmayın",
+          "no_action_needed": "İşlem gerekmiyor",
+          "no_recommendation": "Öneri yok",
+          "insufficient_data": "Yeterli veri yok"
+        },
+        "state_attributes": {
+          "explanation": {
+            "name": "Açıklama"
+          },
+          "summary": {
+            "name": "Özet"
+          },
+          "reasons": {
+            "name": "Bütün nedenler"
+          },
+          "indoor_pm25": {
+            "name": "İç ortam PM2.5"
+          },
+          "indoor_pm25_status": {
+            "name": "İç ortam PM2.5 ölçümü",
+            "state": {
+              "fresh": "Güncel",
+              "stale": "Güncel değil",
+              "missing": "Eksik",
+              "invalid": "Geçersiz"
+            }
+          },
+          "indoor_sensor_problem": {
+            "name": "İç ortam sensörü sorunu",
+            "state": {
+              "not_configured": "Sensör seçilmedi",
+              "entity_not_found": "Sensör bulunamadı",
+              "entity_removed": "Sensör kaldırıldı",
+              "entity_disabled": "Sensör devre dışı",
+              "entity_replaced": "Sensör değiştirildi",
+              "unavailable": "Sensör kullanılamıyor",
+              "unknown": "Henüz ölçüm yok",
+              "not_numeric": "Ölçüm bir sayı değil",
+              "unsupported_unit": "Birim desteklenmiyor",
+              "out_of_range": "Ölçüm olası sınırların dışında",
+              "future_timestamp": "Ölçümün zamanı gelecekte",
+              "too_old": "İki saattir bildirim yok"
+            }
+          },
+          "outdoor_pm25": {
+            "name": "Dış ortam PM2.5"
+          },
+          "outdoor_pm25_status": {
+            "name": "Dış ortam PM2.5 verisi",
+            "state": {
+              "fresh": "Güncel",
+              "stale": "Güncel değil",
+              "missing": "Eksik",
+              "invalid": "Geçersiz"
+            }
+          },
+          "outdoor_pm25_kind": {
+            "name": "Dış ortam PM2.5 değer türü",
+            "state": {
+              "forecast": "Tahmin",
+              "estimate": "Hesaplanan değer"
+            }
+          },
+          "outdoor_temperature": {
+            "name": "Dış ortam sıcaklığı"
+          },
+          "outdoor_temperature_status": {
+            "name": "Dış ortam sıcaklık verisi",
+            "state": {
+              "fresh": "Güncel",
+              "stale": "Güncel değil",
+              "missing": "Eksik",
+              "invalid": "Geçersiz"
+            }
+          },
+          "outdoor_temperature_kind": {
+            "name": "Dış ortam sıcaklığı değer türü",
+            "state": {
+              "forecast": "Tahmin",
+              "estimate": "Hesaplanan değer"
+            }
+          },
+          "indoor_absolute_humidity": {
+            "name": "İç ortam mutlak nemi"
+          },
+          "outdoor_absolute_humidity": {
+            "name": "Dış ortam mutlak nemi"
+          },
+          "indoor_humidity": {
+            "name": "İç ortam nemi"
+          },
+          "indoor_humidity_status": {
+            "name": "İç ortam nemi ölçümü",
+            "state": {
+              "fresh": "Güncel",
+              "stale": "Güncel değil",
+              "missing": "Eksik",
+              "invalid": "Geçersiz"
+            }
+          },
+          "indoor_pm25_threshold": {
+            "name": "Havalandırma gerektiren iç ortam PM2.5"
+          },
+          "outdoor_pm25_clean_threshold": {
+            "name": "Havalandırma için en yüksek dış ortam PM2.5"
+          },
+          "outdoor_pm25_polluted_threshold": {
+            "name": "Havalandırmaya engel dış ortam PM2.5"
+          },
+          "min_outdoor_temperature": {
+            "name": "Kullanılan en düşük dış ortam sıcaklığı"
+          },
+          "indoor_humidity_threshold": {
+            "name": "Havalandırma gerektiren iç ortam nemi"
+          },
+          "temperature_unit": {
+            "name": "Sıcaklık birimi"
+          },
+          "weather_provider": {
+            "name": "Hava durumu sağlayıcısı",
+            "state": {
+              "openmeteo": "Open-Meteo",
+              "openweather": "OpenWeather"
+            }
+          },
+          "text_language": {
+            "name": "Metinlerin dili",
+            "state": {
+              "en": "İngilizce",
+              "el": "Yunanca",
+              "de": "Almanca",
+              "es": "İspanyolca",
+              "fr": "Fransızca",
+              "it": "İtalyanca",
+              "pt": "Portekizce",
+              "nl": "Felemenkçe",
+              "sv": "İsveççe",
+              "da": "Danca",
+              "nb": "Norveççe",
+              "fi": "Fince",
+              "pl": "Lehçe",
+              "ro": "Rumence",
+              "bg": "Bulgarca",
+              "tr": "Türkçe"
+            }
+          }
+        }
+      },
+      "ventilation_reason": {
+        "name": "Havalandırma nedeni",
+        "state": {
+          "indoor_pm25_elevated": "İç ortam PM2.5 yüksek",
+          "indoor_pm25_acceptable": "İç ortam PM2.5 kabul edilebilir",
+          "outdoor_pm25_low": "Dış ortam PM2.5 düşük",
+          "outdoor_pm25_moderate": "Dış ortam PM2.5 orta",
+          "outdoor_pm25_high": "Dış ortam PM2.5 yüksek",
+          "outdoor_temperature_acceptable": "Dış ortam sıcaklığı kabul edilebilir",
+          "outdoor_temperature_too_low": "Dış ortam sıcaklığı çok düşük",
+          "outdoor_temperature_too_high": "Dış ortam sıcaklığı çok yüksek",
+          "indoor_pm25_missing": "İç ortam PM2.5 verisi eksik",
+          "indoor_pm25_stale": "İç ortam PM2.5 verisi güncel değil",
+          "indoor_pm25_invalid": "İç ortam PM2.5 verisi geçersiz",
+          "outdoor_pm25_missing": "Dış ortam PM2.5 verisi eksik",
+          "outdoor_pm25_stale": "Dış ortam PM2.5 verisi güncel değil",
+          "outdoor_pm25_invalid": "Dış ortam PM2.5 verisi geçersiz",
+          "outdoor_temperature_missing": "Dış ortam sıcaklık verisi eksik",
+          "outdoor_temperature_stale": "Dış ortam sıcaklık verisi güncel değil",
+          "outdoor_temperature_invalid": "Dış ortam sıcaklık verisi geçersiz",
+          "indoor_humidity_high": "İç ortam nemi yüksek",
+          "indoor_humidity_acceptable": "İç ortam nemi yüksek değil",
+          "outdoor_air_drier": "Dış hava daha az nem içeriyor",
+          "outdoor_air_not_drier": "Dış hava belirgin biçimde daha kuru değil",
+          "outdoor_air_more_humid": "Dış hava daha fazla nem içeriyor",
+          "indoor_humidity_missing": "İç ortam nem verisi eksik",
+          "indoor_humidity_stale": "İç ortam nem verisi güncel değil",
+          "indoor_humidity_invalid": "İç ortam nem verisi geçersiz",
+          "indoor_temperature_missing": "İç ortam sıcaklık verisi eksik",
+          "indoor_temperature_stale": "İç ortam sıcaklık verisi güncel değil",
+          "indoor_temperature_invalid": "İç ortam sıcaklık verisi geçersiz",
+          "outdoor_humidity_missing": "Dış ortam nem verisi eksik",
+          "outdoor_humidity_stale": "Dış ortam nem verisi güncel değil",
+          "outdoor_humidity_invalid": "Dış ortam nem verisi geçersiz"
+        }
+      },
+      "laundry_drying": {
+        "name": "Çamaşır kurutma",
+        "state": {
+          "favourable": "Uygun",
+          "less_favourable": "Daha az uygun",
+          "unfavourable": "Uygun değil"
+        },
+        "state_attributes": {
+          "explanation": {
+            "name": "Açıklama"
+          },
+          "summary": {
+            "name": "Özet"
+          },
+          "today_date": {
+            "name": "Bugünün tarihi"
+          },
+          "today_summary": {
+            "name": "Bugün"
+          },
+          "tomorrow_summary": {
+            "name": "Yarın"
+          },
+          "bring_in_before": {
+            "name": "Çamaşırı toplamak için son zaman"
+          },
+          "bring_in_summary": {
+            "name": "Çamaşırı toplama nedeni"
+          },
+          "reasons": {
+            "name": "Nedenler"
+          },
+          "current_conditions": {
+            "name": "Yalnızca bu saat",
+            "state": {
+              "favourable": "Uygun",
+              "less_favourable": "Daha az uygun",
+              "unfavourable": "Uygun değil",
+              "unknown": "Yeterli veri yok"
+            }
+          },
+          "current_reasons": {
+            "name": "Bu saatin nedenleri"
+          },
+          "suitable_until": {
+            "name": "Uygunluk bitişi"
+          },
+          "minimum_hours": {
+            "name": "Gereken saat sayısı"
+          },
+          "best_start": {
+            "name": "En iyi zamanın başlangıcı"
+          },
+          "best_end": {
+            "name": "En iyi zamanın bitişi"
+          },
+          "best_level": {
+            "name": "En iyi zamanın uygunluğu",
+            "state": {
+              "favourable": "Uygun",
+              "less_favourable": "Daha az uygun",
+              "unfavourable": "Uygun değil"
+            }
+          },
+          "next_start": {
+            "name": "En erken zamanın başlangıcı"
+          },
+          "next_end": {
+            "name": "En erken zamanın bitişi"
+          },
+          "next_level": {
+            "name": "En erken zamanın uygunluğu",
+            "state": {
+              "favourable": "Uygun",
+              "less_favourable": "Daha az uygun",
+              "unfavourable": "Uygun değil"
+            }
+          },
+          "forecast_until": {
+            "name": "Tahminin bitişi"
+          },
+          "not_checked": {
+            "name": "Denetlenmedi"
+          },
+          "text_language": {
+            "name": "Metinlerin dili",
+            "state": {
+              "en": "İngilizce",
+              "el": "Yunanca",
+              "de": "Almanca",
+              "es": "İspanyolca",
+              "fr": "Fransızca",
+              "it": "İtalyanca",
+              "pt": "Portekizce",
+              "nl": "Felemenkçe",
+              "sv": "İsveççe",
+              "da": "Danca",
+              "nb": "Norveççe",
+              "fi": "Fince",
+              "pl": "Lehçe",
+              "ro": "Rumence",
+              "bg": "Bulgarca",
+              "tr": "Türkçe"
+            }
+          }
+        }
+      },
+      "motorcycle_riding": {
+        "name": "Motosiklet sürüşü",
+        "state": {
+          "favourable": "Uygun",
+          "less_favourable": "Daha az uygun",
+          "unfavourable": "Uygun değil"
+        },
+        "state_attributes": {
+          "explanation": {
+            "name": "Açıklama"
+          },
+          "summary": {
+            "name": "Özet"
+          },
+          "today_date": {
+            "name": "Bugünün tarihi"
+          },
+          "today_summary": {
+            "name": "Bugün"
+          },
+          "tomorrow_summary": {
+            "name": "Yarın"
+          },
+          "reasons": {
+            "name": "Nedenler"
+          },
+          "current_conditions": {
+            "name": "Yalnızca bu saat",
+            "state": {
+              "favourable": "Uygun",
+              "less_favourable": "Daha az uygun",
+              "unfavourable": "Uygun değil",
+              "unknown": "Yeterli veri yok"
+            }
+          },
+          "current_reasons": {
+            "name": "Bu saatin nedenleri"
+          },
+          "suitable_until": {
+            "name": "Uygunluk bitişi"
+          },
+          "minimum_hours": {
+            "name": "Gereken saat sayısı"
+          },
+          "best_start": {
+            "name": "En iyi zamanın başlangıcı"
+          },
+          "best_end": {
+            "name": "En iyi zamanın bitişi"
+          },
+          "best_level": {
+            "name": "En iyi zamanın uygunluğu",
+            "state": {
+              "favourable": "Uygun",
+              "less_favourable": "Daha az uygun",
+              "unfavourable": "Uygun değil"
+            }
+          },
+          "next_start": {
+            "name": "En erken zamanın başlangıcı"
+          },
+          "next_end": {
+            "name": "En erken zamanın bitişi"
+          },
+          "next_level": {
+            "name": "En erken zamanın uygunluğu",
+            "state": {
+              "favourable": "Uygun",
+              "less_favourable": "Daha az uygun",
+              "unfavourable": "Uygun değil"
+            }
+          },
+          "forecast_until": {
+            "name": "Tahminin bitişi"
+          },
+          "not_checked": {
+            "name": "Denetlenmedi"
+          },
+          "text_language": {
+            "name": "Metinlerin dili",
+            "state": {
+              "en": "İngilizce",
+              "el": "Yunanca",
+              "de": "Almanca",
+              "es": "İspanyolca",
+              "fr": "Fransızca",
+              "it": "İtalyanca",
+              "pt": "Portekizce",
+              "nl": "Felemenkçe",
+              "sv": "İsveççe",
+              "da": "Danca",
+              "nb": "Norveççe",
+              "fi": "Fince",
+              "pl": "Lehçe",
+              "ro": "Rumence",
+              "bg": "Bulgarca",
+              "tr": "Türkçe"
+            }
+          }
+        }
+      },
+      "ventilation_conditions": {
+        "name": "Havalandırma koşulları",
+        "state": {
+          "favourable": "Uygun",
+          "less_favourable": "Daha az uygun",
+          "unfavourable": "Uygun değil"
+        },
+        "state_attributes": {
+          "explanation": {
+            "name": "Açıklama"
+          },
+          "summary": {
+            "name": "Özet"
+          },
+          "today_date": {
+            "name": "Bugünün tarihi"
+          },
+          "today_summary": {
+            "name": "Bugün"
+          },
+          "tomorrow_summary": {
+            "name": "Yarın"
+          },
+          "reasons": {
+            "name": "Nedenler"
+          },
+          "current_conditions": {
+            "name": "Yalnızca bu saat",
+            "state": {
+              "favourable": "Uygun",
+              "less_favourable": "Daha az uygun",
+              "unfavourable": "Uygun değil",
+              "unknown": "Yeterli veri yok"
+            }
+          },
+          "current_reasons": {
+            "name": "Bu saatin nedenleri"
+          },
+          "suitable_until": {
+            "name": "Uygunluk bitişi"
+          },
+          "minimum_hours": {
+            "name": "En kısa süre (saat)"
+          },
+          "best_start": {
+            "name": "En iyi uygun zamanın başlangıcı"
+          },
+          "best_end": {
+            "name": "En iyi uygun zamanın bitişi"
+          },
+          "best_level": {
+            "name": "En iyi uygun zamanın düzeyi",
+            "state": {
+              "favourable": "Uygun",
+              "less_favourable": "Daha az uygun",
+              "unfavourable": "Uygun değil"
+            }
+          },
+          "next_start": {
+            "name": "En erken uygun zamanın başlangıcı"
+          },
+          "next_end": {
+            "name": "En erken uygun zamanın bitişi"
+          },
+          "next_level": {
+            "name": "En erken uygun zamanın düzeyi",
+            "state": {
+              "favourable": "Uygun",
+              "less_favourable": "Daha az uygun",
+              "unfavourable": "Uygun değil"
+            }
+          },
+          "forecast_until": {
+            "name": "Tahminin bitişi"
+          },
+          "not_checked": {
+            "name": "Denetlenmedi"
+          },
+          "text_language": {
+            "name": "Metinlerin dili",
+            "state": {
+              "en": "İngilizce",
+              "el": "Yunanca",
+              "de": "Almanca",
+              "es": "İspanyolca",
+              "fr": "Fransızca",
+              "it": "İtalyanca",
+              "pt": "Portekizce",
+              "nl": "Felemenkçe",
+              "sv": "İsveççe",
+              "da": "Danca",
+              "nb": "Norveççe",
+              "fi": "Fince",
+              "pl": "Lehçe",
+              "ro": "Rumence",
+              "bg": "Bulgarca",
+              "tr": "Türkçe"
+            }
+          }
+        }
+      },
+      "min_outdoor_temperature": {
+        "name": "En düşük dış ortam sıcaklığı",
+        "state_attributes": {
+          "configured_minimum": {
+            "name": "Yapılandırılan alt sınır"
+          },
+          "learned_adjustment": {
+            "name": "Geri bildirimden öğrenilen"
+          },
+          "last_change": {
+            "name": "Son değişiklik"
+          },
+          "last_change_reason": {
+            "name": "Son değişikliğin nedeni",
+            "state": {
+              "too_cold_feedback": "Üç “Çok soğuk” değerlendirmesi",
+              "reset": "Sıfırlama",
+              "baseline_changed": "Yapılandırılan alt sınır değişti"
+            }
+          },
+          "last_change_from": {
+            "name": "Son değişiklikten önceki değer"
+          },
+          "last_change_to": {
+            "name": "Son değişiklikten sonraki değer"
+          },
+          "temperature_unit": {
+            "name": "Sıcaklık birimi"
+          }
+        }
+      },
+      "too_cold_ratings": {
+        "name": "“Çok soğuk” değerlendirmeleri",
+        "state_attributes": {
+          "ratings_needed": {
+            "name": "Alt sınırı yükselten değerlendirme sayısı"
+          }
+        }
+      },
+      "feedback_status": {
+        "name": "Geri bildirim",
+        "state": {
+          "active": "Şimdi değerlendirilebilir",
+          "previous": "Sonuncusu hâlâ değerlendirilebilir",
+          "already_rated": "Zaten değerlendirildi",
+          "expired": "Değerlendirmek için çok geç",
+          "no_recommendation": "Henüz değerlendirilecek bir şey yok",
+          "limit_reached": "Alt sınır daha fazla yükseltilemez"
+        },
+        "state_attributes": {
+          "recommended_at": {
+            "name": "Havalandırma önerisinin başlangıcı"
+          },
+          "recommendation_ended_at": {
+            "name": "Önerinin bitişi"
+          },
+          "can_be_rated_until": {
+            "name": "Değerlendirilebileceği son zaman"
+          },
+          "ratings": {
+            "name": "Sayılan değerlendirmeler"
+          },
+          "ratings_needed": {
+            "name": "Alt sınırı yükselten değerlendirme sayısı"
+          }
+        }
+      },
+      "weather_last_update": {
+        "name": "Hava durumu son güncelleme"
+      },
+      "air_quality_last_update": {
+        "name": "Hava kalitesi son güncelleme"
+      },
+      "service_status": {
+        "name": "Hizmet durumu",
+        "state": {
+          "operational": "Çalışıyor",
+          "degraded": "Kısmen çalışıyor",
+          "no_data": "Kullanılabilir veri yok"
+        },
+        "state_attributes": {
+          "problems": {
+            "name": "Sorunlar"
+          }
+        }
+      },
+      "apparent_temperature": {
+        "name": "Hissedilen sıcaklık",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Değer türü",
+            "state": {
+              "forecast": "Tahmin",
+              "estimate": "Hesaplanan değer"
+            }
+          },
+          "valid_from": {
+            "name": "Geçerlilik başlangıcı"
+          },
+          "value_status": {
+            "name": "Değerin durumu",
+            "state": {
+              "reported": "Bildirildi",
+              "not_reported": "Bildirilmedi",
+              "invalid": "Kullanılamaz",
+              "not_supported": "Burada mevcut değil"
+            }
+          }
+        }
+      },
+      "precipitation_probability": {
+        "name": "Yağış olasılığı",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Değer türü",
+            "state": {
+              "forecast": "Tahmin",
+              "estimate": "Hesaplanan değer"
+            }
+          },
+          "valid_from": {
+            "name": "Geçerlilik başlangıcı"
+          },
+          "value_status": {
+            "name": "Değerin durumu",
+            "state": {
+              "reported": "Bildirildi",
+              "not_reported": "Bildirilmedi",
+              "invalid": "Kullanılamaz",
+              "not_supported": "Burada mevcut değil"
+            }
+          }
+        }
+      },
+      "european_aqi": {
+        "name": "Avrupa AQI",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Değer türü",
+            "state": {
+              "forecast": "Tahmin",
+              "estimate": "Hesaplanan değer"
+            }
+          },
+          "valid_from": {
+            "name": "Geçerlilik başlangıcı"
+          },
+          "value_status": {
+            "name": "Değerin durumu",
+            "state": {
+              "reported": "Bildirildi",
+              "not_reported": "Bildirilmedi",
+              "invalid": "Kullanılamaz",
+              "not_supported": "Burada mevcut değil"
+            }
+          },
+          "category": {
+            "name": "Kategori",
+            "state": {
+              "good": "İyi",
+              "fair": "Kabul edilebilir",
+              "moderate": "Orta",
+              "poor": "Kötü",
+              "very_poor": "Çok kötü",
+              "extremely_poor": "Son derece kötü"
+            }
+          },
+          "main_pollutant": {
+            "name": "Başlıca kirletici",
+            "state": {
+              "pm2_5": "PM2.5",
+              "pm10": "PM10",
+              "nitrogen_dioxide": "Azot dioksit",
+              "ozone": "Ozon",
+              "sulphur_dioxide": "Kükürt dioksit"
+            }
+          }
+        }
+      },
+      "uv_index": {
+        "name": "UV indeksi",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Değer türü",
+            "state": {
+              "forecast": "Tahmin",
+              "estimate": "Hesaplanan değer"
+            }
+          },
+          "valid_from": {
+            "name": "Geçerlilik başlangıcı"
+          },
+          "value_status": {
+            "name": "Değerin durumu",
+            "state": {
+              "reported": "Bildirildi",
+              "not_reported": "Bildirilmedi",
+              "invalid": "Kullanılamaz",
+              "not_supported": "Burada mevcut değil"
+            }
+          },
+          "category": {
+            "name": "Kategori",
+            "state": {
+              "low": "Düşük",
+              "moderate": "Orta",
+              "high": "Yüksek",
+              "very_high": "Çok yüksek",
+              "extreme": "Aşırı"
+            }
+          }
+        }
+      },
+      "us_aqi": {
+        "name": "ABD AQI",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Değer türü",
+            "state": {
+              "forecast": "Tahmin",
+              "estimate": "Hesaplanan değer"
+            }
+          },
+          "valid_from": {
+            "name": "Geçerlilik başlangıcı"
+          },
+          "value_status": {
+            "name": "Değerin durumu",
+            "state": {
+              "reported": "Bildirildi",
+              "not_reported": "Bildirilmedi",
+              "invalid": "Kullanılamaz",
+              "not_supported": "Burada mevcut değil"
+            }
+          },
+          "category": {
+            "name": "Kategori",
+            "state": {
+              "good": "İyi",
+              "moderate": "Orta",
+              "unhealthy_for_sensitive_groups": "Hassas gruplar için sağlıksız",
+              "unhealthy": "Sağlıksız",
+              "very_unhealthy": "Çok sağlıksız",
+              "hazardous": "Tehlikeli"
+            }
+          }
+        }
+      },
+      "nitrogen_dioxide": {
+        "name": "Azot dioksit",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Değer türü",
+            "state": {
+              "forecast": "Tahmin",
+              "estimate": "Hesaplanan değer"
+            }
+          },
+          "valid_from": {
+            "name": "Geçerlilik başlangıcı"
+          },
+          "value_status": {
+            "name": "Değerin durumu",
+            "state": {
+              "reported": "Bildirildi",
+              "not_reported": "Bildirilmedi",
+              "invalid": "Kullanılamaz",
+              "not_supported": "Burada mevcut değil"
+            }
+          }
+        }
+      },
+      "ozone": {
+        "name": "Ozon",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Değer türü",
+            "state": {
+              "forecast": "Tahmin",
+              "estimate": "Hesaplanan değer"
+            }
+          },
+          "valid_from": {
+            "name": "Geçerlilik başlangıcı"
+          },
+          "value_status": {
+            "name": "Değerin durumu",
+            "state": {
+              "reported": "Bildirildi",
+              "not_reported": "Bildirilmedi",
+              "invalid": "Kullanılamaz",
+              "not_supported": "Burada mevcut değil"
+            }
+          }
+        }
+      },
+      "sulphur_dioxide": {
+        "name": "Kükürt dioksit",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Değer türü",
+            "state": {
+              "forecast": "Tahmin",
+              "estimate": "Hesaplanan değer"
+            }
+          },
+          "valid_from": {
+            "name": "Geçerlilik başlangıcı"
+          },
+          "value_status": {
+            "name": "Değerin durumu",
+            "state": {
+              "reported": "Bildirildi",
+              "not_reported": "Bildirilmedi",
+              "invalid": "Kullanılamaz",
+              "not_supported": "Burada mevcut değil"
+            }
+          }
+        }
+      },
+      "carbon_monoxide": {
+        "name": "Karbonmonoksit",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Değer türü",
+            "state": {
+              "forecast": "Tahmin",
+              "estimate": "Hesaplanan değer"
+            }
+          },
+          "valid_from": {
+            "name": "Geçerlilik başlangıcı"
+          },
+          "value_status": {
+            "name": "Değerin durumu",
+            "state": {
+              "reported": "Bildirildi",
+              "not_reported": "Bildirilmedi",
+              "invalid": "Kullanılamaz",
+              "not_supported": "Burada mevcut değil"
+            }
+          }
+        }
+      },
+      "dust": {
+        "name": "Toz",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Değer türü",
+            "state": {
+              "forecast": "Tahmin",
+              "estimate": "Hesaplanan değer"
+            }
+          },
+          "valid_from": {
+            "name": "Geçerlilik başlangıcı"
+          },
+          "value_status": {
+            "name": "Değerin durumu",
+            "state": {
+              "reported": "Bildirildi",
+              "not_reported": "Bildirilmedi",
+              "invalid": "Kullanılamaz",
+              "not_supported": "Burada mevcut değil"
+            }
+          }
+        }
+      },
+      "uv_index_clear_sky": {
+        "name": "Açık gökyüzü UV indeksi",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Değer türü",
+            "state": {
+              "forecast": "Tahmin",
+              "estimate": "Hesaplanan değer"
+            }
+          },
+          "valid_from": {
+            "name": "Geçerlilik başlangıcı"
+          },
+          "value_status": {
+            "name": "Değerin durumu",
+            "state": {
+              "reported": "Bildirildi",
+              "not_reported": "Bildirilmedi",
+              "invalid": "Kullanılamaz",
+              "not_supported": "Burada mevcut değil"
+            }
+          }
+        }
+      },
+      "dew_point": {
+        "name": "Çiy noktası",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Değer türü",
+            "state": {
+              "forecast": "Tahmin",
+              "estimate": "Hesaplanan değer"
+            }
+          },
+          "valid_from": {
+            "name": "Geçerlilik başlangıcı"
+          },
+          "value_status": {
+            "name": "Değerin durumu",
+            "state": {
+              "reported": "Bildirildi",
+              "not_reported": "Bildirilmedi",
+              "invalid": "Kullanılamaz",
+              "not_supported": "Burada mevcut değil"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "name": "Görüş mesafesi",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Değer türü",
+            "state": {
+              "forecast": "Tahmin",
+              "estimate": "Hesaplanan değer"
+            }
+          },
+          "valid_from": {
+            "name": "Geçerlilik başlangıcı"
+          },
+          "value_status": {
+            "name": "Değerin durumu",
+            "state": {
+              "reported": "Bildirildi",
+              "not_reported": "Bildirilmedi",
+              "invalid": "Kullanılamaz",
+              "not_supported": "Burada mevcut değil"
+            }
+          }
+        }
+      },
+      "wind_direction": {
+        "name": "Rüzgâr yönü",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Değer türü",
+            "state": {
+              "forecast": "Tahmin",
+              "estimate": "Hesaplanan değer"
+            }
+          },
+          "valid_from": {
+            "name": "Geçerlilik başlangıcı"
+          },
+          "value_status": {
+            "name": "Değerin durumu",
+            "state": {
+              "reported": "Bildirildi",
+              "not_reported": "Bildirilmedi",
+              "invalid": "Kullanılamaz",
+              "not_supported": "Burada mevcut değil"
+            }
+          }
+        }
+      },
+      "solar_radiation": {
+        "name": "Güneş ışınımı",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Değer türü",
+            "state": {
+              "forecast": "Tahmin",
+              "estimate": "Hesaplanan değer"
+            }
+          },
+          "valid_from": {
+            "name": "Geçerlilik başlangıcı"
+          },
+          "value_status": {
+            "name": "Değerin durumu",
+            "state": {
+              "reported": "Bildirildi",
+              "not_reported": "Bildirilmedi",
+              "invalid": "Kullanılamaz",
+              "not_supported": "Burada mevcut değil"
+            }
+          }
+        }
+      },
+      "precipitation": {
+        "name": "Yağış",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Değer türü",
+            "state": {
+              "forecast": "Tahmin",
+              "estimate": "Hesaplanan değer"
+            }
+          },
+          "valid_from": {
+            "name": "Geçerlilik başlangıcı"
+          },
+          "value_status": {
+            "name": "Değerin durumu",
+            "state": {
+              "reported": "Bildirildi",
+              "not_reported": "Bildirilmedi",
+              "invalid": "Kullanılamaz",
+              "not_supported": "Burada mevcut değil"
+            }
+          }
+        }
+      },
+      "pollen_alder": {
+        "name": "Kızılağaç poleni",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Değer türü",
+            "state": {
+              "forecast": "Tahmin",
+              "estimate": "Hesaplanan değer"
+            }
+          },
+          "valid_from": {
+            "name": "Geçerlilik başlangıcı"
+          },
+          "value_status": {
+            "name": "Değerin durumu",
+            "state": {
+              "reported": "Bildirildi",
+              "not_reported": "Bildirilmedi",
+              "invalid": "Kullanılamaz",
+              "not_supported": "Burada mevcut değil"
+            }
+          },
+          "level": {
+            "name": "Bugünkü düzey",
+            "state": {
+              "none": "Yok",
+              "low": "Düşük",
+              "moderate": "Orta",
+              "high": "Yüksek",
+              "very_high": "Çok yüksek"
+            }
+          }
+        }
+      },
+      "pollen_birch": {
+        "name": "Huş poleni",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Değer türü",
+            "state": {
+              "forecast": "Tahmin",
+              "estimate": "Hesaplanan değer"
+            }
+          },
+          "valid_from": {
+            "name": "Geçerlilik başlangıcı"
+          },
+          "value_status": {
+            "name": "Değerin durumu",
+            "state": {
+              "reported": "Bildirildi",
+              "not_reported": "Bildirilmedi",
+              "invalid": "Kullanılamaz",
+              "not_supported": "Burada mevcut değil"
+            }
+          },
+          "level": {
+            "name": "Bugünkü düzey",
+            "state": {
+              "none": "Yok",
+              "low": "Düşük",
+              "moderate": "Orta",
+              "high": "Yüksek",
+              "very_high": "Çok yüksek"
+            }
+          }
+        }
+      },
+      "pollen_grass": {
+        "name": "Çayır otları poleni",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Değer türü",
+            "state": {
+              "forecast": "Tahmin",
+              "estimate": "Hesaplanan değer"
+            }
+          },
+          "valid_from": {
+            "name": "Geçerlilik başlangıcı"
+          },
+          "value_status": {
+            "name": "Değerin durumu",
+            "state": {
+              "reported": "Bildirildi",
+              "not_reported": "Bildirilmedi",
+              "invalid": "Kullanılamaz",
+              "not_supported": "Burada mevcut değil"
+            }
+          },
+          "level": {
+            "name": "Bugünkü düzey",
+            "state": {
+              "none": "Yok",
+              "low": "Düşük",
+              "moderate": "Orta",
+              "high": "Yüksek",
+              "very_high": "Çok yüksek"
+            }
+          }
+        }
+      },
+      "pollen_mugwort": {
+        "name": "Pelin otu poleni",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Değer türü",
+            "state": {
+              "forecast": "Tahmin",
+              "estimate": "Hesaplanan değer"
+            }
+          },
+          "valid_from": {
+            "name": "Geçerlilik başlangıcı"
+          },
+          "value_status": {
+            "name": "Değerin durumu",
+            "state": {
+              "reported": "Bildirildi",
+              "not_reported": "Bildirilmedi",
+              "invalid": "Kullanılamaz",
+              "not_supported": "Burada mevcut değil"
+            }
+          },
+          "level": {
+            "name": "Bugünkü düzey",
+            "state": {
+              "none": "Yok",
+              "low": "Düşük",
+              "moderate": "Orta",
+              "high": "Yüksek",
+              "very_high": "Çok yüksek"
+            }
+          }
+        }
+      },
+      "pollen_olive": {
+        "name": "Zeytin poleni",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Değer türü",
+            "state": {
+              "forecast": "Tahmin",
+              "estimate": "Hesaplanan değer"
+            }
+          },
+          "valid_from": {
+            "name": "Geçerlilik başlangıcı"
+          },
+          "value_status": {
+            "name": "Değerin durumu",
+            "state": {
+              "reported": "Bildirildi",
+              "not_reported": "Bildirilmedi",
+              "invalid": "Kullanılamaz",
+              "not_supported": "Burada mevcut değil"
+            }
+          }
+        }
+      },
+      "pollen_ragweed": {
+        "name": "Ambrosia poleni",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Değer türü",
+            "state": {
+              "forecast": "Tahmin",
+              "estimate": "Hesaplanan değer"
+            }
+          },
+          "valid_from": {
+            "name": "Geçerlilik başlangıcı"
+          },
+          "value_status": {
+            "name": "Değerin durumu",
+            "state": {
+              "reported": "Bildirildi",
+              "not_reported": "Bildirilmedi",
+              "invalid": "Kullanılamaz",
+              "not_supported": "Burada mevcut değil"
+            }
+          },
+          "level": {
+            "name": "Bugünkü düzey",
+            "state": {
+              "none": "Yok",
+              "low": "Düşük",
+              "moderate": "Orta",
+              "high": "Yüksek",
+              "very_high": "Çok yüksek"
+            }
+          }
+        }
+      },
+      "pollen_level": {
+        "name": "Polen düzeyi",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Değer türü",
+            "state": {
+              "forecast": "Tahmin",
+              "estimate": "Hesaplanan değer"
+            }
+          },
+          "valid_from": {
+            "name": "Geçerlilik başlangıcı"
+          },
+          "value_status": {
+            "name": "Değerin durumu",
+            "state": {
+              "reported": "Bildirildi",
+              "not_reported": "Bildirilmedi",
+              "invalid": "Kullanılamaz",
+              "not_supported": "Burada mevcut değil"
+            }
+          },
+          "alder": {
+            "name": "Kızılağaç",
+            "state": {
+              "none": "Yok",
+              "low": "Düşük",
+              "moderate": "Orta",
+              "high": "Yüksek",
+              "very_high": "Çok yüksek"
+            }
+          },
+          "birch": {
+            "name": "Huş",
+            "state": {
+              "none": "Yok",
+              "low": "Düşük",
+              "moderate": "Orta",
+              "high": "Yüksek",
+              "very_high": "Çok yüksek"
+            }
+          },
+          "grass": {
+            "name": "Çayır otları",
+            "state": {
+              "none": "Yok",
+              "low": "Düşük",
+              "moderate": "Orta",
+              "high": "Yüksek",
+              "very_high": "Çok yüksek"
+            }
+          },
+          "mugwort": {
+            "name": "Pelin otu",
+            "state": {
+              "none": "Yok",
+              "low": "Düşük",
+              "moderate": "Orta",
+              "high": "Yüksek",
+              "very_high": "Çok yüksek"
+            }
+          },
+          "ragweed": {
+            "name": "Ambrosia",
+            "state": {
+              "none": "Yok",
+              "low": "Düşük",
+              "moderate": "Orta",
+              "high": "Yüksek",
+              "very_high": "Çok yüksek"
+            }
+          }
+        },
+        "state": {
+          "none": "Yok",
+          "low": "Düşük",
+          "moderate": "Orta",
+          "high": "Yüksek",
+          "very_high": "Çok yüksek"
+        }
+      }
+    },
+    "button": {
+      "too_cold": {
+        "name": "Çok soğuk"
+      },
+      "reset_adaptation": {
+        "name": "Öğrenilen sıcaklığı sıfırla"
+      }
+    },
+    "binary_sensor": {
+      "weather_connection": {
+        "name": "Hava durumu bağlantısı",
+        "state_attributes": {
+          "using_cached_data": {
+            "name": "Önceki veriler kullanılıyor",
+            "state": {
+              "true": "Evet",
+              "false": "Hayır"
+            }
+          },
+          "data_status": {
+            "name": "Veriler",
+            "state": {
+              "fresh": "Güncel",
+              "partial": "Kısmen güncel",
+              "stale": "Güncel değil",
+              "missing": "Eksik"
+            }
+          },
+          "unusable_measurements": {
+            "name": "Kullanılamayan değerler"
+          },
+          "retry_at": {
+            "name": "Hatadan sonraki ilk istek"
+          },
+          "last_error": {
+            "name": "Son hata",
+            "state": {
+              "cannot_connect": "Veri kaynağından yanıt yok",
+              "invalid_response": "Beklenmeyen yanıt"
+            }
+          }
+        }
+      },
+      "air_quality_connection": {
+        "name": "Hava kalitesi bağlantısı",
+        "state_attributes": {
+          "using_cached_data": {
+            "name": "Önceki veriler kullanılıyor",
+            "state": {
+              "true": "Evet",
+              "false": "Hayır"
+            }
+          },
+          "data_status": {
+            "name": "Veriler",
+            "state": {
+              "fresh": "Güncel",
+              "partial": "Kısmen güncel",
+              "stale": "Güncel değil",
+              "missing": "Eksik"
+            }
+          },
+          "unusable_measurements": {
+            "name": "Kullanılamayan değerler"
+          },
+          "retry_at": {
+            "name": "Hatadan sonraki ilk istek"
+          },
+          "last_error": {
+            "name": "Son hata",
+            "state": {
+              "cannot_connect": "Veri kaynağından yanıt yok",
+              "invalid_response": "Beklenmeyen yanıt"
+            }
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "update_failed": {
+      "message": "Hava durumu veya hava kalitesi verisi alınamadı."
+    },
+    "feedback_no_recommendation": {
+      "message": "Henüz değerlendirilecek bir şey yok. SkyLuma havalandırma önerdikten sonra geri bildirim verebilirsiniz."
+    },
+    "feedback_expired": {
+      "message": "Son havalandırma önerisi bir saatten uzun süre önce sona erdi ve artık değerlendirilemez."
+    },
+    "feedback_already_rated": {
+      "message": "Bu havalandırma önerisini zaten değerlendirdiniz. Sonraki değerlendirmeniz, SkyLuma yeniden havalandırma önerdiğinde sayılır."
+    },
+    "feedback_superseded": {
+      "message": "Bu, daha önceki bir havalandırma önerisiyle ilgiliydi. SkyLuma o zamandan beri yeni bir öneri verdiği için değerlendirmeniz sayılmadı."
+    },
+    "feedback_limit_reached": {
+      "message": "En düşük dış ortam sıcaklığı üst sınırında ve daha fazla yükseltilemez."
+    },
+    "feedback_not_saved": {
+      "message": "Geri bildiriminiz kaydedilemedi, bu yüzden hiçbir şey değişmedi. Ayrıntılar için Ayarlar > Onarımlar bölümüne bakın."
+    },
+    "not_a_too_cold_button": {
+      "message": "{entity_id}, bir SkyLuma konumunun “Çok soğuk” düğmesi değil."
+    }
+  },
+  "issues": {
+    "feedback_not_saved": {
+      "title": "SkyLuma, {name} için geri bildirimi kaydedemedi",
+      "description": "Home Assistant, SkyLuma’nın {name} için geri bildiriminizden öğrendiklerini yazamadı. Öneriler çalışmaya devam eder, ancak son değerlendirmeler veya değişiklikler bir sonraki yeniden başlatmada kaybolabilir. Home Assistant’ın depolama alanının yazılabilir olduğunu ve boş yer bulunduğunu denetleyin. Bu bildirim, bir sonraki başarılı kayıttan sonra kaybolur."
+    },
+    "feedback_unreadable": {
+      "title": "SkyLuma, {name} için kayıtlı geri bildirimi okuyamadı",
+      "description": "SkyLuma’nın {name} için geri bildiriminizden öğrendikleri, örneğin eski bir sürüme dönüldüğü için, bu sürümün okuyamadığı bir biçimde kayıtlı. Kayıtlı verilere dokunulmaz ve SkyLuma yapılandırılan en düşük dış ortam sıcaklığını kullanır. Bu sırada geri bildirim kaydedilmez. Kayıtlı verileri korumak için bir yedeği geri yükleyin veya verileri yazan sürümü kurun. Verileri silip baştan başlamak için SkyLuma cihaz sayfasında **Öğrenilen sıcaklığı sıfırla** düğmesine basın."
+    },
+    "indoor_sensor_missing": {
+      "title": "SkyLuma, {name} için seçilen bir sensörü bulamıyor",
+      "description": "{name} için seçilen bir sensör Home Assistant’tan kaldırıldı: {entities}. Ona bağlı değerler eksik; iç ortam PM2.5 verisi olmadan havalandırma önerisi verilmez.\n\nBunu düzeltmek için **Ayarlar → Cihazlar ve hizmetler → SkyLuma** yolunu izleyin, {name} için **Yapılandır** seçeneğini seçin ve başka bir sensör belirleyin veya alanı boşaltın. Aynı sensör geri geldiğinde veya seçim değiştiğinde bu bildirim kendiliğinden kaybolur."
+    },
+    "indoor_sensor_disabled": {
+      "title": "SkyLuma {name} için seçilen bir sensör devre dışı",
+      "description": "{name} için seçilen bir sensör Home Assistant’ta devre dışı ve hiçbir şey bildirmiyor: {entities}. Ona bağlı değerler eksik; iç ortam PM2.5 verisi olmadan havalandırma önerisi verilmez.\n\nBunu düzeltmek için varlığı ayarlarından etkinleştirin veya **Ayarlar → Cihazlar ve hizmetler → SkyLuma** altında {name} için **Yapılandır** seçeneğini seçip başka bir sensör belirleyin ya da alanı boşaltın. Bu bildirim daha sonra kendiliğinden kaybolur."
+    },
+    "indoor_sensor_replaced": {
+      "title": "SkyLuma {name} için değiştirilen bir sensörü onaylayın",
+      "description": "{name} için seçilen bir sensör Home Assistant’tan kaldırıldı ve varlık kimliği artık başka bir varlığa ait: {entities}. SkyLuma bu varlığın aynı şeyi ölçüp ölçmediğini bilemez, bu yüzden siz onaylayana kadar onu kullanmaz. Ona bağlı değerler eksik; iç ortam PM2.5 verisi olmadan havalandırma önerisi verilmez.\n\nBunu düzeltmek için **Ayarlar → Cihazlar ve hizmetler → SkyLuma** yolunu izleyin ve {name} için **Yapılandır** seçeneğini seçin. **Değiştirilen sensörler** altında, kastettiğiniz sensör olan her varlığı işaretleyin, başka bir sensör seçin veya alanı boşaltın. Yalnızca diğer ayarları kaydetmek onay sayılmaz."
+    }
+  },
+  "services": {
+    "rate_too_cold": {
+      "name": "Çok soğuk olarak değerlendir",
+      "description": "Bir havalandırma önerisine uyulduğunda havanın çok soğuk geldiğini bildirir. O zamandan beri başka bir öneri başladıysa değerlendirme sayılmaz.",
+      "fields": {
+        "entity_id": {
+          "name": "“Çok soğuk” düğmesi",
+          "description": "Konumun “Çok soğuk” düğmesi."
+        },
+        "recommended_at": {
+          "name": "Öneri zamanı",
+          "description": "Önerinin başladığı zaman: konumun “Geri bildirim” sensörünün “Havalandırma önerisinin başlangıcı” özniteliği (recommended_at), bütün basamaklarıyla."
+        }
+      }
+    }
+  }
+}

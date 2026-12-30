@@ -134,7 +134,7 @@ the location's time zone, also across a change of the clocks.
 | `bring_in_summary` | The same in one line, such as "Rain at 14:00 · 80%". Empty when `bring_in_before` is. Not stored in the history. |
 | `forecast_until` | The end of the last forecast hour that was looked at. |
 | `not_checked` | Optional rules that could not be applied in some hour: `condition`, `gusts`, `dew_point`, `solar_radiation`, `daylight`. |
-| `text_language` | The language of the texts: `en` or `el`. |
+| `text_language` | The language of the texts, such as `en` or `de`. |
 
 Times are instants with their offset from UTC, as Home Assistant shows them
 in your own time zone.
@@ -266,4 +266,5 @@ actions:
   for people with hay fever only when they ask for it; the integration has
   no such setting.
 - Official weather warnings are not considered.
-- The texts are in English or Greek, by the language of Home Assistant itself.
+- The texts are in the language of Home Assistant itself, if it is
+  [one of SkyLuma's](card.md#language), otherwise in English.

@@ -109,6 +109,7 @@ from .indoor_sensors import (
     async_remember_sensors,
     async_sensor_states,
 )
+from .languages import spoken
 from .readings import (
     TEMPERATURE_KEYS,
     WEATHER_KEYS,
@@ -270,7 +271,7 @@ class SkyLumaContext:
     @property
     def language(self) -> str:
         """Return the language of this instance, without its region."""
-        return self.hass.config.language.partition("-")[0]
+        return spoken(self.hass.config.language)
 
     def text_language(self, key: str | None = None) -> str:
         """Return the language of the advice, or of the activity with this key.

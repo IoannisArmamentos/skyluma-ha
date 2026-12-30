@@ -1,7 +1,7 @@
 """Puts what the forecast says about an activity into words, first laundry.
 
-The wording lives in a catalogue of phrases, one per language, as for the
-ventilation decision. The rules work in °C, m/s and mm; values are shown in
+The wording lives in a catalogue of phrases, one per language (`languages/`), as
+for the ventilation decision. The rules work in °C, m/s and mm; values are shown in
 the units asked for, and times in the time zone the hours were counted in.
 """
 
@@ -9,7 +9,8 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, tzinfo
 
-from . import greek, laundry as rules
+from ..languages import LANGUAGES, capitalized, uncapitalized
+from . import laundry as rules
 from .activity import ActivityPlan
 from .laundry import LaundryPlan
 from .plan import (
@@ -43,6 +44,11 @@ class Units:
 
 ENGLISH: Mapping[str, str] = {
     "decimal_point": ".",
+    "percent": "{value}%",
+    # Letters a language does not capitalize as English does ("ij=IJ"), and
+    # first words of a reason that keep their capital inside a line.
+    "first_letters": "",
+    "capital_inside": "",
     "no_forecast": (
         "No weather forecast is in use, so drying laundry outside cannot be judged."
     ),
@@ -212,7 +218,10 @@ ENGLISH: Mapping[str, str] = {
 }
 
 # The catalogue of each supported language, by language code.
-PHRASES: Mapping[str, Mapping[str, str]] = {"en": ENGLISH, "el": greek.LAUNDRY}
+PHRASES: Mapping[str, Mapping[str, str]] = {
+    "en": ENGLISH,
+    **{code: words.laundry for code, words in LANGUAGES.items() if words.laundry},
+}
 
 _PER_METRE_PER_SECOND = {KILOMETRES_PER_HOUR: 3.6, MILES_PER_HOUR: 2.236936}
 _MM_PER_INCH = 25.4
@@ -306,7 +315,7 @@ class Explainer:
             "low_sun": lambda value: self._near("radiation", value, 0),
         }
         self._brief_shown: dict[str, Callable[[float], str]] = {
-            "humidity": lambda value: f"{self._near('humidity', value, 0)}%",
+            "humidity": lambda value: self._percent(self._near("humidity", value, 0)),
             "freezing_air": self._temperature,
             "cold_air": self._temperature,
             "wind": self._speed,
@@ -319,6 +328,17 @@ class Explainer:
 
     def _written(self, number: str) -> str:
         return number.replace(".", self._say("decimal_point"))
+
+    def _capitalized(self, text: str) -> str:
+        return capitalized(text, self._say("first_letters"))
+
+    def _uncapitalized(self, text: str) -> str:
+        return uncapitalized(
+            text, self._say("first_letters"), self._say("capital_inside")
+        )
+
+    def _percent(self, number: str) -> str:
+        return self._say("percent", value=number)
 
     def _near(
         self, what: str, value: float, digits: int, factor: float = 1, zero: float = 0
@@ -553,7 +573,7 @@ class Explainer:
         """Return the forecast value behind a reason, if it says something."""
         if finding.kind == "rain":
             if finding.chance is not None and finding.chance >= _MENTIONED_CHANCE:
-                return f"{self._chance(finding.chance)}%"
+                return self._percent(self._chance(finding.chance))
             return None if finding.amount is None else self._amount(finding.amount)
         shown = self._brief_shown.get(finding.kind)
         return None if shown is None or finding.value is None else shown(finding.value)
@@ -577,7 +597,7 @@ class Explainer:
             return self._say("brief_thunderstorm")
         if finding.condition is not None:
             reason = self._say(f"type_{finding.condition}")
-            return reason[:1].upper() + reason[1:]
+            return self._capitalized(reason)
         if finding.kind == "rain":
             # Rain is said to come only when an amount is forecast. A chance
             # alone is a risk.
@@ -620,7 +640,7 @@ class Explainer:
                 rain = name == "precipitation"
                 said = self._say("brief_name_precipitation" if rain else f"name_{name}")
                 said = self._say("brief_missing", name=said)
-                return said[:1].upper() + said[1:], None
+                return self._capitalized(said), None
             return self._say("brief_missing_several"), None
         if start.level is not Level.FAVOURABLE:
             return self._brief_obstacle(plan)
@@ -635,7 +655,7 @@ class Explainer:
             check = self._say(f"brief_check_{start.unchecked[0]}")
             said = self._say("brief_unchecked", verdict=verdict, check=check)
             # A language may give the check a part of the line of its own.
-            return " · ".join(one[:1].upper() + one[1:] for one in said.split(" · "))
+            return " · ".join(map(self._capitalized, said.split(" · ")))
         if start.unchecked:
             count = str(len(start.unchecked))
             return self._say("brief_unchecked_several", verdict=verdict, count=count)
@@ -663,7 +683,7 @@ class Explainer:
         day, time = self._day(first.start), self._clock(first.start)
         if day != self._say("today"):
             said = self._say(f"brief_{key}_day", day=day, time=time)
-            return said[:1].upper() + said[1:]
+            return self._capitalized(said)
         # A time of just the minimum can be started at one moment only.
         only = first.end - first.start <= plan.minimum
         return self._say(f"brief_{key}_{'at' if only else 'from'}", time=time)
@@ -686,8 +706,7 @@ class Explainer:
             said = self._say("brief_at", reason=reason, time=time)
         else:
             when = self._say("brief_good_day", day=day, time=time)
-            when = when[:1].upper() + when[1:]
-            said = self._say("brief", reason=reason, detail=when)
+            said = self._say("brief", reason=reason, detail=self._capitalized(when))
         value = self._brief_value(finding)
         return said if value is None else self._say("brief", reason=said, detail=value)
 
@@ -722,7 +741,7 @@ class Explainer:
             reasons = [self._brief_name(one) for one in ordered[:_DAY_REASONS]]
             quality = self._say(
                 "day_not_ideal",
-                reasons=", ".join(one[:1].lower() + one[1:] for one in reasons),
+                reasons=", ".join(map(self._uncapitalized, reasons)),
             )
         else:
             quality = self._say("day_dry" if window.dry else "day_hardly_wet")
@@ -756,7 +775,7 @@ class Explainer:
         if not unchecked:
             return []
         names = ", ".join(self._say(f"brief_check_{name}") for name in unchecked)
-        return [self._say("day_unchecked", checks=names[:1].upper() + names[1:])]
+        return [self._say("day_unchecked", checks=self._capitalized(names))]
 
     def _facts(self, plan: Plan) -> list[str]:
         """Return sentences about the forecast that name no reason."""

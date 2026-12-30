@@ -1,0 +1,1716 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Mistä tiedot haetaan?",
+        "description": "SkyLuma näyttää sijainnin ulkosään ja ilmanlaadun ja voi kertoa, milloin kannattaa tuulettaa. Molemmat lähteet antavat samat entiteetit, ja ennuste on kummassakin tapauksessa Open-Meteon. Voit vaihtaa lähdettä myöhemmin valitsemalla **Uudelleenmääritä**; mikään muu ei silloin muutu.",
+        "menu_options": {
+          "open_meteo": "Open-Meteo Direct",
+          "skyluma": "SkyLuma Server"
+        },
+        "menu_option_descriptions": {
+          "open_meteo": "Home Assistant kysyy tiedot itse Open-Meteolta. SkyLuma-palvelinta ei käytetä. Open-Meteo näkee verkko-osoitteesi ja pyöristetyn sijainnin.",
+          "skyluma": "SkyLuma-palvelin kysyy tiedot puolestasi Open-Meteolta ja välittää vastaukset. Palvelin näkee verkko-osoitteesi ja pyöristetyn sijainnin; Open-Meteo näkee vain palvelimen."
+        }
+      },
+      "open_meteo": {
+        "title": "Lisää sijainti (Open-Meteo Direct)",
+        "description": "Sijainti saa nimensä kotisi tai sen vyöhykkeen mukaan, jolla se on. Voit nimetä sen myöhemmin uudelleen ja lisätä sijainteja lisäämällä integraation uudestaan.",
+        "data": {
+          "location": "Sijainti"
+        },
+        "data_description": {
+          "location": "Valitse paikka kartalta tai anna sen koordinaatit. Ne pyöristetään kahteen desimaaliin (noin 1 km) ennen lähettämistä."
+        }
+      },
+      "skyluma": {
+        "title": "Lisää sijainti (SkyLuma Server)",
+        "description": "Sijainti saa nimensä kotisi tai sen vyöhykkeen mukaan, jolla se on. Voit nimetä sen myöhemmin uudelleen ja lisätä sijainteja lisäämällä integraation uudestaan.",
+        "data": {
+          "location": "Sijainti",
+          "url": "SkyLuma-palvelin"
+        },
+        "data_description": {
+          "location": "Valitse paikka kartalta tai anna sen koordinaatit. Ne pyöristetään kahteen desimaaliin (noin 1 km) ennen lähettämistä.",
+          "url": "Säilytä oletusarvo, ellei sinulla ole omaa SkyLuma-palvelinta."
+        }
+      },
+      "indoor": {
+        "title": "Sisäanturit (valinnainen)",
+        "description": "Sisäanturien avulla SkyLuma voi myös suositella tuuletusta, kun huoneesi sitä tarvitsevat. Sää, ilmanlaatu, hyvät tuuletusajat, pyykin kuivaus ja moottoripyöräily toimivat ilman niitä.\n\nVoit ohittaa tämän vaiheen jättämällä kentät tyhjiksi ja painamalla ”Lähetä”. Voit lisätä tai vaihtaa antureita myöhemmin valitsemalla integraation sivulla **Määrittele**.\n\nSkyLuma käsittelee sisätilojen mittaukset paikallisesti eikä lähetä niitä säätietojen tarjoajille.",
+        "data": {
+          "indoor_pm25": "Sisäilman PM2.5",
+          "indoor_temperature": "Sisälämpötila",
+          "indoor_humidity": "Sisäilman suhteellinen kosteus"
+        },
+        "data_description": {
+          "indoor_pm25": "Suosittelee tuuletusta, kun sisäilman PM2.5 (pienhiukkaset) on korkea ja ulkoilma on puhdasta. Toimii ilman muita antureita. Ilmanlaatumittareissa ja ilmanpuhdistimissa on usein tällainen anturi.",
+          "indoor_temperature": "Vertaa huonetta ulkoilmaan, jotta voidaan arvioida tarkemmin, milloin ulkona on liian kuumaa tuulettaa. Ei yksinään anna suosituksia.",
+          "indoor_humidity": "Yhdessä sisälämpötilan kanssa SkyLuma voi suositella tuuletusta myös silloin, kun sisäilman kosteus on korkea, jopa ilman PM2.5-anturia. Jos valitset molemmat, seuraavassa vaiheessa kysytään, haluatko tämän käyttöön."
+        }
+      },
+      "humidity": {
+        "title": "Kosteuteen perustuva tuuletus (valinnainen)",
+        "description": "SkyLuma voi suositella tuuletusta, kun sisäilman kosteus on korkea ja ulkoilmassa on selvästi vähemmän kosteutta. Toiminto on pois päältä, ellet ota sitä käyttöön.\n\nJos jätät sen pois päältä, tuuletussuositukset tarvitsevat sisäilman PM2.5-anturin. Lämpötilaa käytetään silloin vain ulkoilman kuumuuden arviointiin, ja kosteus tuo vain lisätietoa.\n\nVoit muuttaa tätä myöhemmin valitsemalla integraation sivulla **Määrittele**.",
+        "data": {
+          "humidity_advice": "Suosittele tuuletusta, kun sisäilman kosteus on korkea",
+          "indoor_humidity_threshold": "Sisäilman kosteus, jolla tuuletus on tarpeen"
+        },
+        "data_description": {
+          "humidity_advice": "SkyLuma neuvoo silti olemaan tuulettamatta, kun ulkoilman PM2.5 on korkea tai ulkona on liian kylmää tai liian kuumaa.",
+          "indoor_humidity_threshold": "Käytetään vain, jos yllä oleva valinta on päällä. 60 % on tavallinen valinta. Valitse suurempi arvo, jos huoneissasi on yleensä sitä kosteampaa."
+        }
+      },
+      "reconfigure": {
+        "title": "Vaihda sijaintia tai tietolähdettä",
+        "description": "Tämä sijainti käyttää nyt lähdettä **{current}**. Valitse sama lähde, jos haluat vaihtaa vain sijaintia, tai toinen, jos haluat vaihtaa lähdettä.\n\nAnturit, rajat, entiteetit ja palautteesta opittu säilyvät. Myös sijainnille antamasi nimi säilyy.",
+        "menu_options": {
+          "reconfigure_open_meteo": "Open-Meteo Direct",
+          "reconfigure_skyluma": "SkyLuma Server"
+        },
+        "menu_option_descriptions": {
+          "reconfigure_open_meteo": "Home Assistant kysyy tiedot itse Open-Meteolta. SkyLuma-palvelinta ei käytetä. Open-Meteo näkee verkko-osoitteesi ja pyöristetyn sijainnin.",
+          "reconfigure_skyluma": "SkyLuma-palvelin kysyy tiedot puolestasi Open-Meteolta ja välittää vastaukset. Palvelin näkee verkko-osoitteesi ja pyöristetyn sijainnin; Open-Meteo näkee vain palvelimen."
+        }
+      },
+      "reconfigure_open_meteo": {
+        "title": "Sijainti (Open-Meteo Direct)",
+        "description": "Anturit, rajat, entiteetit ja palautteesta opittu säilyvät. Myös sijainnille antamasi nimi säilyy.",
+        "data": {
+          "location": "Sijainti"
+        },
+        "data_description": {
+          "location": "Valitse paikka kartalta tai anna sen koordinaatit. Ne pyöristetään kahteen desimaaliin (noin 1 km) ennen lähettämistä."
+        }
+      },
+      "reconfigure_skyluma": {
+        "title": "Sijainti ja palvelin (SkyLuma Server)",
+        "description": "Anturit, rajat, entiteetit ja palautteesta opittu säilyvät. Myös sijainnille antamasi nimi säilyy.",
+        "data": {
+          "location": "Sijainti",
+          "url": "SkyLuma-palvelin"
+        },
+        "data_description": {
+          "location": "Valitse paikka kartalta tai anna sen koordinaatit. Ne pyöristetään kahteen desimaaliin (noin 1 km) ennen lähettämistä.",
+          "url": "Säilytä oletusarvo, ellei sinulla ole omaa SkyLuma-palvelinta."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "SkyLuma-palvelin ei vastannut tai ei voi vastata juuri nyt. Tarkista osoite. Tämä osoite ja sijainti voidaan tarkistaa uudelleen klo {retry_time}, noin {retry_minutes} min kuluttua; siihen asti SkyLumalta ei kysytä uudelleen. Toisen osoitteen tai sijainnin voi tarkistaa heti.",
+      "invalid_response": "Palvelin ei vastannut kuten SkyLuma-palvelin. Tarkista osoite. Tämä osoite ja sijainti voidaan tarkistaa uudelleen klo {retry_time}, noin {retry_minutes} min kuluttua; siihen asti SkyLumalta ei kysytä uudelleen. Toisen osoitteen tai sijainnin voi tarkistaa heti.",
+      "invalid_url": "Anna osoite, jonka alussa on http:// tai https://.",
+      "unknown": "Odottamaton virhe.",
+      "entity_not_found": "Tätä entiteettiä ei ole olemassa.",
+      "unknown_measurement": "Tällä anturilla ei ole laiteluokkaa eikä yksikköä, joten on epäselvää, mitä se mittaa.",
+      "wrong_device_class": "Tämä anturi mittaa jotain muuta.",
+      "unsupported_unit": "Tämän anturin yksikköä ei tueta.",
+      "own_sensor": "Tämä on yksi SkyLuman omista ulkoilman antureista. Valitse anturi, joka mittaa kotisi sisäilmaa.",
+      "asked_recently": "SkyLumalta ei kysytty uudelleen: tämän osoitteen ja sijainnin edellinen tarkistus epäonnistui hetki sitten. Ne voidaan tarkistaa uudelleen klo {retry_time}, noin {retry_minutes} min kuluttua. Toisen osoitteen tai sijainnin voi tarkistaa heti.",
+      "cannot_connect_open_meteo": "Open-Meteo ei vastannut tai ei voi vastata juuri nyt. Tämä sijainti voidaan tarkistaa uudelleen klo {retry_time}, noin {retry_minutes} min kuluttua; siihen asti Open-Meteolta ei kysytä uudelleen. Toisen sijainnin voi tarkistaa heti.",
+      "invalid_response_open_meteo": "Open-Meteon vastaus ei ollut ennuste. Tämä sijainti voidaan tarkistaa uudelleen klo {retry_time}, noin {retry_minutes} min kuluttua; siihen asti Open-Meteolta ei kysytä uudelleen. Toisen sijainnin voi tarkistaa heti.",
+      "asked_recently_open_meteo": "Open-Meteolta ei kysytty uudelleen: tämän sijainnin edellinen tarkistus epäonnistui hetki sitten. Se voidaan tarkistaa uudelleen klo {retry_time}, noin {retry_minutes} min kuluttua. Toisen sijainnin voi tarkistaa heti."
+    },
+    "create_entry": {
+      "first_location": "SkyLumassa on valmis kojelauta. **Lataa tämä sivu uudelleen** (sovelluksessa: sulje se ja avaa uudelleen) ja siirry sitten kohtaan **Asetukset → Kojelaudat → Lisää kojelauta → SkyLuma**."
+    },
+    "abort": {
+      "already_configured": "Tämä sijainti on jo määritetty.",
+      "reconfigure_successful": "Määritykset päivitettiin."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Anturit ja rajat",
+        "description": "Ulkosää ja ilmanlaatu eivät tarvitse asetuksia. Kaikki tässä koskee tuuletussuosituksia, ja kaikki on valinnaista.\n\n**Sisäanturit.** Suositukset tarvitsevat sisäilman PM2.5-arvon tai lämpötilan ja kosteuden sekä sisäilman kosteuden rajan. Ilman tätä rajaa lämpötila ja kosteus tuovat vain lisätietoa yksityiskohtiin. Ilmanpainetta ei vielä käytetä. Tyhjennä kenttä, jos et enää halua käyttää anturia. SkyLuma käsittelee sisätilojen mittaukset paikallisesti eikä lähetä niitä säätietojen tarjoajille.",
+        "data": {
+          "indoor_pm25": "Sisäilman PM2.5",
+          "indoor_temperature": "Sisälämpötila",
+          "indoor_humidity": "Sisäilman suhteellinen kosteus",
+          "indoor_pressure": "Ilmanpaine sisällä"
+        },
+        "data_description": {
+          "indoor_pm25": "Mittaus on voimassa kaksi tuntia viimeisimmästä ilmoituksesta, myös lämpötilan ja kosteuden osalta. Suositusta ei anneta, kun tämä anturi ei ole saatavilla.",
+          "indoor_temperature": "Verrataan ulkoilman kuumuuteen. Kun ulkona on vähintään 35 °C (95 °F), vain viimeisten 15 minuutin aikana saatu mittaus voi sallia tuuletuksen. Yhdessä kosteuden kanssa se kertoo myös, kuinka paljon kosteutta sisäilmassa on.",
+          "indoor_humidity": "Vain lisätietoa, ellet aseta alla olevissa rajoissa arvoa ”Sisäilman kosteus, jolla tuuletus on tarpeen”. Siihen tarvitaan myös sisälämpötila.",
+          "indoor_pressure": "Ei vielä käytössä. Mittaus näkyy vain ladattavassa diagnostiikassa."
+        },
+        "sections": {
+          "replaced": {
+            "name": "Vaihtuneet anturit: vahvista",
+            "description": "Yllä valittu anturi on poistettu Home Assistantista, ja sen entiteetin tunnus on nyt toisella entiteetillä. Sitä ei käytetä ennen kuin annat luvan, koska se saattaa mitata jotain muuta.",
+            "data": {
+              "confirm_replaced_sensors": "Käytä näitä entiteettejä tästä lähtien"
+            },
+            "data_description": {
+              "confirm_replaced_sensors": "Merkitse jokainen entiteetti, joka on tarkoittamasi anturi. Jätä muut merkitsemättä tai valitse yllä toinen anturi. Jos tallennat ilman merkintää, niiden osalta mikään ei muutu."
+            }
+          },
+          "limits": {
+            "name": "Suositusten rajat",
+            "description": "Milloin tuuletusta suositellaan tai neuvotaan välttämään. Oletusarvot sopivat useimpiin koteihin.",
+            "data": {
+              "indoor_pm25_threshold": "Sisäilman PM2.5, jolla tuuletus on tarpeen",
+              "outdoor_pm25_clean_threshold": "Ulkoilman suurin PM2.5 tuuletukseen",
+              "outdoor_pm25_polluted_threshold": "Ulkoilman PM2.5, joka puhuu tuuletusta vastaan",
+              "min_outdoor_temperature": "Alin ulkolämpötila",
+              "indoor_humidity_threshold": "Sisäilman kosteus, jolla tuuletus on tarpeen"
+            },
+            "data_description": {
+              "indoor_pm25_threshold": "Tuuletusta harkitaan, kun sisäilman PM2.5 on vähintään tämä arvo.",
+              "outdoor_pm25_clean_threshold": "Tuuletusta suositellaan vain, kun ulkoilman PM2.5 on enintään tämä arvo.",
+              "outdoor_pm25_polluted_threshold": "Tuulettamista neuvotaan välttämään, kun ulkoilman PM2.5 on vähintään tämä arvo. Kahden ulkoilman rajan välissä suositusta ei anneta.",
+              "min_outdoor_temperature": "Tuulettamista neuvotaan välttämään, kun ulkona on tätä kylmempää. Palaute ”Liian kylmää” nostaa käytössä olevan arvon tätä korkeammaksi. Tämän arvon muuttaminen hylkää palautteesta opitun.",
+              "indoor_humidity_threshold": "Valinnainen. Tyhjä tarkoittaa, ettei kosteudella ole merkitystä; 60 % on tavallinen valinta. Tuuletusta suositellaan silloin myös, kun sisäilman kosteus on vähintään tämä arvo ja ulkoilmassa on selvästi vähemmän kosteutta. Tarvitsee sisälämpötilan ja sisäilman kosteuden anturit."
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "entity_not_found": "Tätä entiteettiä ei ole olemassa.",
+      "unknown_measurement": "Tällä anturilla ei ole laiteluokkaa eikä yksikköä, joten on epäselvää, mitä se mittaa.",
+      "wrong_device_class": "Tämä anturi mittaa jotain muuta.",
+      "unsupported_unit": "Tämän anturin yksikköä ei tueta.",
+      "clean_above_polluted": "”Ulkoilman suurin PM2.5 tuuletukseen” ei voi olla suurempi kuin ”Ulkoilman PM2.5, joka puhuu tuuletusta vastaan”.",
+      "own_sensor": "Tämä on yksi SkyLuman omista ulkoilman antureista. Valitse anturi, joka mittaa kotisi sisäilmaa.",
+      "replacement_changed": "Anturit muuttuivat tämän lomakkeen ollessa auki, joten mitään ei vahvistettu eikä tallennettu. Tarkista osio ”Vaihtuneet anturit” ja lähetä uudelleen."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "outdoor_pm25": {
+        "name": "Ulkoilman PM2.5",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Arvon tyyppi",
+            "state": {
+              "forecast": "Ennuste",
+              "estimate": "Arvio"
+            }
+          },
+          "valid_from": {
+            "name": "Voimassa alkaen"
+          }
+        }
+      },
+      "outdoor_pm10": {
+        "name": "Ulkoilman PM10",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Arvon tyyppi",
+            "state": {
+              "forecast": "Ennuste",
+              "estimate": "Arvio"
+            }
+          },
+          "valid_from": {
+            "name": "Voimassa alkaen"
+          }
+        }
+      },
+      "outdoor_temperature": {
+        "name": "Ulkolämpötila",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Arvon tyyppi",
+            "state": {
+              "forecast": "Ennuste",
+              "estimate": "Arvio"
+            }
+          },
+          "valid_from": {
+            "name": "Voimassa alkaen"
+          }
+        }
+      },
+      "outdoor_humidity": {
+        "name": "Ulkoilman kosteus",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Arvon tyyppi",
+            "state": {
+              "forecast": "Ennuste",
+              "estimate": "Arvio"
+            }
+          },
+          "valid_from": {
+            "name": "Voimassa alkaen"
+          }
+        }
+      },
+      "outdoor_pressure": {
+        "name": "Ilmanpaine ulkona",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Arvon tyyppi",
+            "state": {
+              "forecast": "Ennuste",
+              "estimate": "Arvio"
+            }
+          },
+          "valid_from": {
+            "name": "Voimassa alkaen"
+          }
+        }
+      },
+      "wind_speed": {
+        "name": "Tuulen nopeus",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Arvon tyyppi",
+            "state": {
+              "forecast": "Ennuste",
+              "estimate": "Arvio"
+            }
+          },
+          "valid_from": {
+            "name": "Voimassa alkaen"
+          }
+        }
+      },
+      "wind_gusts": {
+        "name": "Tuulenpuuskat",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Arvon tyyppi",
+            "state": {
+              "forecast": "Ennuste",
+              "estimate": "Arvio"
+            }
+          },
+          "valid_from": {
+            "name": "Voimassa alkaen"
+          }
+        }
+      },
+      "ventilation_recommendation": {
+        "name": "Tuuletussuositus",
+        "state": {
+          "ventilate": "Tuuleta hetki",
+          "do_not_ventilate": "Älä tuuleta",
+          "no_action_needed": "Toimia ei tarvita",
+          "no_recommendation": "Ei suositusta",
+          "insufficient_data": "Liian vähän tietoja"
+        },
+        "state_attributes": {
+          "explanation": {
+            "name": "Selitys"
+          },
+          "summary": {
+            "name": "Yhteenveto"
+          },
+          "reasons": {
+            "name": "Kaikki syyt"
+          },
+          "indoor_pm25": {
+            "name": "Sisäilman PM2.5"
+          },
+          "indoor_pm25_status": {
+            "name": "Sisäilman PM2.5-mittaus",
+            "state": {
+              "fresh": "Ajantasainen",
+              "stale": "Vanhentunut",
+              "missing": "Puuttuu",
+              "invalid": "Virheellinen"
+            }
+          },
+          "indoor_sensor_problem": {
+            "name": "Sisäanturin ongelma",
+            "state": {
+              "not_configured": "Anturia ei ole valittu",
+              "entity_not_found": "Anturia ei löydy",
+              "entity_removed": "Anturi on poistettu",
+              "entity_disabled": "Anturi on poissa käytöstä",
+              "entity_replaced": "Anturi on vaihtunut",
+              "unavailable": "Anturi ei ole saatavilla",
+              "unknown": "Ei vielä mittausta",
+              "not_numeric": "Mittaus ei ole luku",
+              "unsupported_unit": "Yksikköä ei tueta",
+              "out_of_range": "Mittaus on sallitun alueen ulkopuolella",
+              "future_timestamp": "Mittaus on tulevaisuudesta",
+              "too_old": "Ei ilmoitusta kahteen tuntiin"
+            }
+          },
+          "outdoor_pm25": {
+            "name": "Ulkoilman PM2.5"
+          },
+          "outdoor_pm25_status": {
+            "name": "Ulkoilman PM2.5-tiedot",
+            "state": {
+              "fresh": "Ajantasaiset",
+              "stale": "Vanhentuneet",
+              "missing": "Puuttuvat",
+              "invalid": "Virheelliset"
+            }
+          },
+          "outdoor_pm25_kind": {
+            "name": "Ulkoilman PM2.5-arvon tyyppi",
+            "state": {
+              "forecast": "Ennuste",
+              "estimate": "Arvio"
+            }
+          },
+          "outdoor_temperature": {
+            "name": "Ulkolämpötila"
+          },
+          "outdoor_temperature_status": {
+            "name": "Ulkolämpötilan tiedot",
+            "state": {
+              "fresh": "Ajantasaiset",
+              "stale": "Vanhentuneet",
+              "missing": "Puuttuvat",
+              "invalid": "Virheelliset"
+            }
+          },
+          "outdoor_temperature_kind": {
+            "name": "Ulkolämpötilan arvon tyyppi",
+            "state": {
+              "forecast": "Ennuste",
+              "estimate": "Arvio"
+            }
+          },
+          "indoor_absolute_humidity": {
+            "name": "Sisäilman absoluuttinen kosteus"
+          },
+          "outdoor_absolute_humidity": {
+            "name": "Ulkoilman absoluuttinen kosteus"
+          },
+          "indoor_humidity": {
+            "name": "Sisäilman kosteus"
+          },
+          "indoor_humidity_status": {
+            "name": "Sisäilman kosteuden mittaus",
+            "state": {
+              "fresh": "Ajantasainen",
+              "stale": "Vanhentunut",
+              "missing": "Puuttuu",
+              "invalid": "Virheellinen"
+            }
+          },
+          "indoor_pm25_threshold": {
+            "name": "Sisäilman PM2.5, jolla tuuletus on tarpeen"
+          },
+          "outdoor_pm25_clean_threshold": {
+            "name": "Ulkoilman suurin PM2.5 tuuletukseen"
+          },
+          "outdoor_pm25_polluted_threshold": {
+            "name": "Ulkoilman PM2.5, joka puhuu tuuletusta vastaan"
+          },
+          "min_outdoor_temperature": {
+            "name": "Käytössä oleva alin ulkolämpötila"
+          },
+          "indoor_humidity_threshold": {
+            "name": "Sisäilman kosteus, jolla tuuletus on tarpeen"
+          },
+          "temperature_unit": {
+            "name": "Lämpötilan yksikkö"
+          },
+          "weather_provider": {
+            "name": "Säätietojen tarjoaja",
+            "state": {
+              "openmeteo": "Open-Meteo",
+              "openweather": "OpenWeather"
+            }
+          },
+          "text_language": {
+            "name": "Tekstien kieli",
+            "state": {
+              "en": "Englanti",
+              "el": "Kreikka",
+              "de": "Saksa",
+              "es": "Espanja",
+              "fr": "Ranska",
+              "it": "Italia",
+              "pt": "Portugali",
+              "nl": "Hollanti",
+              "sv": "Ruotsi",
+              "da": "Tanska",
+              "nb": "Norja",
+              "fi": "Suomi",
+              "pl": "Puola",
+              "ro": "Romania",
+              "bg": "Bulgaria",
+              "tr": "Turkki"
+            }
+          }
+        }
+      },
+      "ventilation_reason": {
+        "name": "Tuuletussuosituksen syy",
+        "state": {
+          "indoor_pm25_elevated": "Sisäilman PM2.5 on koholla",
+          "indoor_pm25_acceptable": "Sisäilman PM2.5 on hyväksyttävä",
+          "outdoor_pm25_low": "Ulkoilman PM2.5 on matala",
+          "outdoor_pm25_moderate": "Ulkoilman PM2.5 on kohtalainen",
+          "outdoor_pm25_high": "Ulkoilman PM2.5 on korkea",
+          "outdoor_temperature_acceptable": "Ulkolämpötila on hyväksyttävä",
+          "outdoor_temperature_too_low": "Ulkolämpötila on liian matala",
+          "outdoor_temperature_too_high": "Ulkolämpötila on liian korkea",
+          "indoor_pm25_missing": "Sisäilman PM2.5 puuttuu",
+          "indoor_pm25_stale": "Sisäilman PM2.5 on vanhentunut",
+          "indoor_pm25_invalid": "Sisäilman PM2.5 on virheellinen",
+          "outdoor_pm25_missing": "Ulkoilman PM2.5 puuttuu",
+          "outdoor_pm25_stale": "Ulkoilman PM2.5 on vanhentunut",
+          "outdoor_pm25_invalid": "Ulkoilman PM2.5 on virheellinen",
+          "outdoor_temperature_missing": "Ulkolämpötila puuttuu",
+          "outdoor_temperature_stale": "Ulkolämpötila on vanhentunut",
+          "outdoor_temperature_invalid": "Ulkolämpötila on virheellinen",
+          "indoor_humidity_high": "Sisäilman kosteus on korkea",
+          "indoor_humidity_acceptable": "Sisäilman kosteus ei ole korkea",
+          "outdoor_air_drier": "Ulkoilmassa on vähemmän kosteutta",
+          "outdoor_air_not_drier": "Ulkoilma ei ole selvästi kuivempaa",
+          "outdoor_air_more_humid": "Ulkoilmassa on enemmän kosteutta",
+          "indoor_humidity_missing": "Sisäilman kosteus puuttuu",
+          "indoor_humidity_stale": "Sisäilman kosteus on vanhentunut",
+          "indoor_humidity_invalid": "Sisäilman kosteus on virheellinen",
+          "indoor_temperature_missing": "Sisälämpötila puuttuu",
+          "indoor_temperature_stale": "Sisälämpötila on vanhentunut",
+          "indoor_temperature_invalid": "Sisälämpötila on virheellinen",
+          "outdoor_humidity_missing": "Ulkoilman kosteus puuttuu",
+          "outdoor_humidity_stale": "Ulkoilman kosteus on vanhentunut",
+          "outdoor_humidity_invalid": "Ulkoilman kosteus on virheellinen"
+        }
+      },
+      "laundry_drying": {
+        "name": "Pyykin kuivaus",
+        "state": {
+          "favourable": "Suotuisa",
+          "less_favourable": "Heikommin suotuisa",
+          "unfavourable": "Epäsuotuisa"
+        },
+        "state_attributes": {
+          "explanation": {
+            "name": "Selitys"
+          },
+          "summary": {
+            "name": "Yhteenveto"
+          },
+          "today_date": {
+            "name": "Tämän päivän päivämäärä"
+          },
+          "today_summary": {
+            "name": "Tänään"
+          },
+          "tomorrow_summary": {
+            "name": "Huomenna"
+          },
+          "bring_in_before": {
+            "name": "Ota sisään ennen"
+          },
+          "bring_in_summary": {
+            "name": "Sisään ottamisen syy"
+          },
+          "reasons": {
+            "name": "Syyt"
+          },
+          "current_conditions": {
+            "name": "Tämä tunti yksinään",
+            "state": {
+              "favourable": "Suotuisa",
+              "less_favourable": "Heikommin suotuisa",
+              "unfavourable": "Epäsuotuisa",
+              "unknown": "Liian vähän tietoja"
+            }
+          },
+          "current_reasons": {
+            "name": "Tämän tunnin syyt"
+          },
+          "suitable_until": {
+            "name": "Sopiva aika päättyy"
+          },
+          "minimum_hours": {
+            "name": "Tarvittavat tunnit"
+          },
+          "best_start": {
+            "name": "Paras aika alkaa"
+          },
+          "best_end": {
+            "name": "Paras aika päättyy"
+          },
+          "best_level": {
+            "name": "Paras aika on",
+            "state": {
+              "favourable": "Suotuisa",
+              "less_favourable": "Heikommin suotuisa",
+              "unfavourable": "Epäsuotuisa"
+            }
+          },
+          "next_start": {
+            "name": "Aikaisin aika alkaa"
+          },
+          "next_end": {
+            "name": "Aikaisin aika päättyy"
+          },
+          "next_level": {
+            "name": "Aikaisin aika on",
+            "state": {
+              "favourable": "Suotuisa",
+              "less_favourable": "Heikommin suotuisa",
+              "unfavourable": "Epäsuotuisa"
+            }
+          },
+          "forecast_until": {
+            "name": "Ennuste päättyy"
+          },
+          "not_checked": {
+            "name": "Ei tarkistettu"
+          },
+          "text_language": {
+            "name": "Tekstien kieli",
+            "state": {
+              "en": "Englanti",
+              "el": "Kreikka",
+              "de": "Saksa",
+              "es": "Espanja",
+              "fr": "Ranska",
+              "it": "Italia",
+              "pt": "Portugali",
+              "nl": "Hollanti",
+              "sv": "Ruotsi",
+              "da": "Tanska",
+              "nb": "Norja",
+              "fi": "Suomi",
+              "pl": "Puola",
+              "ro": "Romania",
+              "bg": "Bulgaria",
+              "tr": "Turkki"
+            }
+          }
+        }
+      },
+      "motorcycle_riding": {
+        "name": "Moottoripyöräily",
+        "state": {
+          "favourable": "Suotuisa",
+          "less_favourable": "Heikommin suotuisa",
+          "unfavourable": "Epäsuotuisa"
+        },
+        "state_attributes": {
+          "explanation": {
+            "name": "Selitys"
+          },
+          "summary": {
+            "name": "Yhteenveto"
+          },
+          "today_date": {
+            "name": "Tämän päivän päivämäärä"
+          },
+          "today_summary": {
+            "name": "Tänään"
+          },
+          "tomorrow_summary": {
+            "name": "Huomenna"
+          },
+          "reasons": {
+            "name": "Syyt"
+          },
+          "current_conditions": {
+            "name": "Tämä tunti yksinään",
+            "state": {
+              "favourable": "Suotuisa",
+              "less_favourable": "Heikommin suotuisa",
+              "unfavourable": "Epäsuotuisa",
+              "unknown": "Liian vähän tietoja"
+            }
+          },
+          "current_reasons": {
+            "name": "Tämän tunnin syyt"
+          },
+          "suitable_until": {
+            "name": "Sopiva aika päättyy"
+          },
+          "minimum_hours": {
+            "name": "Tarvittavat tunnit"
+          },
+          "best_start": {
+            "name": "Paras aika alkaa"
+          },
+          "best_end": {
+            "name": "Paras aika päättyy"
+          },
+          "best_level": {
+            "name": "Paras aika on",
+            "state": {
+              "favourable": "Suotuisa",
+              "less_favourable": "Heikommin suotuisa",
+              "unfavourable": "Epäsuotuisa"
+            }
+          },
+          "next_start": {
+            "name": "Aikaisin aika alkaa"
+          },
+          "next_end": {
+            "name": "Aikaisin aika päättyy"
+          },
+          "next_level": {
+            "name": "Aikaisin aika on",
+            "state": {
+              "favourable": "Suotuisa",
+              "less_favourable": "Heikommin suotuisa",
+              "unfavourable": "Epäsuotuisa"
+            }
+          },
+          "forecast_until": {
+            "name": "Ennuste päättyy"
+          },
+          "not_checked": {
+            "name": "Ei tarkistettu"
+          },
+          "text_language": {
+            "name": "Tekstien kieli",
+            "state": {
+              "en": "Englanti",
+              "el": "Kreikka",
+              "de": "Saksa",
+              "es": "Espanja",
+              "fr": "Ranska",
+              "it": "Italia",
+              "pt": "Portugali",
+              "nl": "Hollanti",
+              "sv": "Ruotsi",
+              "da": "Tanska",
+              "nb": "Norja",
+              "fi": "Suomi",
+              "pl": "Puola",
+              "ro": "Romania",
+              "bg": "Bulgaria",
+              "tr": "Turkki"
+            }
+          }
+        }
+      },
+      "ventilation_conditions": {
+        "name": "Tuuletusolosuhteet",
+        "state": {
+          "favourable": "Suotuisat",
+          "less_favourable": "Heikommin suotuisat",
+          "unfavourable": "Epäsuotuisat"
+        },
+        "state_attributes": {
+          "explanation": {
+            "name": "Selitys"
+          },
+          "summary": {
+            "name": "Yhteenveto"
+          },
+          "today_date": {
+            "name": "Tämän päivän päivämäärä"
+          },
+          "today_summary": {
+            "name": "Tänään"
+          },
+          "tomorrow_summary": {
+            "name": "Huomenna"
+          },
+          "reasons": {
+            "name": "Syyt"
+          },
+          "current_conditions": {
+            "name": "Tämä tunti yksinään",
+            "state": {
+              "favourable": "Suotuisa",
+              "less_favourable": "Heikommin suotuisa",
+              "unfavourable": "Epäsuotuisa",
+              "unknown": "Liian vähän tietoja"
+            }
+          },
+          "current_reasons": {
+            "name": "Tämän tunnin syyt"
+          },
+          "suitable_until": {
+            "name": "Suotuisa aika päättyy"
+          },
+          "minimum_hours": {
+            "name": "Lyhin aika tunteina"
+          },
+          "best_start": {
+            "name": "Paras suotuisa aika alkaa"
+          },
+          "best_end": {
+            "name": "Paras suotuisa aika päättyy"
+          },
+          "best_level": {
+            "name": "Paras suotuisa aika on",
+            "state": {
+              "favourable": "Suotuisa",
+              "less_favourable": "Heikommin suotuisa",
+              "unfavourable": "Epäsuotuisa"
+            }
+          },
+          "next_start": {
+            "name": "Aikaisin suotuisa aika alkaa"
+          },
+          "next_end": {
+            "name": "Aikaisin suotuisa aika päättyy"
+          },
+          "next_level": {
+            "name": "Aikaisin suotuisa aika on",
+            "state": {
+              "favourable": "Suotuisa",
+              "less_favourable": "Heikommin suotuisa",
+              "unfavourable": "Epäsuotuisa"
+            }
+          },
+          "forecast_until": {
+            "name": "Ennuste päättyy"
+          },
+          "not_checked": {
+            "name": "Ei tarkistettu"
+          },
+          "text_language": {
+            "name": "Tekstien kieli",
+            "state": {
+              "en": "Englanti",
+              "el": "Kreikka",
+              "de": "Saksa",
+              "es": "Espanja",
+              "fr": "Ranska",
+              "it": "Italia",
+              "pt": "Portugali",
+              "nl": "Hollanti",
+              "sv": "Ruotsi",
+              "da": "Tanska",
+              "nb": "Norja",
+              "fi": "Suomi",
+              "pl": "Puola",
+              "ro": "Romania",
+              "bg": "Bulgaria",
+              "tr": "Turkki"
+            }
+          }
+        }
+      },
+      "min_outdoor_temperature": {
+        "name": "Alin ulkolämpötila",
+        "state_attributes": {
+          "configured_minimum": {
+            "name": "Asetettu alaraja"
+          },
+          "learned_adjustment": {
+            "name": "Palautteesta opittu"
+          },
+          "last_change": {
+            "name": "Viimeisin muutos"
+          },
+          "last_change_reason": {
+            "name": "Viimeisimmän muutoksen syy",
+            "state": {
+              "too_cold_feedback": "Kolme ”Liian kylmää” -arviota",
+              "reset": "Nollaus",
+              "baseline_changed": "Asetettu alaraja muuttui"
+            }
+          },
+          "last_change_from": {
+            "name": "Viimeisin muutos arvosta"
+          },
+          "last_change_to": {
+            "name": "Viimeisin muutos arvoon"
+          },
+          "temperature_unit": {
+            "name": "Lämpötilan yksikkö"
+          }
+        }
+      },
+      "too_cold_ratings": {
+        "name": "Liian kylmää -arviot",
+        "state_attributes": {
+          "ratings_needed": {
+            "name": "Alarajaa nostavat arviot"
+          }
+        }
+      },
+      "feedback_status": {
+        "name": "Palaute",
+        "state": {
+          "active": "Voi arvioida nyt",
+          "previous": "Edellisen voi vielä arvioida",
+          "already_rated": "Jo arvioitu",
+          "expired": "Liian myöhäistä arvioida",
+          "no_recommendation": "Ei vielä arvioitavaa",
+          "limit_reached": "Alaraja ei voi enää nousta"
+        },
+        "state_attributes": {
+          "recommended_at": {
+            "name": "Tuuletusta suositeltu"
+          },
+          "recommendation_ended_at": {
+            "name": "Suositus päättynyt"
+          },
+          "can_be_rated_until": {
+            "name": "Arviointiaika päättyy"
+          },
+          "ratings": {
+            "name": "Huomioidut arviot"
+          },
+          "ratings_needed": {
+            "name": "Alarajaa nostavat arviot"
+          }
+        }
+      },
+      "weather_last_update": {
+        "name": "Sää päivitetty viimeksi"
+      },
+      "air_quality_last_update": {
+        "name": "Ilmanlaatu päivitetty viimeksi"
+      },
+      "service_status": {
+        "name": "Palvelun tila",
+        "state": {
+          "operational": "Toimii",
+          "degraded": "Toimii osittain",
+          "no_data": "Ei käyttökelpoisia tietoja"
+        },
+        "state_attributes": {
+          "problems": {
+            "name": "Ongelmat"
+          }
+        }
+      },
+      "apparent_temperature": {
+        "name": "Tuntuu kuin",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Arvon tyyppi",
+            "state": {
+              "forecast": "Ennuste",
+              "estimate": "Arvio"
+            }
+          },
+          "valid_from": {
+            "name": "Voimassa alkaen"
+          },
+          "value_status": {
+            "name": "Arvon tila",
+            "state": {
+              "reported": "Ilmoitettu",
+              "not_reported": "Ei ilmoitettu",
+              "invalid": "Ei käyttökelpoinen",
+              "not_supported": "Ei saatavilla täällä"
+            }
+          }
+        }
+      },
+      "precipitation_probability": {
+        "name": "Sateen todennäköisyys",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Arvon tyyppi",
+            "state": {
+              "forecast": "Ennuste",
+              "estimate": "Arvio"
+            }
+          },
+          "valid_from": {
+            "name": "Voimassa alkaen"
+          },
+          "value_status": {
+            "name": "Arvon tila",
+            "state": {
+              "reported": "Ilmoitettu",
+              "not_reported": "Ei ilmoitettu",
+              "invalid": "Ei käyttökelpoinen",
+              "not_supported": "Ei saatavilla täällä"
+            }
+          }
+        }
+      },
+      "european_aqi": {
+        "name": "Eurooppalainen AQI",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Arvon tyyppi",
+            "state": {
+              "forecast": "Ennuste",
+              "estimate": "Arvio"
+            }
+          },
+          "valid_from": {
+            "name": "Voimassa alkaen"
+          },
+          "value_status": {
+            "name": "Arvon tila",
+            "state": {
+              "reported": "Ilmoitettu",
+              "not_reported": "Ei ilmoitettu",
+              "invalid": "Ei käyttökelpoinen",
+              "not_supported": "Ei saatavilla täällä"
+            }
+          },
+          "category": {
+            "name": "Luokka",
+            "state": {
+              "good": "Hyvä",
+              "fair": "Tyydyttävä",
+              "moderate": "Kohtalainen",
+              "poor": "Huono",
+              "very_poor": "Erittäin huono",
+              "extremely_poor": "Äärimmäisen huono"
+            }
+          },
+          "main_pollutant": {
+            "name": "Pääasiallinen ilmansaaste",
+            "state": {
+              "pm2_5": "PM2.5",
+              "pm10": "PM10",
+              "nitrogen_dioxide": "Typpidioksidi",
+              "ozone": "Otsoni",
+              "sulphur_dioxide": "Rikkidioksidi"
+            }
+          }
+        }
+      },
+      "uv_index": {
+        "name": "UV-indeksi",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Arvon tyyppi",
+            "state": {
+              "forecast": "Ennuste",
+              "estimate": "Arvio"
+            }
+          },
+          "valid_from": {
+            "name": "Voimassa alkaen"
+          },
+          "value_status": {
+            "name": "Arvon tila",
+            "state": {
+              "reported": "Ilmoitettu",
+              "not_reported": "Ei ilmoitettu",
+              "invalid": "Ei käyttökelpoinen",
+              "not_supported": "Ei saatavilla täällä"
+            }
+          },
+          "category": {
+            "name": "Luokka",
+            "state": {
+              "low": "Heikko",
+              "moderate": "Kohtalainen",
+              "high": "Voimakas",
+              "very_high": "Hyvin voimakas",
+              "extreme": "Äärimmäinen"
+            }
+          }
+        }
+      },
+      "us_aqi": {
+        "name": "Yhdysvaltalainen AQI",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Arvon tyyppi",
+            "state": {
+              "forecast": "Ennuste",
+              "estimate": "Arvio"
+            }
+          },
+          "valid_from": {
+            "name": "Voimassa alkaen"
+          },
+          "value_status": {
+            "name": "Arvon tila",
+            "state": {
+              "reported": "Ilmoitettu",
+              "not_reported": "Ei ilmoitettu",
+              "invalid": "Ei käyttökelpoinen",
+              "not_supported": "Ei saatavilla täällä"
+            }
+          },
+          "category": {
+            "name": "Luokka",
+            "state": {
+              "good": "Hyvä",
+              "moderate": "Kohtalainen",
+              "unhealthy_for_sensitive_groups": "Epäterveellinen herkille ryhmille",
+              "unhealthy": "Epäterveellinen",
+              "very_unhealthy": "Erittäin epäterveellinen",
+              "hazardous": "Vaarallinen"
+            }
+          }
+        }
+      },
+      "nitrogen_dioxide": {
+        "name": "Typpidioksidi",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Arvon tyyppi",
+            "state": {
+              "forecast": "Ennuste",
+              "estimate": "Arvio"
+            }
+          },
+          "valid_from": {
+            "name": "Voimassa alkaen"
+          },
+          "value_status": {
+            "name": "Arvon tila",
+            "state": {
+              "reported": "Ilmoitettu",
+              "not_reported": "Ei ilmoitettu",
+              "invalid": "Ei käyttökelpoinen",
+              "not_supported": "Ei saatavilla täällä"
+            }
+          }
+        }
+      },
+      "ozone": {
+        "name": "Otsoni",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Arvon tyyppi",
+            "state": {
+              "forecast": "Ennuste",
+              "estimate": "Arvio"
+            }
+          },
+          "valid_from": {
+            "name": "Voimassa alkaen"
+          },
+          "value_status": {
+            "name": "Arvon tila",
+            "state": {
+              "reported": "Ilmoitettu",
+              "not_reported": "Ei ilmoitettu",
+              "invalid": "Ei käyttökelpoinen",
+              "not_supported": "Ei saatavilla täällä"
+            }
+          }
+        }
+      },
+      "sulphur_dioxide": {
+        "name": "Rikkidioksidi",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Arvon tyyppi",
+            "state": {
+              "forecast": "Ennuste",
+              "estimate": "Arvio"
+            }
+          },
+          "valid_from": {
+            "name": "Voimassa alkaen"
+          },
+          "value_status": {
+            "name": "Arvon tila",
+            "state": {
+              "reported": "Ilmoitettu",
+              "not_reported": "Ei ilmoitettu",
+              "invalid": "Ei käyttökelpoinen",
+              "not_supported": "Ei saatavilla täällä"
+            }
+          }
+        }
+      },
+      "carbon_monoxide": {
+        "name": "Hiilimonoksidi",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Arvon tyyppi",
+            "state": {
+              "forecast": "Ennuste",
+              "estimate": "Arvio"
+            }
+          },
+          "valid_from": {
+            "name": "Voimassa alkaen"
+          },
+          "value_status": {
+            "name": "Arvon tila",
+            "state": {
+              "reported": "Ilmoitettu",
+              "not_reported": "Ei ilmoitettu",
+              "invalid": "Ei käyttökelpoinen",
+              "not_supported": "Ei saatavilla täällä"
+            }
+          }
+        }
+      },
+      "dust": {
+        "name": "Pöly",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Arvon tyyppi",
+            "state": {
+              "forecast": "Ennuste",
+              "estimate": "Arvio"
+            }
+          },
+          "valid_from": {
+            "name": "Voimassa alkaen"
+          },
+          "value_status": {
+            "name": "Arvon tila",
+            "state": {
+              "reported": "Ilmoitettu",
+              "not_reported": "Ei ilmoitettu",
+              "invalid": "Ei käyttökelpoinen",
+              "not_supported": "Ei saatavilla täällä"
+            }
+          }
+        }
+      },
+      "uv_index_clear_sky": {
+        "name": "UV-indeksi selkeällä säällä",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Arvon tyyppi",
+            "state": {
+              "forecast": "Ennuste",
+              "estimate": "Arvio"
+            }
+          },
+          "valid_from": {
+            "name": "Voimassa alkaen"
+          },
+          "value_status": {
+            "name": "Arvon tila",
+            "state": {
+              "reported": "Ilmoitettu",
+              "not_reported": "Ei ilmoitettu",
+              "invalid": "Ei käyttökelpoinen",
+              "not_supported": "Ei saatavilla täällä"
+            }
+          }
+        }
+      },
+      "dew_point": {
+        "name": "Kastepiste",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Arvon tyyppi",
+            "state": {
+              "forecast": "Ennuste",
+              "estimate": "Arvio"
+            }
+          },
+          "valid_from": {
+            "name": "Voimassa alkaen"
+          },
+          "value_status": {
+            "name": "Arvon tila",
+            "state": {
+              "reported": "Ilmoitettu",
+              "not_reported": "Ei ilmoitettu",
+              "invalid": "Ei käyttökelpoinen",
+              "not_supported": "Ei saatavilla täällä"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "name": "Näkyvyys",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Arvon tyyppi",
+            "state": {
+              "forecast": "Ennuste",
+              "estimate": "Arvio"
+            }
+          },
+          "valid_from": {
+            "name": "Voimassa alkaen"
+          },
+          "value_status": {
+            "name": "Arvon tila",
+            "state": {
+              "reported": "Ilmoitettu",
+              "not_reported": "Ei ilmoitettu",
+              "invalid": "Ei käyttökelpoinen",
+              "not_supported": "Ei saatavilla täällä"
+            }
+          }
+        }
+      },
+      "wind_direction": {
+        "name": "Tuulen suunta",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Arvon tyyppi",
+            "state": {
+              "forecast": "Ennuste",
+              "estimate": "Arvio"
+            }
+          },
+          "valid_from": {
+            "name": "Voimassa alkaen"
+          },
+          "value_status": {
+            "name": "Arvon tila",
+            "state": {
+              "reported": "Ilmoitettu",
+              "not_reported": "Ei ilmoitettu",
+              "invalid": "Ei käyttökelpoinen",
+              "not_supported": "Ei saatavilla täällä"
+            }
+          }
+        }
+      },
+      "solar_radiation": {
+        "name": "Auringonsäteily",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Arvon tyyppi",
+            "state": {
+              "forecast": "Ennuste",
+              "estimate": "Arvio"
+            }
+          },
+          "valid_from": {
+            "name": "Voimassa alkaen"
+          },
+          "value_status": {
+            "name": "Arvon tila",
+            "state": {
+              "reported": "Ilmoitettu",
+              "not_reported": "Ei ilmoitettu",
+              "invalid": "Ei käyttökelpoinen",
+              "not_supported": "Ei saatavilla täällä"
+            }
+          }
+        }
+      },
+      "precipitation": {
+        "name": "Sade",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Arvon tyyppi",
+            "state": {
+              "forecast": "Ennuste",
+              "estimate": "Arvio"
+            }
+          },
+          "valid_from": {
+            "name": "Voimassa alkaen"
+          },
+          "value_status": {
+            "name": "Arvon tila",
+            "state": {
+              "reported": "Ilmoitettu",
+              "not_reported": "Ei ilmoitettu",
+              "invalid": "Ei käyttökelpoinen",
+              "not_supported": "Ei saatavilla täällä"
+            }
+          }
+        }
+      },
+      "pollen_alder": {
+        "name": "Lepän siitepöly",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Arvon tyyppi",
+            "state": {
+              "forecast": "Ennuste",
+              "estimate": "Arvio"
+            }
+          },
+          "valid_from": {
+            "name": "Voimassa alkaen"
+          },
+          "value_status": {
+            "name": "Arvon tila",
+            "state": {
+              "reported": "Ilmoitettu",
+              "not_reported": "Ei ilmoitettu",
+              "invalid": "Ei käyttökelpoinen",
+              "not_supported": "Ei saatavilla täällä"
+            }
+          },
+          "level": {
+            "name": "Taso tänään",
+            "state": {
+              "none": "Ei lainkaan",
+              "low": "Vähäinen",
+              "moderate": "Kohtalainen",
+              "high": "Runsas",
+              "very_high": "Erittäin runsas"
+            }
+          }
+        }
+      },
+      "pollen_birch": {
+        "name": "Koivun siitepöly",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Arvon tyyppi",
+            "state": {
+              "forecast": "Ennuste",
+              "estimate": "Arvio"
+            }
+          },
+          "valid_from": {
+            "name": "Voimassa alkaen"
+          },
+          "value_status": {
+            "name": "Arvon tila",
+            "state": {
+              "reported": "Ilmoitettu",
+              "not_reported": "Ei ilmoitettu",
+              "invalid": "Ei käyttökelpoinen",
+              "not_supported": "Ei saatavilla täällä"
+            }
+          },
+          "level": {
+            "name": "Taso tänään",
+            "state": {
+              "none": "Ei lainkaan",
+              "low": "Vähäinen",
+              "moderate": "Kohtalainen",
+              "high": "Runsas",
+              "very_high": "Erittäin runsas"
+            }
+          }
+        }
+      },
+      "pollen_grass": {
+        "name": "Heinien siitepöly",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Arvon tyyppi",
+            "state": {
+              "forecast": "Ennuste",
+              "estimate": "Arvio"
+            }
+          },
+          "valid_from": {
+            "name": "Voimassa alkaen"
+          },
+          "value_status": {
+            "name": "Arvon tila",
+            "state": {
+              "reported": "Ilmoitettu",
+              "not_reported": "Ei ilmoitettu",
+              "invalid": "Ei käyttökelpoinen",
+              "not_supported": "Ei saatavilla täällä"
+            }
+          },
+          "level": {
+            "name": "Taso tänään",
+            "state": {
+              "none": "Ei lainkaan",
+              "low": "Vähäinen",
+              "moderate": "Kohtalainen",
+              "high": "Runsas",
+              "very_high": "Erittäin runsas"
+            }
+          }
+        }
+      },
+      "pollen_mugwort": {
+        "name": "Pujon siitepöly",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Arvon tyyppi",
+            "state": {
+              "forecast": "Ennuste",
+              "estimate": "Arvio"
+            }
+          },
+          "valid_from": {
+            "name": "Voimassa alkaen"
+          },
+          "value_status": {
+            "name": "Arvon tila",
+            "state": {
+              "reported": "Ilmoitettu",
+              "not_reported": "Ei ilmoitettu",
+              "invalid": "Ei käyttökelpoinen",
+              "not_supported": "Ei saatavilla täällä"
+            }
+          },
+          "level": {
+            "name": "Taso tänään",
+            "state": {
+              "none": "Ei lainkaan",
+              "low": "Vähäinen",
+              "moderate": "Kohtalainen",
+              "high": "Runsas",
+              "very_high": "Erittäin runsas"
+            }
+          }
+        }
+      },
+      "pollen_olive": {
+        "name": "Oliivin siitepöly",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Arvon tyyppi",
+            "state": {
+              "forecast": "Ennuste",
+              "estimate": "Arvio"
+            }
+          },
+          "valid_from": {
+            "name": "Voimassa alkaen"
+          },
+          "value_status": {
+            "name": "Arvon tila",
+            "state": {
+              "reported": "Ilmoitettu",
+              "not_reported": "Ei ilmoitettu",
+              "invalid": "Ei käyttökelpoinen",
+              "not_supported": "Ei saatavilla täällä"
+            }
+          }
+        }
+      },
+      "pollen_ragweed": {
+        "name": "Tuoksukin siitepöly",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Arvon tyyppi",
+            "state": {
+              "forecast": "Ennuste",
+              "estimate": "Arvio"
+            }
+          },
+          "valid_from": {
+            "name": "Voimassa alkaen"
+          },
+          "value_status": {
+            "name": "Arvon tila",
+            "state": {
+              "reported": "Ilmoitettu",
+              "not_reported": "Ei ilmoitettu",
+              "invalid": "Ei käyttökelpoinen",
+              "not_supported": "Ei saatavilla täällä"
+            }
+          },
+          "level": {
+            "name": "Taso tänään",
+            "state": {
+              "none": "Ei lainkaan",
+              "low": "Vähäinen",
+              "moderate": "Kohtalainen",
+              "high": "Runsas",
+              "very_high": "Erittäin runsas"
+            }
+          }
+        }
+      },
+      "pollen_level": {
+        "name": "Siitepölytaso",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Arvon tyyppi",
+            "state": {
+              "forecast": "Ennuste",
+              "estimate": "Arvio"
+            }
+          },
+          "valid_from": {
+            "name": "Voimassa alkaen"
+          },
+          "value_status": {
+            "name": "Arvon tila",
+            "state": {
+              "reported": "Ilmoitettu",
+              "not_reported": "Ei ilmoitettu",
+              "invalid": "Ei käyttökelpoinen",
+              "not_supported": "Ei saatavilla täällä"
+            }
+          },
+          "alder": {
+            "name": "Leppä",
+            "state": {
+              "none": "Ei lainkaan",
+              "low": "Vähäinen",
+              "moderate": "Kohtalainen",
+              "high": "Runsas",
+              "very_high": "Erittäin runsas"
+            }
+          },
+          "birch": {
+            "name": "Koivu",
+            "state": {
+              "none": "Ei lainkaan",
+              "low": "Vähäinen",
+              "moderate": "Kohtalainen",
+              "high": "Runsas",
+              "very_high": "Erittäin runsas"
+            }
+          },
+          "grass": {
+            "name": "Heinät",
+            "state": {
+              "none": "Ei lainkaan",
+              "low": "Vähäinen",
+              "moderate": "Kohtalainen",
+              "high": "Runsas",
+              "very_high": "Erittäin runsas"
+            }
+          },
+          "mugwort": {
+            "name": "Pujo",
+            "state": {
+              "none": "Ei lainkaan",
+              "low": "Vähäinen",
+              "moderate": "Kohtalainen",
+              "high": "Runsas",
+              "very_high": "Erittäin runsas"
+            }
+          },
+          "ragweed": {
+            "name": "Tuoksukki",
+            "state": {
+              "none": "Ei lainkaan",
+              "low": "Vähäinen",
+              "moderate": "Kohtalainen",
+              "high": "Runsas",
+              "very_high": "Erittäin runsas"
+            }
+          }
+        },
+        "state": {
+          "none": "Ei lainkaan",
+          "low": "Vähäinen",
+          "moderate": "Kohtalainen",
+          "high": "Runsas",
+          "very_high": "Erittäin runsas"
+        }
+      }
+    },
+    "button": {
+      "too_cold": {
+        "name": "Liian kylmää"
+      },
+      "reset_adaptation": {
+        "name": "Nollaa opittu lämpötila"
+      }
+    },
+    "binary_sensor": {
+      "weather_connection": {
+        "name": "Sääyhteys",
+        "state_attributes": {
+          "using_cached_data": {
+            "name": "Käyttää aiempia tietoja",
+            "state": {
+              "true": "Kyllä",
+              "false": "Ei"
+            }
+          },
+          "data_status": {
+            "name": "Tiedot",
+            "state": {
+              "fresh": "Ajantasaiset",
+              "partial": "Osittain ajantasaiset",
+              "stale": "Vanhentuneet",
+              "missing": "Puuttuvat"
+            }
+          },
+          "unusable_measurements": {
+            "name": "Arvot, joita ei voi käyttää"
+          },
+          "retry_at": {
+            "name": "Seuraava pyyntö virheen jälkeen"
+          },
+          "last_error": {
+            "name": "Viimeisin virhe",
+            "state": {
+              "cannot_connect": "Tietolähde ei vastaa",
+              "invalid_response": "Odottamaton vastaus"
+            }
+          }
+        }
+      },
+      "air_quality_connection": {
+        "name": "Ilmanlaatuyhteys",
+        "state_attributes": {
+          "using_cached_data": {
+            "name": "Käyttää aiempia tietoja",
+            "state": {
+              "true": "Kyllä",
+              "false": "Ei"
+            }
+          },
+          "data_status": {
+            "name": "Tiedot",
+            "state": {
+              "fresh": "Ajantasaiset",
+              "partial": "Osittain ajantasaiset",
+              "stale": "Vanhentuneet",
+              "missing": "Puuttuvat"
+            }
+          },
+          "unusable_measurements": {
+            "name": "Arvot, joita ei voi käyttää"
+          },
+          "retry_at": {
+            "name": "Seuraava pyyntö virheen jälkeen"
+          },
+          "last_error": {
+            "name": "Viimeisin virhe",
+            "state": {
+              "cannot_connect": "Tietolähde ei vastaa",
+              "invalid_response": "Odottamaton vastaus"
+            }
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "update_failed": {
+      "message": "Sää- tai ilmanlaatutietoja ei saatu."
+    },
+    "feedback_no_recommendation": {
+      "message": "Arvioitavaa ei vielä ole. Voit antaa palautetta, kun SkyLuma on suositellut tuuletusta."
+    },
+    "feedback_expired": {
+      "message": "Viimeisin tuuletussuositus päättyi yli tunti sitten, eikä sitä voi enää arvioida."
+    },
+    "feedback_already_rated": {
+      "message": "Olet jo arvioinut tämän tuuletussuosituksen. Seuraava arviosi otetaan huomioon, kun SkyLuma suosittelee tuuletusta uudelleen."
+    },
+    "feedback_superseded": {
+      "message": "Tämä koski aiempaa tuuletussuositusta. SkyLuma on sen jälkeen antanut uuden, joten mitään ei otettu huomioon."
+    },
+    "feedback_limit_reached": {
+      "message": "Alin ulkolämpötila on ylärajallaan, eikä sitä voi enää nostaa."
+    },
+    "feedback_not_saved": {
+      "message": "Palautettasi ei voitu tallentaa, joten mitään ei muutettu. Katso lisätietoja kohdasta Asetukset → Korjaukset."
+    },
+    "not_a_too_cold_button": {
+      "message": "{entity_id} ei ole SkyLuma-sijainnin Liian kylmää -painike."
+    }
+  },
+  "issues": {
+    "feedback_not_saved": {
+      "title": "SkyLuma ei voinut tallentaa sijainnin {name} palautetta",
+      "description": "Home Assistant ei voinut tallentaa sitä, mitä SkyLuma on oppinut sijainnin {name} palautteestasi. Suositukset toimivat edelleen, mutta viimeisimmät arviot tai muutokset voivat kadota seuraavassa uudelleenkäynnistyksessä. Tarkista, että Home Assistantin tallennustilaan voi kirjoittaa ja että siellä on vapaata tilaa. Tämä ilmoitus poistuu seuraavan onnistuneen tallennuksen jälkeen."
+    },
+    "feedback_unreadable": {
+      "title": "SkyLuma ei voinut lukea sijainnin {name} tallennettua palautetta",
+      "description": "Se, mitä SkyLuma on oppinut sijainnin {name} palautteestasi, on tallennettu muodossa, jota tämä versio ei osaa lukea, esimerkiksi vanhempaan versioon palaamisen jälkeen. Tallennettuihin tietoihin ei kosketa, ja SkyLuma käyttää asetettua alinta ulkolämpötilaa. Palautetta ei tallenneta sillä välin. Jos haluat säilyttää tallennetut tiedot, palauta varmuuskopio tai asenna versio, joka ne kirjoitti. Jos haluat hylätä ne ja aloittaa alusta, paina SkyLuman laitesivulla **Nollaa opittu lämpötila**."
+    },
+    "indoor_sensor_missing": {
+      "title": "SkyLuma ei löydä sijainnin {name} valittua anturia",
+      "description": "Sijainnille {name} valittu anturi on poistettu Home Assistantista: {entities}. Siitä riippuvat arvot puuttuvat; ilman sisäilman PM2.5-arvoa tuuletussuositusta ei anneta.\n\nKorjaa tämä avaamalla **Asetukset → Laitteet & palvelut → SkyLuma**, valitsemalla sijainnin {name} kohdalla **Määrittele** ja valitsemalla toinen anturi tai tyhjentämällä kenttä. Tämä ilmoitus poistuu itsestään, kun sama anturi palaa tai valintaa muutetaan."
+    },
+    "indoor_sensor_disabled": {
+      "title": "SkyLuman sijainnille {name} valittu anturi on poissa käytöstä",
+      "description": "Sijainnille {name} valittu anturi on poissa käytöstä Home Assistantissa eikä ilmoita mitään: {entities}. Siitä riippuvat arvot puuttuvat; ilman sisäilman PM2.5-arvoa tuuletussuositusta ei anneta.\n\nKorjaa tämä ottamalla entiteetti käyttöön sen asetuksissa, tai valitse sijainnin {name} kohdalla **Määrittele** kohdassa **Asetukset → Laitteet & palvelut → SkyLuma** ja valitse toinen anturi tai tyhjennä kenttä. Tämä ilmoitus poistuu sen jälkeen itsestään."
+    },
+    "indoor_sensor_replaced": {
+      "title": "Vahvista SkyLuman sijainnin {name} vaihtunut anturi",
+      "description": "Sijainnille {name} valittu anturi on poistettu Home Assistantista, ja sen entiteetin tunnus on nyt toisella entiteetillä: {entities}. SkyLuma ei voi tietää, mittaako se samaa asiaa, joten sitä ei käytetä ennen kuin vahvistat sen. Siitä riippuvat arvot puuttuvat; ilman sisäilman PM2.5-arvoa tuuletussuositusta ei anneta.\n\nKorjaa tämä avaamalla **Asetukset → Laitteet & palvelut → SkyLuma** ja valitsemalla sijainnin {name} kohdalla **Määrittele**. Merkitse kohdassa **Vaihtuneet anturit** jokainen entiteetti, joka on tarkoittamasi anturi, tai valitse toinen anturi tai tyhjennä kenttä. Pelkkä muiden asetusten tallentaminen ei vahvista sitä."
+    }
+  },
+  "services": {
+    "rate_too_cold": {
+      "name": "Arvioi liian kylmäksi",
+      "description": "Kertoo, että yhtä tuuletussuositusta noudatettaessa oli liian kylmää. Mitään ei oteta huomioon, jos sen jälkeen on alkanut uusi suositus.",
+      "fields": {
+        "entity_id": {
+          "name": "Liian kylmää -painike",
+          "description": "Sijainnin Liian kylmää -painike."
+        },
+        "recommended_at": {
+          "name": "Suositeltu",
+          "description": "Milloin suositus alkoi: sijainnin Palaute-anturin attribuutti ”Tuuletusta suositeltu” (recommended_at) kaikkine numeroineen."
+        }
+      }
+    }
+  }
+}

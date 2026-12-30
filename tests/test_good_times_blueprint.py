@@ -27,8 +27,9 @@ from pytest_homeassistant.common import (
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.skyluma.const import DOMAIN
+from custom_components.skyluma.languages import LANGUAGES, spoken
 
-from .conftest import URL, setup_integration
+from .conftest import URL, blueprint_words, setup_integration
 from .test_blueprint import BLUEPRINTS, Pushed, add_phone, stand_in_phones
 from .weather_data import (
     HOUR,
@@ -671,6 +672,30 @@ async def test_message_is_greek_where_the_texts_are(
     (sent,) = pushed.all
     assert sent["title"] == "SkyLuma · Σήμερα, 28 Δεκ"
     assert sent["message"] == message
+
+
+@pytest.mark.parametrize("language", [*LANGUAGES, "es-419"])
+async def test_message_is_in_the_language_of_the_texts(
+    hass: HomeAssistant, pushed: Pushed, days: Days, language: str
+) -> None:
+    await days.begin(days.at("07:10"), wet=SHOWERS)
+    await hass.config.async_update(language=language)
+    await automate(hass, {**HOME, "phone": await add_phone(hass)})
+    await days.until(days.at("07:31"))
+
+    words = blueprint_words("good_times_outdoors")[spoken(language)]
+    date = words["date"] % (28, words["months"].split()[-1])
+    (sent,) = pushed.all
+    assert sent["title"] == f"SkyLuma · {words['today']}, {date}"
+    said = {}
+    for one, entity_id in HOME.items():
+        shown = hass.states.get(entity_id)
+        assert shown is not None
+        said[one] = shown.attributes["today_summary"]
+    assert sent["message"].splitlines() == [
+        f"🧺 {words['laundry']}{words['colon']}{said['laundry']}",
+        f"🏍️ {words['riding']}{words['colon']}{said['motorcycle']}",
+    ]
 
 
 @pytest.mark.parametrize("without", ["removed", "unavailable", "never there", "older"])

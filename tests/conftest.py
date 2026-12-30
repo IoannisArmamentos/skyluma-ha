@@ -3,6 +3,7 @@
 from datetime import UTC, datetime, timedelta
 import json
 from pathlib import Path
+import re
 import sys
 from types import ModuleType
 from typing import Any
@@ -15,6 +16,7 @@ from homeassistant.util import dt as dt_util
 import pytest
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
+import yaml
 
 from custom_components.skyluma.const import DOMAIN, SOURCE_OPEN_METEO, SOURCE_SKYLUMA
 
@@ -232,3 +234,20 @@ async def configure_flow(
         )
         assert result["step_id"] == f"{prefix}{source}"
     return await flow.async_configure(flow_id, user_input)
+
+
+BLUEPRINT_NAMES = (
+    "bring_laundry_in",
+    "good_times_outdoors",
+    "ventilation_recommendation",
+)
+
+
+def blueprint_words(name: str) -> dict[str, dict[str, str]]:
+    """Return the fixed words of a blueprint by language, as they are written there."""
+    folder = Path(__file__).parents[1] / "blueprints/automation/skyluma"
+    text = (folder / f"{name}.yaml").read_text()
+    found = re.search(r"^( +)words:\n((?:\1 .*\n)+)", text, re.MULTILINE)
+    assert found is not None
+    words: dict[str, dict[str, str]] = yaml.safe_load(found[2])
+    return words

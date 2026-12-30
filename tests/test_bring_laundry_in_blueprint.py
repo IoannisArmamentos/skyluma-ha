@@ -19,8 +19,9 @@ from pytest_homeassistant.common import mock_restore_cache
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.skyluma.const import DOMAIN
+from custom_components.skyluma.languages import LANGUAGES, spoken
 
-from .conftest import setup_integration
+from .conftest import blueprint_words, setup_integration
 from .test_blueprint import BLUEPRINTS, Pushed, add_phone, stand_in_phones, tap
 from .test_good_times_blueprint import CLEAR, MONDAY, Days, Sky, make_entry
 from .test_laundry_sensor import LAUNDRY
@@ -451,16 +452,22 @@ async def test_place_is_named_when_there_are_several(
     assert sent["title"] == "Bring the laundry in · Home"
 
 
-async def test_notification_is_greek_where_the_texts_are(
-    hass: HomeAssistant, pushed: Pushed, days: Days
+@pytest.mark.parametrize("language", [*LANGUAGES, "pt-BR"])
+async def test_notification_is_in_the_language_of_the_texts(
+    hass: HomeAssistant, pushed: Pushed, days: Days, language: str
 ) -> None:
-    hass.config.language = "el"
     await begin(hass, days, (14, 17))
+    await hass.config.async_update(language=language)
     await hang(hass)
     await days.until(days.at("13:00"))
 
+    words = blueprint_words("bring_laundry_in")[spoken(language)]
     (sent,) = pushed.all
-    assert sent["title"] == "Μαζέψτε τα ρούχα"
-    assert sent["message"] == "Βροχή στις 14:00 · 80%"
+    assert sent["title"] == words["title"]
+    laundry = hass.states.get(LAUNDRY)
+    assert laundry is not None
+    assert sent["message"] == laundry.attributes["bring_in_summary"]
+    assert "14:00" in sent["message"]
+    assert "80" in sent["message"]
     (action,) = sent["data"]["actions"]
-    assert action == {"action": ACTION, "title": "Τα μάζεψα"}  # noqa: RUF001
+    assert action == {"action": ACTION, "title": words["done"]}

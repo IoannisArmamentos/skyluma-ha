@@ -199,7 +199,7 @@ the location's time zone, also across a change of the clocks.
 | `next_start`, `next_end`, `next_level` | The earliest suggested time. |
 | `forecast_until` | The end of the last forecast hour that was looked at. |
 | `not_checked` | Optional rules that could not be applied in some hour of the forecast: `condition`, `recent_rain`, `gusts`, `visibility`, `air_quality`, `daylight`. |
-| `text_language` | The language of the texts: `en` or `el`. |
+| `text_language` | The language of the texts, such as `en` or `de`. |
 
 ### The short line
 
@@ -327,4 +327,5 @@ actions:
 - **Fixed rules.** The limits and the one hour cannot be changed yet, and
   there is no feedback for this sensor. Protective clothing, experience and
   the motorcycle are not considered.
-- The texts are in English or Greek, by the language of Home Assistant itself.
+- The texts are in the language of Home Assistant itself, if it is
+  [one of SkyLuma's](card.md#language), otherwise in English.

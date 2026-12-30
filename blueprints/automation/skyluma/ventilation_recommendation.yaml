@@ -142,13 +142,112 @@ actions:
                     after: !input quiet_from
                     before: !input quiet_until
         sequence:
-          # The fixed words follow the language of the texts of SkyLuma. The
-          # place is named only when SkyLuma advises for more than one.
           - variables:
+              # The fixed words, by the language of the texts of SkyLuma.
+              words:
+                en:
+                  title: Ventilate now
+                  caution: Ventilate with caution
+                  outdoors: "Outdoors now:"
+                  advice: Ventilation is recommended now.
+                  too_cold: Too cold
+                el:
+                  title: Αερίστε τώρα
+                  caution: Αερίστε με προσοχή
+                  outdoors: "Συνθήκες έξω τώρα:"
+                  advice: Συστήνεται αερισμός τώρα.
+                  too_cold: Πολύ κρύο
+                de:
+                  title: Jetzt lüften
+                  caution: Mit Vorsicht lüften
+                  outdoors: "Jetzt draußen:"
+                  advice: Lüften wird jetzt empfohlen.
+                  too_cold: Zu kalt
+                es:
+                  title: Ventila ahora
+                  caution: Ventila con precaución
+                  outdoors: "En el exterior ahora:"
+                  advice: Se recomienda ventilar ahora.
+                  too_cold: Demasiado frío
+                fr:
+                  title: Aérez maintenant
+                  caution: Aérez avec prudence
+                  outdoors: "Conditions actuelles dehors :"
+                  advice: Il est recommandé d’aérer maintenant.
+                  too_cold: Trop froid
+                it:
+                  title: Arieggia adesso
+                  caution: Arieggia con cautela
+                  outdoors: "Condizioni attuali fuori:"
+                  advice: È consigliato arieggiare adesso.
+                  too_cold: Troppo freddo
+                pt:
+                  title: Ventile agora
+                  caution: Ventile com precaução
+                  outdoors: "No exterior agora:"
+                  advice: Recomenda-se ventilar agora.
+                  too_cold: Demasiado frio
+                nl:
+                  title: Nu ventileren
+                  caution: Voorzichtig ventileren
+                  outdoors: "Nu buiten:"
+                  advice: Ventileren wordt nu aangeraden.
+                  too_cold: Te koud
+                sv:
+                  title: Vädra nu
+                  caution: Vädra med försiktighet
+                  outdoors: "Förhållanden ute nu:"
+                  advice: Vädring rekommenderas nu.
+                  too_cold: För kallt
+                da:
+                  title: Luft ud nu
+                  caution: Luft ud med forsigtighed
+                  outdoors: "Forhold ude nu:"
+                  advice: Udluftning anbefales nu.
+                  too_cold: For koldt
+                nb:
+                  title: Luft ut nå
+                  caution: Luft ut med forsiktighet
+                  outdoors: "Ute nå:"
+                  advice: Lufting anbefales nå.
+                  too_cold: For kaldt
+                fi:
+                  title: Tuuleta nyt
+                  caution: Tuuleta harkiten
+                  outdoors: "Ulkona nyt:"
+                  advice: Tuuletusta suositellaan nyt.
+                  too_cold: Liian kylmää
+                pl:
+                  title: Przewietrz teraz
+                  caution: Wietrz ostrożnie
+                  outdoors: "Na zewnątrz teraz:"
+                  advice: Wietrzenie jest teraz zalecane.
+                  too_cold: Za zimno
+                ro:
+                  title: Aerisește acum
+                  caution: Aerisește cu prudență
+                  outdoors: "Afară, acum:"
+                  advice: Aerisirea este recomandată acum.
+                  too_cold: Prea frig
+                bg:
+                  title: Проветрете сега
+                  caution: Проветрявайте внимателно
+                  outdoors: "Навън сега:"
+                  advice: Сега се препоръчва проветряване.
+                  too_cold: Твърде студено
+                tr:
+                  title: Şimdi havalandırın
+                  caution: Dikkatle havalandırın
+                  outdoors: "Şu an dışarıda:"
+                  advice: Şu anda havalandırma öneriliyor.
+                  too_cold: Çok soğuk
+              said: >-
+                {{ words[state_attr(recommendation, 'text_language')]
+                | default(words.en) }}
+              # The place is named only when SkyLuma advises for more than one.
               several: >-
                 {{ integration_entities('skyluma') | map('device_id')
                 | reject('none') | unique | list | count > 1 }}
-              greek: "{{ state_attr(recommendation, 'text_language') == 'el' }}"
               place: >-
                 {{ device_attr(recommendation, 'name_by_user')
                 or (device_attr(recommendation, 'name') or '')
@@ -160,30 +259,24 @@ actions:
                 {% if outdoors
                 and device_id(outdoors) == device_id(recommendation)
                 and states(outdoors) in ['less_favourable', 'unfavourable'] %}
-                {{ [('Συνθήκες έξω τώρα: ' if greek else 'Outdoors now: ')
-                ~ state_translated(outdoors),
+                {{ [said.outdoors ~ ' ' ~ state_translated(outdoors),
                 state_attr(outdoors, 'summary')] | select | join(' · ') }}
                 {% endif %}
           - domain: mobile_app
             type: notify
             device_id: !input phone
             title: >-
-              {% if greek %}
-              {{- 'Αερίστε με προσοχή' if warning else 'Αερίστε τώρα' }}
-              {%- else %}
-              {{- 'Ventilate with caution' if warning else 'Ventilate now' }}
-              {%- endif %}
+              {{ said.caution if warning else said.title }}
               {{- ' · ' ~ place if several }}
             message: >-
               {{ warning ~ '\n' if warning }}
               {{- state_attr(recommendation, 'summary')
               or state_attr(recommendation, 'explanation')
-              or ('Συστήνεται αερισμός τώρα.' if greek
-              else 'Ventilation is recommended now.') }}
+              or said.advice }}
             data:
               tag: "{{ tag }}"
               actions: >-
-                {{ [{'action': too_cold_action, 'title': 'Πολύ κρύο' if greek else 'Too cold'}]
+                {{ [{'action': too_cold_action, 'title': said.too_cold}]
                 if is_state(feedback, 'active') else [] }}
       - conditions:
           - condition: trigger
