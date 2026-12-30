@@ -130,6 +130,8 @@ the location's time zone, also across a change of the clocks.
 | `minimum_hours` | How long a time has to last: 4. |
 | `best_start`, `best_end`, `best_level` | The suggested time ranked first. A start in the past means it is under way. |
 | `next_start`, `next_end`, `next_level` | The earliest time that is long enough, also when three better ones follow it. Often the same as the best one. |
+| `bring_in_before` | When the first forecast hour begins that would spoil laundry outside: one that is unfavourable because of rain, a thunderstorm, freezing rain or drizzle, snow, sleet, a tornado or volcanic ash. The present hour counts too. Darkness, humid air and frost do not count: they only keep laundry from drying. Empty when the forecast has no such hour, or without a forecast. |
+| `bring_in_summary` | The same in one line, such as "Rain at 14:00 · 80%". Empty when `bring_in_before` is. Not stored in the history. |
 | `forecast_until` | The end of the last forecast hour that was looked at. |
 | `not_checked` | Optional rules that could not be applied in some hour: `condition`, `gusts`, `dew_point`, `solar_radiation`, `daylight`. |
 
@@ -216,9 +218,14 @@ To be told ahead, once a day, use the
 that names when to start today or tomorrow, also for a time of exactly four
 hours. There is nothing to write.
 
-A message to take the laundry in, using a helper
-`input_boolean.laundry_outside` that you switch on yourself. It fires when the
-**present hour** turns from favourable or less favourable to unfavourable, for
+To be warned **before** rain reaches laundry that hangs outside, use the
+[blueprint for it](notifications.md#bring-the-laundry-in). There is nothing to
+write either.
+
+The next automation is for laundry that should come in as soon as it dries no
+more, not only before rain. It uses the same helper
+`input_boolean.laundry_outside`, which you switch on yourself, and fires when
+the **present hour** turns from favourable or less favourable to unfavourable, for
 whatever reason: rain, but also darkness, very humid air or frost. It is no
 advance warning: it comes when the forecast hour with the obstacle begins, or
 when a new forecast puts one into the present hour. `from` keeps it silent

@@ -475,6 +475,12 @@
           "tomorrow_summary": {
             "name": "Tomorrow"
           },
+          "bring_in_before": {
+            "name": "Bring in before"
+          },
+          "bring_in_summary": {
+            "name": "Bring in because of"
+          },
           "reasons": {
             "name": "Reasons"
           },

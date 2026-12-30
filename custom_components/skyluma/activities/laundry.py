@@ -39,6 +39,7 @@ from .plan import (
     Finding,
     HourVerdict,
     Level,
+    Plan,
     is_dry,
     level_of,
     plan_windows,
@@ -77,6 +78,11 @@ _LESS_FAVOURABLE_TYPES: Final = {
     types.SMOKE: "smoke",
     types.DUST: "dust",
 }
+# What spoils laundry that hangs outside. Darkness, frost and humid air only
+# keep it from drying.
+_SPOILS_LAUNDRY: Final = frozenset(
+    {"rain", *_UNFAVOURABLE_TYPES.values()},
+)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -84,6 +90,19 @@ class LaundryPlan(ActivityPlan):
     """What the forecast in use says about drying laundry outside."""
 
     minimum: timedelta = MINIMUM
+
+
+def first_to_spoil(plan: Plan | None) -> tuple[HourVerdict, Finding] | None:
+    """Return the first hour, the present one included, that spoils laundry outside.
+
+    With the gravest reason in that hour. None when the forecast holds no such
+    hour, and without a forecast.
+    """
+    for hour in () if plan is None else plan.hours:
+        for finding in hour.findings:
+            if finding.level is Level.UNFAVOURABLE and finding.kind in _SPOILS_LAUNDRY:
+                return hour, finding
+    return None
 
 
 def rate_hour(  # noqa: PLR0912, PLR0915 - one rule after the other

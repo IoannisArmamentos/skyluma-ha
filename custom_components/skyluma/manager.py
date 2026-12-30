@@ -45,9 +45,11 @@ from .activities import (
     Precipitation,
     Units,
     VentilationPlan,
+    bring_laundry_in,
     explain_laundry,
     explain_motorcycle,
     explain_ventilation,
+    first_to_spoil,
     laundry_on,
     motorcycle_on,
     plan_laundry,
@@ -294,6 +296,17 @@ class SkyLumaContext:
     def laundry_days(self) -> dict[str, str | None]:
         """Return when to hang laundry out today and tomorrow, for a message."""
         return self._days_in_words(laundry_on, self.laundry, LAUNDRY_PHRASES)
+
+    @property
+    def laundry_outside(self) -> dict[str, datetime | str | None]:
+        """Return from when the forecast spoils laundry outside, and by what."""
+        found = first_to_spoil(self.laundry.plan)
+        return {
+            "bring_in_before": None if found is None else found[0].time,
+            "bring_in_summary": self._activity_in_words(
+                bring_laundry_in, self.laundry, LAUNDRY_PHRASES
+            ),
+        }
 
     @property
     def motorcycle_days(self) -> dict[str, str | None]:

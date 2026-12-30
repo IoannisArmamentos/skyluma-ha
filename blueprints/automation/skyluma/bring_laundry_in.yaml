@@ -1,0 +1,158 @@
+blueprint:
+  name: SkyLuma bring the laundry in
+  description: >-
+    Sends a notification to a phone before rain, snow or a storm reaches
+    laundry that hangs outside. You say that it does with a toggle, which the
+    "It's in" button of the notification turns off again. While the toggle is
+    off nothing is sent. Needs SkyLuma 0.5.0 or newer.
+  domain: automation
+  author: SkyLuma
+  homeassistant:
+    min_version: 2026.12.0
+  input:
+    laundry:
+      name: Laundry drying
+      description: The "Laundry drying" sensor of the location.
+      selector:
+        entity:
+          filter:
+            - integration: skyluma
+              domain: sensor
+              device_class: enum
+    outside:
+      name: Laundry is outside
+      description: >-
+        A toggle helper that you turn on when you hang laundry out. To make
+        one, open Settings, Devices & services, Helpers.
+      selector:
+        entity:
+          filter:
+            - domain: input_boolean
+    phone:
+      name: Phone
+      description: The device with the Home Assistant app that gets the notification.
+      selector:
+        device:
+          filter:
+            - integration: mobile_app
+    ahead:
+      name: How long before
+      description: >-
+        The notification is sent this long before the forecast hour in which
+        it begins, or as soon as a new forecast says so.
+      default: 60
+      selector:
+        number:
+          min: 15
+          max: 240
+          step: 15
+          unit_of_measurement: min
+
+mode: queued
+max: 10
+
+trigger_variables:
+  laundry: !input laundry
+  outside: !input outside
+  ahead: !input ahead
+
+variables:
+  laundry: !input laundry
+  outside: !input outside
+  ahead: !input ahead
+  tag: "skyluma_laundry_{{ outside }}"
+  brought_in_action: "SKYLUMA_LAUNDRY_IN_{{ outside }}"
+
+triggers:
+  - trigger: template
+    value_template: >-
+      {% set before = state_attr(laundry, 'bring_in_before') %}
+      {{ is_state(outside, 'on') and before is not none
+      and as_datetime(before) - now() <= timedelta(minutes=ahead) }}
+    id: due
+  # What became due while Home Assistant was not running.
+  - trigger: homeassistant
+    event: start
+    id: due
+  - trigger: state
+    entity_id: !input outside
+    from: "on"
+    to: "off"
+    id: brought_in
+  - trigger: event
+    event_type: mobile_app_notification_action
+    id: tapped
+
+# Here and not among the actions, because only a run that passes them counts
+# as the last one, and that is how a repetition is known.
+conditions:
+  - or:
+      - and:
+          - condition: trigger
+            id: due
+          - condition: template
+            value_template: >-
+              {% set before = state_attr(laundry, 'bring_in_before') %}
+              {{ is_state(outside, 'on') and before is not none
+              and as_datetime(before) - now() <= timedelta(minutes=ahead) }}
+          # Once in four hours for the same laundry, so that neither a
+          # forecast that wavers nor the next shower repeats it. Laundry hung
+          # out since the last run is other laundry. A restart makes the
+          # toggle look new too, so it can repeat a warning: better than to
+          # miss one.
+          - condition: template
+            value_template: >-
+              {% set last = this.attributes.last_triggered %}
+              {% set toggle = states[outside] %}
+              {{ last is none or now() - last >= timedelta(hours=4)
+              or toggle.last_changed > last }}
+      - condition: trigger
+        id: brought_in
+      - and:
+          - condition: trigger
+            id: tapped
+          - condition: template
+            value_template: "{{ trigger.event.data.action == brought_in_action }}"
+
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: brought_in
+        sequence:
+          - domain: mobile_app
+            type: notify
+            device_id: !input phone
+            message: clear_notification
+            data:
+              tag: "{{ tag }}"
+      - conditions:
+          - condition: trigger
+            id: tapped
+        sequence:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: !input outside
+    default:
+      # The place is named only when SkyLuma has more than one.
+      - variables:
+          several: >-
+            {{ integration_entities('skyluma') | map('device_id')
+            | reject('none') | unique | list | count > 1 }}
+          place: >-
+            {{ device_attr(laundry, 'name_by_user')
+            or (device_attr(laundry, 'name') or '')
+            | replace('SkyLuma ', '', 1) }}
+      - domain: mobile_app
+        type: notify
+        device_id: !input phone
+        title: "Bring the laundry in{{ ' · ' ~ place if several }}"
+        # Without a reason only when it is run by hand.
+        message: >-
+          {{ state_attr(laundry, 'bring_in_summary')
+          or 'Only a test: no rain is forecast.' }}
+        data:
+          tag: "{{ tag }}"
+          actions:
+            - action: "{{ brought_in_action }}"
+              title: "It's in"

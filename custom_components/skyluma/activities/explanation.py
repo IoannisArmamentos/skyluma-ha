@@ -668,6 +668,21 @@ class Explainer:
             return reason
         return self._say("brief", reason=reason, detail=detail)
 
+    def ahead(self, hour: HourVerdict, finding: Finding) -> str:
+        """Return one reason with its hour, the day if not today, and its value."""
+        reason, time = self._brief_name(finding), self._clock(hour.time)
+        day = self._day(hour.time)
+        if hour.time <= self._now:
+            said = self._say("brief_this_hour", reason=reason)
+        elif day == self._say("today"):
+            said = self._say("brief_at", reason=reason, time=time)
+        else:
+            when = self._say("brief_good_day", day=day, time=time)
+            when = when[:1].upper() + when[1:]
+            said = self._say("brief", reason=reason, detail=when)
+        value = self._brief_value(finding)
+        return said if value is None else self._say("brief", reason=said, detail=value)
+
     def explain(self, plan: Plan | None) -> str:
         """Return the plan in sentences."""
         return self._say("no_forecast") if plan is None else self.text(plan)
@@ -801,6 +816,20 @@ def summarize_laundry(
 ) -> str:
     """Return the main reason and when to start, for one line under the advice."""
     return Explainer(laundry, now, phrases, units or Units()).summarize(laundry.plan)
+
+
+def bring_laundry_in(
+    laundry: LaundryPlan,
+    *,
+    now: datetime,
+    phrases: Mapping[str, str] = ENGLISH,
+    units: Units | None = None,
+) -> str | None:
+    """Return what spoils laundry outside next and when, None if nothing does."""
+    found = rules.first_to_spoil(laundry.plan)
+    if found is None:
+        return None
+    return Explainer(laundry, now, phrases, units or Units()).ahead(*found)
 
 
 def laundry_on(

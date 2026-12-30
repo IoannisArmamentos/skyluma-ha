@@ -232,7 +232,8 @@ notice under **Settings → Repairs** says what to do.
 - [Notifications](docs/notifications.md): a blueprint that sends the
   recommendation to your phone in a few words, with a **Too cold** button while the minimum
   temperature can still rise; another that sends the good times for laundry and
-  riding once a day; and triggers for
+  riding once a day; a third that warns you before rain reaches laundry that hangs
+  outside; and triggers for
   other values such as poor air or much pollen. The **Pollen level** sensor
   is disabled at first: enable it before you build an automation on it.
 
