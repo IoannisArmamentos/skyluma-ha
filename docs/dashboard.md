@@ -90,9 +90,10 @@ the main view into it and add the details view.
 
 An update of the integration does not change your views. Until you change them they go
 on saying **Ventilate now** in green also in a thunderstorm. Replace the YAML of both views
-with that below, or, if you changed yours, copy from the main view the tile
-**Ventilate briefly**, as **Ventilate now** is called today, with its second condition, the tile **Ventilate with caution** and
-the two tiles **Outdoors now**, and from the details the card that begins with
+with that below. If you changed yours, copy these cards instead: from the main view the
+tile **Ventilate briefly** (called **Ventilate now** in older copies), the tile
+**Ventilate with caution** and the two tiles **Outdoors now**, each with all its
+conditions, and from the details the card that begins with
 `{% set c = 'sensor.skyluma_home_ventilation_conditions' %}`. This needs SkyLuma 0.5.0 or
 newer, which has the **Ventilation conditions** sensor.
 
