@@ -1,0 +1,22 @@
+name: Feature request
+description: Suggest something SkyLuma should do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What would you like to achieve?
+      description: The situation at home matters more than a finished solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could SkyLuma help?
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: What do you do today?
+      description: Optional. Another integration, an automation or a workaround.

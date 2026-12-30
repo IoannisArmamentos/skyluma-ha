@@ -3,14 +3,14 @@
     "step": {
       "user": {
         "title": "Woher sollen die Daten kommen?",
-        "description": "SkyLuma zeigt Wetter und Luftqualität draußen für einen Standort an und kann dir sagen, wann du lüften solltest. Beide Quellen liefern dieselben Entitäten, und die Vorhersage stammt in beiden Fällen von Open-Meteo. Du kannst die Quelle später mit **Neu konfigurieren** ändern; sonst ändert sich dabei nichts.",
+        "description": "SkyLuma zeigt Wetter und Luftqualität draußen für einen Standort an und kann dir sagen, wann du lüften solltest. Beide Quellen liefern dieselben Entitäten. Die Luftqualität stammt immer von Open-Meteo, das Wetter ebenfalls, es sei denn, ein SkyLuma-Server verwendet dafür OpenWeather. Du kannst die Quelle später mit **Neu konfigurieren** ändern; sonst ändert sich dabei nichts.",
         "menu_options": {
           "open_meteo": "Open-Meteo Direct",
           "skyluma": "SkyLuma Server"
         },
         "menu_option_descriptions": {
           "open_meteo": "Home Assistant fragt Open-Meteo selbst ab. Ein SkyLuma-Server ist nicht beteiligt. Open-Meteo sieht deine Netzwerkadresse und den gerundeten Standort.",
-          "skyluma": "Ein SkyLuma-Server fragt Open-Meteo für dich ab und gibt die Antworten weiter. Der Server sieht deine Netzwerkadresse und den gerundeten Standort; Open-Meteo sieht nur den Server."
+          "skyluma": "Ein SkyLuma-Server fragt die Wetterdienste für dich ab und gibt die Antworten weiter. Der Server sieht deine Netzwerkadresse und den gerundeten Standort; die Wetterdienste sehen nur den Server."
         }
       },
       "open_meteo": {
@@ -70,7 +70,7 @@
         },
         "menu_option_descriptions": {
           "reconfigure_open_meteo": "Home Assistant fragt Open-Meteo selbst ab. Ein SkyLuma-Server ist nicht beteiligt. Open-Meteo sieht deine Netzwerkadresse und den gerundeten Standort.",
-          "reconfigure_skyluma": "Ein SkyLuma-Server fragt Open-Meteo für dich ab und gibt die Antworten weiter. Der Server sieht deine Netzwerkadresse und den gerundeten Standort; Open-Meteo sieht nur den Server."
+          "reconfigure_skyluma": "Ein SkyLuma-Server fragt die Wetterdienste für dich ab und gibt die Antworten weiter. Der Server sieht deine Netzwerkadresse und den gerundeten Standort; die Wetterdienste sehen nur den Server."
         }
       },
       "reconfigure_open_meteo": {
@@ -132,7 +132,7 @@
         },
         "data_description": {
           "indoor_pm25": "Ein Messwert gilt nach seiner letzten Meldung zwei Stunden lang, auch bei Temperatur und Luftfeuchtigkeit. Wenn du diesen Sensor auswählst, gibt es keine Empfehlung, solange er nicht verfügbar ist, auch nicht wegen der Luftfeuchtigkeit.",
-          "indoor_temperature": "Wird mit der Hitze draußen verglichen. Ab 35 °C (95 °F) draußen kann nur ein Messwert aus den letzten 15 Minuten das Lüften erlauben. Zusammen mit der Luftfeuchtigkeit ergibt sich auch, wie viel Feuchtigkeit die Innenluft enthält.",
+          "indoor_temperature": "Wird mit der Hitze draußen verglichen. Ab 35 °C (95 °F) draußen kann eine Lüftungsempfehlung nur mit einem Messwert aus den letzten 15 Minuten beginnen. Zusammen mit der Luftfeuchtigkeit ergibt sich auch, wie viel Feuchtigkeit die Innenluft enthält.",
           "indoor_humidity": "Nur zur Ergänzung, sofern du nicht unten bei den Grenzwerten „Feuchtegrenzwert innen“ festlegst. Dafür ist auch die Innentemperatur nötig.",
           "indoor_pressure": "Wird noch nicht verwendet. Der Messwert erscheint nur in den heruntergeladenen Diagnosedaten."
         },

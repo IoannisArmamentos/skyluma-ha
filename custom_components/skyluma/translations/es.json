@@ -3,14 +3,14 @@
     "step": {
       "user": {
         "title": "¿De dónde deben venir los datos?",
-        "description": "SkyLuma muestra el tiempo y la calidad del aire exterior de una ubicación y puede decirte cuándo ventilar. Ambas fuentes ofrecen las mismas entidades y, en los dos casos, el pronóstico es de Open-Meteo. Puedes cambiar la fuente más adelante con **Reconfigurar**; no cambia nada más.",
+        "description": "SkyLuma muestra el tiempo y la calidad del aire exterior de una ubicación y puede decirte cuándo ventilar. Ambas fuentes ofrecen las mismas entidades. La calidad del aire procede siempre de Open-Meteo, y el tiempo también, salvo que un servidor de SkyLuma use OpenWeather para ello. Puedes cambiar la fuente más adelante con **Reconfigurar**; no cambia nada más.",
         "menu_options": {
           "open_meteo": "Open-Meteo Direct",
           "skyluma": "SkyLuma Server"
         },
         "menu_option_descriptions": {
           "open_meteo": "Home Assistant consulta directamente a Open-Meteo. No interviene ningún servidor de SkyLuma. Open-Meteo ve tu dirección de red y la ubicación redondeada.",
-          "skyluma": "Un servidor de SkyLuma consulta a Open-Meteo por ti y te transmite las respuestas. El servidor ve tu dirección de red y la ubicación redondeada; Open-Meteo solo ve el servidor."
+          "skyluma": "Un servidor de SkyLuma consulta a los proveedores meteorológicos por ti y te transmite las respuestas. El servidor ve tu dirección de red y la ubicación redondeada; los proveedores solo ven el servidor."
         }
       },
       "open_meteo": {
@@ -70,7 +70,7 @@
         },
         "menu_option_descriptions": {
           "reconfigure_open_meteo": "Home Assistant consulta directamente a Open-Meteo. No interviene ningún servidor de SkyLuma. Open-Meteo ve tu dirección de red y la ubicación redondeada.",
-          "reconfigure_skyluma": "Un servidor de SkyLuma consulta a Open-Meteo por ti y te transmite las respuestas. El servidor ve tu dirección de red y la ubicación redondeada; Open-Meteo solo ve el servidor."
+          "reconfigure_skyluma": "Un servidor de SkyLuma consulta a los proveedores meteorológicos por ti y te transmite las respuestas. El servidor ve tu dirección de red y la ubicación redondeada; los proveedores solo ven el servidor."
         }
       },
       "reconfigure_open_meteo": {
@@ -132,7 +132,7 @@
         },
         "data_description": {
           "indoor_pm25": "Una lectura es válida durante dos horas desde la última vez que el sensor la comunicó, también las de temperatura y humedad. Si seleccionas este sensor, no habrá recomendación mientras no esté disponible, ni siquiera por la humedad.",
-          "indoor_temperature": "Se compara con el calor exterior. A partir de 35 °C (95 °F) en el exterior, solo una lectura de los últimos 15 minutos puede permitir ventilar. Junto con la humedad, también indica cuánta humedad contiene el aire interior.",
+          "indoor_temperature": "Se compara con el calor exterior. A partir de 35 °C (95 °F) en el exterior, una recomendación de ventilación solo puede comenzar con una lectura de los últimos 15 minutos. Junto con la humedad, también indica cuánta humedad contiene el aire interior.",
           "indoor_humidity": "Solo da contexto, salvo que definas «Límite de humedad interior» en los límites de abajo. Para eso también se necesita la temperatura interior.",
           "indoor_pressure": "Aún no se usa. Su lectura solo aparece en la descarga de diagnósticos."
         },

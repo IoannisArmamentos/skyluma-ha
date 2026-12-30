@@ -1423,6 +1423,9 @@ const LICENCE = link("https://creativecommons.org/licenses/by/4.0/", "CC BY 4.0"
 const OPEN_WEATHER = link("https://openweathermap.org/", "OpenWeather");
 const ODBL = link("https://opendatacommons.org/licenses/odbl/", "ODbL");
 const CAMS = link("https://atmosphere.copernicus.eu/", "Copernicus CAMS");
+/** OpenWeather's logo, unread because its name is beside it. */
+const openWeatherLogo = (dark, attributes = "") =>
+  `<img ${attributes}src="/skyluma_card/openweather-logo${dark ? "-negative" : ""}.png" width="91" height="40" alt="">`;
 
 /**
  * Each source, its licence and that the data was changed, each said once.
@@ -1444,9 +1447,7 @@ function renderCredits({ air, weather, dark }) {
     if (air) said.push(fill(TEXT.airFromBy, { source: CAMS, by: OPEN_METEO, licence: LICENCE }));
   }
   if (!said.length) return "";
-  const logo = openWeather
-    ? `<img class="logo" src="/skyluma_card/openweather-logo${dark ? "-negative" : ""}.png" width="91" height="40" alt="">`
-    : "";
+  const logo = openWeather ? openWeatherLogo(dark, 'class="logo" ') : "";
   return `<div class="credits">${logo}${said.map((one) => `<span class="part">${one}\u00a0·</span>`).join(" ")} <span class="part">${TEXT.adapted}</span></div>`;
 }
 
@@ -1622,16 +1623,19 @@ function adviceCard(deviceId, config) {
  * Each source is the entities that show it, of which the first with a value is
  * asked, and `unless` the advice that may name it, as describeCredits() does:
  * ventilation while it has a value from it, the others while they have an
- * attribution. One that is missing must be `none`: Home Assistant renders
+ * attribution. The weather counts as shown until it is unavailable, because its
+ * card has values also while the condition is unknown. One that is missing must be `none`: Home Assistant renders
  * strictly, and an undefined one would take the whole text with it. Without
  * anything to credit it is empty, and `text_only` leaves no box around that.
  * `show_empty: false` must not be used: it takes the empty card off the page,
  * where it no longer follows its template, so the credit would never return.
+ *
+ * Each provider asks for a link and its licence, OpenWeather for its logo too.
  */
-function creditCard(sources) {
-  const said = sources.map(({ entities, unless = [] }) => {
+function creditCard(sources, dark) {
+  const said = sources.map(({ entities, unless = [], shown = "select('has_value')" }) => {
     const ids = entities.map((id) => `'${id}'`).join(", ");
-    const credit = `[${ids}] | select('has_value') | map('state_attr', 'attribution') | list | first | default(none)`;
+    const credit = `[${ids}] | ${shown} | map('state_attr', 'attribution') | list | first | default(none)`;
     const silent = unless.map(({ entity, key }) =>
       key
         ? `state_attr('${entity}', '${key}') is none and state_attr('${entity}', '${key}_status') != 'stale'`
@@ -1642,7 +1646,9 @@ function creditCard(sources) {
   const content =
     `{% set said = [${said.join(", ")}] | select | unique | join(' ') %}{{ said }}` +
     "{% if 'Open-Meteo' in said %} [Open-Meteo](https://open-meteo.com/) · " +
-    "[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/){% endif %}";
+    "[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/){% endif %}" +
+    "{% if 'OpenWeather' in said %}{{ ' ·' if 'Open-Meteo' in said }} [OpenWeather](https://openweathermap.org/) · " +
+    `[ODbL](https://opendatacommons.org/licenses/odbl/)\n\n${openWeatherLogo(dark)}{% endif %}`;
   return { ...note(content), text_only: true };
 }
 
@@ -1669,8 +1675,23 @@ function buildUncertain(hass, deviceId, config) {
   return grid([Object.keys(ADVICE).some((role) => roles[role] && isWanted(config, role)) ? card : note(TEXT.notYet)]);
 }
 
+const isDark = (hass) => Boolean(hass.themes?.darkMode);
+
+/**
+ * Whether the credit beside a weather card shows OpenWeather's logo now, by the
+ * same conditions as the template of creditCard().
+ */
+export function showsLogo(hass, { weather, unless }) {
+  const state = hass.states?.[weather];
+  if (!state || state.state === "unavailable" || !state.attributes?.attribution?.includes("OpenWeather")) return false;
+  return unless.every(({ entity, key }) => {
+    const values = hass.states[entity]?.attributes ?? {};
+    return (values[key] ?? null) === null && values[`${key}_status`] !== "stale";
+  });
+}
+
 /** The sections of one location: the advice, then the weather and the air. */
-function buildLocation(hass, deviceId, config) {
+function buildLocation(hass, deviceId, config, page) {
   const own = ownEntities(hass).filter((entry) => entry.device_id === deviceId);
   const seen = own.filter((entry) => !isDenied(hass, entry.entity_id));
   const roles = Object.fromEntries(seen.map((entry) => [entry.translation_key, entry.entity_id]));
@@ -1707,7 +1728,9 @@ function buildLocation(hass, deviceId, config) {
   const sources = [];
   // Laundry and riding are without an attribution only while there is no weather.
   if (weather && !shows("laundry_drying") && !riding) {
-    sources.push({ entities: [weather], unless: ventilation("outdoor_temperature") });
+    const unless = ventilation("outdoor_temperature");
+    sources.push({ entities: [weather], unless, shown: "reject('is_state', 'unavailable')" });
+    page.credited.push({ weather, unless });
   }
   // Riding needs the weather too, and without it names no source of the air either.
   if (air.length) {
@@ -1716,7 +1739,7 @@ function buildLocation(hass, deviceId, config) {
   }
   if (sources.length) {
     (air.length ? airCards : weatherCards).push({
-      ...creditCard(sources),
+      ...creditCard(sources, page.dark),
       // With a result riding has an attribution, so there is nothing to ask.
       ...(riding ? { visibility: [{ condition: "state", entity: riding, state: ["unknown", "unavailable"] }] } : {}),
     });
@@ -1750,8 +1773,10 @@ function buildLocation(hass, deviceId, config) {
  * All locations are on one view. Home Assistant keeps an open view by its
  * position: with a view for each, one that is removed would leave the next
  * location in its place.
+ *
+ * `page` says for which theme it is, and is told where the weather is credited.
  */
-export function buildDashboard(hass, config) {
+export function buildDashboard(hass, config, page = { dark: isDark(hass), credited: [] }) {
   speak(hass);
   checkConfig(config);
   const view = (sections) => ({
@@ -1765,7 +1790,7 @@ export function buildDashboard(hass, config) {
     .map((deviceId) =>
       isUncertain(hass, deviceId)
         ? { uncertain: buildUncertain(hass, deviceId, config) }
-        : { deviceId, sections: buildLocation(hass, deviceId, config) },
+        : { deviceId, sections: buildLocation(hass, deviceId, config, page) },
     )
     .filter(({ uncertain, sections }) => uncertain || sections.length);
   if (isStarted(hass)) {
@@ -2133,21 +2158,33 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
     static configRequired = true;
 
     static async generate(config, hass) {
-      const dashboard = buildDashboard(hass, config);
-      generated.set(config, JSON.stringify(dashboard));
+      const page = { dark: isDark(hass), credited: [] };
+      const dashboard = buildDashboard(hass, config, page);
+      generated.set(config, { ...page, text: JSON.stringify(dashboard), logoRefreshRequested: false });
       return dashboard;
     }
 
     /**
      * Only when the dashboard would be another one, because drawing it anew
      * closes what was opened. The registries change for every integration.
+     *
+     * The logo in a credit is that of the theme. Another theme matters only
+     * while a logo is shown, which can also begin later, with other weather. It
+     * may have changed while the page was loading, so `before` is not asked. It is
+     * said once per dashboard: Home Assistant begins to wait again each time.
      */
     static shouldRegenerate(config, before, now) {
       // This file came later than Home Assistant waits for it: it shows an
       // error, which this replaces.
-      if (!generated.has(config)) return true;
+      const last = generated.get(config);
+      if (!last) return true;
+      const hasWrongLogo = isDark(now) !== last.dark && last.credited.some((one) => showsLogo(now, one));
+      if (hasWrongLogo && !last.logoRefreshRequested) {
+        last.logoRefreshRequested = true;
+        return true;
+      }
       if (["entities", "devices", "language"].every((one) => before[one] === now[one])) return false;
-      return JSON.stringify(buildDashboard(now, config)) !== generated.get(config);
+      return JSON.stringify(buildDashboard(now, config, { dark: last.dark, credited: [] })) !== last.text;
     }
 
     static getConfigElement() {

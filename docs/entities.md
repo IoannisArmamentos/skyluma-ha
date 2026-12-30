@@ -119,7 +119,7 @@ Enabled on a new location:
 | --- | --- | --- |
 | Apparent temperature | What the temperature feels like, in your unit | |
 | Precipitation probability | Chance of precipitation in the present hour, % | |
-| European AQI | European Air Quality Index, a number without a unit | `category`: `good`, `fair`, `moderate`, `poor`, `very_poor`, `extremely_poor`; `main_pollutant`, when one pollutant clearly leads |
+| European AQI | European Air Quality Index, a number without a unit | `category`: `good`, `fair`, `moderate`, `poor`, `very_poor`, `extremely_poor`; `main_pollutant`, when one pollutant clearly leads: `pm2_5`, `pm10`, `nitrogen_dioxide`, `ozone`, `sulphur_dioxide` |
 | UV index | UV index with clouds | `category`: `low`, `moderate`, `high`, `very_high`, `extreme` |
 
 Disabled until you enable them (**Settings → Devices & services → SkyLuma →
@@ -127,7 +127,7 @@ the location's device → the line that counts the disabled entities**):
 
 | Sensor | Value |
 | --- | --- |
-| US AQI | United States Air Quality Index, with `category` |
+| US AQI | United States Air Quality Index; `category`: `good`, `moderate`, `unhealthy_for_sensitive_groups`, `unhealthy`, `very_unhealthy`, `hazardous` |
 | Nitrogen dioxide, Ozone, Sulphur dioxide, Carbon monoxide, Dust | Concentration near the ground, μg/m³ |
 | UV index clear sky | UV index if the sky were clear |
 | Dew point, Visibility | At the start of the present hour |
@@ -214,7 +214,7 @@ other works. The diagnostic entities keep the following apart:
 
 | Question | Where to look |
 | --- | --- |
-| Is anything wrong at all? | **Service status**: *Working*, *Partly working* or *No usable data*. Its `problems` attribute names what is wrong. |
+| Is anything wrong at all? | **Service status**: *Working*, *Partly working* or *No usable data*. Its `problems` attribute names what is wrong: `weather_request_failed` or `air_quality_request_failed` after a failed request, and `weather_data_…` or `air_quality_data_…` with `stale`, `missing` or `invalid` while the outdoor temperature or PM2.5 cannot be used. |
 | Did the last request succeed? | **Weather connection** and **Air quality connection**. They change only when a request is made: an endpoint that is waiting for its next regular request stays as it was. |
 | When did an answer last arrive? | **Weather last update** and **Air quality last update**, as a time. |
 | Is an earlier answer in use after a failure? | Attribute `using_cached_data` of the connection sensor. |

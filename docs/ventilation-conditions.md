@@ -79,8 +79,8 @@ shows them as a warning in the recommendation itself, and the
 sensor in its automation. The state of the recommendation does not change.
 
 On the [SkyLuma card](card.md) the conditions stand in place of the recommendation
-while no indoor sensor is selected. With one, the times are in the details of the
-recommendation.
+while the indoor sensors that a recommendation needs are not selected. With them, the
+times are in the details of the recommendation.
 
 ## When data is missing
 

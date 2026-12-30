@@ -3,14 +3,14 @@
     "step": {
       "user": {
         "title": "Where should the data come from?",
-        "description": "SkyLuma shows outdoor weather and air quality for a location and can tell you when to ventilate. Both sources give the same entities, and the forecast is Open-Meteo's either way. You can change the source later with **Reconfigure**; nothing else changes then.",
+        "description": "SkyLuma shows outdoor weather and air quality for a location and can tell you when to ventilate. Both sources give the same entities. Air quality always comes from Open-Meteo. So does the weather, unless a SkyLuma server uses OpenWeather for it. You can change the source later with **Reconfigure**; nothing else changes then.",
         "menu_options": {
           "open_meteo": "Open-Meteo Direct",
           "skyluma": "SkyLuma Server"
         },
         "menu_option_descriptions": {
           "open_meteo": "Home Assistant asks Open-Meteo itself. No SkyLuma server is involved. Open-Meteo sees your network address and the rounded location.",
-          "skyluma": "A SkyLuma server asks Open-Meteo for you and passes the answers on. The server sees your network address and the rounded location; Open-Meteo sees only the server."
+          "skyluma": "A SkyLuma server asks the weather providers for you and passes the answers on. The server sees your network address and the rounded location; the providers see only the server."
         }
       },
       "open_meteo": {
@@ -70,7 +70,7 @@
         },
         "menu_option_descriptions": {
           "reconfigure_open_meteo": "Home Assistant asks Open-Meteo itself. No SkyLuma server is involved. Open-Meteo sees your network address and the rounded location.",
-          "reconfigure_skyluma": "A SkyLuma server asks Open-Meteo for you and passes the answers on. The server sees your network address and the rounded location; Open-Meteo sees only the server."
+          "reconfigure_skyluma": "A SkyLuma server asks the weather providers for you and passes the answers on. The server sees your network address and the rounded location; the providers see only the server."
         }
       },
       "reconfigure_open_meteo": {
@@ -132,7 +132,7 @@
         },
         "data_description": {
           "indoor_pm25": "A reading counts for two hours after its last report, for temperature and humidity too. If you select this sensor, there is no recommendation while it is unavailable, not even because of humidity.",
-          "indoor_temperature": "Compared with the heat outside. From 35 °C (95 °F) outside on, only a reading from the last 15 minutes can allow ventilating. With humidity it also gives how much moisture the indoor air holds.",
+          "indoor_temperature": "Compared with the heat outside. From 35 °C (95 °F) outside on, a recommendation can begin only with a reading from the last 15 minutes. With humidity it also gives how much moisture the indoor air holds.",
           "indoor_humidity": "Context only, unless you set \"Indoor humidity limit\" under the limits below. That also needs the indoor temperature.",
           "indoor_pressure": "Not used yet. Its reading appears only in the diagnostics download."
         },

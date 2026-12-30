@@ -3,14 +3,14 @@
     "step": {
       "user": {
         "title": "Skąd mają pochodzić dane?",
-        "description": "SkyLuma pokazuje pogodę i jakość powietrza na zewnątrz dla wybranej lokalizacji i może podpowiadać, kiedy wietrzyć. Oba źródła dają te same encje, a prognoza w obu przypadkach pochodzi z Open-Meteo. Źródło możesz później zmienić, wybierając **Rekonfiguracja**; nic innego się wtedy nie zmieni.",
+        "description": "SkyLuma pokazuje pogodę i jakość powietrza na zewnątrz dla wybranej lokalizacji i może podpowiadać, kiedy wietrzyć. Oba źródła dają te same encje. Dane o jakości powietrza zawsze pochodzą z Open-Meteo, pogoda również, chyba że serwer SkyLuma korzysta w tym celu z OpenWeather. Źródło możesz później zmienić, wybierając **Rekonfiguracja**; nic innego się wtedy nie zmieni.",
         "menu_options": {
           "open_meteo": "Open-Meteo Direct",
           "skyluma": "SkyLuma Server"
         },
         "menu_option_descriptions": {
           "open_meteo": "Home Assistant sam pyta Open-Meteo. Żaden serwer SkyLuma nie bierze w tym udziału. Open-Meteo widzi twój adres sieciowy i zaokrąglone położenie.",
-          "skyluma": "Serwer SkyLuma pyta Open-Meteo za ciebie i przekazuje odpowiedzi. Serwer widzi twój adres sieciowy i zaokrąglone położenie; Open-Meteo widzi tylko serwer."
+          "skyluma": "Serwer SkyLuma pyta dostawców pogody za ciebie i przekazuje odpowiedzi. Serwer widzi twój adres sieciowy i zaokrąglone położenie; dostawcy widzą tylko serwer."
         }
       },
       "open_meteo": {
@@ -70,7 +70,7 @@
         },
         "menu_option_descriptions": {
           "reconfigure_open_meteo": "Home Assistant sam pyta Open-Meteo. Żaden serwer SkyLuma nie bierze w tym udziału. Open-Meteo widzi twój adres sieciowy i zaokrąglone położenie.",
-          "reconfigure_skyluma": "Serwer SkyLuma pyta Open-Meteo za ciebie i przekazuje odpowiedzi. Serwer widzi twój adres sieciowy i zaokrąglone położenie; Open-Meteo widzi tylko serwer."
+          "reconfigure_skyluma": "Serwer SkyLuma pyta dostawców pogody za ciebie i przekazuje odpowiedzi. Serwer widzi twój adres sieciowy i zaokrąglone położenie; dostawcy widzą tylko serwer."
         }
       },
       "reconfigure_open_meteo": {
@@ -132,7 +132,7 @@
         },
         "data_description": {
           "indoor_pm25": "Odczyt jest ważny przez dwie godziny od ostatniego zgłoszenia; dotyczy to także temperatury i wilgotności. Jeśli wybierzesz ten czujnik, nie będzie zalecenia, dopóki jest niedostępny, nawet z powodu wilgotności.",
-          "indoor_temperature": "Porównywana z upałem na zewnątrz. Od 35 °C (95 °F) na zewnątrz na wietrzenie może pozwolić tylko odczyt z ostatnich 15 minut. Razem z wilgotnością pokazuje też, ile wilgoci zawiera powietrze w pomieszczeniu.",
+          "indoor_temperature": "Porównywana z upałem na zewnątrz. Od 35 °C (95 °F) na zewnątrz zalecenie wietrzenia może się rozpocząć tylko na podstawie odczytu z ostatnich 15 minut. Razem z wilgotnością pokazuje też, ile wilgoci zawiera powietrze w pomieszczeniu.",
           "indoor_humidity": "Tylko dodatkowa informacja, chyba że poniżej, wśród progów, ustawisz „Próg wilgotności wewnątrz”. Do tego potrzebna jest też temperatura w pomieszczeniu.",
           "indoor_pressure": "Jeszcze nieużywane. Odczyt pojawia się tylko w pobieranym pliku diagnostyki."
         },

@@ -5,7 +5,10 @@ and motorcycle riding. It comes with the integration, so there is nothing else
 to install, no YAML to copy and no entity ID to adjust. For a complete page with the
 weather and the air quality, add the [SkyLuma dashboard](skyluma-dashboard.md).
 
-![The two styles, Compact on the left and Tiles on the right](images/card.png)
+![The SkyLuma card in its two styles, Compact on the left and Tiles on the right. Both advise to ventilate briefly, because indoor PM2.5 is 38 and outdoor PM2.5 is 8 μg/m³, and rate laundry drying and motorcycle riding as favourable](images/card.png)
+
+*Compact, on the left, is one card. Tiles, on the right, has a card for each kind of advice.
+Both show the same.*
 
 ## Adding it
 
@@ -50,8 +53,8 @@ Laundry and riding have one line with the reason and the time that matters. When
 is not a good time, a second line gives the times of today, or else of
 tomorrow, if there are any.
 
-Tap an advice for the full explanation. **History and details** there opens
-the entity.
+Tap a recommendation to see the full explanation. Select **History and details**
+to open the entity.
 
 | Colour | Meaning |
 | --- | --- |
@@ -63,13 +66,15 @@ the entity.
 
 ### Ventilation without an indoor sensor
 
-While no indoor sensor is selected there is no recommendation. The card then shows
+A recommendation needs an indoor PM2.5 sensor, or temperature and humidity sensors
+with [humidity advice](recommendation.md#humidity) turned on. While they are not selected
+there is none. The card then shows
 the [ventilation conditions](ventilation-conditions.md) in its place, with an icon of
 their own: whether the outdoor air suits ventilating, not whether your rooms need
 it. The details have the times of today and tomorrow and, for administrators, the
 button **Choose a sensor**.
 
-With a sensor, also while it is silent, the recommendation stands there as always. Its
+With them, also while they are silent, the recommendation stands there as always. Its
 details then have the times in the forecast that suit ventilating.
 
 The recommendation goes by PM2.5, temperature and humidity only. When it says to
@@ -85,6 +90,12 @@ recommendation has ended it reads **Last time was too cold**. The card then
 confirms the rating with the number of ratings so far; the third one raises the
 minimum outdoor temperature, and the card shows the new minimum. See
 [Feedback](recommendation.md#feedback).
+
+![The SkyLuma card in dark mode with the reasons for ventilating open, before and after a rating. Before, the outdoor temperature must be at least 12 °C; after it, at least 13 °C, raised by feedback](images/card-details.png)
+
+*Before and after pressing **It was too cold**. This was the third rating, so the minimum
+rose from 12 to 13 °C, and the explanation says why. It takes ratings on three different
+recommendations; rating the same one again does not count.*
 
 ### When data is missing
 

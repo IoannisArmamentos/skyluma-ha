@@ -1,0 +1,58 @@
+name: Bug report
+description: Something does not work as the documentation says
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Leave out your address, coordinates, tokens and names.
+        For a security problem, follow the [security policy](https://github.com/IoannisArmamentos/skyluma-ha/blob/main/SECURITY.md) instead.
+        [Troubleshooting](https://github.com/IoannisArmamentos/skyluma-ha#troubleshooting) may already have the answer.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happens, and what did you expect?
+      description: Name the entity, card or notification, with its state. A screenshot helps.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can it be repeated?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: SkyLuma version
+      description: On the integration's page under Settings → Devices & services.
+      placeholder: 0.6.0
+    validations:
+      required: true
+  - type: input
+    id: home_assistant
+    attributes:
+      label: Home Assistant version
+      placeholder: 2026.12.3
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Data source
+      options:
+        - Open-Meteo Direct
+        - SkyLuma Server (skyluma.app)
+        - SkyLuma Server (another one)
+        - I do not know
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log or diagnostics
+      description: >-
+        Optional. Lines about skyluma from Settings → System → Logs. The
+        diagnostics download holds indoor readings and feedback: read it and
+        remove what you do not want to share.
+      render: text

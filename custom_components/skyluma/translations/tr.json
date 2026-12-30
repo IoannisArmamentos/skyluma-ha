@@ -3,14 +3,14 @@
     "step": {
       "user": {
         "title": "Veriler nereden gelsin?",
-        "description": "SkyLuma, bir konum için dışarıdaki hava durumunu ve hava kalitesini gösterir, ne zaman havalandırmanız gerektiğini de söyleyebilir. İki kaynak da aynı varlıkları sunar ve tahmin her iki durumda da Open-Meteo’nundur. Kaynağı daha sonra **Yeniden Yapılandır** ile değiştirebilirsiniz; bu sırada başka hiçbir şey değişmez.",
+        "description": "SkyLuma, bir konum için dışarıdaki hava durumunu ve hava kalitesini gösterir, ne zaman havalandırmanız gerektiğini de söyleyebilir. İki kaynak da aynı varlıkları sunar. Hava kalitesi verileri her zaman Open-Meteo’dan gelir. Bir SkyLuma sunucusu bunun yerine OpenWeather kullanmadıkça hava durumu verileri de oradan gelir. Kaynağı daha sonra **Yeniden Yapılandır** ile değiştirebilirsiniz; bu sırada başka hiçbir şey değişmez.",
         "menu_options": {
           "open_meteo": "Open-Meteo Direct",
           "skyluma": "SkyLuma Server"
         },
         "menu_option_descriptions": {
           "open_meteo": "Home Assistant verileri doğrudan Open-Meteo’dan ister. Arada SkyLuma sunucusu yoktur. Open-Meteo ağ adresinizi ve yuvarlanmış konumu görür.",
-          "skyluma": "Bir SkyLuma sunucusu verileri sizin yerinize Open-Meteo’dan ister ve size iletir. Sunucu ağ adresinizi ve yuvarlanmış konumu görür; Open-Meteo yalnızca sunucuyu görür."
+          "skyluma": "Bir SkyLuma sunucusu verileri sizin yerinize hava durumu sağlayıcılarından ister ve size iletir. Sunucu ağ adresinizi ve yuvarlanmış konumu görür; sağlayıcılar yalnızca sunucuyu görür."
         }
       },
       "open_meteo": {
@@ -70,7 +70,7 @@
         },
         "menu_option_descriptions": {
           "reconfigure_open_meteo": "Home Assistant verileri doğrudan Open-Meteo’dan ister. Arada SkyLuma sunucusu yoktur. Open-Meteo ağ adresinizi ve yuvarlanmış konumu görür.",
-          "reconfigure_skyluma": "Bir SkyLuma sunucusu verileri sizin yerinize Open-Meteo’dan ister ve size iletir. Sunucu ağ adresinizi ve yuvarlanmış konumu görür; Open-Meteo yalnızca sunucuyu görür."
+          "reconfigure_skyluma": "Bir SkyLuma sunucusu verileri sizin yerinize hava durumu sağlayıcılarından ister ve size iletir. Sunucu ağ adresinizi ve yuvarlanmış konumu görür; sağlayıcılar yalnızca sunucuyu görür."
         }
       },
       "reconfigure_open_meteo": {
@@ -132,7 +132,7 @@
         },
         "data_description": {
           "indoor_pm25": "Bir ölçüm, son bildiriminden sonra iki saat geçerlidir; bu, sıcaklık ve nem için de böyledir. Bu sensörü seçerseniz, kullanılamadığı sürece nem nedeniyle bile öneri verilmez.",
-          "indoor_temperature": "Dışarıdaki sıcakla karşılaştırılır. Dışarısı 35 °C (95 °F) ve üzerindeyken havalandırmaya yalnızca son 15 dakikadan bir ölçüm izin verebilir. Nemle birlikte, iç havanın ne kadar nem içerdiğini de gösterir.",
+          "indoor_temperature": "Dışarıdaki sıcakla karşılaştırılır. Dışarısı 35 °C (95 °F) ve üzerindeyken bir havalandırma önerisi yalnızca son 15 dakikadan bir ölçümle başlayabilir. Nemle birlikte, iç havanın ne kadar nem içerdiğini de gösterir.",
           "indoor_humidity": "Aşağıdaki sınırlarda “İç ortam nem sınırı” ayarlanmadıkça yalnızca bağlam sağlar. Bunun için iç ortam sıcaklığı da gerekir.",
           "indoor_pressure": "Henüz kullanılmıyor. Ölçümü yalnızca indirilen tanılama dosyasında görünür."
         },

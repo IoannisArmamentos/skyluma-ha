@@ -2,6 +2,7 @@
 
 from collections import Counter
 import io
+import json
 from pathlib import Path
 import re
 from typing import Any
@@ -13,7 +14,13 @@ import pytest
 
 from custom_components.skyluma.activities import Level
 from custom_components.skyluma.adaptation import FeedbackStatus
+from custom_components.skyluma.attribution import (
+    environment_source,
+    uv_source,
+    weather_source,
+)
 from custom_components.skyluma.decision import Verdict
+from custom_components.skyluma.languages import LANGUAGES
 
 from .inventory import ACTIVITY_ENTITY_IDS, EARLIER_ENTITY_IDS, ENABLED_READINGS
 
@@ -203,3 +210,103 @@ def test_details_say_that_riding_is_judged_by_the_weather_only() -> None:
     assert "Weather only" not in main
     for view in (main, details):
         assert "safe" not in view.lower()
+
+
+OPEN_METEO_LINKS = [
+    "https://open-meteo.com/",
+    "https://creativecommons.org/licenses/by/4.0/",
+]
+OPEN_WEATHER_LINKS = [
+    "https://openweathermap.org/",
+    "https://opendatacommons.org/licenses/odbl/",
+]
+CAMS_LINKS = ["https://atmosphere.copernicus.eu/"]
+
+
+@pytest.mark.parametrize("language", ["en", *LANGUAGES])
+@pytest.mark.parametrize("air", [True, False])
+@pytest.mark.parametrize("direct", [True, False])
+@pytest.mark.parametrize("uv", [True, False])
+@pytest.mark.parametrize("provider", ["openmeteo", "openweather", "another", None])
+def test_both_views_credit_each_provider_once_and_as_it_asks(
+    hass: HomeAssistant,
+    provider: str | None,
+    uv: bool,
+    direct: bool,
+    air: bool,
+    language: str,
+) -> None:
+    """With a link and the licence, and for OpenWeather its logo."""
+    if provider is not None:
+        weather = weather_source(provider, direct=direct, language=language)
+        # As the weather entity says it: the UV index is always Open-Meteo's.
+        said = [weather, *([uv_source(direct=direct, language=language)] if uv else [])]
+        hass.states.async_set(
+            "weather.skyluma_home", "sunny", {"attribution": f"{'. '.join(said)}."}
+        )
+    if air:
+        hass.states.async_set(
+            "sensor.skyluma_home_european_aqi",
+            "24",
+            {"attribution": environment_source(direct=direct, language=language)},
+        )
+    links = OPEN_METEO_LINKS if provider == "openmeteo" or air else []
+    links = links + (CAMS_LINKS if air else [])
+    if provider == "openweather":
+        links = links + OPEN_WEATHER_LINKS
+
+    for view in views():
+        (card,) = [
+            card
+            for section in view["sections"]
+            for card in section["cards"]
+            if "openweathermap" in card.get("content", "")
+        ]
+        shown = str(Template(card["content"], hass).async_render(parse_result=False))
+        # A list, not a set: nothing is credited twice.
+        assert sorted(re.findall(r"\]\((.*?)\)", shown)) == sorted(links)
+        logos = re.findall(r'"/skyluma_card/(.*?)"', shown)
+        assert logos == (
+            ["openweather-logo-negative.png", "openweather-logo.png"]
+            if provider == "openweather"
+            else []
+        )
+        # CC BY 4.0 asks to say that the data was changed.
+        any_source = provider is not None or air
+        assert shown.count("Adapted by SkyLuma") == any_source
+        assert bool(shown.strip()) == any_source
+        assert ("Weather data provided by [OpenWeather]" in shown) == (
+            provider == "openweather"
+        )
+        assert ("Data by [Open-Meteo.com]" in shown) == (provider == "openmeteo")
+        if provider == "another":
+            assert weather in shown
+
+
+def test_the_feedback_follows_the_ventilation_it_is_about() -> None:
+    """Beside it on a wide screen, right below it on a phone."""
+    _, details = views()
+    headings = [
+        card["heading"]
+        for section in details["sections"]
+        for card in section["cards"]
+        if card["type"] == "heading"
+    ]
+    assert headings == [
+        "Ventilation",
+        "Your ventilation feedback",
+        "Laundry drying",
+        "Motorcycle riding",
+        "Data source",
+    ]
+    assert len(details["sections"]) == len(headings)
+
+
+def test_the_advice_to_ventilate_is_called_as_everywhere_else() -> None:
+    path = Path(__file__).parents[1] / "custom_components/skyluma/translations/en.json"
+    names = json.loads(path.read_text())["entity"]["sensor"]
+    label = names["ventilation_recommendation"]["state"][Verdict.VENTILATE]
+    main, _ = views()
+    assert [
+        tile["name"] for tile in tiles(main, RECOMMENDATION) if tile["color"] == GREEN
+    ] == [label]

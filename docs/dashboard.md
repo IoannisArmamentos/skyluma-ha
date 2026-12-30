@@ -10,16 +10,13 @@ Assistant.
 
 It offers two ready-made views. The first tells at a glance what to do
 now: one tile for each kind of advice, then the conditions outdoors, the
-forecast and the air quality. Tap an advice for the second one, with the full
+forecast and the air quality. Tap a recommendation to open the second view, which shows the full
 explanation, the limits in use and your feedback. Both use only cards that ship
 with Home Assistant, and only entities that are enabled from the start.
 
-![The example view](images/dashboard.png)
+![The main view in three columns: tiles with the advice and the feedback button, the conditions outdoors with the forecast, and the air quality with the UV index and the credits](images/dashboard.png)
 
-![The details](images/dashboard-details.png)
-
-The pictures are of a location that uses a SkyLuma server. With Open-Meteo
-Direct the credit in the last card ends without "adapted by SkyLuma".
+![The details view: the reasons for ventilating with a table of values and limits, the feedback with two of three ratings, laundry drying, motorcycle riding, and the data source with the credits](images/dashboard-details.png)
 
 ## Reading a tile
 
@@ -40,7 +37,7 @@ tap rates it. A recommendation that has ended can still be rated for an hour.
 The tile then reads **Last time was too cold**, because a rating is about that
 earlier recommendation and not about the present advice.
 
-**Ventilate with caution**, in amber, stands in place of **Ventilate now** while the
+**Ventilate with caution**, in amber, stands in place of **Ventilate briefly** while the
 [outdoor conditions](ventilation-conditions.md) are less favourable or unfavourable, for
 example in a thunderstorm. The tile **Outdoors now** below it says why.
 
@@ -93,11 +90,19 @@ the main view into it and add the details view.
 
 An update of the integration does not change your views. Until you change them they go
 on saying **Ventilate now** in green also in a thunderstorm. Replace the YAML of both views
-with that below, or, if you changed yours, copy from the main view the tile
-**Ventilate now** with its new second condition, the tile **Ventilate with caution** and
-the two tiles **Outdoors now**, and from the details the card that begins with
+with that below. If you changed yours, copy these cards instead: from the main view the
+tile **Ventilate briefly** (called **Ventilate now** in older copies), the tile
+**Ventilate with caution** and the two tiles **Outdoors now**, each with all its
+conditions, and from the details the card that begins with
 `{% set c = 'sensor.skyluma_home_ventilation_conditions' %}`. This needs SkyLuma 0.5.0 or
 newer, which has the **Ventilation conditions** sensor.
+
+### Completing the credits in views you already have
+
+If your SkyLuma server uses OpenWeather, an older copy of these views names it without
+the link, licence and logo it asks for. Replace the last card of the main view with the
+one below, and add the last card of the details. To take over the new arrangement of the
+details as well, replace the YAML of that whole view.
 
 ### Entity IDs
 
@@ -141,7 +146,7 @@ sections:
         icon: mdi:home-outline
       - type: tile
         entity: sensor.skyluma_home_ventilation_recommendation
-        name: Ventilate now
+        name: Ventilate briefly
         icon: mdi:window-open-variant
         color: '#2e9e4f'
         state_content: summary
@@ -494,10 +499,22 @@ sections:
           columns: 12
       - type: markdown
         content: |-
-          {% set weather = state_attr('weather.skyluma_home', 'attribution') %}
+          {# Its first sentence. The second is about the UV index. #}
+          {% set weather = (state_attr('weather.skyluma_home', 'attribution') or '').split('. ')[0].rstrip('.') %}
           {% set air = state_attr('sensor.skyluma_home_european_aqi', 'attribution') %}
-          {{ weather or '' }} {{ air or '' }}
-          [Open-Meteo](https://open-meteo.com/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+          {% set open_meteo = '[Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)' %}
+          {% set cams = 'Air quality and UV from [Copernicus CAMS](https://atmosphere.copernicus.eu/)' %}
+          {% if 'Open-Meteo' in weather %}
+          {% set credits = ['Data by ' ~ open_meteo] + ([cams] if air else []) %}
+          {% else %}
+          {% set open_weather = 'Weather data provided by [OpenWeather](https://openweathermap.org/), [ODbL](https://opendatacommons.org/licenses/odbl/)' %}
+          {% set credits = ([open_weather if 'OpenWeather' in weather else weather] if weather else []) + ([cams ~ ' by ' ~ open_meteo] if air else []) %}
+          {% endif %}
+          {{ (credits + ['Adapted by SkyLuma']) | join(' · ') if credits }}
+          {% if 'OpenWeather' in weather %}
+
+          <picture><source media="(prefers-color-scheme: dark)" srcset="/skyluma_card/openweather-logo-negative.png"><img src="/skyluma_card/openweather-logo.png" width="91" height="40" alt=""></picture>
+          {% endif %}
 ```
 
 ### The details
@@ -567,29 +584,7 @@ sections:
   - type: grid
     cards:
       - type: heading
-        heading: Laundry drying
-        heading_style: title
-        icon: mdi:hanger
-      - type: markdown
-        content: |-
-          {% set e = 'sensor.skyluma_home_laundry_drying' %}
-          {{ (state_attr(e, 'explanation') or 'No assessment at the moment.') | replace('. ', '.\n\n') }}
-  - type: grid
-    cards:
-      - type: heading
-        heading: Motorcycle riding
-        heading_style: title
-        icon: mdi:motorbike
-      - type: markdown
-        content: |-
-          {% set e = 'sensor.skyluma_home_motorcycle_riding' %}
-          {{ (state_attr(e, 'explanation') or 'No assessment at the moment.') | replace('. ', '.\n\n') }}
-
-          From the hourly forecast, which can differ from *Outdoors now*. Weather only: the state of the road and official warnings are not known.
-  - type: grid
-    cards:
-      - type: heading
-        heading: Your feedback
+        heading: Your ventilation feedback
         heading_style: title
         icon: mdi:thumbs-up-down-outline
       - type: markdown
@@ -670,9 +665,34 @@ sections:
           action: none
         grid_options:
           columns: 12
+  - type: grid
+    cards:
+      - type: heading
+        heading: Laundry drying
+        heading_style: title
+        icon: mdi:hanger
+      - type: markdown
+        content: |-
+          {% set e = 'sensor.skyluma_home_laundry_drying' %}
+          {{ (state_attr(e, 'explanation') or 'No assessment at the moment.') | replace('. ', '.\n\n') }}
+  - type: grid
+    cards:
+      - type: heading
+        heading: Motorcycle riding
+        heading_style: title
+        icon: mdi:motorbike
+      - type: markdown
+        content: |-
+          {% set e = 'sensor.skyluma_home_motorcycle_riding' %}
+          {{ (state_attr(e, 'explanation') or 'No assessment at the moment.') | replace('. ', '.\n\n') }}
+
+          From the hourly forecast, which can differ from *Outdoors now*. Weather only: the state of the road and official warnings are not known.
+  - type: grid
+    column_span: 2
+    cards:
       - type: heading
         heading: Data source
-        heading_style: subtitle
+        heading_style: title
         icon: mdi:cloud-check-outline
       - type: tile
         entity: sensor.skyluma_home_service_status
@@ -686,6 +706,28 @@ sections:
           columns: 6
       - type: markdown
         content: Outdoor values are model output for the area, not measurements at your address.
+        grid_options:
+          columns: 12
+      - type: markdown
+        content: |-
+          {# Its first sentence. The second is about the UV index. #}
+          {% set weather = (state_attr('weather.skyluma_home', 'attribution') or '').split('. ')[0].rstrip('.') %}
+          {% set air = state_attr('sensor.skyluma_home_european_aqi', 'attribution') %}
+          {% set open_meteo = '[Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)' %}
+          {% set cams = 'Air quality and UV from [Copernicus CAMS](https://atmosphere.copernicus.eu/)' %}
+          {% if 'Open-Meteo' in weather %}
+          {% set credits = ['Data by ' ~ open_meteo] + ([cams] if air else []) %}
+          {% else %}
+          {% set open_weather = 'Weather data provided by [OpenWeather](https://openweathermap.org/), [ODbL](https://opendatacommons.org/licenses/odbl/)' %}
+          {% set credits = ([open_weather if 'OpenWeather' in weather else weather] if weather else []) + ([cams ~ ' by ' ~ open_meteo] if air else []) %}
+          {% endif %}
+          {{ (credits + ['Adapted by SkyLuma']) | join(' · ') if credits }}
+          {% if 'OpenWeather' in weather %}
+
+          <picture><source media="(prefers-color-scheme: dark)" srcset="/skyluma_card/openweather-logo-negative.png"><img src="/skyluma_card/openweather-logo.png" width="91" height="40" alt=""></picture>
+          {% endif %}
+        grid_options:
+          columns: full
 ```
 
 ## What the views show
@@ -693,13 +735,17 @@ sections:
 - **Now**: the advice on ventilating, on drying laundry and on the weather for
   riding a motorcycle, and the "It was too cold" tile while a rating is
   possible. Bad conditions outdoors are named below the advice to ventilate. Leave out
-  the tiles of an advice you have no use for.
+  the tiles for any recommendations you do not need.
 - **Outdoors now** and **Forecast**: temperature, how it feels, humidity, wind
   and the chance of rain in the present hour, then the days ahead.
 - **Air quality and sun**: the European AQI and the UV index with their
   categories, and the particulate values. The last card credits the sources of
-  the data, in the words the entities give in their `attribution` attribute,
-  with links to Open-Meteo and to the licence.
+  the data in one line, with links to each provider and its licence. Which providers it
+  names follows from the `attribution` attribute of the entities. The details end with the same card.
+  OpenWeather, which a SkyLuma server may use, also asks for its logo. Its light
+  version is for dark mode on your device: if you chose a dark theme on a device in light
+  mode, or the other way round, put the file name you need in both places. Keep this card
+  when you change the views: the providers require the credit.
 - **Details**: why the advice is what it is; for ventilation the present values
   beside the limits and where they come from, for laundry and riding the
   explanation with the times and what could not be checked; what a rating would be about and how many

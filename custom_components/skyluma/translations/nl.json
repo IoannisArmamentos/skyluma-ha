@@ -3,14 +3,14 @@
     "step": {
       "user": {
         "title": "Waar moeten de gegevens vandaan komen?",
-        "description": "SkyLuma toont het weer en de luchtkwaliteit buiten voor een locatie en kan je vertellen wanneer je moet ventileren. Beide bronnen geven dezelfde entiteiten en in beide gevallen komt de verwachting van Open-Meteo. Je kunt de bron later wijzigen met **Herconfigureer**; verder verandert er dan niets.",
+        "description": "SkyLuma toont het weer en de luchtkwaliteit buiten voor een locatie en kan je vertellen wanneer je moet ventileren. Beide bronnen geven dezelfde entiteiten. De luchtkwaliteit komt altijd van Open-Meteo, en het weer ook, tenzij een SkyLuma-server daarvoor OpenWeather gebruikt. Je kunt de bron later wijzigen met **Herconfigureer**; verder verandert er dan niets.",
         "menu_options": {
           "open_meteo": "Open-Meteo Direct",
           "skyluma": "SkyLuma Server"
         },
         "menu_option_descriptions": {
           "open_meteo": "Home Assistant vraagt de gegevens zelf op bij Open-Meteo. Er komt geen SkyLuma-server aan te pas. Open-Meteo ziet je netwerkadres en de afgeronde locatie.",
-          "skyluma": "Een SkyLuma-server vraagt de gegevens voor je op bij Open-Meteo en geeft de antwoorden door. De server ziet je netwerkadres en de afgeronde locatie; Open-Meteo ziet alleen de server."
+          "skyluma": "Een SkyLuma-server vraagt de gegevens voor je op bij de weerdiensten en geeft de antwoorden door. De server ziet je netwerkadres en de afgeronde locatie; de weerdiensten zien alleen de server."
         }
       },
       "open_meteo": {
@@ -70,7 +70,7 @@
         },
         "menu_option_descriptions": {
           "reconfigure_open_meteo": "Home Assistant vraagt de gegevens zelf op bij Open-Meteo. Er komt geen SkyLuma-server aan te pas. Open-Meteo ziet je netwerkadres en de afgeronde locatie.",
-          "reconfigure_skyluma": "Een SkyLuma-server vraagt de gegevens voor je op bij Open-Meteo en geeft de antwoorden door. De server ziet je netwerkadres en de afgeronde locatie; Open-Meteo ziet alleen de server."
+          "reconfigure_skyluma": "Een SkyLuma-server vraagt de gegevens voor je op bij de weerdiensten en geeft de antwoorden door. De server ziet je netwerkadres en de afgeronde locatie; de weerdiensten zien alleen de server."
         }
       },
       "reconfigure_open_meteo": {
@@ -132,7 +132,7 @@
         },
         "data_description": {
           "indoor_pm25": "Een meting telt tot twee uur na de laatste melding, ook bij temperatuur en luchtvochtigheid. Als je deze sensor kiest, is er geen advies zolang hij niet beschikbaar is, ook niet vanwege de luchtvochtigheid.",
-          "indoor_temperature": "Wordt vergeleken met de hitte buiten. Vanaf 35 °C (95 °F) buiten kan alleen een meting van de laatste 15 minuten ventileren toestaan. Samen met de luchtvochtigheid geeft dit ook aan hoeveel vocht de binnenlucht bevat.",
+          "indoor_temperature": "Wordt vergeleken met de hitte buiten. Vanaf 35 °C (95 °F) buiten kan een ventilatieadvies alleen beginnen met een meting van de laatste 15 minuten. Samen met de luchtvochtigheid geeft dit ook aan hoeveel vocht de binnenlucht bevat.",
           "indoor_humidity": "Alleen als aanvulling, tenzij je hieronder bij de grenzen ‘Vochtigheidsgrens binnen’ instelt. Daarvoor is ook de binnentemperatuur nodig.",
           "indoor_pressure": "Wordt nog niet gebruikt. De meting staat alleen in de gedownloade diagnostische gegevens."
         },

@@ -3,14 +3,14 @@
     "step": {
       "user": {
         "title": "Hvor skal data komme fra?",
-        "description": "SkyLuma viser vejr og luftkvalitet udendørs for et sted og kan fortælle dig, hvornår du bør lufte ud. Begge kilder giver de samme entiteter, og prognosen kommer fra Open-Meteo i begge tilfælde. Du kan skifte kilde senere med **Genkonfigurér**; intet andet ændres så.",
+        "description": "SkyLuma viser vejr og luftkvalitet udendørs for et sted og kan fortælle dig, hvornår du bør lufte ud. Begge kilder giver de samme entiteter. Luftkvaliteten kommer altid fra Open-Meteo, og det gør vejret også, medmindre en SkyLuma-server bruger OpenWeather til det. Du kan skifte kilde senere med **Genkonfigurér**; intet andet ændres så.",
         "menu_options": {
           "open_meteo": "Open-Meteo Direct",
           "skyluma": "SkyLuma Server"
         },
         "menu_option_descriptions": {
           "open_meteo": "Home Assistant spørger selv Open-Meteo. Ingen SkyLuma-server er involveret. Open-Meteo ser din netværksadresse og det afrundede sted.",
-          "skyluma": "En SkyLuma-server spørger Open-Meteo for dig og sender svarene videre. Serveren ser din netværksadresse og det afrundede sted; Open-Meteo ser kun serveren."
+          "skyluma": "En SkyLuma-server spørger vejrudbyderne for dig og sender svarene videre. Serveren ser din netværksadresse og det afrundede sted; udbyderne ser kun serveren."
         }
       },
       "open_meteo": {
@@ -70,7 +70,7 @@
         },
         "menu_option_descriptions": {
           "reconfigure_open_meteo": "Home Assistant spørger selv Open-Meteo. Ingen SkyLuma-server er involveret. Open-Meteo ser din netværksadresse og det afrundede sted.",
-          "reconfigure_skyluma": "En SkyLuma-server spørger Open-Meteo for dig og sender svarene videre. Serveren ser din netværksadresse og det afrundede sted; Open-Meteo ser kun serveren."
+          "reconfigure_skyluma": "En SkyLuma-server spørger vejrudbyderne for dig og sender svarene videre. Serveren ser din netværksadresse og det afrundede sted; udbyderne ser kun serveren."
         }
       },
       "reconfigure_open_meteo": {
@@ -132,7 +132,7 @@
         },
         "data_description": {
           "indoor_pm25": "En måling gælder i to timer efter sensorens seneste opdatering, også for temperatur og luftfugtighed. Hvis du vælger denne sensor, gives der ingen anbefaling, så længe den er utilgængelig, heller ikke på grund af luftfugtigheden.",
-          "indoor_temperature": "Sammenlignes med varmen udenfor. Fra 35 °C (95 °F) udenfor kan kun en måling fra de seneste 15 minutter tillade udluftning. Sammen med luftfugtigheden viser den også, hvor meget fugt indeluften indeholder.",
+          "indoor_temperature": "Sammenlignes med varmen udenfor. Fra 35 °C (95 °F) udenfor kan en udluftningsanbefaling kun begynde med en måling fra de seneste 15 minutter. Sammen med luftfugtigheden viser den også, hvor meget fugt indeluften indeholder.",
           "indoor_humidity": "Giver kun sammenhæng, medmindre du angiver “Fugtgrænse indendørs” under grænserne nedenfor. Det kræver også indetemperaturen.",
           "indoor_pressure": "Bruges ikke endnu. Målingen vises kun i den downloadede diagnostik."
         },

@@ -4,7 +4,7 @@ A ready-made dashboard for all your SkyLuma locations: the advice, the weather
 forecast, the air quality and the UV index. It comes with the integration.
 There is no YAML to copy, no entity ID to adjust and nothing else to install.
 
-![The dashboard with two locations](images/skyluma-dashboard.png)
+![The SkyLuma dashboard with two locations, Home and Cabin. Each has the advice, the weather forecast, and tiles for the air quality and the UV index](images/skyluma-dashboard.png)
 
 ## Adding it
 
@@ -42,7 +42,7 @@ Each location has its name as a heading, then:
 
 - the [SkyLuma card](card.md) with the advice, the reasons and the feedback, or
   [the outdoor air for ventilating](card.md#ventilation-without-an-indoor-sensor)
-  while no indoor sensor is selected;
+  while the indoor sensors that a recommendation needs are not selected;
 - Home Assistant's own weather card with the days and the next hours;
 - the European AQI, PM10 and the UV index, and the US AQI if you enabled that
   sensor. Outdoor PM2.5 is in the SkyLuma card, and has a tile of its own
