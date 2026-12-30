@@ -316,7 +316,7 @@ LAUNDRY: Catalogue = {
     "brief_none_uncertain": "Nichts gefunden · Vorhersage unvollständig",
     "brief_this_hour": "{reason} diese Stunde",
     "brief_at": "{reason} um {time}",
-    "brief_start_by": "Bis {time} aufhängen",
+    "brief_start_by": "Bis spätestens {time} aufhängen",
     "brief_better_from": "Besser ab {time}",
     "brief_better_at": "Besser um {time}",
     "brief_better_day": "Besser {day} {time}",
@@ -327,7 +327,7 @@ LAUNDRY: Catalogue = {
     "brief_ok_at": "OK um {time}",
     "brief_ok_day": "OK {day} {time}",
     "day_start_between": "Zwischen {first} und {last} aufhängen",
-    "day_start_by": "Bis {last} aufhängen",
+    "day_start_by": "Bis spätestens {last} aufhängen",
     "day_start_at": "Um {last} aufhängen",
     "day_dry": "Trocken",
     "day_hardly_wet": "Geringes Regenrisiko",
@@ -437,7 +437,7 @@ MOTORCYCLE: Catalogue = {
     "day_gusts": "Böen bis {gusts}",
     "day_wind_only": "Wind bis {wind}, Böen unbekannt",
     "now_until": "jetzt bis {time} Uhr (Abfahrt bis spätestens {last} Uhr)",
-    "brief_start_by": "Abfahrt bis {time}",
+    "brief_start_by": "Abfahrt bis spätestens {time}",
 }
 
 # Of the outdoor air only, never that a room should be ventilated.

@@ -225,7 +225,7 @@ LAUNDRY: Catalogue = {
     "later": "{reason}, à partir de {time}",
     "next_reason": " ; ",
     "and": " et ",
-    "now_until": "de maintenant à {time} (à étendre avant {last})",
+    "now_until": "de maintenant à {time} (à étendre au plus tard à {last})",
     "now_until_day": "de maintenant à {day} {time}",
     "range": "{day} de {start} à {end}",
     "today": "aujourd’hui",
@@ -310,7 +310,7 @@ LAUNDRY: Catalogue = {
     "brief_none_uncertain": "Aucun créneau trouvé · Prévision incomplète",
     "brief_this_hour": "{reason} cette heure-ci",
     "brief_at": "{reason} à {time}",
-    "brief_start_by": "À étendre avant {time}",
+    "brief_start_by": "À étendre au plus tard à {time}",
     "brief_better_from": "Mieux dès {time}",
     "brief_better_at": "Mieux à {time}",
     "brief_better_day": "Mieux {day} à {time}",
@@ -321,7 +321,7 @@ LAUNDRY: Catalogue = {
     "brief_ok_at": "Correct à {time}",
     "brief_ok_day": "Correct {day} à {time}",
     "day_start_between": "À étendre entre {first} et {last}",
-    "day_start_by": "À étendre avant {last}",
+    "day_start_by": "À étendre au plus tard à {last}",
     "day_start_at": "À étendre à {last}",
     "day_dry": "Temps sec",
     "day_hardly_wet": "Faible risque de pluie",
@@ -381,7 +381,7 @@ MOTORCYCLE: Catalogue = {
         "mais la prévision, qui s’arrête {day} à {time}, ne contient pas assez de "
         "données pour l’exclure."
     ),
-    "latest_start": "Pour une heure de météo favorable, partez avant {time}.",
+    "latest_start": "Départ au plus tard pour une heure de météo favorable : {time}.",
     "too_wet": "{detail}",
     "frostbite": "ressenti de {value}, risque élevé de gelures",
     "heat": "ressenti de {value}, chaud pour rouler à moto",
@@ -426,8 +426,8 @@ MOTORCYCLE: Catalogue = {
     "brief_visibility": "Mauvaise visibilité",
     "day_gusts": "Rafales jusqu’à {gusts}",
     "day_wind_only": "Vent jusqu’à {wind}, rafales inconnues",
-    "now_until": "de maintenant à {time} (départ avant {last})",
-    "brief_start_by": "Départ avant {time}",
+    "now_until": "de maintenant à {time} (départ au plus tard à {last})",
+    "brief_start_by": "Départ au plus tard : {time}",
 }
 
 # Of the outdoor air only, never that a room should be ventilated.

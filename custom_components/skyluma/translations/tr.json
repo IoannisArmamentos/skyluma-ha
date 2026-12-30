@@ -497,7 +497,7 @@
             "name": "Yarın"
           },
           "bring_in_before": {
-            "name": "Çamaşırı toplamak için son zaman"
+            "name": "Çamaşırı şu saatten önce toplayın"
           },
           "bring_in_summary": {
             "name": "Çamaşırı toplama nedeni"

@@ -1,6 +1,7 @@
 """SkyLuma in each of its languages, and in English where a language is not there."""
 
 from collections import Counter
+from datetime import datetime, timedelta
 import json
 import os
 from pathlib import Path
@@ -20,8 +21,11 @@ from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.skyluma.activities import (
+    explain_laundry,
     explanation as laundry,
+    laundry_on,
     motorcycle_explanation as riding,
+    summarize_laundry,
     ventilation_explanation as conditions,
 )
 from custom_components.skyluma.attribution import (
@@ -44,6 +48,8 @@ from custom_components.skyluma.languages import (
     uncapitalized,
 )
 
+from .activities.data import HOUR, NOW, START, answer, entry as hour, planned
+from .activities.test_summary import LIGHT
 from .conftest import (
     BLUEPRINT_NAMES,
     URL,
@@ -253,6 +259,169 @@ def test_sentences_are_whole_and_keep_every_number(language: str) -> None:
             # A line that would be too long leaves out the value behind the reason.
             kept = Counter({one: count for one, count in kept.items() if ":" in one})
         assert kept <= numbers(said), (english, said)
+
+
+# How a language says "at that time or earlier", for the last moment to start.
+AT_THE_LATEST = {
+    "bg": "най-късно|последно",
+    "da": "senest",
+    "de": "spätestens",
+    "el": "έως|το αργότερο",
+    "es": "a más tardar|límite",
+    "fi": "mennessä|viimeistään",
+    "fr": "au plus tard",
+    "it": "entro|ultimo",
+    "nb": "senest",
+    "nl": "uiterlijk",
+    "pl": "najpóźniej|najpóźniejszy",
+    "pt": "o mais tardar|saia até|limite",
+    "ro": "cel târziu|limită",
+    "sv": "senast",
+    "tr": "en geç",
+}
+# "Before", which leaves that time out, and "after", which does so at the other end.
+BEFORE = {
+    "bg": "преди",
+    "da": "før",
+    "de": "vor",
+    "el": "πριν",
+    "es": "antes",
+    "fi": "ennen",
+    "fr": "avant",
+    "it": "prima",
+    "nb": "før",
+    "nl": "vóór",
+    "pl": "przed",
+    "pt": "antes",
+    "ro": "înainte",
+    "sv": "före",
+    "tr": "önce",
+}
+AFTER = {
+    "bg": "след",
+    "da": "efter",
+    "de": "nach",
+    "el": "μετά",
+    "es": "después|tras",
+    "fi": "jälkeen",
+    "fr": "après",
+    "it": "dopo",
+    "nb": "etter",
+    "nl": "na",
+    "pl": "po",
+    "pt": "após|depois",
+    "ro": "după",
+    "sv": "efter",
+    "tr": "sonra|sonrası",
+}
+
+
+def has(words: dict[str, str], language: str, text: str) -> bool:
+    """Return whether a text has one of the words of its language."""
+    return bool(re.search(rf"\b({words[language]})\b", text, re.IGNORECASE))
+
+
+@pytest.mark.parametrize("language", OTHERS)
+def test_last_moment_to_start_is_still_in_time(language: str) -> None:
+    """A start at that very time leaves all the hours that are needed."""
+    drying, ride = laundry.PHRASES[language], riding.PHRASES[language]
+    for key in ("now_until", "brief_start_by", "day_start_by"):
+        assert has(AT_THE_LATEST, language, drying[key]), drying[key]
+        assert not has(BEFORE, language, drying[key]), drying[key]
+    for key in ("now_until", "brief_start_by", "latest_start"):
+        assert has(AT_THE_LATEST, language, ride[key]), ride[key]
+        assert not has(BEFORE, language, ride[key]), ride[key]
+
+
+@pytest.mark.parametrize("language", OTHERS)
+def test_laundry_is_brought_in_before_it_gets_wet(language: str) -> None:
+    """Rain begins at that time, so it is too late then."""
+    [name] = [
+        text
+        for key, text in texts(language).items()
+        if key.endswith("laundry_drying.state_attributes.bring_in_before.name")
+    ]
+    assert has(BEFORE, language, name), name
+    assert not has(AT_THE_LATEST, language, name), name
+
+
+@pytest.mark.parametrize("language", OTHERS)
+def test_good_time_begins_at_the_time_that_is_named(language: str) -> None:
+    for phrases in (laundry.PHRASES, riding.PHRASES, conditions.PHRASES):
+        for key, text in phrases[language].items():
+            if key.endswith("_from") or key == "later":
+                assert not has(AFTER, language, text), text
+
+
+@pytest.mark.parametrize("language", ["en", *OTHERS])
+def test_deadline_is_said_until_that_very_time(language: str) -> None:
+    """The forecast is good until 22:00, which leaves four hours at 18:00."""
+    phrases, last = laundry.PHRASES[language], START + 5 * HOUR
+    weather = answer([hour(index) for index in range(9)], daylight=LIGHT)
+
+    def said(now: datetime) -> str:
+        return summarize_laundry(planned(weather, now), now=now, phrases=phrases)
+
+    deadline = phrases["brief_start_by"].format(time="18:00")
+    assert said(last - HOUR).endswith(deadline)
+    assert said(last).endswith(deadline)
+    assert deadline not in said(last + timedelta(minutes=1))
+
+
+@pytest.mark.parametrize("language", OTHERS)
+def test_limits_say_whether_they_are_included(language: str) -> None:
+    phrases = decision.PHRASES[language]
+    assert len({phrases[k] for k in ("at_or_above", "at_or_below", "below")}) == 3
+    assert phrases["at_least"] not in (phrases["at_or_below"], phrases["below"])
+    # A forecast, an estimate and a reading of the room are not the same.
+    assert phrases["outside_estimate"] != phrases["outside_forecast"]
+
+
+@pytest.mark.parametrize(
+    ("without", "summary", "day", "sentence"),
+    [
+        (
+            {"icon": None},
+            "Vreme uscată · Fără date: tip de vreme",
+            "Tip de vreme: fără date",
+            "Lipsesc date despre tipul de vreme.",
+        ),
+        (
+            {"windGusts": None},
+            "Vreme uscată · Fără date: rafale",
+            "Rafale: fără date",
+            "Lipsesc date despre rafale.",
+        ),
+        (
+            {"icon": None, "windGusts": None, "solarRadiation": None},
+            "Vreme uscată · 3 verificări lipsă",
+            "Tip de vreme, rafale, soare: fără date",
+            "Lipsesc date despre tipul de vreme, rafale și strălucirea soarelui.",
+        ),
+    ],
+)
+def test_romanian_names_what_is_unchecked_whatever_its_gender(
+    without: dict[str, Any], summary: str, day: str, sentence: str
+) -> None:
+    given: dict[str, Any] = {"now": NOW, "phrases": laundry.PHRASES["ro"]}
+    weather = answer([hour(index, **without) for index in range(9)], daylight=LIGHT)
+    plan = planned(weather)
+    assert summarize_laundry(plan, **given) == (
+        f"{summary} · Întinde-le cel târziu la 18:00"
+    )
+    assert laundry_on(plan, day=NOW.date(), **given) == (
+        f"Întinde-le cel târziu la 18:00 · Vreme uscată · {day}"
+    )
+    assert explain_laundry(plan, **given).endswith(sentence)
+
+
+def test_romanian_recent_rain_that_is_not_known() -> None:
+    phrases = riding.PHRASES["ro"]
+    checks = capitalized(phrases["brief_check_recent_rain"], phrases["first_letters"])
+    assert phrases["day_unchecked"].format(checks=checks) == "Ploaie recentă: fără date"
+    # No participle, which would have to agree with each name and with several.
+    for key in ("brief_unchecked", "day_unchecked", "not_checked"):
+        assert "verificat" not in phrases[key]
 
 
 @pytest.mark.parametrize("language", OTHERS)
