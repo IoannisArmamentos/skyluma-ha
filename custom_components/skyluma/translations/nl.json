@@ -1,0 +1,1716 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Waar moeten de gegevens vandaan komen?",
+        "description": "SkyLuma toont het weer en de luchtkwaliteit buiten voor een locatie en kan je vertellen wanneer je moet ventileren. Beide bronnen geven dezelfde entiteiten en in beide gevallen komt de verwachting van Open-Meteo. Je kunt de bron later wijzigen met **Herconfigureer**; verder verandert er dan niets.",
+        "menu_options": {
+          "open_meteo": "Open-Meteo Direct",
+          "skyluma": "SkyLuma Server"
+        },
+        "menu_option_descriptions": {
+          "open_meteo": "Home Assistant vraagt de gegevens zelf op bij Open-Meteo. Er komt geen SkyLuma-server aan te pas. Open-Meteo ziet je netwerkadres en de afgeronde locatie.",
+          "skyluma": "Een SkyLuma-server vraagt de gegevens voor je op bij Open-Meteo en geeft de antwoorden door. De server ziet je netwerkadres en de afgeronde locatie; Open-Meteo ziet alleen de server."
+        }
+      },
+      "open_meteo": {
+        "title": "Locatie toevoegen (Open-Meteo Direct)",
+        "description": "De locatie krijgt de naam van je huis of van de zone waarin die ligt. Je kunt de naam daarna wijzigen en meer locaties toevoegen door de integratie opnieuw toe te voegen.",
+        "data": {
+          "location": "Locatie"
+        },
+        "data_description": {
+          "location": "Kies de plek op de kaart of voer de coördinaten in. Ze worden vóór het verzenden afgerond op twee decimalen (ongeveer 1 km)."
+        }
+      },
+      "skyluma": {
+        "title": "Locatie toevoegen (SkyLuma Server)",
+        "description": "De locatie krijgt de naam van je huis of van de zone waarin die ligt. Je kunt de naam daarna wijzigen en meer locaties toevoegen door de integratie opnieuw toe te voegen.",
+        "data": {
+          "location": "Locatie",
+          "url": "SkyLuma-server"
+        },
+        "data_description": {
+          "location": "Kies de plek op de kaart of voer de coördinaten in. Ze worden vóór het verzenden afgerond op twee decimalen (ongeveer 1 km).",
+          "url": "Laat de standaardwaarde staan, tenzij je een eigen SkyLuma-server gebruikt."
+        }
+      },
+      "indoor": {
+        "title": "Binnensensoren (optioneel)",
+        "description": "Met binnensensoren kan SkyLuma ook adviseren om te ventileren wanneer je kamers dat nodig hebben. Het weer, de luchtkwaliteit, goede momenten om te ventileren, was drogen en motorrijden werken ook zonder.\n\nWil je deze stap overslaan, laat de velden dan leeg en kies Verzend. Je kunt sensoren later toevoegen of wijzigen met **Configureer** op de pagina van de integratie.\n\nSkyLuma verwerkt metingen van binnen lokaal en stuurt ze niet naar weerdiensten.",
+        "data": {
+          "indoor_pm25": "PM2.5 binnen",
+          "indoor_temperature": "Binnentemperatuur",
+          "indoor_humidity": "Relatieve luchtvochtigheid binnen"
+        },
+        "data_description": {
+          "indoor_pm25": "Adviseert te ventileren wanneer PM2.5 (fijnstof) binnen hoog is en de buitenlucht schoon is. Werkt zonder de andere sensoren. Luchtkwaliteitsmeters en luchtreinigers hebben er vaak een.",
+          "indoor_temperature": "Vergelijkt de kamer met de buitenlucht om nauwkeuriger te beoordelen wanneer het buiten te heet is om te ventileren. Geeft op zichzelf geen adviezen.",
+          "indoor_humidity": "Samen met de binnentemperatuur maakt deze waarde ook ventilatieadvies mogelijk bij hoge luchtvochtigheid binnen, zelfs zonder PM2.5-sensor. Als je beide kiest, wordt in de volgende stap gevraagd of je dit wilt."
+        }
+      },
+      "humidity": {
+        "title": "Ventileren op basis van luchtvochtigheid (optioneel)",
+        "description": "SkyLuma kan adviseren te ventileren wanneer de luchtvochtigheid binnen hoog is en de buitenlucht duidelijk minder vocht bevat. Dit staat uit, tenzij je het inschakelt.\n\nAls je het uit laat staan, is voor ventilatieadvies een PM2.5-sensor binnen nodig. De temperatuur wordt dan alleen gebruikt om de hitte buiten te beoordelen en de luchtvochtigheid voegt alleen details toe.\n\nJe kunt dit later wijzigen met **Configureer** op de pagina van de integratie.",
+        "data": {
+          "humidity_advice": "Adviseer te ventileren bij hoge luchtvochtigheid binnen",
+          "indoor_humidity_threshold": "Vochtigheidsgrens binnen"
+        },
+        "data_description": {
+          "humidity_advice": "SkyLuma raadt ventileren nog steeds af wanneer PM2.5 buiten hoog is of wanneer het buiten te koud of te heet is.",
+          "indoor_humidity_threshold": "Wordt alleen gebruikt als de optie hierboven aanstaat. 60% is een gebruikelijke keuze. Kies een hogere waarde als je kamers meestal vochtiger zijn."
+        }
+      },
+      "reconfigure": {
+        "title": "Locatie of gegevensbron wijzigen",
+        "description": "Deze locatie gebruikt nu **{current}**. Kies dezelfde bron om alleen de locatie te wijzigen, of de andere om van bron te wisselen.\n\nSensoren, grenzen, entiteiten en wat van feedback is geleerd, blijven behouden. Ook een naam die je deze locatie hebt gegeven, blijft behouden.",
+        "menu_options": {
+          "reconfigure_open_meteo": "Open-Meteo Direct",
+          "reconfigure_skyluma": "SkyLuma Server"
+        },
+        "menu_option_descriptions": {
+          "reconfigure_open_meteo": "Home Assistant vraagt de gegevens zelf op bij Open-Meteo. Er komt geen SkyLuma-server aan te pas. Open-Meteo ziet je netwerkadres en de afgeronde locatie.",
+          "reconfigure_skyluma": "Een SkyLuma-server vraagt de gegevens voor je op bij Open-Meteo en geeft de antwoorden door. De server ziet je netwerkadres en de afgeronde locatie; Open-Meteo ziet alleen de server."
+        }
+      },
+      "reconfigure_open_meteo": {
+        "title": "Locatie (Open-Meteo Direct)",
+        "description": "Sensoren, grenzen, entiteiten en wat van feedback is geleerd, blijven behouden. Ook een naam die je deze locatie hebt gegeven, blijft behouden.",
+        "data": {
+          "location": "Locatie"
+        },
+        "data_description": {
+          "location": "Kies de plek op de kaart of voer de coördinaten in. Ze worden vóór het verzenden afgerond op twee decimalen (ongeveer 1 km)."
+        }
+      },
+      "reconfigure_skyluma": {
+        "title": "Locatie en server (SkyLuma Server)",
+        "description": "Sensoren, grenzen, entiteiten en wat van feedback is geleerd, blijven behouden. Ook een naam die je deze locatie hebt gegeven, blijft behouden.",
+        "data": {
+          "location": "Locatie",
+          "url": "SkyLuma-server"
+        },
+        "data_description": {
+          "location": "Kies de plek op de kaart of voer de coördinaten in. Ze worden vóór het verzenden afgerond op twee decimalen (ongeveer 1 km).",
+          "url": "Laat de standaardwaarde staan, tenzij je een eigen SkyLuma-server gebruikt."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "De SkyLuma-server heeft niet geantwoord of kan op dit moment niet antwoorden. Controleer het adres. Dit adres en deze locatie kunnen om {retry_time} opnieuw worden gecontroleerd, over ongeveer {retry_minutes} min; tot dan wordt SkyLuma niet opnieuw benaderd. Een ander adres of een andere locatie kan meteen worden gecontroleerd.",
+      "invalid_response": "De server antwoordde niet zoals een SkyLuma-server. Controleer het adres. Dit adres en deze locatie kunnen om {retry_time} opnieuw worden gecontroleerd, over ongeveer {retry_minutes} min; tot dan wordt SkyLuma niet opnieuw benaderd. Een ander adres of een andere locatie kan meteen worden gecontroleerd.",
+      "invalid_url": "Voer een adres in dat begint met http:// of https://.",
+      "unknown": "Onverwachte fout.",
+      "entity_not_found": "Deze entiteit bestaat niet.",
+      "unknown_measurement": "Deze sensor heeft geen apparaatklasse en geen eenheid, dus het is onduidelijk wat hij meet.",
+      "wrong_device_class": "Deze sensor meet iets anders.",
+      "unsupported_unit": "De eenheid van deze sensor wordt niet ondersteund.",
+      "own_sensor": "Dit is een van de eigen buitensensoren van SkyLuma. Kies een sensor die de lucht in je huis meet.",
+      "asked_recently": "SkyLuma is niet opnieuw benaderd: de laatste controle van dit adres en deze locatie is kort geleden mislukt. Een nieuwe controle kan om {retry_time}, over ongeveer {retry_minutes} min. Een ander adres of een andere locatie kan meteen worden gecontroleerd.",
+      "cannot_connect_open_meteo": "Open-Meteo heeft niet geantwoord of kan op dit moment niet antwoorden. Deze locatie kan om {retry_time} opnieuw worden gecontroleerd, over ongeveer {retry_minutes} min; tot dan wordt Open-Meteo niet opnieuw benaderd. Een andere locatie kan meteen worden gecontroleerd.",
+      "invalid_response_open_meteo": "Het antwoord van Open-Meteo was geen verwachting. Deze locatie kan om {retry_time} opnieuw worden gecontroleerd, over ongeveer {retry_minutes} min; tot dan wordt Open-Meteo niet opnieuw benaderd. Een andere locatie kan meteen worden gecontroleerd.",
+      "asked_recently_open_meteo": "Open-Meteo is niet opnieuw benaderd: de laatste controle van deze locatie is kort geleden mislukt. Een nieuwe controle kan om {retry_time}, over ongeveer {retry_minutes} min. Een andere locatie kan meteen worden gecontroleerd."
+    },
+    "create_entry": {
+      "first_location": "SkyLuma heeft een kant-en-klaar dashboard. **Laad deze pagina opnieuw** (in de app: sluiten en weer openen) en ga dan naar **Instellingen → Dashboards → Dashboard toevoegen → SkyLuma**."
+    },
+    "abort": {
+      "already_configured": "Deze locatie is al geconfigureerd.",
+      "reconfigure_successful": "De configuratie is bijgewerkt."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Sensoren en grenzen",
+        "description": "Voor het weer en de luchtkwaliteit buiten zijn geen instellingen nodig. Alles hier gaat over ventilatieadvies en is optioneel.\n\n**Binnensensoren.** Voor adviezen is PM2.5 binnen nodig, of temperatuur en luchtvochtigheid samen met een grens voor de luchtvochtigheid binnen. Zonder die grens wordt de temperatuur alleen gebruikt om de hitte buiten te beoordelen en voegt de luchtvochtigheid alleen details toe. De luchtdruk wordt nog niet gebruikt. Maak een veld leeg om een sensor niet meer te gebruiken. SkyLuma verwerkt metingen van binnen lokaal en stuurt ze niet naar weerdiensten.",
+        "data": {
+          "indoor_pm25": "PM2.5 binnen",
+          "indoor_temperature": "Binnentemperatuur",
+          "indoor_humidity": "Relatieve luchtvochtigheid binnen",
+          "indoor_pressure": "Luchtdruk binnen"
+        },
+        "data_description": {
+          "indoor_pm25": "Een meting telt tot twee uur na de laatste melding, ook bij temperatuur en luchtvochtigheid. Als je deze sensor kiest, is er geen advies zolang hij niet beschikbaar is, ook niet vanwege de luchtvochtigheid.",
+          "indoor_temperature": "Wordt vergeleken met de hitte buiten. Vanaf 35 °C (95 °F) buiten kan alleen een meting van de laatste 15 minuten ventileren toestaan. Samen met de luchtvochtigheid geeft dit ook aan hoeveel vocht de binnenlucht bevat.",
+          "indoor_humidity": "Alleen als aanvulling, tenzij je hieronder bij de grenzen ‘Vochtigheidsgrens binnen’ instelt. Daarvoor is ook de binnentemperatuur nodig.",
+          "indoor_pressure": "Wordt nog niet gebruikt. De meting staat alleen in de gedownloade diagnostische gegevens."
+        },
+        "sections": {
+          "replaced": {
+            "name": "Vervangen sensoren: bevestigen",
+            "description": "Een hierboven gekozen sensor is uit Home Assistant verwijderd en een andere entiteit heeft nu zijn entiteits-ID. Die wordt pas gebruikt als jij dat aangeeft, want die meet misschien iets anders.",
+            "data": {
+              "confirm_replaced_sensors": "Deze entiteiten vanaf nu gebruiken"
+            },
+            "data_description": {
+              "confirm_replaced_sensors": "Vink elke entiteit aan die de sensor is die je bedoelt. Laat de andere uitgevinkt of kies hierboven een andere sensor. Opslaan zonder vinkje verandert er niets aan."
+            }
+          },
+          "limits": {
+            "name": "Grenzen voor adviezen",
+            "description": "Wanneer ventileren wordt aangeraden of afgeraden. De standaardwaarden passen bij de meeste woningen.",
+            "data": {
+              "indoor_pm25_threshold": "PM2.5-grens binnen",
+              "outdoor_pm25_clean_threshold": "Laag PM2.5 buiten",
+              "outdoor_pm25_polluted_threshold": "Hoog PM2.5 buiten",
+              "min_outdoor_temperature": "Minimale buitentemperatuur",
+              "indoor_humidity_threshold": "Vochtigheidsgrens binnen"
+            },
+            "data_description": {
+              "indoor_pm25_threshold": "Ventileren wordt overwogen wanneer PM2.5 binnen gelijk is aan of hoger is dan deze waarde.",
+              "outdoor_pm25_clean_threshold": "Ventileren wordt alleen aangeraden wanneer PM2.5 buiten gelijk is aan of lager is dan deze waarde.",
+              "outdoor_pm25_polluted_threshold": "Ventileren wordt afgeraden wanneer PM2.5 buiten gelijk is aan of hoger is dan deze waarde. Tussen de twee grenzen voor buiten wordt geen advies gegeven.",
+              "min_outdoor_temperature": "Ventileren wordt afgeraden wanneer het buiten kouder is dan dit. De feedback ‘Te koud’ verhoogt de gebruikte waarde tot boven deze waarde. Als je deze waarde wijzigt, vervalt wat van feedback is geleerd.",
+              "indoor_humidity_threshold": "Optioneel. Leeg betekent dat luchtvochtigheid geen rol speelt; 60% is een gebruikelijke keuze. Ventileren wordt dan ook aangeraden wanneer de luchtvochtigheid binnen gelijk is aan of hoger is dan deze waarde en de buitenlucht duidelijk minder vocht bevat. Hiervoor zijn de sensoren voor binnentemperatuur en luchtvochtigheid binnen nodig."
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "entity_not_found": "Deze entiteit bestaat niet.",
+      "unknown_measurement": "Deze sensor heeft geen apparaatklasse en geen eenheid, dus het is onduidelijk wat hij meet.",
+      "wrong_device_class": "Deze sensor meet iets anders.",
+      "unsupported_unit": "De eenheid van deze sensor wordt niet ondersteund.",
+      "clean_above_polluted": "‘Laag PM2.5 buiten’ mag niet hoger zijn dan ‘Hoog PM2.5 buiten’.",
+      "own_sensor": "Dit is een van de eigen buitensensoren van SkyLuma. Kies een sensor die de lucht in je huis meet.",
+      "replacement_changed": "De sensoren zijn gewijzigd terwijl dit formulier openstond, dus er is niets bevestigd of opgeslagen. Controleer het onderdeel ‘Vervangen sensoren’ en verzend het formulier opnieuw."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "outdoor_pm25": {
+        "name": "PM2.5 buiten",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Soort waarde",
+            "state": {
+              "forecast": "Verwachting",
+              "estimate": "Schatting"
+            }
+          },
+          "valid_from": {
+            "name": "Geldig vanaf"
+          }
+        }
+      },
+      "outdoor_pm10": {
+        "name": "PM10 buiten",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Soort waarde",
+            "state": {
+              "forecast": "Verwachting",
+              "estimate": "Schatting"
+            }
+          },
+          "valid_from": {
+            "name": "Geldig vanaf"
+          }
+        }
+      },
+      "outdoor_temperature": {
+        "name": "Buitentemperatuur",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Soort waarde",
+            "state": {
+              "forecast": "Verwachting",
+              "estimate": "Schatting"
+            }
+          },
+          "valid_from": {
+            "name": "Geldig vanaf"
+          }
+        }
+      },
+      "outdoor_humidity": {
+        "name": "Luchtvochtigheid buiten",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Soort waarde",
+            "state": {
+              "forecast": "Verwachting",
+              "estimate": "Schatting"
+            }
+          },
+          "valid_from": {
+            "name": "Geldig vanaf"
+          }
+        }
+      },
+      "outdoor_pressure": {
+        "name": "Luchtdruk buiten",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Soort waarde",
+            "state": {
+              "forecast": "Verwachting",
+              "estimate": "Schatting"
+            }
+          },
+          "valid_from": {
+            "name": "Geldig vanaf"
+          }
+        }
+      },
+      "wind_speed": {
+        "name": "Windsnelheid",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Soort waarde",
+            "state": {
+              "forecast": "Verwachting",
+              "estimate": "Schatting"
+            }
+          },
+          "valid_from": {
+            "name": "Geldig vanaf"
+          }
+        }
+      },
+      "wind_gusts": {
+        "name": "Windstoten",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Soort waarde",
+            "state": {
+              "forecast": "Verwachting",
+              "estimate": "Schatting"
+            }
+          },
+          "valid_from": {
+            "name": "Geldig vanaf"
+          }
+        }
+      },
+      "ventilation_recommendation": {
+        "name": "Ventilatieadvies",
+        "state": {
+          "ventilate": "Kort ventileren",
+          "do_not_ventilate": "Niet ventileren",
+          "no_action_needed": "Geen actie nodig",
+          "no_recommendation": "Geen advies",
+          "insufficient_data": "Te weinig gegevens"
+        },
+        "state_attributes": {
+          "explanation": {
+            "name": "Uitleg"
+          },
+          "summary": {
+            "name": "Samenvatting"
+          },
+          "reasons": {
+            "name": "Alle redenen"
+          },
+          "indoor_pm25": {
+            "name": "PM2.5 binnen"
+          },
+          "indoor_pm25_status": {
+            "name": "Meting PM2.5 binnen",
+            "state": {
+              "fresh": "Actueel",
+              "stale": "Verouderd",
+              "missing": "Ontbreekt",
+              "invalid": "Ongeldig"
+            }
+          },
+          "indoor_sensor_problem": {
+            "name": "Probleem met een binnensensor",
+            "state": {
+              "not_configured": "Geen sensor gekozen",
+              "entity_not_found": "Sensor niet gevonden",
+              "entity_removed": "Sensor verwijderd",
+              "entity_disabled": "Sensor uitgeschakeld",
+              "entity_replaced": "Sensor vervangen",
+              "unavailable": "Sensor niet beschikbaar",
+              "unknown": "Nog geen meting",
+              "not_numeric": "Meting is geen getal",
+              "unsupported_unit": "Eenheid niet ondersteund",
+              "out_of_range": "Meting buiten bereik",
+              "future_timestamp": "Meting uit de toekomst",
+              "too_old": "Al twee uur geen melding"
+            }
+          },
+          "outdoor_pm25": {
+            "name": "PM2.5 buiten"
+          },
+          "outdoor_pm25_status": {
+            "name": "Gegevens PM2.5 buiten",
+            "state": {
+              "fresh": "Actueel",
+              "stale": "Verouderd",
+              "missing": "Ontbreken",
+              "invalid": "Ongeldig"
+            }
+          },
+          "outdoor_pm25_kind": {
+            "name": "Soort waarde PM2.5 buiten",
+            "state": {
+              "forecast": "Verwachting",
+              "estimate": "Schatting"
+            }
+          },
+          "outdoor_temperature": {
+            "name": "Buitentemperatuur"
+          },
+          "outdoor_temperature_status": {
+            "name": "Gegevens buitentemperatuur",
+            "state": {
+              "fresh": "Actueel",
+              "stale": "Verouderd",
+              "missing": "Ontbreken",
+              "invalid": "Ongeldig"
+            }
+          },
+          "outdoor_temperature_kind": {
+            "name": "Soort waarde buitentemperatuur",
+            "state": {
+              "forecast": "Verwachting",
+              "estimate": "Schatting"
+            }
+          },
+          "indoor_absolute_humidity": {
+            "name": "Absolute luchtvochtigheid binnen"
+          },
+          "outdoor_absolute_humidity": {
+            "name": "Absolute luchtvochtigheid buiten"
+          },
+          "indoor_humidity": {
+            "name": "Luchtvochtigheid binnen"
+          },
+          "indoor_humidity_status": {
+            "name": "Meting luchtvochtigheid binnen",
+            "state": {
+              "fresh": "Actueel",
+              "stale": "Verouderd",
+              "missing": "Ontbreekt",
+              "invalid": "Ongeldig"
+            }
+          },
+          "indoor_pm25_threshold": {
+            "name": "PM2.5-grens binnen"
+          },
+          "outdoor_pm25_clean_threshold": {
+            "name": "Grens voor laag PM2.5 buiten"
+          },
+          "outdoor_pm25_polluted_threshold": {
+            "name": "Grens voor hoog PM2.5 buiten"
+          },
+          "min_outdoor_temperature": {
+            "name": "Gebruikte minimale buitentemperatuur"
+          },
+          "indoor_humidity_threshold": {
+            "name": "Vochtigheidsgrens binnen"
+          },
+          "temperature_unit": {
+            "name": "Temperatuureenheid"
+          },
+          "weather_provider": {
+            "name": "Weerdienst",
+            "state": {
+              "openmeteo": "Open-Meteo",
+              "openweather": "OpenWeather"
+            }
+          },
+          "text_language": {
+            "name": "Taal van de teksten",
+            "state": {
+              "en": "Engels",
+              "el": "Grieks",
+              "de": "Duits",
+              "es": "Spaans",
+              "fr": "Frans",
+              "it": "Italiaans",
+              "pt": "Portugees",
+              "nl": "Nederlands",
+              "sv": "Zweeds",
+              "da": "Deens",
+              "nb": "Noors",
+              "fi": "Fins",
+              "pl": "Pools",
+              "ro": "Roemeens",
+              "bg": "Bulgaars",
+              "tr": "Turks"
+            }
+          }
+        }
+      },
+      "ventilation_reason": {
+        "name": "Reden voor ventilatieadvies",
+        "state": {
+          "indoor_pm25_elevated": "PM2.5 binnen is verhoogd",
+          "indoor_pm25_acceptable": "PM2.5 binnen is acceptabel",
+          "outdoor_pm25_low": "PM2.5 buiten is laag",
+          "outdoor_pm25_moderate": "PM2.5 buiten is matig",
+          "outdoor_pm25_high": "PM2.5 buiten is hoog",
+          "outdoor_temperature_acceptable": "Buitentemperatuur is acceptabel",
+          "outdoor_temperature_too_low": "Buitentemperatuur is te laag",
+          "outdoor_temperature_too_high": "Buitentemperatuur is te hoog",
+          "indoor_pm25_missing": "PM2.5 binnen ontbreekt",
+          "indoor_pm25_stale": "PM2.5 binnen is verouderd",
+          "indoor_pm25_invalid": "PM2.5 binnen is ongeldig",
+          "outdoor_pm25_missing": "PM2.5 buiten ontbreekt",
+          "outdoor_pm25_stale": "PM2.5 buiten is verouderd",
+          "outdoor_pm25_invalid": "PM2.5 buiten is ongeldig",
+          "outdoor_temperature_missing": "Buitentemperatuur ontbreekt",
+          "outdoor_temperature_stale": "Buitentemperatuur is verouderd",
+          "outdoor_temperature_invalid": "Buitentemperatuur is ongeldig",
+          "indoor_humidity_high": "Luchtvochtigheid binnen is hoog",
+          "indoor_humidity_acceptable": "Luchtvochtigheid binnen is niet hoog",
+          "outdoor_air_drier": "Buitenlucht bevat minder vocht",
+          "outdoor_air_not_drier": "Buitenlucht is niet duidelijk droger",
+          "outdoor_air_more_humid": "Buitenlucht bevat meer vocht",
+          "indoor_humidity_missing": "Luchtvochtigheid binnen ontbreekt",
+          "indoor_humidity_stale": "Luchtvochtigheid binnen is verouderd",
+          "indoor_humidity_invalid": "Luchtvochtigheid binnen is ongeldig",
+          "indoor_temperature_missing": "Binnentemperatuur ontbreekt",
+          "indoor_temperature_stale": "Binnentemperatuur is verouderd",
+          "indoor_temperature_invalid": "Binnentemperatuur is ongeldig",
+          "outdoor_humidity_missing": "Luchtvochtigheid buiten ontbreekt",
+          "outdoor_humidity_stale": "Luchtvochtigheid buiten is verouderd",
+          "outdoor_humidity_invalid": "Luchtvochtigheid buiten is ongeldig"
+        }
+      },
+      "laundry_drying": {
+        "name": "Was drogen",
+        "state": {
+          "favourable": "Gunstig",
+          "less_favourable": "Minder gunstig",
+          "unfavourable": "Ongunstig"
+        },
+        "state_attributes": {
+          "explanation": {
+            "name": "Uitleg"
+          },
+          "summary": {
+            "name": "Samenvatting"
+          },
+          "today_date": {
+            "name": "Datum van vandaag"
+          },
+          "today_summary": {
+            "name": "Vandaag"
+          },
+          "tomorrow_summary": {
+            "name": "Morgen"
+          },
+          "bring_in_before": {
+            "name": "Binnenhalen vóór"
+          },
+          "bring_in_summary": {
+            "name": "Binnenhalen vanwege"
+          },
+          "reasons": {
+            "name": "Redenen"
+          },
+          "current_conditions": {
+            "name": "Alleen dit uur",
+            "state": {
+              "favourable": "Gunstig",
+              "less_favourable": "Minder gunstig",
+              "unfavourable": "Ongunstig",
+              "unknown": "Te weinig gegevens"
+            }
+          },
+          "current_reasons": {
+            "name": "Redenen voor dit uur"
+          },
+          "suitable_until": {
+            "name": "Geschikt tot"
+          },
+          "minimum_hours": {
+            "name": "Benodigde uren"
+          },
+          "best_start": {
+            "name": "Begin van beste moment"
+          },
+          "best_end": {
+            "name": "Einde van beste moment"
+          },
+          "best_level": {
+            "name": "Beoordeling van beste moment",
+            "state": {
+              "favourable": "Gunstig",
+              "less_favourable": "Minder gunstig",
+              "unfavourable": "Ongunstig"
+            }
+          },
+          "next_start": {
+            "name": "Begin van eerste moment"
+          },
+          "next_end": {
+            "name": "Einde van eerste moment"
+          },
+          "next_level": {
+            "name": "Beoordeling van eerste moment",
+            "state": {
+              "favourable": "Gunstig",
+              "less_favourable": "Minder gunstig",
+              "unfavourable": "Ongunstig"
+            }
+          },
+          "forecast_until": {
+            "name": "Verwachting loopt tot"
+          },
+          "not_checked": {
+            "name": "Niet gecontroleerd"
+          },
+          "text_language": {
+            "name": "Taal van de teksten",
+            "state": {
+              "en": "Engels",
+              "el": "Grieks",
+              "de": "Duits",
+              "es": "Spaans",
+              "fr": "Frans",
+              "it": "Italiaans",
+              "pt": "Portugees",
+              "nl": "Nederlands",
+              "sv": "Zweeds",
+              "da": "Deens",
+              "nb": "Noors",
+              "fi": "Fins",
+              "pl": "Pools",
+              "ro": "Roemeens",
+              "bg": "Bulgaars",
+              "tr": "Turks"
+            }
+          }
+        }
+      },
+      "motorcycle_riding": {
+        "name": "Motorrijden",
+        "state": {
+          "favourable": "Gunstig",
+          "less_favourable": "Minder gunstig",
+          "unfavourable": "Ongunstig"
+        },
+        "state_attributes": {
+          "explanation": {
+            "name": "Uitleg"
+          },
+          "summary": {
+            "name": "Samenvatting"
+          },
+          "today_date": {
+            "name": "Datum van vandaag"
+          },
+          "today_summary": {
+            "name": "Vandaag"
+          },
+          "tomorrow_summary": {
+            "name": "Morgen"
+          },
+          "reasons": {
+            "name": "Redenen"
+          },
+          "current_conditions": {
+            "name": "Alleen dit uur",
+            "state": {
+              "favourable": "Gunstig",
+              "less_favourable": "Minder gunstig",
+              "unfavourable": "Ongunstig",
+              "unknown": "Te weinig gegevens"
+            }
+          },
+          "current_reasons": {
+            "name": "Redenen voor dit uur"
+          },
+          "suitable_until": {
+            "name": "Geschikt tot"
+          },
+          "minimum_hours": {
+            "name": "Benodigde uren"
+          },
+          "best_start": {
+            "name": "Begin van beste moment"
+          },
+          "best_end": {
+            "name": "Einde van beste moment"
+          },
+          "best_level": {
+            "name": "Beoordeling van beste moment",
+            "state": {
+              "favourable": "Gunstig",
+              "less_favourable": "Minder gunstig",
+              "unfavourable": "Ongunstig"
+            }
+          },
+          "next_start": {
+            "name": "Begin van eerste moment"
+          },
+          "next_end": {
+            "name": "Einde van eerste moment"
+          },
+          "next_level": {
+            "name": "Beoordeling van eerste moment",
+            "state": {
+              "favourable": "Gunstig",
+              "less_favourable": "Minder gunstig",
+              "unfavourable": "Ongunstig"
+            }
+          },
+          "forecast_until": {
+            "name": "Verwachting loopt tot"
+          },
+          "not_checked": {
+            "name": "Niet gecontroleerd"
+          },
+          "text_language": {
+            "name": "Taal van de teksten",
+            "state": {
+              "en": "Engels",
+              "el": "Grieks",
+              "de": "Duits",
+              "es": "Spaans",
+              "fr": "Frans",
+              "it": "Italiaans",
+              "pt": "Portugees",
+              "nl": "Nederlands",
+              "sv": "Zweeds",
+              "da": "Deens",
+              "nb": "Noors",
+              "fi": "Fins",
+              "pl": "Pools",
+              "ro": "Roemeens",
+              "bg": "Bulgaars",
+              "tr": "Turks"
+            }
+          }
+        }
+      },
+      "ventilation_conditions": {
+        "name": "Ventilatieomstandigheden",
+        "state": {
+          "favourable": "Gunstig",
+          "less_favourable": "Minder gunstig",
+          "unfavourable": "Ongunstig"
+        },
+        "state_attributes": {
+          "explanation": {
+            "name": "Uitleg"
+          },
+          "summary": {
+            "name": "Samenvatting"
+          },
+          "today_date": {
+            "name": "Datum van vandaag"
+          },
+          "today_summary": {
+            "name": "Vandaag"
+          },
+          "tomorrow_summary": {
+            "name": "Morgen"
+          },
+          "reasons": {
+            "name": "Redenen"
+          },
+          "current_conditions": {
+            "name": "Alleen dit uur",
+            "state": {
+              "favourable": "Gunstig",
+              "less_favourable": "Minder gunstig",
+              "unfavourable": "Ongunstig",
+              "unknown": "Te weinig gegevens"
+            }
+          },
+          "current_reasons": {
+            "name": "Redenen voor dit uur"
+          },
+          "suitable_until": {
+            "name": "Gunstig tot"
+          },
+          "minimum_hours": {
+            "name": "Minimale duur in uren"
+          },
+          "best_start": {
+            "name": "Begin van beste gunstige moment"
+          },
+          "best_end": {
+            "name": "Einde van beste gunstige moment"
+          },
+          "best_level": {
+            "name": "Beoordeling van beste gunstige moment",
+            "state": {
+              "favourable": "Gunstig",
+              "less_favourable": "Minder gunstig",
+              "unfavourable": "Ongunstig"
+            }
+          },
+          "next_start": {
+            "name": "Begin van eerste gunstige moment"
+          },
+          "next_end": {
+            "name": "Einde van eerste gunstige moment"
+          },
+          "next_level": {
+            "name": "Beoordeling van eerste gunstige moment",
+            "state": {
+              "favourable": "Gunstig",
+              "less_favourable": "Minder gunstig",
+              "unfavourable": "Ongunstig"
+            }
+          },
+          "forecast_until": {
+            "name": "Verwachting loopt tot"
+          },
+          "not_checked": {
+            "name": "Niet gecontroleerd"
+          },
+          "text_language": {
+            "name": "Taal van de teksten",
+            "state": {
+              "en": "Engels",
+              "el": "Grieks",
+              "de": "Duits",
+              "es": "Spaans",
+              "fr": "Frans",
+              "it": "Italiaans",
+              "pt": "Portugees",
+              "nl": "Nederlands",
+              "sv": "Zweeds",
+              "da": "Deens",
+              "nb": "Noors",
+              "fi": "Fins",
+              "pl": "Pools",
+              "ro": "Roemeens",
+              "bg": "Bulgaars",
+              "tr": "Turks"
+            }
+          }
+        }
+      },
+      "min_outdoor_temperature": {
+        "name": "Minimale buitentemperatuur",
+        "state_attributes": {
+          "configured_minimum": {
+            "name": "Ingesteld minimum"
+          },
+          "learned_adjustment": {
+            "name": "Geleerd van feedback"
+          },
+          "last_change": {
+            "name": "Laatste wijziging"
+          },
+          "last_change_reason": {
+            "name": "Reden van laatste wijziging",
+            "state": {
+              "too_cold_feedback": "Drie beoordelingen ‘Te koud’",
+              "reset": "Teruggezet",
+              "baseline_changed": "Ingesteld minimum gewijzigd"
+            }
+          },
+          "last_change_from": {
+            "name": "Laatste wijziging van"
+          },
+          "last_change_to": {
+            "name": "Laatste wijziging naar"
+          },
+          "temperature_unit": {
+            "name": "Temperatuureenheid"
+          }
+        }
+      },
+      "too_cold_ratings": {
+        "name": "Beoordelingen ‘Te koud’",
+        "state_attributes": {
+          "ratings_needed": {
+            "name": "Beoordelingen die het minimum verhogen"
+          }
+        }
+      },
+      "feedback_status": {
+        "name": "Feedback",
+        "state": {
+          "active": "Kan nu worden beoordeeld",
+          "previous": "Laatste kan nog worden beoordeeld",
+          "already_rated": "Al beoordeeld",
+          "expired": "Te laat om te beoordelen",
+          "no_recommendation": "Nog niets te beoordelen",
+          "limit_reached": "Minimum kan niet hoger"
+        },
+        "state_attributes": {
+          "recommended_at": {
+            "name": "Ventileren geadviseerd om"
+          },
+          "recommendation_ended_at": {
+            "name": "Advies beëindigd om"
+          },
+          "can_be_rated_until": {
+            "name": "Te beoordelen tot"
+          },
+          "ratings": {
+            "name": "Getelde beoordelingen"
+          },
+          "ratings_needed": {
+            "name": "Beoordelingen die het minimum verhogen"
+          }
+        }
+      },
+      "weather_last_update": {
+        "name": "Laatste update weergegevens"
+      },
+      "air_quality_last_update": {
+        "name": "Laatste update luchtkwaliteit"
+      },
+      "service_status": {
+        "name": "Servicestatus",
+        "state": {
+          "operational": "Werkt",
+          "degraded": "Werkt gedeeltelijk",
+          "no_data": "Geen bruikbare gegevens"
+        },
+        "state_attributes": {
+          "problems": {
+            "name": "Problemen"
+          }
+        }
+      },
+      "apparent_temperature": {
+        "name": "Gevoelstemperatuur",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Soort waarde",
+            "state": {
+              "forecast": "Verwachting",
+              "estimate": "Schatting"
+            }
+          },
+          "valid_from": {
+            "name": "Geldig vanaf"
+          },
+          "value_status": {
+            "name": "Status van de waarde",
+            "state": {
+              "reported": "Gemeld",
+              "not_reported": "Niet gemeld",
+              "invalid": "Niet bruikbaar",
+              "not_supported": "Hier niet beschikbaar"
+            }
+          }
+        }
+      },
+      "precipitation_probability": {
+        "name": "Neerslagkans",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Soort waarde",
+            "state": {
+              "forecast": "Verwachting",
+              "estimate": "Schatting"
+            }
+          },
+          "valid_from": {
+            "name": "Geldig vanaf"
+          },
+          "value_status": {
+            "name": "Status van de waarde",
+            "state": {
+              "reported": "Gemeld",
+              "not_reported": "Niet gemeld",
+              "invalid": "Niet bruikbaar",
+              "not_supported": "Hier niet beschikbaar"
+            }
+          }
+        }
+      },
+      "european_aqi": {
+        "name": "Europese AQI",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Soort waarde",
+            "state": {
+              "forecast": "Verwachting",
+              "estimate": "Schatting"
+            }
+          },
+          "valid_from": {
+            "name": "Geldig vanaf"
+          },
+          "value_status": {
+            "name": "Status van de waarde",
+            "state": {
+              "reported": "Gemeld",
+              "not_reported": "Niet gemeld",
+              "invalid": "Niet bruikbaar",
+              "not_supported": "Hier niet beschikbaar"
+            }
+          },
+          "category": {
+            "name": "Categorie",
+            "state": {
+              "good": "Goed",
+              "fair": "Redelijk",
+              "moderate": "Matig",
+              "poor": "Slecht",
+              "very_poor": "Zeer slecht",
+              "extremely_poor": "Extreem slecht"
+            }
+          },
+          "main_pollutant": {
+            "name": "Belangrijkste verontreinigende stof",
+            "state": {
+              "pm2_5": "PM2.5",
+              "pm10": "PM10",
+              "nitrogen_dioxide": "Stikstofdioxide",
+              "ozone": "Ozon",
+              "sulphur_dioxide": "Zwaveldioxide"
+            }
+          }
+        }
+      },
+      "uv_index": {
+        "name": "UV-index",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Soort waarde",
+            "state": {
+              "forecast": "Verwachting",
+              "estimate": "Schatting"
+            }
+          },
+          "valid_from": {
+            "name": "Geldig vanaf"
+          },
+          "value_status": {
+            "name": "Status van de waarde",
+            "state": {
+              "reported": "Gemeld",
+              "not_reported": "Niet gemeld",
+              "invalid": "Niet bruikbaar",
+              "not_supported": "Hier niet beschikbaar"
+            }
+          },
+          "category": {
+            "name": "Categorie",
+            "state": {
+              "low": "Laag",
+              "moderate": "Matig",
+              "high": "Hoog",
+              "very_high": "Zeer hoog",
+              "extreme": "Extreem"
+            }
+          }
+        }
+      },
+      "us_aqi": {
+        "name": "Amerikaanse AQI",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Soort waarde",
+            "state": {
+              "forecast": "Verwachting",
+              "estimate": "Schatting"
+            }
+          },
+          "valid_from": {
+            "name": "Geldig vanaf"
+          },
+          "value_status": {
+            "name": "Status van de waarde",
+            "state": {
+              "reported": "Gemeld",
+              "not_reported": "Niet gemeld",
+              "invalid": "Niet bruikbaar",
+              "not_supported": "Hier niet beschikbaar"
+            }
+          },
+          "category": {
+            "name": "Categorie",
+            "state": {
+              "good": "Goed",
+              "moderate": "Matig",
+              "unhealthy_for_sensitive_groups": "Ongezond voor gevoelige groepen",
+              "unhealthy": "Ongezond",
+              "very_unhealthy": "Zeer ongezond",
+              "hazardous": "Gevaarlijk"
+            }
+          }
+        }
+      },
+      "nitrogen_dioxide": {
+        "name": "Stikstofdioxide",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Soort waarde",
+            "state": {
+              "forecast": "Verwachting",
+              "estimate": "Schatting"
+            }
+          },
+          "valid_from": {
+            "name": "Geldig vanaf"
+          },
+          "value_status": {
+            "name": "Status van de waarde",
+            "state": {
+              "reported": "Gemeld",
+              "not_reported": "Niet gemeld",
+              "invalid": "Niet bruikbaar",
+              "not_supported": "Hier niet beschikbaar"
+            }
+          }
+        }
+      },
+      "ozone": {
+        "name": "Ozon",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Soort waarde",
+            "state": {
+              "forecast": "Verwachting",
+              "estimate": "Schatting"
+            }
+          },
+          "valid_from": {
+            "name": "Geldig vanaf"
+          },
+          "value_status": {
+            "name": "Status van de waarde",
+            "state": {
+              "reported": "Gemeld",
+              "not_reported": "Niet gemeld",
+              "invalid": "Niet bruikbaar",
+              "not_supported": "Hier niet beschikbaar"
+            }
+          }
+        }
+      },
+      "sulphur_dioxide": {
+        "name": "Zwaveldioxide",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Soort waarde",
+            "state": {
+              "forecast": "Verwachting",
+              "estimate": "Schatting"
+            }
+          },
+          "valid_from": {
+            "name": "Geldig vanaf"
+          },
+          "value_status": {
+            "name": "Status van de waarde",
+            "state": {
+              "reported": "Gemeld",
+              "not_reported": "Niet gemeld",
+              "invalid": "Niet bruikbaar",
+              "not_supported": "Hier niet beschikbaar"
+            }
+          }
+        }
+      },
+      "carbon_monoxide": {
+        "name": "Koolmonoxide",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Soort waarde",
+            "state": {
+              "forecast": "Verwachting",
+              "estimate": "Schatting"
+            }
+          },
+          "valid_from": {
+            "name": "Geldig vanaf"
+          },
+          "value_status": {
+            "name": "Status van de waarde",
+            "state": {
+              "reported": "Gemeld",
+              "not_reported": "Niet gemeld",
+              "invalid": "Niet bruikbaar",
+              "not_supported": "Hier niet beschikbaar"
+            }
+          }
+        }
+      },
+      "dust": {
+        "name": "Stof",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Soort waarde",
+            "state": {
+              "forecast": "Verwachting",
+              "estimate": "Schatting"
+            }
+          },
+          "valid_from": {
+            "name": "Geldig vanaf"
+          },
+          "value_status": {
+            "name": "Status van de waarde",
+            "state": {
+              "reported": "Gemeld",
+              "not_reported": "Niet gemeld",
+              "invalid": "Niet bruikbaar",
+              "not_supported": "Hier niet beschikbaar"
+            }
+          }
+        }
+      },
+      "uv_index_clear_sky": {
+        "name": "UV-index bij onbewolkte hemel",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Soort waarde",
+            "state": {
+              "forecast": "Verwachting",
+              "estimate": "Schatting"
+            }
+          },
+          "valid_from": {
+            "name": "Geldig vanaf"
+          },
+          "value_status": {
+            "name": "Status van de waarde",
+            "state": {
+              "reported": "Gemeld",
+              "not_reported": "Niet gemeld",
+              "invalid": "Niet bruikbaar",
+              "not_supported": "Hier niet beschikbaar"
+            }
+          }
+        }
+      },
+      "dew_point": {
+        "name": "Dauwpunt",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Soort waarde",
+            "state": {
+              "forecast": "Verwachting",
+              "estimate": "Schatting"
+            }
+          },
+          "valid_from": {
+            "name": "Geldig vanaf"
+          },
+          "value_status": {
+            "name": "Status van de waarde",
+            "state": {
+              "reported": "Gemeld",
+              "not_reported": "Niet gemeld",
+              "invalid": "Niet bruikbaar",
+              "not_supported": "Hier niet beschikbaar"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "name": "Zicht",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Soort waarde",
+            "state": {
+              "forecast": "Verwachting",
+              "estimate": "Schatting"
+            }
+          },
+          "valid_from": {
+            "name": "Geldig vanaf"
+          },
+          "value_status": {
+            "name": "Status van de waarde",
+            "state": {
+              "reported": "Gemeld",
+              "not_reported": "Niet gemeld",
+              "invalid": "Niet bruikbaar",
+              "not_supported": "Hier niet beschikbaar"
+            }
+          }
+        }
+      },
+      "wind_direction": {
+        "name": "Windrichting",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Soort waarde",
+            "state": {
+              "forecast": "Verwachting",
+              "estimate": "Schatting"
+            }
+          },
+          "valid_from": {
+            "name": "Geldig vanaf"
+          },
+          "value_status": {
+            "name": "Status van de waarde",
+            "state": {
+              "reported": "Gemeld",
+              "not_reported": "Niet gemeld",
+              "invalid": "Niet bruikbaar",
+              "not_supported": "Hier niet beschikbaar"
+            }
+          }
+        }
+      },
+      "solar_radiation": {
+        "name": "Zonnestraling",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Soort waarde",
+            "state": {
+              "forecast": "Verwachting",
+              "estimate": "Schatting"
+            }
+          },
+          "valid_from": {
+            "name": "Geldig vanaf"
+          },
+          "value_status": {
+            "name": "Status van de waarde",
+            "state": {
+              "reported": "Gemeld",
+              "not_reported": "Niet gemeld",
+              "invalid": "Niet bruikbaar",
+              "not_supported": "Hier niet beschikbaar"
+            }
+          }
+        }
+      },
+      "precipitation": {
+        "name": "Neerslag",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Soort waarde",
+            "state": {
+              "forecast": "Verwachting",
+              "estimate": "Schatting"
+            }
+          },
+          "valid_from": {
+            "name": "Geldig vanaf"
+          },
+          "value_status": {
+            "name": "Status van de waarde",
+            "state": {
+              "reported": "Gemeld",
+              "not_reported": "Niet gemeld",
+              "invalid": "Niet bruikbaar",
+              "not_supported": "Hier niet beschikbaar"
+            }
+          }
+        }
+      },
+      "pollen_alder": {
+        "name": "Elzenpollen",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Soort waarde",
+            "state": {
+              "forecast": "Verwachting",
+              "estimate": "Schatting"
+            }
+          },
+          "valid_from": {
+            "name": "Geldig vanaf"
+          },
+          "value_status": {
+            "name": "Status van de waarde",
+            "state": {
+              "reported": "Gemeld",
+              "not_reported": "Niet gemeld",
+              "invalid": "Niet bruikbaar",
+              "not_supported": "Hier niet beschikbaar"
+            }
+          },
+          "level": {
+            "name": "Niveau vandaag",
+            "state": {
+              "none": "Geen",
+              "low": "Laag",
+              "moderate": "Matig",
+              "high": "Hoog",
+              "very_high": "Zeer hoog"
+            }
+          }
+        }
+      },
+      "pollen_birch": {
+        "name": "Berkenpollen",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Soort waarde",
+            "state": {
+              "forecast": "Verwachting",
+              "estimate": "Schatting"
+            }
+          },
+          "valid_from": {
+            "name": "Geldig vanaf"
+          },
+          "value_status": {
+            "name": "Status van de waarde",
+            "state": {
+              "reported": "Gemeld",
+              "not_reported": "Niet gemeld",
+              "invalid": "Niet bruikbaar",
+              "not_supported": "Hier niet beschikbaar"
+            }
+          },
+          "level": {
+            "name": "Niveau vandaag",
+            "state": {
+              "none": "Geen",
+              "low": "Laag",
+              "moderate": "Matig",
+              "high": "Hoog",
+              "very_high": "Zeer hoog"
+            }
+          }
+        }
+      },
+      "pollen_grass": {
+        "name": "Graspollen",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Soort waarde",
+            "state": {
+              "forecast": "Verwachting",
+              "estimate": "Schatting"
+            }
+          },
+          "valid_from": {
+            "name": "Geldig vanaf"
+          },
+          "value_status": {
+            "name": "Status van de waarde",
+            "state": {
+              "reported": "Gemeld",
+              "not_reported": "Niet gemeld",
+              "invalid": "Niet bruikbaar",
+              "not_supported": "Hier niet beschikbaar"
+            }
+          },
+          "level": {
+            "name": "Niveau vandaag",
+            "state": {
+              "none": "Geen",
+              "low": "Laag",
+              "moderate": "Matig",
+              "high": "Hoog",
+              "very_high": "Zeer hoog"
+            }
+          }
+        }
+      },
+      "pollen_mugwort": {
+        "name": "Bijvoetpollen",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Soort waarde",
+            "state": {
+              "forecast": "Verwachting",
+              "estimate": "Schatting"
+            }
+          },
+          "valid_from": {
+            "name": "Geldig vanaf"
+          },
+          "value_status": {
+            "name": "Status van de waarde",
+            "state": {
+              "reported": "Gemeld",
+              "not_reported": "Niet gemeld",
+              "invalid": "Niet bruikbaar",
+              "not_supported": "Hier niet beschikbaar"
+            }
+          },
+          "level": {
+            "name": "Niveau vandaag",
+            "state": {
+              "none": "Geen",
+              "low": "Laag",
+              "moderate": "Matig",
+              "high": "Hoog",
+              "very_high": "Zeer hoog"
+            }
+          }
+        }
+      },
+      "pollen_olive": {
+        "name": "Olijfpollen",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Soort waarde",
+            "state": {
+              "forecast": "Verwachting",
+              "estimate": "Schatting"
+            }
+          },
+          "valid_from": {
+            "name": "Geldig vanaf"
+          },
+          "value_status": {
+            "name": "Status van de waarde",
+            "state": {
+              "reported": "Gemeld",
+              "not_reported": "Niet gemeld",
+              "invalid": "Niet bruikbaar",
+              "not_supported": "Hier niet beschikbaar"
+            }
+          }
+        }
+      },
+      "pollen_ragweed": {
+        "name": "Ambrosiapollen",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Soort waarde",
+            "state": {
+              "forecast": "Verwachting",
+              "estimate": "Schatting"
+            }
+          },
+          "valid_from": {
+            "name": "Geldig vanaf"
+          },
+          "value_status": {
+            "name": "Status van de waarde",
+            "state": {
+              "reported": "Gemeld",
+              "not_reported": "Niet gemeld",
+              "invalid": "Niet bruikbaar",
+              "not_supported": "Hier niet beschikbaar"
+            }
+          },
+          "level": {
+            "name": "Niveau vandaag",
+            "state": {
+              "none": "Geen",
+              "low": "Laag",
+              "moderate": "Matig",
+              "high": "Hoog",
+              "very_high": "Zeer hoog"
+            }
+          }
+        }
+      },
+      "pollen_level": {
+        "name": "Pollenniveau",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Soort waarde",
+            "state": {
+              "forecast": "Verwachting",
+              "estimate": "Schatting"
+            }
+          },
+          "valid_from": {
+            "name": "Geldig vanaf"
+          },
+          "value_status": {
+            "name": "Status van de waarde",
+            "state": {
+              "reported": "Gemeld",
+              "not_reported": "Niet gemeld",
+              "invalid": "Niet bruikbaar",
+              "not_supported": "Hier niet beschikbaar"
+            }
+          },
+          "alder": {
+            "name": "Els",
+            "state": {
+              "none": "Geen",
+              "low": "Laag",
+              "moderate": "Matig",
+              "high": "Hoog",
+              "very_high": "Zeer hoog"
+            }
+          },
+          "birch": {
+            "name": "Berk",
+            "state": {
+              "none": "Geen",
+              "low": "Laag",
+              "moderate": "Matig",
+              "high": "Hoog",
+              "very_high": "Zeer hoog"
+            }
+          },
+          "grass": {
+            "name": "Grassen",
+            "state": {
+              "none": "Geen",
+              "low": "Laag",
+              "moderate": "Matig",
+              "high": "Hoog",
+              "very_high": "Zeer hoog"
+            }
+          },
+          "mugwort": {
+            "name": "Bijvoet",
+            "state": {
+              "none": "Geen",
+              "low": "Laag",
+              "moderate": "Matig",
+              "high": "Hoog",
+              "very_high": "Zeer hoog"
+            }
+          },
+          "ragweed": {
+            "name": "Ambrosia",
+            "state": {
+              "none": "Geen",
+              "low": "Laag",
+              "moderate": "Matig",
+              "high": "Hoog",
+              "very_high": "Zeer hoog"
+            }
+          }
+        },
+        "state": {
+          "none": "Geen",
+          "low": "Laag",
+          "moderate": "Matig",
+          "high": "Hoog",
+          "very_high": "Zeer hoog"
+        }
+      }
+    },
+    "button": {
+      "too_cold": {
+        "name": "Te koud"
+      },
+      "reset_adaptation": {
+        "name": "Geleerde temperatuur terugzetten"
+      }
+    },
+    "binary_sensor": {
+      "weather_connection": {
+        "name": "Verbinding weergegevens",
+        "state_attributes": {
+          "using_cached_data": {
+            "name": "Gebruikt eerdere gegevens",
+            "state": {
+              "true": "Ja",
+              "false": "Nee"
+            }
+          },
+          "data_status": {
+            "name": "Gegevens",
+            "state": {
+              "fresh": "Actueel",
+              "partial": "Gedeeltelijk actueel",
+              "stale": "Verouderd",
+              "missing": "Ontbreken"
+            }
+          },
+          "unusable_measurements": {
+            "name": "Onbruikbare waarden"
+          },
+          "retry_at": {
+            "name": "Volgende poging na de fout"
+          },
+          "last_error": {
+            "name": "Laatste fout",
+            "state": {
+              "cannot_connect": "Geen antwoord van de gegevensbron",
+              "invalid_response": "Onverwacht antwoord"
+            }
+          }
+        }
+      },
+      "air_quality_connection": {
+        "name": "Verbinding luchtkwaliteit",
+        "state_attributes": {
+          "using_cached_data": {
+            "name": "Gebruikt eerdere gegevens",
+            "state": {
+              "true": "Ja",
+              "false": "Nee"
+            }
+          },
+          "data_status": {
+            "name": "Gegevens",
+            "state": {
+              "fresh": "Actueel",
+              "partial": "Gedeeltelijk actueel",
+              "stale": "Verouderd",
+              "missing": "Ontbreken"
+            }
+          },
+          "unusable_measurements": {
+            "name": "Onbruikbare waarden"
+          },
+          "retry_at": {
+            "name": "Volgende poging na de fout"
+          },
+          "last_error": {
+            "name": "Laatste fout",
+            "state": {
+              "cannot_connect": "Geen antwoord van de gegevensbron",
+              "invalid_response": "Onverwacht antwoord"
+            }
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "update_failed": {
+      "message": "Er zijn geen gegevens over het weer of de luchtkwaliteit ontvangen."
+    },
+    "feedback_no_recommendation": {
+      "message": "Er is nog niets te beoordelen. Je kunt feedback geven zodra SkyLuma heeft geadviseerd te ventileren."
+    },
+    "feedback_expired": {
+      "message": "Het laatste ventilatieadvies is meer dan een uur geleden geëindigd en kan niet meer worden beoordeeld."
+    },
+    "feedback_already_rated": {
+      "message": "Je hebt dit ventilatieadvies al beoordeeld. Je volgende beoordeling telt wanneer SkyLuma opnieuw adviseert te ventileren."
+    },
+    "feedback_superseded": {
+      "message": "Dit ging over een eerder ventilatieadvies. SkyLuma heeft sindsdien een nieuw advies gegeven, dus er is niets geteld."
+    },
+    "feedback_limit_reached": {
+      "message": "De minimale buitentemperatuur heeft de bovengrens bereikt en kan niet verder worden verhoogd."
+    },
+    "feedback_not_saved": {
+      "message": "Je feedback kon niet worden opgeslagen, dus er is niets gewijzigd. Zie Instellingen → Reparaties voor meer informatie."
+    },
+    "not_a_too_cold_button": {
+      "message": "{entity_id} is niet de knop ‘Te koud’ van een SkyLuma-locatie."
+    }
+  },
+  "issues": {
+    "feedback_not_saved": {
+      "title": "SkyLuma kon feedback voor {name} niet opslaan",
+      "description": "Home Assistant kon niet opslaan wat SkyLuma van je feedback voor {name} heeft geleerd. Adviezen blijven werken, maar de laatste beoordelingen of wijzigingen kunnen bij de volgende herstart verloren gaan. Controleer of de opslag van Home Assistant beschrijfbaar is en vrije ruimte heeft. Deze melding verdwijnt zodra opslaan weer lukt."
+    },
+    "feedback_unreadable": {
+      "title": "SkyLuma kon opgeslagen feedback voor {name} niet lezen",
+      "description": "Wat SkyLuma van je feedback voor {name} heeft geleerd, is opgeslagen in een vorm die deze versie niet kan lezen, bijvoorbeeld na een downgrade. De opgeslagen gegevens blijven onaangeroerd en SkyLuma gebruikt de ingestelde minimale buitentemperatuur. Intussen wordt feedback niet opgeslagen. Wil je de opgeslagen gegevens behouden, zet dan een back-up terug of installeer de versie die ze heeft geschreven. Wil je ze wissen en opnieuw beginnen, druk dan op **Geleerde temperatuur terugzetten** op de apparaatpagina van SkyLuma."
+    },
+    "indoor_sensor_missing": {
+      "title": "SkyLuma kan een gekozen sensor voor {name} niet vinden",
+      "description": "Een voor {name} gekozen sensor is uit Home Assistant verwijderd: {entities}. Waarden die ervan afhangen, ontbreken. Zolang een gekozen PM2.5-sensor niet kan worden gebruikt, is er helemaal geen ventilatieadvies. Voor advies vanwege de luchtvochtigheid zijn zowel de temperatuur als de luchtvochtigheid binnen nodig.\n\nOm dit op te lossen, open je **Instellingen → Apparaten en diensten → SkyLuma**, kies je **Configureer** voor {name} en kies je een andere sensor of maak je het veld leeg. Deze melding verdwijnt vanzelf wanneer dezelfde sensor terug is of de keuze is gewijzigd."
+    },
+    "indoor_sensor_disabled": {
+      "title": "Een voor SkyLuma {name} gekozen sensor is uitgeschakeld",
+      "description": "Een voor {name} gekozen sensor is uitgeschakeld in Home Assistant en meldt niets: {entities}. Waarden die ervan afhangen, ontbreken. Zolang een gekozen PM2.5-sensor niet kan worden gebruikt, is er helemaal geen ventilatieadvies. Voor advies vanwege de luchtvochtigheid zijn zowel de temperatuur als de luchtvochtigheid binnen nodig.\n\nOm dit op te lossen, schakel je de entiteit in bij haar instellingen, of kies je **Configureer** voor {name} onder **Instellingen → Apparaten en diensten → SkyLuma** en kies je een andere sensor of maak je het veld leeg. Deze melding verdwijnt daarna vanzelf."
+    },
+    "indoor_sensor_replaced": {
+      "title": "Bevestig een vervangen sensor voor SkyLuma {name}",
+      "description": "Een voor {name} gekozen sensor is uit Home Assistant verwijderd en een andere entiteit heeft nu zijn entiteits-ID: {entities}. SkyLuma kan niet vaststellen of die hetzelfde meet, dus die wordt pas gebruikt als je dat bevestigt. Waarden die ervan afhangen, ontbreken. Zolang een gekozen PM2.5-sensor niet kan worden gebruikt, is er helemaal geen ventilatieadvies. Voor advies vanwege de luchtvochtigheid zijn zowel de temperatuur als de luchtvochtigheid binnen nodig.\n\nOm dit op te lossen, open je **Instellingen → Apparaten en diensten → SkyLuma** en kies je **Configureer** voor {name}. Vink onder **Vervangen sensoren** elke entiteit aan die de sensor is die je bedoelt, of kies een andere sensor of maak het veld leeg. Alleen andere instellingen opslaan geldt niet als bevestiging."
+    }
+  },
+  "services": {
+    "rate_too_cold": {
+      "name": "Als te koud beoordelen",
+      "description": "Geeft aan dat het te koud was om één bepaald ventilatieadvies op te volgen. Er wordt niets geteld als er sindsdien een ander advies is begonnen.",
+      "fields": {
+        "entity_id": {
+          "name": "Knop ‘Te koud’",
+          "description": "De knop ‘Te koud’ van de locatie."
+        },
+        "recommended_at": {
+          "name": "Geadviseerd om",
+          "description": "Wanneer het advies begon: het attribuut ‘Ventileren geadviseerd om’ (recommended_at) van de sensor ‘Feedback’ van de locatie, met alle cijfers."
+        }
+      }
+    }
+  }
+}

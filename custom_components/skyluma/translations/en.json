@@ -20,7 +20,7 @@
           "location": "Location"
         },
         "data_description": {
-          "location": "Pick the place on the map or enter its coordinates. They are rounded to two decimals (about 1 km) before they are sent."
+          "location": "Pick the place on the map or enter its coordinates. They are rounded to two decimals (about 1 km) before they are sent."
         }
       },
       "skyluma": {
@@ -31,7 +31,7 @@
           "url": "SkyLuma server"
         },
         "data_description": {
-          "location": "Pick the place on the map or enter its coordinates. They are rounded to two decimals (about 1 km) before they are sent.",
+          "location": "Pick the place on the map or enter its coordinates. They are rounded to two decimals (about 1 km) before they are sent.",
           "url": "Keep the default unless you run your own SkyLuma server."
         }
       },
@@ -54,7 +54,7 @@
         "description": "SkyLuma can recommend ventilation when indoor humidity is high and the outdoor air holds clearly less moisture. This is off unless you turn it on.\n\nIf you leave it off, ventilation recommendations need an indoor PM2.5 sensor. Temperature is then used only to judge outdoor heat, and humidity only adds detail.\n\nYou can change this later with **Configure** on the integration's page.",
         "data": {
           "humidity_advice": "Recommend ventilation when indoor humidity is high",
-          "indoor_humidity_threshold": "Indoor humidity that calls for ventilation"
+          "indoor_humidity_threshold": "Indoor humidity limit"
         },
         "data_description": {
           "humidity_advice": "SkyLuma still advises against ventilation when outdoor PM2.5 is high or it is too cold or too hot outside.",
@@ -80,7 +80,7 @@
           "location": "Location"
         },
         "data_description": {
-          "location": "Pick the place on the map or enter its coordinates. They are rounded to two decimals (about 1 km) before they are sent."
+          "location": "Pick the place on the map or enter its coordinates. They are rounded to two decimals (about 1 km) before they are sent."
         }
       },
       "reconfigure_skyluma": {
@@ -91,7 +91,7 @@
           "url": "SkyLuma server"
         },
         "data_description": {
-          "location": "Pick the place on the map or enter its coordinates. They are rounded to two decimals (about 1 km) before they are sent.",
+          "location": "Pick the place on the map or enter its coordinates. They are rounded to two decimals (about 1 km) before they are sent.",
           "url": "Keep the default unless you run your own SkyLuma server."
         }
       }
@@ -123,7 +123,7 @@
     "step": {
       "init": {
         "title": "Sensors and limits",
-        "description": "Outdoor weather and air quality need no settings. Everything here is about ventilation recommendations, and all of it is optional.\n\n**Indoor sensors.** Recommendations need indoor PM2.5, or temperature and humidity together with a limit for indoor humidity. Without that limit, temperature and humidity only add context to the details. Pressure is not used yet. Clear a field to stop using a sensor. SkyLuma processes indoor readings locally and does not send them to weather providers.",
+        "description": "Outdoor weather and air quality need no settings. Everything here is about ventilation recommendations, and all of it is optional.\n\n**Indoor sensors.** Recommendations need indoor PM2.5, or temperature and humidity together with a limit for indoor humidity. Without that limit, temperature is used only to judge outdoor heat, and humidity only adds detail. Pressure is not used yet. Clear a field to stop using a sensor. SkyLuma processes indoor readings locally and does not send them to weather providers.",
         "data": {
           "indoor_pm25": "Indoor PM2.5",
           "indoor_temperature": "Indoor temperature",
@@ -131,9 +131,9 @@
           "indoor_pressure": "Indoor atmospheric pressure"
         },
         "data_description": {
-          "indoor_pm25": "A reading counts for two hours after its last report, for temperature and humidity too. While this sensor is unavailable there is no recommendation.",
-          "indoor_temperature": "Compared with the heat outside. From 35 °C (95 °F) outside on, only a reading from the last 15 minutes can allow ventilating. With humidity it also gives how much moisture the indoor air holds.",
-          "indoor_humidity": "Context only, unless you set \"Indoor humidity that calls for ventilation\" under the limits below. That also needs the indoor temperature.",
+          "indoor_pm25": "A reading counts for two hours after its last report, for temperature and humidity too. If you select this sensor, there is no recommendation while it is unavailable, not even because of humidity.",
+          "indoor_temperature": "Compared with the heat outside. From 35 °C (95 °F) outside on, only a reading from the last 15 minutes can allow ventilating. With humidity it also gives how much moisture the indoor air holds.",
+          "indoor_humidity": "Context only, unless you set \"Indoor humidity limit\" under the limits below. That also needs the indoor temperature.",
           "indoor_pressure": "Not used yet. Its reading appears only in the diagnostics download."
         },
         "sections": {
@@ -151,11 +151,11 @@
             "name": "Recommendation limits",
             "description": "When ventilating is recommended or advised against. The defaults suit most homes.",
             "data": {
-              "indoor_pm25_threshold": "Indoor PM2.5 that calls for ventilation",
-              "outdoor_pm25_clean_threshold": "Highest outdoor PM2.5 for ventilating",
-              "outdoor_pm25_polluted_threshold": "Outdoor PM2.5 that speaks against ventilating",
-              "min_outdoor_temperature": "Minimum outdoor temperature",
-              "indoor_humidity_threshold": "Indoor humidity that calls for ventilation"
+              "indoor_pm25_threshold": "Indoor PM2.5 limit",
+              "outdoor_pm25_clean_threshold": "Low outdoor PM2.5",
+              "outdoor_pm25_polluted_threshold": "High outdoor PM2.5",
+              "min_outdoor_temperature": "Min. outdoor temperature",
+              "indoor_humidity_threshold": "Indoor humidity limit"
             },
             "data_description": {
               "indoor_pm25_threshold": "Ventilation is considered when indoor PM2.5 is at or above this value.",
@@ -173,7 +173,7 @@
       "unknown_measurement": "This sensor has neither a device class nor a unit, so it is unclear what it measures.",
       "wrong_device_class": "This sensor measures something else.",
       "unsupported_unit": "This sensor's unit is not supported.",
-      "clean_above_polluted": "\"Highest outdoor PM2.5 for ventilating\" cannot be higher than \"Outdoor PM2.5 that speaks against ventilating\".",
+      "clean_above_polluted": "\"Low outdoor PM2.5\" cannot be higher than \"High outdoor PM2.5\".",
       "own_sensor": "This is one of SkyLuma's own outdoor sensors. Select a sensor that measures the air inside your home.",
       "replacement_changed": "The sensors changed while this form was open, so nothing was confirmed or saved. Check the section \"Replaced sensors\" and submit again."
     }
@@ -390,19 +390,19 @@
             }
           },
           "indoor_pm25_threshold": {
-            "name": "Indoor PM2.5 that calls for ventilation"
+            "name": "Indoor PM2.5 limit"
           },
           "outdoor_pm25_clean_threshold": {
-            "name": "Highest outdoor PM2.5 for ventilating"
+            "name": "Limit for low outdoor PM2.5"
           },
           "outdoor_pm25_polluted_threshold": {
-            "name": "Outdoor PM2.5 that speaks against ventilating"
+            "name": "Limit for high outdoor PM2.5"
           },
           "min_outdoor_temperature": {
             "name": "Minimum outdoor temperature in use"
           },
           "indoor_humidity_threshold": {
-            "name": "Indoor humidity that calls for ventilation"
+            "name": "Indoor humidity limit"
           },
           "temperature_unit": {
             "name": "Temperature unit"
@@ -418,7 +418,21 @@
             "name": "Language of the texts",
             "state": {
               "en": "English",
-              "el": "Greek"
+              "el": "Greek",
+              "de": "German",
+              "es": "Spanish",
+              "fr": "French",
+              "it": "Italian",
+              "pt": "Portuguese",
+              "nl": "Dutch",
+              "sv": "Swedish",
+              "da": "Danish",
+              "nb": "Norwegian",
+              "fi": "Finnish",
+              "pl": "Polish",
+              "ro": "Romanian",
+              "bg": "Bulgarian",
+              "tr": "Turkish"
             }
           }
         }
@@ -547,7 +561,21 @@
             "name": "Language of the texts",
             "state": {
               "en": "English",
-              "el": "Greek"
+              "el": "Greek",
+              "de": "German",
+              "es": "Spanish",
+              "fr": "French",
+              "it": "Italian",
+              "pt": "Portuguese",
+              "nl": "Dutch",
+              "sv": "Swedish",
+              "da": "Danish",
+              "nb": "Norwegian",
+              "fi": "Finnish",
+              "pl": "Polish",
+              "ro": "Romanian",
+              "bg": "Bulgarian",
+              "tr": "Turkish"
             }
           }
         }
@@ -634,7 +662,21 @@
             "name": "Language of the texts",
             "state": {
               "en": "English",
-              "el": "Greek"
+              "el": "Greek",
+              "de": "German",
+              "es": "Spanish",
+              "fr": "French",
+              "it": "Italian",
+              "pt": "Portuguese",
+              "nl": "Dutch",
+              "sv": "Swedish",
+              "da": "Danish",
+              "nb": "Norwegian",
+              "fi": "Finnish",
+              "pl": "Polish",
+              "ro": "Romanian",
+              "bg": "Bulgarian",
+              "tr": "Turkish"
             }
           }
         }
@@ -721,7 +763,21 @@
             "name": "Language of the texts",
             "state": {
               "en": "English",
-              "el": "Greek"
+              "el": "Greek",
+              "de": "German",
+              "es": "Spanish",
+              "fr": "French",
+              "it": "Italian",
+              "pt": "Portuguese",
+              "nl": "Dutch",
+              "sv": "Swedish",
+              "da": "Danish",
+              "nb": "Norwegian",
+              "fi": "Finnish",
+              "pl": "Polish",
+              "ro": "Romanian",
+              "bg": "Bulgarian",
+              "tr": "Turkish"
             }
           }
         }
@@ -1613,7 +1669,7 @@
       "message": "The minimum outdoor temperature is at its upper limit and cannot be raised further."
     },
     "feedback_not_saved": {
-      "message": "Your feedback could not be saved, so nothing was changed. See Settings > Repairs for details."
+      "message": "Your feedback could not be saved, so nothing was changed. See Settings → Repairs for details."
     },
     "not_a_too_cold_button": {
       "message": "{entity_id} is not the Too cold button of a SkyLuma location."
@@ -1630,15 +1686,15 @@
     },
     "indoor_sensor_missing": {
       "title": "SkyLuma cannot find a selected sensor for {name}",
-      "description": "A sensor selected for {name} was removed from Home Assistant: {entities}. Values that depend on it are missing; without indoor PM2.5 there is no ventilation recommendation.\n\nTo fix this, open **Settings → Devices & services → SkyLuma**, choose **Configure** for {name} and select another sensor or clear the field. This notice disappears by itself when the same sensor is back or the selection is changed."
+      "description": "A sensor selected for {name} was removed from Home Assistant: {entities}. Values that depend on it are missing. While a selected PM2.5 sensor cannot be used, there is no ventilation recommendation at all. Recommendations because of humidity need both indoor temperature and indoor humidity.\n\nTo fix this, open **Settings → Devices & services → SkyLuma**, choose **Configure** for {name} and select another sensor or clear the field. This notice disappears by itself when the same sensor is back or the selection is changed."
     },
     "indoor_sensor_disabled": {
       "title": "A sensor selected for SkyLuma {name} is disabled",
-      "description": "A sensor selected for {name} is disabled in Home Assistant and reports nothing: {entities}. Values that depend on it are missing; without indoor PM2.5 there is no ventilation recommendation.\n\nTo fix this, enable the entity in its settings, or choose **Configure** for {name} under **Settings → Devices & services → SkyLuma** and select another sensor or clear the field. This notice disappears by itself afterwards."
+      "description": "A sensor selected for {name} is disabled in Home Assistant and reports nothing: {entities}. Values that depend on it are missing. While a selected PM2.5 sensor cannot be used, there is no ventilation recommendation at all. Recommendations because of humidity need both indoor temperature and indoor humidity.\n\nTo fix this, enable the entity in its settings, or choose **Configure** for {name} under **Settings → Devices & services → SkyLuma** and select another sensor or clear the field. This notice disappears by itself afterwards."
     },
     "indoor_sensor_replaced": {
       "title": "Confirm a replaced sensor for SkyLuma {name}",
-      "description": "A sensor selected for {name} was removed from Home Assistant, and a different entity now has its entity ID: {entities}. SkyLuma cannot tell whether it measures the same thing, so it is not used until you confirm it. Values that depend on it are missing; without indoor PM2.5 there is no ventilation recommendation.\n\nTo fix this, open **Settings → Devices & services → SkyLuma** and choose **Configure** for {name}. Under **Replaced sensors**, tick each entity that is the sensor you mean, or select another sensor or clear the field. Saving other settings alone does not confirm it."
+      "description": "A sensor selected for {name} was removed from Home Assistant, and a different entity now has its entity ID: {entities}. SkyLuma cannot tell whether it measures the same thing, so it is not used until you confirm it. Values that depend on it are missing. While a selected PM2.5 sensor cannot be used, there is no ventilation recommendation at all. Recommendations because of humidity need both indoor temperature and indoor humidity.\n\nTo fix this, open **Settings → Devices & services → SkyLuma** and choose **Configure** for {name}. Under **Replaced sensors**, tick each entity that is the sensor you mean, or select another sensor or clear the field. Saving other settings alone does not confirm it."
     }
   },
   "services": {

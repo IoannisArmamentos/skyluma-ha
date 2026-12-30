@@ -7,7 +7,8 @@ that a road is dry, wet or icy: nothing here knows.
 from collections.abc import Mapping, Sequence
 from datetime import date, datetime
 
-from . import greek, motorcycle as rules
+from ..languages import LANGUAGES
+from . import motorcycle as rules
 from .explanation import ENGLISH as SHARED, OVER, Explainer, Units
 from .motorcycle import MotorcyclePlan
 from .plan import HOUR, Finding, HourVerdict, Level, Plan, Window
@@ -45,6 +46,8 @@ ENGLISH: Mapping[str, str] = {
         "to rule one out."
     ),
     # Where no time that is named says so: at night, or a day ahead.
+    # A last start on another day.
+    "day_time": "{day} {time}",
     "latest_start": "Start by {time} for an hour of favourable weather.",
     "too_wet": "{detail}",
     "frostbite": "feels like {value}, a high risk of frostbite",
@@ -97,7 +100,14 @@ ENGLISH: Mapping[str, str] = {
 }
 
 # The catalogue of each supported language, by language code.
-PHRASES: Mapping[str, Mapping[str, str]] = {"en": ENGLISH, "el": greek.MOTORCYCLE}
+PHRASES: Mapping[str, Mapping[str, str]] = {
+    "en": ENGLISH,
+    **{
+        code: {**words.laundry, **words.motorcycle}
+        for code, words in LANGUAGES.items()
+        if words.motorcycle
+    },
+}
 
 _FEET_PER_METRE = 1 / 0.3048
 _WHOLE_TENS_FROM = 100
@@ -319,7 +329,9 @@ class _Explainer(Explainer):
 
     def _when(self, moment: datetime) -> str:
         day, time = self._day(moment), self._clock(moment)
-        return time if day == self._say("today") else f"{day} {time}"
+        if day == self._say("today"):
+            return time
+        return self._say("day_time", day=day, time=time)
 
     def _brief_time(self, plan: Plan) -> str | None:
         """Return by when to start while it is good, or when it next is."""

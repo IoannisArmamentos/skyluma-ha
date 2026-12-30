@@ -817,7 +817,9 @@ stored value, so converting back and forth cannot pass for a change.
 
 Entity names, states, attribute names and attribute values, messages of refused
 feedback, repair notices and the config and options flows are in
-`translations/en.json` and `el.json`; another language is another file there.
+`translations`, one file for each language. Home Assistant falls back to English and not
+to a language without its region, so `pt-BR.json`, `es-419.json` and `nn.json` are copies
+of `pt.json`, `es.json` and `nb.json`.
 States, attribute names and attribute values are translated for each user.
 Entity names are not: Home Assistant reads them in the language of the instance
 when it sets the entities up, so after a change of it they need a reload of the
@@ -829,9 +831,13 @@ translation files cannot express. Its wording is a catalogue of phrases in
 `decision/explanation.py` (`ENGLISH`, registered in `PHRASES` by language
 code). `explain()` fills the phrases from the decision; the manager picks the
 catalogue of the instance language and falls back to English, also for single
-phrases a catalogue lacks. A translation is a second catalogue: the Greek ones
-are `decision/greek.py` and `activities/greek.py`, and `attribution.py` holds
-the credits in both. A catalogue also has the `decimal_point`. Since a state
+phrases a catalogue lacks. A translation is a module in `languages/` with all the
+sentences of one language: those of the decision and of each activity, the credits and
+the name of a new place. `languages/__init__.py` lists the modules, and every `PHRASES`
+is built from that list. `spoken()` finds the language of a code such as `pt-BR`.
+A catalogue also says how the language writes numbers (`decimal_point`, `percent`) and
+capitals (`first_letters`, such as the Turkish i, and `capital_inside`, the German nouns
+that begin a reason). Since a state
 attribute has one value for all users, the language is that of the instance,
 not of the person looking. A change of it is shown at once.
 
@@ -840,14 +846,15 @@ used there, and the other texts are in English. A template cannot read the
 language, so the attribute `text_language` of each sensor tells the one its own
 sentences are in; the blueprints choose their fixed words by it and are English without it.
 The card has the words no entity has in `TEXTS` and chooses by the language of
-the user.
+the user. All languages are in the one file, so that a page never has a card without
+its words. `credits` there are the beginnings of the sentences in `CREDITS`, by which the
+card knows the provider whichever language the server speaks.
 
-To add a language: a translation file, a catalogue registered in each `PHRASES`
-and in `attribution.py`, its words in `TEXTS`, the beginnings of its credits in
-`WEATHER_SOURCES`, its code among the states of `text_language`, the name of a
-new place in `config_flow.py` and the words in the blueprints.
-`tests/test_greek.py` and `tests/frontend/card.test.mjs` compare what is there
-with English.
+To add a language: a module in `languages/` and its line in `LANGUAGES`, a translation
+file, its name among the states of `text_language` in every file, its words in `TEXTS`
+and in the table `words` of each blueprint. No logic changes.
+`tests/test_languages.py` and `tests/frontend/card.test.mjs` compare what is there
+with English, and build some hundred sentences in every language.
 
 `Decision.explanation` always holds the English text in °C, for logs,
 diagnostics and tests.

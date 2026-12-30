@@ -1,0 +1,1716 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Hvor skal data komme fra?",
+        "description": "SkyLuma viser vejr og luftkvalitet udendørs for et sted og kan fortælle dig, hvornår du bør lufte ud. Begge kilder giver de samme entiteter, og prognosen kommer fra Open-Meteo i begge tilfælde. Du kan skifte kilde senere med **Genkonfigurér**; intet andet ændres så.",
+        "menu_options": {
+          "open_meteo": "Open-Meteo Direct",
+          "skyluma": "SkyLuma Server"
+        },
+        "menu_option_descriptions": {
+          "open_meteo": "Home Assistant spørger selv Open-Meteo. Ingen SkyLuma-server er involveret. Open-Meteo ser din netværksadresse og det afrundede sted.",
+          "skyluma": "En SkyLuma-server spørger Open-Meteo for dig og sender svarene videre. Serveren ser din netværksadresse og det afrundede sted; Open-Meteo ser kun serveren."
+        }
+      },
+      "open_meteo": {
+        "title": "Tilføj et sted (Open-Meteo Direct)",
+        "description": "Stedet får navn efter dit hjem eller den zone, det ligger i. Du kan omdøbe det bagefter og tilføje flere steder ved at tilføje integrationen igen.",
+        "data": {
+          "location": "Sted"
+        },
+        "data_description": {
+          "location": "Vælg stedet på kortet, eller angiv dets koordinater. De afrundes til to decimaler (cirka 1 km), før de sendes."
+        }
+      },
+      "skyluma": {
+        "title": "Tilføj et sted (SkyLuma Server)",
+        "description": "Stedet får navn efter dit hjem eller den zone, det ligger i. Du kan omdøbe det bagefter og tilføje flere steder ved at tilføje integrationen igen.",
+        "data": {
+          "location": "Sted",
+          "url": "SkyLuma-server"
+        },
+        "data_description": {
+          "location": "Vælg stedet på kortet, eller angiv dets koordinater. De afrundes til to decimaler (cirka 1 km), før de sendes.",
+          "url": "Behold standardværdien, medmindre du har din egen SkyLuma-server."
+        }
+      },
+      "indoor": {
+        "title": "Indendørs sensorer (valgfrit)",
+        "description": "Med indendørs sensorer kan SkyLuma også anbefale udluftning, når dine rum trænger til det. Vejr, luftkvalitet, gode tider til udluftning, tørring af vasketøj og motorcykelkørsel fungerer uden dem.\n\nHvis du vil springe dette trin over, skal du lade felterne være tomme og indsende. Du kan tilføje eller skifte sensorer senere med **Konfigurér** på integrationens side.\n\nSkyLuma behandler indendørs målinger lokalt og sender dem ikke til vejrudbyderne.",
+        "data": {
+          "indoor_pm25": "PM2.5 indendørs",
+          "indoor_temperature": "Indetemperatur",
+          "indoor_humidity": "Relativ luftfugtighed indendørs"
+        },
+        "data_description": {
+          "indoor_pm25": "Anbefaler udluftning, når PM2.5-niveauet (fine partikler) indendørs er højt, og udeluften er ren. Fungerer uden de andre sensorer. Luftkvalitetsmålere og luftrensere har ofte sådan en sensor.",
+          "indoor_temperature": "Sammenligner rummet med udeluften for mere præcist at vurdere, hvornår det er for varmt udenfor til at lufte ud. Giver ingen anbefalinger alene.",
+          "indoor_humidity": "Sammen med indetemperaturen kan SkyLuma også anbefale udluftning, når luftfugtigheden indendørs er høj, selv uden en PM2.5-sensor. Hvis du vælger begge, spørger næste trin, om du ønsker det."
+        }
+      },
+      "humidity": {
+        "title": "Udluftning ud fra luftfugtighed (valgfrit)",
+        "description": "SkyLuma kan anbefale udluftning, når luftfugtigheden indendørs er høj, og udeluften indeholder klart mindre fugt. Det er slået fra, medmindre du slår det til.\n\nHvis du lader det være slået fra, kræver udluftningsanbefalinger en PM2.5-sensor indendørs. Temperaturen bruges så kun til at vurdere varmen udenfor, og luftfugtigheden giver kun flere detaljer.\n\nDu kan ændre det senere med **Konfigurér** på integrationens side.",
+        "data": {
+          "humidity_advice": "Anbefal udluftning, når luftfugtigheden indendørs er høj",
+          "indoor_humidity_threshold": "Fugtgrænse indendørs"
+        },
+        "data_description": {
+          "humidity_advice": "SkyLuma fraråder stadig udluftning, når PM2.5-niveauet udendørs er højt, eller det er for koldt eller for varmt udenfor.",
+          "indoor_humidity_threshold": "Bruges kun, hvis indstillingen ovenfor er slået til. 60 % er et almindeligt valg. Vælg en højere værdi, hvis der normalt er mere fugtigt end det i dine rum."
+        }
+      },
+      "reconfigure": {
+        "title": "Skift sted eller datakilde",
+        "description": "Dette sted bruger nu **{current}**. Vælg den samme kilde for kun at ændre stedet, eller den anden for at skifte kilde.\n\nSensorer, grænser, entiteter og det, der er lært af feedback, bevares. Et navn, du har givet stedet, bevares også.",
+        "menu_options": {
+          "reconfigure_open_meteo": "Open-Meteo Direct",
+          "reconfigure_skyluma": "SkyLuma Server"
+        },
+        "menu_option_descriptions": {
+          "reconfigure_open_meteo": "Home Assistant spørger selv Open-Meteo. Ingen SkyLuma-server er involveret. Open-Meteo ser din netværksadresse og det afrundede sted.",
+          "reconfigure_skyluma": "En SkyLuma-server spørger Open-Meteo for dig og sender svarene videre. Serveren ser din netværksadresse og det afrundede sted; Open-Meteo ser kun serveren."
+        }
+      },
+      "reconfigure_open_meteo": {
+        "title": "Sted (Open-Meteo Direct)",
+        "description": "Sensorer, grænser, entiteter og det, der er lært af feedback, bevares. Et navn, du har givet stedet, bevares også.",
+        "data": {
+          "location": "Sted"
+        },
+        "data_description": {
+          "location": "Vælg stedet på kortet, eller angiv dets koordinater. De afrundes til to decimaler (cirka 1 km), før de sendes."
+        }
+      },
+      "reconfigure_skyluma": {
+        "title": "Sted og server (SkyLuma Server)",
+        "description": "Sensorer, grænser, entiteter og det, der er lært af feedback, bevares. Et navn, du har givet stedet, bevares også.",
+        "data": {
+          "location": "Sted",
+          "url": "SkyLuma-server"
+        },
+        "data_description": {
+          "location": "Vælg stedet på kortet, eller angiv dets koordinater. De afrundes til to decimaler (cirka 1 km), før de sendes.",
+          "url": "Behold standardværdien, medmindre du har din egen SkyLuma-server."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "SkyLuma-serveren svarede ikke eller kan ikke svare i øjeblikket. Kontrollér adressen. Denne adresse og dette sted kan kontrolleres igen kl. {retry_time}, om cirka {retry_minutes} min.; indtil da bliver SkyLuma ikke spurgt igen. En anden adresse eller et andet sted kan kontrolleres med det samme.",
+      "invalid_response": "Serveren svarede ikke som en SkyLuma-server. Kontrollér adressen. Denne adresse og dette sted kan kontrolleres igen kl. {retry_time}, om cirka {retry_minutes} min.; indtil da bliver SkyLuma ikke spurgt igen. En anden adresse eller et andet sted kan kontrolleres med det samme.",
+      "invalid_url": "Angiv en adresse, der begynder med http:// eller https://.",
+      "unknown": "Uventet fejl.",
+      "entity_not_found": "Denne entitet findes ikke.",
+      "unknown_measurement": "Denne sensor har hverken en enhedsklasse eller en måleenhed, så det er uklart, hvad den måler.",
+      "wrong_device_class": "Denne sensor måler noget andet.",
+      "unsupported_unit": "Sensorens måleenhed understøttes ikke.",
+      "own_sensor": "Dette er en af SkyLumas egne udendørs sensorer. Vælg en sensor, der måler luften inde i dit hjem.",
+      "asked_recently": "SkyLuma blev ikke spurgt igen: Den seneste kontrol af denne adresse og dette sted mislykkedes for kort tid siden. De kan kontrolleres igen kl. {retry_time}, om cirka {retry_minutes} min. En anden adresse eller et andet sted kan kontrolleres med det samme.",
+      "cannot_connect_open_meteo": "Open-Meteo svarede ikke eller kan ikke svare i øjeblikket. Dette sted kan kontrolleres igen kl. {retry_time}, om cirka {retry_minutes} min.; indtil da bliver Open-Meteo ikke spurgt igen. Et andet sted kan kontrolleres med det samme.",
+      "invalid_response_open_meteo": "Open-Meteo svarede med noget andet end en prognose. Dette sted kan kontrolleres igen kl. {retry_time}, om cirka {retry_minutes} min.; indtil da bliver Open-Meteo ikke spurgt igen. Et andet sted kan kontrolleres med det samme.",
+      "asked_recently_open_meteo": "Open-Meteo blev ikke spurgt igen: Den seneste kontrol af dette sted mislykkedes for kort tid siden. Det kan kontrolleres igen kl. {retry_time}, om cirka {retry_minutes} min. Et andet sted kan kontrolleres med det samme."
+    },
+    "create_entry": {
+      "first_location": "SkyLuma har et færdigt betjeningspanel. **Genindlæs denne side** (i appen: luk den, og åbn den igen), og gå derefter til **Indstillinger → Betjeningspaneler → Tilføj betjeningspanel → SkyLuma**."
+    },
+    "abort": {
+      "already_configured": "Dette sted er allerede konfigureret.",
+      "reconfigure_successful": "Konfigurationen er opdateret."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Sensorer og grænser",
+        "description": "Vejr og luftkvalitet udendørs kræver ingen indstillinger. Alt her handler om udluftningsanbefalinger, og det hele er valgfrit.\n\n**Indendørs sensorer.** Anbefalinger kræver PM2.5 indendørs eller temperatur og luftfugtighed sammen med en grænse for luftfugtigheden indendørs. Uden den grænse bruges temperaturen kun til at vurdere varmen udenfor, og luftfugtigheden giver kun flere detaljer. Lufttryk bruges ikke endnu. Ryd et felt for at holde op med at bruge en sensor. SkyLuma behandler indendørs målinger lokalt og sender dem ikke til vejrudbyderne.",
+        "data": {
+          "indoor_pm25": "PM2.5 indendørs",
+          "indoor_temperature": "Indetemperatur",
+          "indoor_humidity": "Relativ luftfugtighed indendørs",
+          "indoor_pressure": "Lufttryk indendørs"
+        },
+        "data_description": {
+          "indoor_pm25": "En måling gælder i to timer efter sensorens seneste opdatering, også for temperatur og luftfugtighed. Hvis du vælger denne sensor, gives der ingen anbefaling, så længe den er utilgængelig, heller ikke på grund af luftfugtigheden.",
+          "indoor_temperature": "Sammenlignes med varmen udenfor. Fra 35 °C (95 °F) udenfor kan kun en måling fra de seneste 15 minutter tillade udluftning. Sammen med luftfugtigheden viser den også, hvor meget fugt indeluften indeholder.",
+          "indoor_humidity": "Giver kun sammenhæng, medmindre du angiver “Fugtgrænse indendørs” under grænserne nedenfor. Det kræver også indetemperaturen.",
+          "indoor_pressure": "Bruges ikke endnu. Målingen vises kun i den downloadede diagnostik."
+        },
+        "sections": {
+          "replaced": {
+            "name": "Erstattede sensorer: bekræft",
+            "description": "En sensor, der er valgt ovenfor, er blevet fjernet fra Home Assistant, og en anden entitet har nu dens entitets-ID. Den bruges ikke, før du siger god for det, fordi den kan måle noget andet.",
+            "data": {
+              "confirm_replaced_sensors": "Brug disse entiteter fra nu af"
+            },
+            "data_description": {
+              "confirm_replaced_sensors": "Markér hver entitet, der er den sensor, du mener. Lad de andre være umarkerede, eller vælg en anden sensor ovenfor. Hvis du gemmer uden at markere nogen, ændres der ikke noget ved dem."
+            }
+          },
+          "limits": {
+            "name": "Grænser for anbefalinger",
+            "description": "Hvornår udluftning anbefales eller frarådes. Standardværdierne passer til de fleste hjem.",
+            "data": {
+              "indoor_pm25_threshold": "PM2.5-grænse indendørs",
+              "outdoor_pm25_clean_threshold": "Lavt PM2.5 udendørs",
+              "outdoor_pm25_polluted_threshold": "Højt PM2.5 udendørs",
+              "min_outdoor_temperature": "Laveste udetemperatur",
+              "indoor_humidity_threshold": "Fugtgrænse indendørs"
+            },
+            "data_description": {
+              "indoor_pm25_threshold": "Udluftning overvejes, når PM2.5-niveauet indendørs er lig med eller højere end denne værdi.",
+              "outdoor_pm25_clean_threshold": "Udluftning anbefales kun, når PM2.5-niveauet udendørs er lig med eller lavere end denne værdi.",
+              "outdoor_pm25_polluted_threshold": "Udluftning frarådes, når PM2.5-niveauet udendørs er lig med eller højere end denne værdi. Mellem de to udendørsgrænser gives der ingen anbefaling.",
+              "min_outdoor_temperature": "Udluftning frarådes, når det er koldere udenfor end dette. Feedback om, at det var “for koldt”, hæver den gældende grænse over denne værdi. Hvis du ændrer værdien, slettes det, der er lært af feedback.",
+              "indoor_humidity_threshold": "Valgfrit. Tomt betyder, at luftfugtigheden ikke spiller nogen rolle; 60 % er et almindeligt valg. Udluftning anbefales så også, når luftfugtigheden indendørs er lig med eller højere end denne værdi, og udeluften indeholder klart mindre fugt. Kræver sensorerne for indetemperatur og luftfugtighed indendørs."
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "entity_not_found": "Denne entitet findes ikke.",
+      "unknown_measurement": "Denne sensor har hverken en enhedsklasse eller en måleenhed, så det er uklart, hvad den måler.",
+      "wrong_device_class": "Denne sensor måler noget andet.",
+      "unsupported_unit": "Sensorens måleenhed understøttes ikke.",
+      "clean_above_polluted": "“Lavt PM2.5 udendørs” kan ikke være højere end “Højt PM2.5 udendørs”.",
+      "own_sensor": "Dette er en af SkyLumas egne udendørs sensorer. Vælg en sensor, der måler luften inde i dit hjem.",
+      "replacement_changed": "Sensorerne ændrede sig, mens formularen var åben, så intet er bekræftet eller gemt. Kontrollér afsnittet “Erstattede sensorer”, og indsend igen."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "outdoor_pm25": {
+        "name": "PM2.5 udendørs",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Værditype",
+            "state": {
+              "forecast": "Prognose",
+              "estimate": "Skøn"
+            }
+          },
+          "valid_from": {
+            "name": "Gælder fra"
+          }
+        }
+      },
+      "outdoor_pm10": {
+        "name": "PM10 udendørs",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Værditype",
+            "state": {
+              "forecast": "Prognose",
+              "estimate": "Skøn"
+            }
+          },
+          "valid_from": {
+            "name": "Gælder fra"
+          }
+        }
+      },
+      "outdoor_temperature": {
+        "name": "Udetemperatur",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Værditype",
+            "state": {
+              "forecast": "Prognose",
+              "estimate": "Skøn"
+            }
+          },
+          "valid_from": {
+            "name": "Gælder fra"
+          }
+        }
+      },
+      "outdoor_humidity": {
+        "name": "Luftfugtighed udendørs",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Værditype",
+            "state": {
+              "forecast": "Prognose",
+              "estimate": "Skøn"
+            }
+          },
+          "valid_from": {
+            "name": "Gælder fra"
+          }
+        }
+      },
+      "outdoor_pressure": {
+        "name": "Lufttryk udendørs",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Værditype",
+            "state": {
+              "forecast": "Prognose",
+              "estimate": "Skøn"
+            }
+          },
+          "valid_from": {
+            "name": "Gælder fra"
+          }
+        }
+      },
+      "wind_speed": {
+        "name": "Vindhastighed",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Værditype",
+            "state": {
+              "forecast": "Prognose",
+              "estimate": "Skøn"
+            }
+          },
+          "valid_from": {
+            "name": "Gælder fra"
+          }
+        }
+      },
+      "wind_gusts": {
+        "name": "Vindstød",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Værditype",
+            "state": {
+              "forecast": "Prognose",
+              "estimate": "Skøn"
+            }
+          },
+          "valid_from": {
+            "name": "Gælder fra"
+          }
+        }
+      },
+      "ventilation_recommendation": {
+        "name": "Udluftningsanbefaling",
+        "state": {
+          "ventilate": "Luft kort ud",
+          "do_not_ventilate": "Luft ikke ud",
+          "no_action_needed": "Ingen handling nødvendig",
+          "no_recommendation": "Ingen anbefaling",
+          "insufficient_data": "Ikke nok data"
+        },
+        "state_attributes": {
+          "explanation": {
+            "name": "Forklaring"
+          },
+          "summary": {
+            "name": "Opsummering"
+          },
+          "reasons": {
+            "name": "Alle årsager"
+          },
+          "indoor_pm25": {
+            "name": "PM2.5 indendørs"
+          },
+          "indoor_pm25_status": {
+            "name": "Måling af PM2.5 indendørs",
+            "state": {
+              "fresh": "Aktuel",
+              "stale": "Forældet",
+              "missing": "Mangler",
+              "invalid": "Ugyldig"
+            }
+          },
+          "indoor_sensor_problem": {
+            "name": "Problem med en indendørs sensor",
+            "state": {
+              "not_configured": "Ingen sensor valgt",
+              "entity_not_found": "Sensor ikke fundet",
+              "entity_removed": "Sensor fjernet",
+              "entity_disabled": "Sensor deaktiveret",
+              "entity_replaced": "Sensor erstattet",
+              "unavailable": "Sensor utilgængelig",
+              "unknown": "Ingen måling endnu",
+              "not_numeric": "Målingen er ikke et tal",
+              "unsupported_unit": "Måleenheden understøttes ikke",
+              "out_of_range": "Målingen er urealistisk",
+              "future_timestamp": "Måling fra fremtiden",
+              "too_old": "Ingen opdatering i to timer"
+            }
+          },
+          "outdoor_pm25": {
+            "name": "PM2.5 udendørs"
+          },
+          "outdoor_pm25_status": {
+            "name": "Data om PM2.5 udendørs",
+            "state": {
+              "fresh": "Aktuelle",
+              "stale": "Forældede",
+              "missing": "Mangler",
+              "invalid": "Ugyldige"
+            }
+          },
+          "outdoor_pm25_kind": {
+            "name": "Værditype for PM2.5 udendørs",
+            "state": {
+              "forecast": "Prognose",
+              "estimate": "Skøn"
+            }
+          },
+          "outdoor_temperature": {
+            "name": "Udetemperatur"
+          },
+          "outdoor_temperature_status": {
+            "name": "Data om udetemperatur",
+            "state": {
+              "fresh": "Aktuelle",
+              "stale": "Forældede",
+              "missing": "Mangler",
+              "invalid": "Ugyldige"
+            }
+          },
+          "outdoor_temperature_kind": {
+            "name": "Værditype for udetemperatur",
+            "state": {
+              "forecast": "Prognose",
+              "estimate": "Skøn"
+            }
+          },
+          "indoor_absolute_humidity": {
+            "name": "Absolut luftfugtighed indendørs"
+          },
+          "outdoor_absolute_humidity": {
+            "name": "Absolut luftfugtighed udendørs"
+          },
+          "indoor_humidity": {
+            "name": "Luftfugtighed indendørs"
+          },
+          "indoor_humidity_status": {
+            "name": "Måling af luftfugtighed indendørs",
+            "state": {
+              "fresh": "Aktuel",
+              "stale": "Forældet",
+              "missing": "Mangler",
+              "invalid": "Ugyldig"
+            }
+          },
+          "indoor_pm25_threshold": {
+            "name": "PM2.5-grænse indendørs"
+          },
+          "outdoor_pm25_clean_threshold": {
+            "name": "Grænse for lavt PM2.5 udendørs"
+          },
+          "outdoor_pm25_polluted_threshold": {
+            "name": "Grænse for højt PM2.5 udendørs"
+          },
+          "min_outdoor_temperature": {
+            "name": "Gældende nedre grænse for udetemperatur"
+          },
+          "indoor_humidity_threshold": {
+            "name": "Fugtgrænse indendørs"
+          },
+          "temperature_unit": {
+            "name": "Temperaturenhed"
+          },
+          "weather_provider": {
+            "name": "Vejrudbyder",
+            "state": {
+              "openmeteo": "Open-Meteo",
+              "openweather": "OpenWeather"
+            }
+          },
+          "text_language": {
+            "name": "Teksternes sprog",
+            "state": {
+              "en": "Engelsk",
+              "el": "Græsk",
+              "de": "Tysk",
+              "es": "Spansk",
+              "fr": "Fransk",
+              "it": "Italiensk",
+              "pt": "Portugisisk",
+              "nl": "Nederlandsk",
+              "sv": "Svensk",
+              "da": "Dansk",
+              "nb": "Norsk",
+              "fi": "Finsk",
+              "pl": "Polsk",
+              "ro": "Rumænsk",
+              "bg": "Bulgarsk",
+              "tr": "Tyrkisk"
+            }
+          }
+        }
+      },
+      "ventilation_reason": {
+        "name": "Begrundelse for udluftning",
+        "state": {
+          "indoor_pm25_elevated": "PM2.5-niveauet indendørs er forhøjet",
+          "indoor_pm25_acceptable": "PM2.5-niveauet indendørs er acceptabelt",
+          "outdoor_pm25_low": "PM2.5-niveauet udendørs er lavt",
+          "outdoor_pm25_moderate": "PM2.5-niveauet udendørs er moderat",
+          "outdoor_pm25_high": "PM2.5-niveauet udendørs er højt",
+          "outdoor_temperature_acceptable": "Udetemperaturen er acceptabel",
+          "outdoor_temperature_too_low": "Udetemperaturen er for lav",
+          "outdoor_temperature_too_high": "Udetemperaturen er for høj",
+          "indoor_pm25_missing": "Målingen af PM2.5 indendørs mangler",
+          "indoor_pm25_stale": "Målingen af PM2.5 indendørs er forældet",
+          "indoor_pm25_invalid": "Målingen af PM2.5 indendørs er ugyldig",
+          "outdoor_pm25_missing": "Værdien for PM2.5 udendørs mangler",
+          "outdoor_pm25_stale": "Værdien for PM2.5 udendørs er forældet",
+          "outdoor_pm25_invalid": "Værdien for PM2.5 udendørs er ugyldig",
+          "outdoor_temperature_missing": "Udetemperaturen mangler",
+          "outdoor_temperature_stale": "Udetemperaturen er forældet",
+          "outdoor_temperature_invalid": "Udetemperaturen er ugyldig",
+          "indoor_humidity_high": "Luftfugtigheden indendørs er høj",
+          "indoor_humidity_acceptable": "Luftfugtigheden indendørs er ikke høj",
+          "outdoor_air_drier": "Udeluften indeholder mindre fugt",
+          "outdoor_air_not_drier": "Udeluften er ikke klart tørrere",
+          "outdoor_air_more_humid": "Udeluften indeholder mere fugt",
+          "indoor_humidity_missing": "Luftfugtigheden indendørs mangler",
+          "indoor_humidity_stale": "Luftfugtigheden indendørs er forældet",
+          "indoor_humidity_invalid": "Luftfugtigheden indendørs er ugyldig",
+          "indoor_temperature_missing": "Indetemperaturen mangler",
+          "indoor_temperature_stale": "Indetemperaturen er forældet",
+          "indoor_temperature_invalid": "Indetemperaturen er ugyldig",
+          "outdoor_humidity_missing": "Luftfugtigheden udendørs mangler",
+          "outdoor_humidity_stale": "Luftfugtigheden udendørs er forældet",
+          "outdoor_humidity_invalid": "Luftfugtigheden udendørs er ugyldig"
+        }
+      },
+      "laundry_drying": {
+        "name": "Tørring af vasketøj",
+        "state": {
+          "favourable": "Gunstigt",
+          "less_favourable": "Mindre gunstigt",
+          "unfavourable": "Ugunstigt"
+        },
+        "state_attributes": {
+          "explanation": {
+            "name": "Forklaring"
+          },
+          "summary": {
+            "name": "Opsummering"
+          },
+          "today_date": {
+            "name": "Dagens dato"
+          },
+          "today_summary": {
+            "name": "I dag"
+          },
+          "tomorrow_summary": {
+            "name": "I morgen"
+          },
+          "bring_in_before": {
+            "name": "Tag ind før"
+          },
+          "bring_in_summary": {
+            "name": "Tag ind på grund af"
+          },
+          "reasons": {
+            "name": "Årsager"
+          },
+          "current_conditions": {
+            "name": "Kun denne time",
+            "state": {
+              "favourable": "Gunstig",
+              "less_favourable": "Mindre gunstig",
+              "unfavourable": "Ugunstig",
+              "unknown": "Ikke nok data"
+            }
+          },
+          "current_reasons": {
+            "name": "Årsager for denne time"
+          },
+          "suitable_until": {
+            "name": "Egnet indtil"
+          },
+          "minimum_hours": {
+            "name": "Nødvendige timer"
+          },
+          "best_start": {
+            "name": "Bedste tid begynder"
+          },
+          "best_end": {
+            "name": "Bedste tid slutter"
+          },
+          "best_level": {
+            "name": "Bedste tid er",
+            "state": {
+              "favourable": "Gunstig",
+              "less_favourable": "Mindre gunstig",
+              "unfavourable": "Ugunstig"
+            }
+          },
+          "next_start": {
+            "name": "Tidligste tid begynder"
+          },
+          "next_end": {
+            "name": "Tidligste tid slutter"
+          },
+          "next_level": {
+            "name": "Tidligste tid er",
+            "state": {
+              "favourable": "Gunstig",
+              "less_favourable": "Mindre gunstig",
+              "unfavourable": "Ugunstig"
+            }
+          },
+          "forecast_until": {
+            "name": "Prognosen rækker til"
+          },
+          "not_checked": {
+            "name": "Ikke kontrolleret"
+          },
+          "text_language": {
+            "name": "Teksternes sprog",
+            "state": {
+              "en": "Engelsk",
+              "el": "Græsk",
+              "de": "Tysk",
+              "es": "Spansk",
+              "fr": "Fransk",
+              "it": "Italiensk",
+              "pt": "Portugisisk",
+              "nl": "Nederlandsk",
+              "sv": "Svensk",
+              "da": "Dansk",
+              "nb": "Norsk",
+              "fi": "Finsk",
+              "pl": "Polsk",
+              "ro": "Rumænsk",
+              "bg": "Bulgarsk",
+              "tr": "Tyrkisk"
+            }
+          }
+        }
+      },
+      "motorcycle_riding": {
+        "name": "Motorcykelkørsel",
+        "state": {
+          "favourable": "Gunstigt",
+          "less_favourable": "Mindre gunstigt",
+          "unfavourable": "Ugunstigt"
+        },
+        "state_attributes": {
+          "explanation": {
+            "name": "Forklaring"
+          },
+          "summary": {
+            "name": "Opsummering"
+          },
+          "today_date": {
+            "name": "Dagens dato"
+          },
+          "today_summary": {
+            "name": "I dag"
+          },
+          "tomorrow_summary": {
+            "name": "I morgen"
+          },
+          "reasons": {
+            "name": "Årsager"
+          },
+          "current_conditions": {
+            "name": "Kun denne time",
+            "state": {
+              "favourable": "Gunstig",
+              "less_favourable": "Mindre gunstig",
+              "unfavourable": "Ugunstig",
+              "unknown": "Ikke nok data"
+            }
+          },
+          "current_reasons": {
+            "name": "Årsager for denne time"
+          },
+          "suitable_until": {
+            "name": "Egnet indtil"
+          },
+          "minimum_hours": {
+            "name": "Nødvendige timer"
+          },
+          "best_start": {
+            "name": "Bedste tid begynder"
+          },
+          "best_end": {
+            "name": "Bedste tid slutter"
+          },
+          "best_level": {
+            "name": "Bedste tid er",
+            "state": {
+              "favourable": "Gunstig",
+              "less_favourable": "Mindre gunstig",
+              "unfavourable": "Ugunstig"
+            }
+          },
+          "next_start": {
+            "name": "Tidligste tid begynder"
+          },
+          "next_end": {
+            "name": "Tidligste tid slutter"
+          },
+          "next_level": {
+            "name": "Tidligste tid er",
+            "state": {
+              "favourable": "Gunstig",
+              "less_favourable": "Mindre gunstig",
+              "unfavourable": "Ugunstig"
+            }
+          },
+          "forecast_until": {
+            "name": "Prognosen rækker til"
+          },
+          "not_checked": {
+            "name": "Ikke kontrolleret"
+          },
+          "text_language": {
+            "name": "Teksternes sprog",
+            "state": {
+              "en": "Engelsk",
+              "el": "Græsk",
+              "de": "Tysk",
+              "es": "Spansk",
+              "fr": "Fransk",
+              "it": "Italiensk",
+              "pt": "Portugisisk",
+              "nl": "Nederlandsk",
+              "sv": "Svensk",
+              "da": "Dansk",
+              "nb": "Norsk",
+              "fi": "Finsk",
+              "pl": "Polsk",
+              "ro": "Rumænsk",
+              "bg": "Bulgarsk",
+              "tr": "Tyrkisk"
+            }
+          }
+        }
+      },
+      "ventilation_conditions": {
+        "name": "Udluftningsforhold",
+        "state": {
+          "favourable": "Gunstige",
+          "less_favourable": "Mindre gunstige",
+          "unfavourable": "Ugunstige"
+        },
+        "state_attributes": {
+          "explanation": {
+            "name": "Forklaring"
+          },
+          "summary": {
+            "name": "Opsummering"
+          },
+          "today_date": {
+            "name": "Dagens dato"
+          },
+          "today_summary": {
+            "name": "I dag"
+          },
+          "tomorrow_summary": {
+            "name": "I morgen"
+          },
+          "reasons": {
+            "name": "Årsager"
+          },
+          "current_conditions": {
+            "name": "Kun denne time",
+            "state": {
+              "favourable": "Gunstig",
+              "less_favourable": "Mindre gunstig",
+              "unfavourable": "Ugunstig",
+              "unknown": "Ikke nok data"
+            }
+          },
+          "current_reasons": {
+            "name": "Årsager for denne time"
+          },
+          "suitable_until": {
+            "name": "Gunstige indtil"
+          },
+          "minimum_hours": {
+            "name": "Korteste tid i timer"
+          },
+          "best_start": {
+            "name": "Bedste gunstige tid begynder"
+          },
+          "best_end": {
+            "name": "Bedste gunstige tid slutter"
+          },
+          "best_level": {
+            "name": "Bedste gunstige tid er",
+            "state": {
+              "favourable": "Gunstig",
+              "less_favourable": "Mindre gunstig",
+              "unfavourable": "Ugunstig"
+            }
+          },
+          "next_start": {
+            "name": "Tidligste gunstige tid begynder"
+          },
+          "next_end": {
+            "name": "Tidligste gunstige tid slutter"
+          },
+          "next_level": {
+            "name": "Tidligste gunstige tid er",
+            "state": {
+              "favourable": "Gunstig",
+              "less_favourable": "Mindre gunstig",
+              "unfavourable": "Ugunstig"
+            }
+          },
+          "forecast_until": {
+            "name": "Prognosen rækker til"
+          },
+          "not_checked": {
+            "name": "Ikke kontrolleret"
+          },
+          "text_language": {
+            "name": "Teksternes sprog",
+            "state": {
+              "en": "Engelsk",
+              "el": "Græsk",
+              "de": "Tysk",
+              "es": "Spansk",
+              "fr": "Fransk",
+              "it": "Italiensk",
+              "pt": "Portugisisk",
+              "nl": "Nederlandsk",
+              "sv": "Svensk",
+              "da": "Dansk",
+              "nb": "Norsk",
+              "fi": "Finsk",
+              "pl": "Polsk",
+              "ro": "Rumænsk",
+              "bg": "Bulgarsk",
+              "tr": "Tyrkisk"
+            }
+          }
+        }
+      },
+      "min_outdoor_temperature": {
+        "name": "Nedre grænse for udetemperatur",
+        "state_attributes": {
+          "configured_minimum": {
+            "name": "Indstillet nedre grænse"
+          },
+          "learned_adjustment": {
+            "name": "Lært af feedback"
+          },
+          "last_change": {
+            "name": "Seneste ændring"
+          },
+          "last_change_reason": {
+            "name": "Årsag til seneste ændring",
+            "state": {
+              "too_cold_feedback": "Tre “for koldt”-vurderinger",
+              "reset": "Nulstilling",
+              "baseline_changed": "Den indstillede grænse blev ændret"
+            }
+          },
+          "last_change_from": {
+            "name": "Senest ændret fra"
+          },
+          "last_change_to": {
+            "name": "Senest ændret til"
+          },
+          "temperature_unit": {
+            "name": "Temperaturenhed"
+          }
+        }
+      },
+      "too_cold_ratings": {
+        "name": "For koldt-vurderinger",
+        "state_attributes": {
+          "ratings_needed": {
+            "name": "Vurderinger, der hæver grænsen"
+          }
+        }
+      },
+      "feedback_status": {
+        "name": "Feedback",
+        "state": {
+          "active": "Kan vurderes nu",
+          "previous": "Den seneste kan stadig vurderes",
+          "already_rated": "Allerede vurderet",
+          "expired": "For sent at vurdere",
+          "no_recommendation": "Intet at vurdere endnu",
+          "limit_reached": "Grænsen kan ikke hæves mere"
+        },
+        "state_attributes": {
+          "recommended_at": {
+            "name": "Udluftning anbefalet"
+          },
+          "recommendation_ended_at": {
+            "name": "Anbefalingen ophørte"
+          },
+          "can_be_rated_until": {
+            "name": "Kan vurderes indtil"
+          },
+          "ratings": {
+            "name": "Medregnede vurderinger"
+          },
+          "ratings_needed": {
+            "name": "Vurderinger, der hæver grænsen"
+          }
+        }
+      },
+      "weather_last_update": {
+        "name": "Vejr senest opdateret"
+      },
+      "air_quality_last_update": {
+        "name": "Luftkvalitet senest opdateret"
+      },
+      "service_status": {
+        "name": "Tjenestestatus",
+        "state": {
+          "operational": "Fungerer",
+          "degraded": "Fungerer delvist",
+          "no_data": "Ingen brugbare data"
+        },
+        "state_attributes": {
+          "problems": {
+            "name": "Problemer"
+          }
+        }
+      },
+      "apparent_temperature": {
+        "name": "Føles som-temperatur",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Værditype",
+            "state": {
+              "forecast": "Prognose",
+              "estimate": "Skøn"
+            }
+          },
+          "valid_from": {
+            "name": "Gælder fra"
+          },
+          "value_status": {
+            "name": "Værdiens status",
+            "state": {
+              "reported": "Oplyst",
+              "not_reported": "Ikke oplyst",
+              "invalid": "Ikke brugbar",
+              "not_supported": "Ikke tilgængelig her"
+            }
+          }
+        }
+      },
+      "precipitation_probability": {
+        "name": "Nedbørssandsynlighed",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Værditype",
+            "state": {
+              "forecast": "Prognose",
+              "estimate": "Skøn"
+            }
+          },
+          "valid_from": {
+            "name": "Gælder fra"
+          },
+          "value_status": {
+            "name": "Værdiens status",
+            "state": {
+              "reported": "Oplyst",
+              "not_reported": "Ikke oplyst",
+              "invalid": "Ikke brugbar",
+              "not_supported": "Ikke tilgængelig her"
+            }
+          }
+        }
+      },
+      "european_aqi": {
+        "name": "Europæisk AQI",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Værditype",
+            "state": {
+              "forecast": "Prognose",
+              "estimate": "Skøn"
+            }
+          },
+          "valid_from": {
+            "name": "Gælder fra"
+          },
+          "value_status": {
+            "name": "Værdiens status",
+            "state": {
+              "reported": "Oplyst",
+              "not_reported": "Ikke oplyst",
+              "invalid": "Ikke brugbar",
+              "not_supported": "Ikke tilgængelig her"
+            }
+          },
+          "category": {
+            "name": "Kategori",
+            "state": {
+              "good": "God",
+              "fair": "Rimelig",
+              "moderate": "Moderat",
+              "poor": "Dårlig",
+              "very_poor": "Meget dårlig",
+              "extremely_poor": "Ekstremt dårlig"
+            }
+          },
+          "main_pollutant": {
+            "name": "Vigtigste forurening",
+            "state": {
+              "pm2_5": "PM2.5",
+              "pm10": "PM10",
+              "nitrogen_dioxide": "Kvælstofdioxid",
+              "ozone": "Ozon",
+              "sulphur_dioxide": "Svovldioxid"
+            }
+          }
+        }
+      },
+      "uv_index": {
+        "name": "UV-indeks",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Værditype",
+            "state": {
+              "forecast": "Prognose",
+              "estimate": "Skøn"
+            }
+          },
+          "valid_from": {
+            "name": "Gælder fra"
+          },
+          "value_status": {
+            "name": "Værdiens status",
+            "state": {
+              "reported": "Oplyst",
+              "not_reported": "Ikke oplyst",
+              "invalid": "Ikke brugbar",
+              "not_supported": "Ikke tilgængelig her"
+            }
+          },
+          "category": {
+            "name": "Kategori",
+            "state": {
+              "low": "Lavt",
+              "moderate": "Moderat",
+              "high": "Højt",
+              "very_high": "Meget højt",
+              "extreme": "Ekstremt"
+            }
+          }
+        }
+      },
+      "us_aqi": {
+        "name": "Amerikansk AQI",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Værditype",
+            "state": {
+              "forecast": "Prognose",
+              "estimate": "Skøn"
+            }
+          },
+          "valid_from": {
+            "name": "Gælder fra"
+          },
+          "value_status": {
+            "name": "Værdiens status",
+            "state": {
+              "reported": "Oplyst",
+              "not_reported": "Ikke oplyst",
+              "invalid": "Ikke brugbar",
+              "not_supported": "Ikke tilgængelig her"
+            }
+          },
+          "category": {
+            "name": "Kategori",
+            "state": {
+              "good": "God",
+              "moderate": "Moderat",
+              "unhealthy_for_sensitive_groups": "Usund for følsomme grupper",
+              "unhealthy": "Usund",
+              "very_unhealthy": "Meget usund",
+              "hazardous": "Farlig"
+            }
+          }
+        }
+      },
+      "nitrogen_dioxide": {
+        "name": "Kvælstofdioxid",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Værditype",
+            "state": {
+              "forecast": "Prognose",
+              "estimate": "Skøn"
+            }
+          },
+          "valid_from": {
+            "name": "Gælder fra"
+          },
+          "value_status": {
+            "name": "Værdiens status",
+            "state": {
+              "reported": "Oplyst",
+              "not_reported": "Ikke oplyst",
+              "invalid": "Ikke brugbar",
+              "not_supported": "Ikke tilgængelig her"
+            }
+          }
+        }
+      },
+      "ozone": {
+        "name": "Ozon",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Værditype",
+            "state": {
+              "forecast": "Prognose",
+              "estimate": "Skøn"
+            }
+          },
+          "valid_from": {
+            "name": "Gælder fra"
+          },
+          "value_status": {
+            "name": "Værdiens status",
+            "state": {
+              "reported": "Oplyst",
+              "not_reported": "Ikke oplyst",
+              "invalid": "Ikke brugbar",
+              "not_supported": "Ikke tilgængelig her"
+            }
+          }
+        }
+      },
+      "sulphur_dioxide": {
+        "name": "Svovldioxid",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Værditype",
+            "state": {
+              "forecast": "Prognose",
+              "estimate": "Skøn"
+            }
+          },
+          "valid_from": {
+            "name": "Gælder fra"
+          },
+          "value_status": {
+            "name": "Værdiens status",
+            "state": {
+              "reported": "Oplyst",
+              "not_reported": "Ikke oplyst",
+              "invalid": "Ikke brugbar",
+              "not_supported": "Ikke tilgængelig her"
+            }
+          }
+        }
+      },
+      "carbon_monoxide": {
+        "name": "Kulilte",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Værditype",
+            "state": {
+              "forecast": "Prognose",
+              "estimate": "Skøn"
+            }
+          },
+          "valid_from": {
+            "name": "Gælder fra"
+          },
+          "value_status": {
+            "name": "Værdiens status",
+            "state": {
+              "reported": "Oplyst",
+              "not_reported": "Ikke oplyst",
+              "invalid": "Ikke brugbar",
+              "not_supported": "Ikke tilgængelig her"
+            }
+          }
+        }
+      },
+      "dust": {
+        "name": "Støv",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Værditype",
+            "state": {
+              "forecast": "Prognose",
+              "estimate": "Skøn"
+            }
+          },
+          "valid_from": {
+            "name": "Gælder fra"
+          },
+          "value_status": {
+            "name": "Værdiens status",
+            "state": {
+              "reported": "Oplyst",
+              "not_reported": "Ikke oplyst",
+              "invalid": "Ikke brugbar",
+              "not_supported": "Ikke tilgængelig her"
+            }
+          }
+        }
+      },
+      "uv_index_clear_sky": {
+        "name": "UV-indeks ved klar himmel",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Værditype",
+            "state": {
+              "forecast": "Prognose",
+              "estimate": "Skøn"
+            }
+          },
+          "valid_from": {
+            "name": "Gælder fra"
+          },
+          "value_status": {
+            "name": "Værdiens status",
+            "state": {
+              "reported": "Oplyst",
+              "not_reported": "Ikke oplyst",
+              "invalid": "Ikke brugbar",
+              "not_supported": "Ikke tilgængelig her"
+            }
+          }
+        }
+      },
+      "dew_point": {
+        "name": "Dugpunkt",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Værditype",
+            "state": {
+              "forecast": "Prognose",
+              "estimate": "Skøn"
+            }
+          },
+          "valid_from": {
+            "name": "Gælder fra"
+          },
+          "value_status": {
+            "name": "Værdiens status",
+            "state": {
+              "reported": "Oplyst",
+              "not_reported": "Ikke oplyst",
+              "invalid": "Ikke brugbar",
+              "not_supported": "Ikke tilgængelig her"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "name": "Sigtbarhed",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Værditype",
+            "state": {
+              "forecast": "Prognose",
+              "estimate": "Skøn"
+            }
+          },
+          "valid_from": {
+            "name": "Gælder fra"
+          },
+          "value_status": {
+            "name": "Værdiens status",
+            "state": {
+              "reported": "Oplyst",
+              "not_reported": "Ikke oplyst",
+              "invalid": "Ikke brugbar",
+              "not_supported": "Ikke tilgængelig her"
+            }
+          }
+        }
+      },
+      "wind_direction": {
+        "name": "Vindretning",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Værditype",
+            "state": {
+              "forecast": "Prognose",
+              "estimate": "Skøn"
+            }
+          },
+          "valid_from": {
+            "name": "Gælder fra"
+          },
+          "value_status": {
+            "name": "Værdiens status",
+            "state": {
+              "reported": "Oplyst",
+              "not_reported": "Ikke oplyst",
+              "invalid": "Ikke brugbar",
+              "not_supported": "Ikke tilgængelig her"
+            }
+          }
+        }
+      },
+      "solar_radiation": {
+        "name": "Solstråling",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Værditype",
+            "state": {
+              "forecast": "Prognose",
+              "estimate": "Skøn"
+            }
+          },
+          "valid_from": {
+            "name": "Gælder fra"
+          },
+          "value_status": {
+            "name": "Værdiens status",
+            "state": {
+              "reported": "Oplyst",
+              "not_reported": "Ikke oplyst",
+              "invalid": "Ikke brugbar",
+              "not_supported": "Ikke tilgængelig her"
+            }
+          }
+        }
+      },
+      "precipitation": {
+        "name": "Nedbør",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Værditype",
+            "state": {
+              "forecast": "Prognose",
+              "estimate": "Skøn"
+            }
+          },
+          "valid_from": {
+            "name": "Gælder fra"
+          },
+          "value_status": {
+            "name": "Værdiens status",
+            "state": {
+              "reported": "Oplyst",
+              "not_reported": "Ikke oplyst",
+              "invalid": "Ikke brugbar",
+              "not_supported": "Ikke tilgængelig her"
+            }
+          }
+        }
+      },
+      "pollen_alder": {
+        "name": "Ellepollen",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Værditype",
+            "state": {
+              "forecast": "Prognose",
+              "estimate": "Skøn"
+            }
+          },
+          "valid_from": {
+            "name": "Gælder fra"
+          },
+          "value_status": {
+            "name": "Værdiens status",
+            "state": {
+              "reported": "Oplyst",
+              "not_reported": "Ikke oplyst",
+              "invalid": "Ikke brugbar",
+              "not_supported": "Ikke tilgængelig her"
+            }
+          },
+          "level": {
+            "name": "Niveau i dag",
+            "state": {
+              "none": "Ingen",
+              "low": "Lavt",
+              "moderate": "Moderat",
+              "high": "Højt",
+              "very_high": "Meget højt"
+            }
+          }
+        }
+      },
+      "pollen_birch": {
+        "name": "Birkepollen",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Værditype",
+            "state": {
+              "forecast": "Prognose",
+              "estimate": "Skøn"
+            }
+          },
+          "valid_from": {
+            "name": "Gælder fra"
+          },
+          "value_status": {
+            "name": "Værdiens status",
+            "state": {
+              "reported": "Oplyst",
+              "not_reported": "Ikke oplyst",
+              "invalid": "Ikke brugbar",
+              "not_supported": "Ikke tilgængelig her"
+            }
+          },
+          "level": {
+            "name": "Niveau i dag",
+            "state": {
+              "none": "Ingen",
+              "low": "Lavt",
+              "moderate": "Moderat",
+              "high": "Højt",
+              "very_high": "Meget højt"
+            }
+          }
+        }
+      },
+      "pollen_grass": {
+        "name": "Græspollen",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Værditype",
+            "state": {
+              "forecast": "Prognose",
+              "estimate": "Skøn"
+            }
+          },
+          "valid_from": {
+            "name": "Gælder fra"
+          },
+          "value_status": {
+            "name": "Værdiens status",
+            "state": {
+              "reported": "Oplyst",
+              "not_reported": "Ikke oplyst",
+              "invalid": "Ikke brugbar",
+              "not_supported": "Ikke tilgængelig her"
+            }
+          },
+          "level": {
+            "name": "Niveau i dag",
+            "state": {
+              "none": "Ingen",
+              "low": "Lavt",
+              "moderate": "Moderat",
+              "high": "Højt",
+              "very_high": "Meget højt"
+            }
+          }
+        }
+      },
+      "pollen_mugwort": {
+        "name": "Bynkepollen",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Værditype",
+            "state": {
+              "forecast": "Prognose",
+              "estimate": "Skøn"
+            }
+          },
+          "valid_from": {
+            "name": "Gælder fra"
+          },
+          "value_status": {
+            "name": "Værdiens status",
+            "state": {
+              "reported": "Oplyst",
+              "not_reported": "Ikke oplyst",
+              "invalid": "Ikke brugbar",
+              "not_supported": "Ikke tilgængelig her"
+            }
+          },
+          "level": {
+            "name": "Niveau i dag",
+            "state": {
+              "none": "Ingen",
+              "low": "Lavt",
+              "moderate": "Moderat",
+              "high": "Højt",
+              "very_high": "Meget højt"
+            }
+          }
+        }
+      },
+      "pollen_olive": {
+        "name": "Olivenpollen",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Værditype",
+            "state": {
+              "forecast": "Prognose",
+              "estimate": "Skøn"
+            }
+          },
+          "valid_from": {
+            "name": "Gælder fra"
+          },
+          "value_status": {
+            "name": "Værdiens status",
+            "state": {
+              "reported": "Oplyst",
+              "not_reported": "Ikke oplyst",
+              "invalid": "Ikke brugbar",
+              "not_supported": "Ikke tilgængelig her"
+            }
+          }
+        }
+      },
+      "pollen_ragweed": {
+        "name": "Ambrosiapollen",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Værditype",
+            "state": {
+              "forecast": "Prognose",
+              "estimate": "Skøn"
+            }
+          },
+          "valid_from": {
+            "name": "Gælder fra"
+          },
+          "value_status": {
+            "name": "Værdiens status",
+            "state": {
+              "reported": "Oplyst",
+              "not_reported": "Ikke oplyst",
+              "invalid": "Ikke brugbar",
+              "not_supported": "Ikke tilgængelig her"
+            }
+          },
+          "level": {
+            "name": "Niveau i dag",
+            "state": {
+              "none": "Ingen",
+              "low": "Lavt",
+              "moderate": "Moderat",
+              "high": "Højt",
+              "very_high": "Meget højt"
+            }
+          }
+        }
+      },
+      "pollen_level": {
+        "name": "Pollenniveau",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Værditype",
+            "state": {
+              "forecast": "Prognose",
+              "estimate": "Skøn"
+            }
+          },
+          "valid_from": {
+            "name": "Gælder fra"
+          },
+          "value_status": {
+            "name": "Værdiens status",
+            "state": {
+              "reported": "Oplyst",
+              "not_reported": "Ikke oplyst",
+              "invalid": "Ikke brugbar",
+              "not_supported": "Ikke tilgængelig her"
+            }
+          },
+          "alder": {
+            "name": "El",
+            "state": {
+              "none": "Ingen",
+              "low": "Lavt",
+              "moderate": "Moderat",
+              "high": "Højt",
+              "very_high": "Meget højt"
+            }
+          },
+          "birch": {
+            "name": "Birk",
+            "state": {
+              "none": "Ingen",
+              "low": "Lavt",
+              "moderate": "Moderat",
+              "high": "Højt",
+              "very_high": "Meget højt"
+            }
+          },
+          "grass": {
+            "name": "Græs",
+            "state": {
+              "none": "Ingen",
+              "low": "Lavt",
+              "moderate": "Moderat",
+              "high": "Højt",
+              "very_high": "Meget højt"
+            }
+          },
+          "mugwort": {
+            "name": "Bynke",
+            "state": {
+              "none": "Ingen",
+              "low": "Lavt",
+              "moderate": "Moderat",
+              "high": "Højt",
+              "very_high": "Meget højt"
+            }
+          },
+          "ragweed": {
+            "name": "Ambrosia",
+            "state": {
+              "none": "Ingen",
+              "low": "Lavt",
+              "moderate": "Moderat",
+              "high": "Højt",
+              "very_high": "Meget højt"
+            }
+          }
+        },
+        "state": {
+          "none": "Ingen",
+          "low": "Lavt",
+          "moderate": "Moderat",
+          "high": "Højt",
+          "very_high": "Meget højt"
+        }
+      }
+    },
+    "button": {
+      "too_cold": {
+        "name": "For koldt"
+      },
+      "reset_adaptation": {
+        "name": "Nulstil lært temperatur"
+      }
+    },
+    "binary_sensor": {
+      "weather_connection": {
+        "name": "Vejrforbindelse",
+        "state_attributes": {
+          "using_cached_data": {
+            "name": "Bruger tidligere data",
+            "state": {
+              "true": "Ja",
+              "false": "Nej"
+            }
+          },
+          "data_status": {
+            "name": "Data",
+            "state": {
+              "fresh": "Aktuelle",
+              "partial": "Delvist aktuelle",
+              "stale": "Forældede",
+              "missing": "Mangler"
+            }
+          },
+          "unusable_measurements": {
+            "name": "Værdier, der ikke kan bruges"
+          },
+          "retry_at": {
+            "name": "Næste forespørgsel efter fejlen"
+          },
+          "last_error": {
+            "name": "Seneste fejl",
+            "state": {
+              "cannot_connect": "Intet svar fra datakilden",
+              "invalid_response": "Uventet svar"
+            }
+          }
+        }
+      },
+      "air_quality_connection": {
+        "name": "Luftkvalitetsforbindelse",
+        "state_attributes": {
+          "using_cached_data": {
+            "name": "Bruger tidligere data",
+            "state": {
+              "true": "Ja",
+              "false": "Nej"
+            }
+          },
+          "data_status": {
+            "name": "Data",
+            "state": {
+              "fresh": "Aktuelle",
+              "partial": "Delvist aktuelle",
+              "stale": "Forældede",
+              "missing": "Mangler"
+            }
+          },
+          "unusable_measurements": {
+            "name": "Værdier, der ikke kan bruges"
+          },
+          "retry_at": {
+            "name": "Næste forespørgsel efter fejlen"
+          },
+          "last_error": {
+            "name": "Seneste fejl",
+            "state": {
+              "cannot_connect": "Intet svar fra datakilden",
+              "invalid_response": "Uventet svar"
+            }
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "update_failed": {
+      "message": "Der blev ikke modtaget data om vejr eller luftkvalitet."
+    },
+    "feedback_no_recommendation": {
+      "message": "Der er intet at vurdere endnu. Du kan give feedback, når SkyLuma har anbefalet udluftning."
+    },
+    "feedback_expired": {
+      "message": "Den seneste udluftningsanbefaling ophørte for mere end en time siden og kan ikke længere vurderes."
+    },
+    "feedback_already_rated": {
+      "message": "Du har allerede vurderet denne udluftningsanbefaling. Din næste vurdering tæller, når SkyLuma anbefaler udluftning igen."
+    },
+    "feedback_superseded": {
+      "message": "Dette gjaldt en tidligere udluftningsanbefaling. SkyLuma har givet en ny siden, så intet blev talt med."
+    },
+    "feedback_limit_reached": {
+      "message": "Den nedre grænse for udetemperaturen har nået sin højeste værdi og kan ikke hæves mere."
+    },
+    "feedback_not_saved": {
+      "message": "Din feedback kunne ikke gemmes, så intet blev ændret. Se Indstillinger → Reparationer for detaljer."
+    },
+    "not_a_too_cold_button": {
+      "message": "{entity_id} er ikke knappen “For koldt” for et SkyLuma-sted."
+    }
+  },
+  "issues": {
+    "feedback_not_saved": {
+      "title": "SkyLuma kunne ikke gemme feedback for {name}",
+      "description": "Home Assistant kunne ikke skrive det, SkyLuma har lært af din feedback for {name}. Anbefalingerne fungerer stadig, men de seneste vurderinger eller ændringer kan gå tabt ved næste genstart. Kontrollér, at der kan skrives til Home Assistants lager, og at der er ledig plads. Denne meddelelse forsvinder, næste gang det lykkes at gemme."
+    },
+    "feedback_unreadable": {
+      "title": "SkyLuma kunne ikke læse gemt feedback for {name}",
+      "description": "Det, SkyLuma har lært af din feedback for {name}, er gemt i en form, som denne version ikke kan læse, for eksempel efter en nedgradering. De gemte data lades urørte, og SkyLuma bruger den indstillede nedre grænse for udetemperaturen. Imens gemmes der ikke feedback. Hvis du vil beholde de gemte data, skal du gendanne en sikkerhedskopi eller installere den version, der skrev dem. Hvis du vil kassere dem og begynde forfra, skal du trykke på **Nulstil lært temperatur** på SkyLuma-enhedens side."
+    },
+    "indoor_sensor_missing": {
+      "title": "SkyLuma kan ikke finde en valgt sensor for {name}",
+      "description": "En sensor, der er valgt for {name}, er blevet fjernet fra Home Assistant: {entities}. Værdier, der afhænger af den, mangler. Så længe en valgt PM2.5-sensor ikke kan bruges, gives der slet ingen udluftningsanbefaling. Anbefalinger på grund af luftfugtigheden kræver både temperatur og luftfugtighed indendørs.\n\nDu løser problemet ved at åbne **Indstillinger → Enheder & tjenester → SkyLuma**, vælge **Konfigurér** for {name} og vælge en anden sensor eller rydde feltet. Denne meddelelse forsvinder af sig selv, når den samme sensor er tilbage, eller valget er ændret."
+    },
+    "indoor_sensor_disabled": {
+      "title": "En sensor, der er valgt for SkyLuma {name}, er deaktiveret",
+      "description": "En sensor, der er valgt for {name}, er deaktiveret i Home Assistant og rapporterer intet: {entities}. Værdier, der afhænger af den, mangler. Så længe en valgt PM2.5-sensor ikke kan bruges, gives der slet ingen udluftningsanbefaling. Anbefalinger på grund af luftfugtigheden kræver både temperatur og luftfugtighed indendørs.\n\nDu løser problemet ved at aktivere entiteten i dens indstillinger eller ved at vælge **Konfigurér** for {name} under **Indstillinger → Enheder & tjenester → SkyLuma** og vælge en anden sensor eller rydde feltet. Denne meddelelse forsvinder derefter af sig selv."
+    },
+    "indoor_sensor_replaced": {
+      "title": "Bekræft en erstattet sensor for SkyLuma {name}",
+      "description": "En sensor, der er valgt for {name}, er blevet fjernet fra Home Assistant, og en anden entitet har nu dens entitets-ID: {entities}. SkyLuma kan ikke afgøre, om den måler det samme, så den bruges ikke, før du bekræfter den. Værdier, der afhænger af den, mangler. Så længe en valgt PM2.5-sensor ikke kan bruges, gives der slet ingen udluftningsanbefaling. Anbefalinger på grund af luftfugtigheden kræver både temperatur og luftfugtighed indendørs.\n\nDu løser problemet ved at åbne **Indstillinger → Enheder & tjenester → SkyLuma** og vælge **Konfigurér** for {name}. Under **Erstattede sensorer** skal du markere hver entitet, der er den sensor, du mener, eller vælge en anden sensor eller rydde feltet. At gemme andre indstillinger bekræfter den ikke i sig selv."
+    }
+  },
+  "services": {
+    "rate_too_cold": {
+      "name": "Vurdér som for koldt",
+      "description": "Angiver, at det var for koldt at følge en bestemt udluftningsanbefaling. Intet tælles med, hvis en anden anbefaling er begyndt siden.",
+      "fields": {
+        "entity_id": {
+          "name": "Knappen “For koldt”",
+          "description": "Stedets knap “For koldt”."
+        },
+        "recommended_at": {
+          "name": "Tidspunkt for anbefalingen",
+          "description": "Hvornår anbefalingen begyndte: attributten “Udluftning anbefalet” (recommended_at) på stedets sensor “Feedback”, med alle cifre."
+        }
+      }
+    }
+  }
+}

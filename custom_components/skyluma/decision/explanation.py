@@ -1,14 +1,14 @@
 """Puts a decision into words.
 
 The wording lives in a catalogue of phrases, one per language, so that a
-translation is a second catalogue and no second set of rules. Temperatures are
-shown in the unit asked for; the decision itself is always in °C.
+translation is another catalogue (`languages/`) and no second set of rules.
+Temperatures are shown in the unit asked for; the decision itself is always in °C.
 """
 
 from collections.abc import Mapping
 
 from ..context import Measurement, Reason, Source, Status
-from .greek import GREEK, GREEK_DIRECT
+from ..languages import LANGUAGES, capitalized
 from .models import (
     HOTTER_BY,
     HUMIDITY_RELEASE,
@@ -25,6 +25,7 @@ FAHRENHEIT = "°F"
 
 ENGLISH: Mapping[str, str] = {
     "decimal_point": ".",
+    "first_letters": "",
     "ventilate": "Ventilate briefly: {indoor}, {outdoor} and {temperature}.",
     "do_not_ventilate": "Avoid ventilating because of {causes}: {facts}.",
     "no_action_needed": "No need to ventilate: {indoor}.",
@@ -185,7 +186,10 @@ ENGLISH: Mapping[str, str] = {
 }
 
 # The catalogue of each supported language, by language code.
-PHRASES: Mapping[str, Mapping[str, str]] = {"en": ENGLISH, "el": GREEK}
+PHRASES: Mapping[str, Mapping[str, str]] = {
+    "en": ENGLISH,
+    **{code: words.decision for code, words in LANGUAGES.items() if words.decision},
+}
 
 # The same for a location that asks Open-Meteo itself, without a SkyLuma server.
 DIRECT_PHRASES: Mapping[str, Mapping[str, str]] = {
@@ -194,7 +198,11 @@ DIRECT_PHRASES: Mapping[str, Mapping[str, str]] = {
         "why_no_data": "Open-Meteo has not delivered it",
         "why_value_not_reported": "Open-Meteo reports no value",
     },
-    "el": {**GREEK, **GREEK_DIRECT},
+    **{
+        code: {**words.decision, **words.direct}
+        for code, words in LANGUAGES.items()
+        if words.decision
+    },
 }
 
 
@@ -231,6 +239,9 @@ class _Explainer:
 
     def _written(self, number: str) -> str:
         return number.replace(".", self._say("decimal_point"))
+
+    def _capitalized(self, text: str) -> str:
+        return capitalized(text, self._say("first_letters"))
 
     def _number(self, value: float) -> str:
         return self._written(_number(value))
@@ -407,7 +418,7 @@ class _Explainer:
         said = self._say(
             key, name=self._say(named if named in ENGLISH else f"name_{name}")
         )
-        said = said[:1].upper() + said[1:]
+        said = self._capitalized(said)
         if len(problems) == 1:
             return said
         return self._say("brief_more", problem=said, count=str(len(problems) - 1))
@@ -491,7 +502,7 @@ class _Explainer:
             return self._say(
                 "too_hot_for_humidity",
                 heat=self._heat(),
-                humidity=humidity[:1].upper() + humidity[1:],
+                humidity=self._capitalized(humidity),
             )
         facts = {
             ReasonCode.OUTDOOR_PM25_HIGH: lambda: self._outdoor(

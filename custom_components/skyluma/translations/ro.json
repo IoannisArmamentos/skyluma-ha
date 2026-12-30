@@ -1,0 +1,1716 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "De unde să vină datele?",
+        "description": "SkyLuma afișează vremea și calitatea aerului de afară pentru o locație și îți poate spune când să aerisești. Ambele surse oferă aceleași entități, iar prognoza este oricum cea de la Open-Meteo. Poți schimba sursa mai târziu din **Reconfigurare**; nimic altceva nu se schimbă atunci.",
+        "menu_options": {
+          "open_meteo": "Open-Meteo Direct",
+          "skyluma": "SkyLuma Server"
+        },
+        "menu_option_descriptions": {
+          "open_meteo": "Home Assistant cere datele direct de la Open-Meteo. Nu este implicat niciun server SkyLuma. Open-Meteo vede adresa ta de rețea și locația rotunjită.",
+          "skyluma": "Un server SkyLuma cere datele de la Open-Meteo în locul tău și ți le transmite. Serverul vede adresa ta de rețea și locația rotunjită; Open-Meteo vede numai serverul."
+        }
+      },
+      "open_meteo": {
+        "title": "Adaugă o locație (Open-Meteo Direct)",
+        "description": "Locația primește numele casei tale sau al zonei în care se află. O poți redenumi ulterior și poți adăuga alte locații adăugând din nou integrarea.",
+        "data": {
+          "location": "Locație"
+        },
+        "data_description": {
+          "location": "Alege locul pe hartă sau introdu coordonatele. Acestea sunt rotunjite la două zecimale (circa 1 km) înainte de a fi trimise."
+        }
+      },
+      "skyluma": {
+        "title": "Adaugă o locație (SkyLuma Server)",
+        "description": "Locația primește numele casei tale sau al zonei în care se află. O poți redenumi ulterior și poți adăuga alte locații adăugând din nou integrarea.",
+        "data": {
+          "location": "Locație",
+          "url": "Server SkyLuma"
+        },
+        "data_description": {
+          "location": "Alege locul pe hartă sau introdu coordonatele. Acestea sunt rotunjite la două zecimale (circa 1 km) înainte de a fi trimise.",
+          "url": "Păstrează valoarea implicită dacă nu ai propriul server SkyLuma."
+        }
+      },
+      "indoor": {
+        "title": "Senzori de interior (opțional)",
+        "description": "Cu senzori de interior, SkyLuma poate recomanda aerisirea și atunci când camerele tale au nevoie de ea. Vremea, calitatea aerului, momentele bune pentru aerisire, uscarea rufelor și mersul cu motocicleta funcționează și fără ei.\n\nPentru a sări peste acest pas, lasă câmpurile goale și apasă „Trimite”. Poți adăuga sau schimba senzori mai târziu din **Configurare**, pe pagina integrării.\n\nSkyLuma prelucrează local valorile din interior și nu le trimite furnizorilor de date meteo.",
+        "data": {
+          "indoor_pm25": "PM2.5 interior",
+          "indoor_temperature": "Temperatură interioară",
+          "indoor_humidity": "Umiditate relativă interioară"
+        },
+        "data_description": {
+          "indoor_pm25": "Recomandă aerisirea când nivelul de PM2.5 (praf fin) din interior este ridicat și aerul de afară este curat. Funcționează fără ceilalți senzori. Monitoarele de calitate a aerului și purificatoarele de aer au adesea un astfel de senzor.",
+          "indoor_temperature": "Compară camera cu aerul de afară, pentru a aprecia mai precis când este prea cald afară pentru aerisire. Singur, nu produce recomandări.",
+          "indoor_humidity": "Împreună cu temperatura interioară, permite ca SkyLuma să recomande aerisirea și când umiditatea interioară este ridicată, chiar și fără un senzor PM2.5. Dacă le selectezi pe amândouă, pasul următor te întreabă dacă vrei acest lucru."
+        }
+      },
+      "humidity": {
+        "title": "Aerisire în funcție de umiditate (opțional)",
+        "description": "SkyLuma poate recomanda aerisirea când umiditatea interioară este ridicată și aerul de afară conține clar mai puțină umiditate. Funcția este dezactivată până când o activezi.\n\nDacă o lași dezactivată, recomandările de aerisire au nevoie de un senzor PM2.5 de interior. Temperatura este folosită atunci numai pentru a aprecia căldura de afară, iar umiditatea adaugă doar detalii.\n\nPoți schimba acest lucru mai târziu din **Configurare**, pe pagina integrării.",
+        "data": {
+          "humidity_advice": "Recomandă aerisirea când umiditatea interioară este ridicată",
+          "indoor_humidity_threshold": "Limită umiditate interioară"
+        },
+        "data_description": {
+          "humidity_advice": "SkyLuma recomandă în continuare să nu aerisești când nivelul de PM2.5 din exterior este ridicat sau când afară este prea frig ori prea cald.",
+          "indoor_humidity_threshold": "Se folosește numai dacă opțiunea de mai sus este activată. 60% este o alegere obișnuită. Alege o valoare mai mare dacă în camerele tale umiditatea este de obicei peste acest nivel."
+        }
+      },
+      "reconfigure": {
+        "title": "Schimbă locația sau sursa de date",
+        "description": "Această locație folosește acum **{current}**. Alege aceeași sursă pentru a schimba numai locația sau cealaltă sursă pentru a schimba sursa.\n\nSenzorii, limitele, entitățile și ce s-a învățat din evaluări se păstrează. Se păstrează și numele pe care l-ai dat acestei locații.",
+        "menu_options": {
+          "reconfigure_open_meteo": "Open-Meteo Direct",
+          "reconfigure_skyluma": "SkyLuma Server"
+        },
+        "menu_option_descriptions": {
+          "reconfigure_open_meteo": "Home Assistant cere datele direct de la Open-Meteo. Nu este implicat niciun server SkyLuma. Open-Meteo vede adresa ta de rețea și locația rotunjită.",
+          "reconfigure_skyluma": "Un server SkyLuma cere datele de la Open-Meteo în locul tău și ți le transmite. Serverul vede adresa ta de rețea și locația rotunjită; Open-Meteo vede numai serverul."
+        }
+      },
+      "reconfigure_open_meteo": {
+        "title": "Locație (Open-Meteo Direct)",
+        "description": "Senzorii, limitele, entitățile și ce s-a învățat din evaluări se păstrează. Se păstrează și numele pe care l-ai dat acestei locații.",
+        "data": {
+          "location": "Locație"
+        },
+        "data_description": {
+          "location": "Alege locul pe hartă sau introdu coordonatele. Acestea sunt rotunjite la două zecimale (circa 1 km) înainte de a fi trimise."
+        }
+      },
+      "reconfigure_skyluma": {
+        "title": "Locație și server (SkyLuma Server)",
+        "description": "Senzorii, limitele, entitățile și ce s-a învățat din evaluări se păstrează. Se păstrează și numele pe care l-ai dat acestei locații.",
+        "data": {
+          "location": "Locație",
+          "url": "Server SkyLuma"
+        },
+        "data_description": {
+          "location": "Alege locul pe hartă sau introdu coordonatele. Acestea sunt rotunjite la două zecimale (circa 1 km) înainte de a fi trimise.",
+          "url": "Păstrează valoarea implicită dacă nu ai propriul server SkyLuma."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Serverul SkyLuma nu a răspuns sau nu poate răspunde în acest moment. Verifică adresa. Această adresă și această locație pot fi verificate din nou la {retry_time}, peste circa {retry_minutes} min; până atunci nu se mai trimit cereri către SkyLuma. O altă adresă sau locație poate fi verificată imediat.",
+      "invalid_response": "Serverul nu a răspuns ca un server SkyLuma. Verifică adresa. Această adresă și această locație pot fi verificate din nou la {retry_time}, peste circa {retry_minutes} min; până atunci nu se mai trimit cereri către SkyLuma. O altă adresă sau locație poate fi verificată imediat.",
+      "invalid_url": "Introdu o adresă care începe cu http:// sau https://.",
+      "unknown": "Eroare neașteptată.",
+      "entity_not_found": "Această entitate nu există.",
+      "unknown_measurement": "Acest senzor nu are nici clasă de dispozitiv, nici unitate de măsură, așa că nu este clar ce măsoară.",
+      "wrong_device_class": "Acest senzor măsoară altceva.",
+      "unsupported_unit": "Unitatea de măsură a acestui senzor nu este acceptată.",
+      "own_sensor": "Acesta este unul dintre senzorii de exterior ai SkyLuma. Selectează un senzor care măsoară aerul din interiorul locuinței.",
+      "asked_recently": "Nu s-a trimis o nouă cerere către SkyLuma: ultima verificare a acestei adrese și locații a eșuat cu puțin timp în urmă. O nouă verificare este posibilă la {retry_time}, peste circa {retry_minutes} min. O altă adresă sau locație poate fi verificată imediat.",
+      "cannot_connect_open_meteo": "Open-Meteo nu a răspuns sau nu poate răspunde în acest moment. Această locație poate fi verificată din nou la {retry_time}, peste circa {retry_minutes} min; până atunci nu se mai trimit cereri către Open-Meteo. O altă locație poate fi verificată imediat.",
+      "invalid_response_open_meteo": "Open-Meteo a răspuns cu altceva decât o prognoză. Această locație poate fi verificată din nou la {retry_time}, peste circa {retry_minutes} min; până atunci nu se mai trimit cereri către Open-Meteo. O altă locație poate fi verificată imediat.",
+      "asked_recently_open_meteo": "Nu s-a trimis o nouă cerere către Open-Meteo: ultima verificare a acestei locații a eșuat cu puțin timp în urmă. O nouă verificare este posibilă la {retry_time}, peste circa {retry_minutes} min. O altă locație poate fi verificată imediat."
+    },
+    "create_entry": {
+      "first_location": "SkyLuma are un tablou de bord gata făcut. **Reîncarcă această pagină** (în aplicație: închide-o și deschide-o din nou), apoi mergi la **Configurare → Tablouri de bord → Adaugă tablou de bord → SkyLuma**."
+    },
+    "abort": {
+      "already_configured": "Această locație este deja configurată.",
+      "reconfigure_successful": "Configurația a fost actualizată."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Senzori și limite",
+        "description": "Vremea și calitatea aerului de afară nu au nevoie de setări. Tot ce se află aici privește recomandările de aerisire și este opțional.\n\n**Senzori de interior.** Recomandările au nevoie de PM2.5 din interior sau de temperatură și umiditate împreună cu o limită pentru umiditatea interioară. Fără această limită, temperatura este folosită numai pentru a aprecia căldura de afară, iar umiditatea adaugă doar detalii. Presiunea nu este folosită încă. Golește un câmp pentru a nu mai folosi un senzor. SkyLuma prelucrează local valorile din interior și nu le trimite furnizorilor de date meteo.",
+        "data": {
+          "indoor_pm25": "PM2.5 interior",
+          "indoor_temperature": "Temperatură interioară",
+          "indoor_humidity": "Umiditate relativă interioară",
+          "indoor_pressure": "Presiune atmosferică interioară"
+        },
+        "data_description": {
+          "indoor_pm25": "O valoare este luată în considerare timp de două ore de la ultima raportare, inclusiv pentru temperatură și umiditate. Dacă selectezi acest senzor, nu există nicio recomandare cât timp este indisponibil, nici măcar din cauza umidității.",
+          "indoor_temperature": "Se compară cu căldura de afară. De la 35 °C (95 °F) afară, numai o valoare din ultimele 15 minute poate permite aerisirea. Împreună cu umiditatea, arată și câtă umiditate conține aerul din interior.",
+          "indoor_humidity": "Numai context, dacă nu stabilești „Limită umiditate interioară” la limitele de mai jos. Este nevoie și de temperatura interioară.",
+          "indoor_pressure": "Nu este folosită încă. Valoarea apare numai în fișierul de diagnosticare descărcat."
+        },
+        "sections": {
+          "replaced": {
+            "name": "Senzori înlocuiți: confirmare",
+            "description": "Un senzor selectat mai sus a fost eliminat din Home Assistant, iar ID-ul său de entitate aparține acum altei entități. Aceasta nu este folosită până când nu confirmi, pentru că poate măsura altceva.",
+            "data": {
+              "confirm_replaced_sensors": "Folosește aceste entități de acum înainte"
+            },
+            "data_description": {
+              "confirm_replaced_sensors": "Bifează fiecare entitate care este senzorul dorit. Lasă-le pe celelalte nebifate sau selectează alt senzor mai sus. Dacă salvezi fără bifă, nu se schimbă nimic pentru ele."
+            }
+          },
+          "limits": {
+            "name": "Limite pentru recomandări",
+            "description": "Când se recomandă să aerisești sau să nu aerisești. Valorile implicite se potrivesc majorității locuințelor.",
+            "data": {
+              "indoor_pm25_threshold": "Limită PM2.5 interior",
+              "outdoor_pm25_clean_threshold": "PM2.5 exterior scăzut",
+              "outdoor_pm25_polluted_threshold": "PM2.5 exterior ridicat",
+              "min_outdoor_temperature": "Temperatură exterioară min.",
+              "indoor_humidity_threshold": "Limită umiditate interioară"
+            },
+            "data_description": {
+              "indoor_pm25_threshold": "Aerisirea este luată în considerare când nivelul de PM2.5 din interior atinge sau depășește această valoare.",
+              "outdoor_pm25_clean_threshold": "Aerisirea este recomandată numai când nivelul de PM2.5 din exterior nu depășește această valoare.",
+              "outdoor_pm25_polluted_threshold": "Se recomandă să nu aerisești când nivelul de PM2.5 din exterior atinge sau depășește această valoare. Între cele două limite pentru exterior nu se face nicio recomandare.",
+              "min_outdoor_temperature": "Se recomandă să nu aerisești când afară este mai frig de atât. Evaluările „Prea frig” ridică valoarea folosită peste aceasta. Dacă schimbi această valoare, se pierde ce s-a învățat din evaluări.",
+              "indoor_humidity_threshold": "Opțional. Câmpul gol înseamnă că umiditatea nu contează; 60% este o alegere obișnuită. Cu o valoare aici, aerisirea este recomandată și când umiditatea interioară atinge sau depășește această valoare, iar aerul de afară conține clar mai puțină umiditate. Sunt necesari senzorii de temperatură și umiditate din interior."
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "entity_not_found": "Această entitate nu există.",
+      "unknown_measurement": "Acest senzor nu are nici clasă de dispozitiv, nici unitate de măsură, așa că nu este clar ce măsoară.",
+      "wrong_device_class": "Acest senzor măsoară altceva.",
+      "unsupported_unit": "Unitatea de măsură a acestui senzor nu este acceptată.",
+      "clean_above_polluted": "„PM2.5 exterior scăzut” nu poate fi mai mare decât „PM2.5 exterior ridicat”.",
+      "own_sensor": "Acesta este unul dintre senzorii de exterior ai SkyLuma. Selectează un senzor care măsoară aerul din interiorul locuinței.",
+      "replacement_changed": "Senzorii s-au schimbat cât timp acest formular era deschis, așa că nimic nu a fost confirmat sau salvat. Verifică secțiunea „Senzori înlocuiți” și trimite din nou."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "outdoor_pm25": {
+        "name": "PM2.5 exterior",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Tipul valorii",
+            "state": {
+              "forecast": "Prognoză",
+              "estimate": "Estimare"
+            }
+          },
+          "valid_from": {
+            "name": "Valabil de la"
+          }
+        }
+      },
+      "outdoor_pm10": {
+        "name": "PM10 exterior",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Tipul valorii",
+            "state": {
+              "forecast": "Prognoză",
+              "estimate": "Estimare"
+            }
+          },
+          "valid_from": {
+            "name": "Valabil de la"
+          }
+        }
+      },
+      "outdoor_temperature": {
+        "name": "Temperatură exterioară",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Tipul valorii",
+            "state": {
+              "forecast": "Prognoză",
+              "estimate": "Estimare"
+            }
+          },
+          "valid_from": {
+            "name": "Valabil de la"
+          }
+        }
+      },
+      "outdoor_humidity": {
+        "name": "Umiditate exterioară",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Tipul valorii",
+            "state": {
+              "forecast": "Prognoză",
+              "estimate": "Estimare"
+            }
+          },
+          "valid_from": {
+            "name": "Valabil de la"
+          }
+        }
+      },
+      "outdoor_pressure": {
+        "name": "Presiune exterioară",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Tipul valorii",
+            "state": {
+              "forecast": "Prognoză",
+              "estimate": "Estimare"
+            }
+          },
+          "valid_from": {
+            "name": "Valabil de la"
+          }
+        }
+      },
+      "wind_speed": {
+        "name": "Viteza vântului",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Tipul valorii",
+            "state": {
+              "forecast": "Prognoză",
+              "estimate": "Estimare"
+            }
+          },
+          "valid_from": {
+            "name": "Valabil de la"
+          }
+        }
+      },
+      "wind_gusts": {
+        "name": "Rafale de vânt",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Tipul valorii",
+            "state": {
+              "forecast": "Prognoză",
+              "estimate": "Estimare"
+            }
+          },
+          "valid_from": {
+            "name": "Valabil de la"
+          }
+        }
+      },
+      "ventilation_recommendation": {
+        "name": "Recomandare de aerisire",
+        "state": {
+          "ventilate": "Aerisește scurt",
+          "do_not_ventilate": "Nu aerisi",
+          "no_action_needed": "Nicio acțiune necesară",
+          "no_recommendation": "Nicio recomandare",
+          "insufficient_data": "Date insuficiente"
+        },
+        "state_attributes": {
+          "explanation": {
+            "name": "Explicație"
+          },
+          "summary": {
+            "name": "Rezumat"
+          },
+          "reasons": {
+            "name": "Toate motivele"
+          },
+          "indoor_pm25": {
+            "name": "PM2.5 interior"
+          },
+          "indoor_pm25_status": {
+            "name": "Valoare PM2.5 interior",
+            "state": {
+              "fresh": "Actuală",
+              "stale": "Neactualizată",
+              "missing": "Lipsă",
+              "invalid": "Nevalidă"
+            }
+          },
+          "indoor_sensor_problem": {
+            "name": "Problemă cu un senzor de interior",
+            "state": {
+              "not_configured": "Niciun senzor selectat",
+              "entity_not_found": "Senzor negăsit",
+              "entity_removed": "Senzor eliminat",
+              "entity_disabled": "Senzor dezactivat",
+              "entity_replaced": "Senzor înlocuit",
+              "unavailable": "Senzor indisponibil",
+              "unknown": "Nicio valoare încă",
+              "not_numeric": "Valoarea nu este un număr",
+              "unsupported_unit": "Unitate de măsură neacceptată",
+              "out_of_range": "Valoare în afara limitelor plauzibile",
+              "future_timestamp": "Valoare din viitor",
+              "too_old": "Nicio raportare în ultimele două ore"
+            }
+          },
+          "outdoor_pm25": {
+            "name": "PM2.5 exterior"
+          },
+          "outdoor_pm25_status": {
+            "name": "Date PM2.5 exterior",
+            "state": {
+              "fresh": "Actuale",
+              "stale": "Neactualizate",
+              "missing": "Lipsă",
+              "invalid": "Nevalide"
+            }
+          },
+          "outdoor_pm25_kind": {
+            "name": "Tipul valorii PM2.5 exterior",
+            "state": {
+              "forecast": "Prognoză",
+              "estimate": "Estimare"
+            }
+          },
+          "outdoor_temperature": {
+            "name": "Temperatură exterioară"
+          },
+          "outdoor_temperature_status": {
+            "name": "Date de temperatură exterioară",
+            "state": {
+              "fresh": "Actuale",
+              "stale": "Neactualizate",
+              "missing": "Lipsă",
+              "invalid": "Nevalide"
+            }
+          },
+          "outdoor_temperature_kind": {
+            "name": "Tipul valorii de temperatură exterioară",
+            "state": {
+              "forecast": "Prognoză",
+              "estimate": "Estimare"
+            }
+          },
+          "indoor_absolute_humidity": {
+            "name": "Umiditate absolută interioară"
+          },
+          "outdoor_absolute_humidity": {
+            "name": "Umiditate absolută exterioară"
+          },
+          "indoor_humidity": {
+            "name": "Umiditate interioară"
+          },
+          "indoor_humidity_status": {
+            "name": "Valoare umiditate interioară",
+            "state": {
+              "fresh": "Actuală",
+              "stale": "Neactualizată",
+              "missing": "Lipsă",
+              "invalid": "Nevalidă"
+            }
+          },
+          "indoor_pm25_threshold": {
+            "name": "Limită PM2.5 interior"
+          },
+          "outdoor_pm25_clean_threshold": {
+            "name": "Limită pentru PM2.5 exterior scăzut"
+          },
+          "outdoor_pm25_polluted_threshold": {
+            "name": "Limită pentru PM2.5 exterior ridicat"
+          },
+          "min_outdoor_temperature": {
+            "name": "Temperatură exterioară minimă folosită"
+          },
+          "indoor_humidity_threshold": {
+            "name": "Limită umiditate interioară"
+          },
+          "temperature_unit": {
+            "name": "Unitate de temperatură"
+          },
+          "weather_provider": {
+            "name": "Furnizor de date meteo",
+            "state": {
+              "openmeteo": "Open-Meteo",
+              "openweather": "OpenWeather"
+            }
+          },
+          "text_language": {
+            "name": "Limba textelor",
+            "state": {
+              "en": "Engleză",
+              "el": "Greacă",
+              "de": "Germană",
+              "es": "Spaniolă",
+              "fr": "Franceză",
+              "it": "Italiană",
+              "pt": "Portugheză",
+              "nl": "Neerlandeză",
+              "sv": "Suedeză",
+              "da": "Daneză",
+              "nb": "Norvegiană",
+              "fi": "Finlandeză",
+              "pl": "Poloneză",
+              "ro": "Română",
+              "bg": "Bulgară",
+              "tr": "Turcă"
+            }
+          }
+        }
+      },
+      "ventilation_reason": {
+        "name": "Motivul recomandării de aerisire",
+        "state": {
+          "indoor_pm25_elevated": "PM2.5 crescut în interior",
+          "indoor_pm25_acceptable": "PM2.5 acceptabil în interior",
+          "outdoor_pm25_low": "PM2.5 scăzut în exterior",
+          "outdoor_pm25_moderate": "PM2.5 moderat în exterior",
+          "outdoor_pm25_high": "PM2.5 ridicat în exterior",
+          "outdoor_temperature_acceptable": "Temperatură exterioară acceptabilă",
+          "outdoor_temperature_too_low": "Temperatură exterioară prea scăzută",
+          "outdoor_temperature_too_high": "Temperatură exterioară prea ridicată",
+          "indoor_pm25_missing": "Lipsesc date despre PM2.5 din interior",
+          "indoor_pm25_stale": "Date vechi despre PM2.5 din interior",
+          "indoor_pm25_invalid": "Date nevalide despre PM2.5 din interior",
+          "outdoor_pm25_missing": "Lipsesc date despre PM2.5 din exterior",
+          "outdoor_pm25_stale": "Date vechi despre PM2.5 din exterior",
+          "outdoor_pm25_invalid": "Date nevalide despre PM2.5 din exterior",
+          "outdoor_temperature_missing": "Lipsesc date despre temperatura exterioară",
+          "outdoor_temperature_stale": "Date vechi despre temperatura exterioară",
+          "outdoor_temperature_invalid": "Date nevalide despre temperatura exterioară",
+          "indoor_humidity_high": "Umiditate interioară ridicată",
+          "indoor_humidity_acceptable": "Umiditatea interioară nu este ridicată",
+          "outdoor_air_drier": "Aerul exterior conține mai puțină umiditate",
+          "outdoor_air_not_drier": "Aerul exterior nu este clar mai uscat",
+          "outdoor_air_more_humid": "Aerul exterior conține mai multă umiditate",
+          "indoor_humidity_missing": "Lipsesc date despre umiditatea interioară",
+          "indoor_humidity_stale": "Date vechi despre umiditatea interioară",
+          "indoor_humidity_invalid": "Date nevalide despre umiditatea interioară",
+          "indoor_temperature_missing": "Lipsesc date despre temperatura interioară",
+          "indoor_temperature_stale": "Date vechi despre temperatura interioară",
+          "indoor_temperature_invalid": "Date nevalide despre temperatura interioară",
+          "outdoor_humidity_missing": "Lipsesc date despre umiditatea exterioară",
+          "outdoor_humidity_stale": "Date vechi despre umiditatea exterioară",
+          "outdoor_humidity_invalid": "Date nevalide despre umiditatea exterioară"
+        }
+      },
+      "laundry_drying": {
+        "name": "Uscarea rufelor",
+        "state": {
+          "favourable": "Favorabil",
+          "less_favourable": "Mai puțin favorabil",
+          "unfavourable": "Nefavorabil"
+        },
+        "state_attributes": {
+          "explanation": {
+            "name": "Explicație"
+          },
+          "summary": {
+            "name": "Rezumat"
+          },
+          "today_date": {
+            "name": "Data de astăzi"
+          },
+          "today_summary": {
+            "name": "Astăzi"
+          },
+          "tomorrow_summary": {
+            "name": "Mâine"
+          },
+          "bring_in_before": {
+            "name": "De strâns înainte de"
+          },
+          "bring_in_summary": {
+            "name": "Motiv pentru strângerea rufelor"
+          },
+          "reasons": {
+            "name": "Motive"
+          },
+          "current_conditions": {
+            "name": "Numai ora aceasta",
+            "state": {
+              "favourable": "Favorabilă",
+              "less_favourable": "Mai puțin favorabilă",
+              "unfavourable": "Nefavorabilă",
+              "unknown": "Date insuficiente"
+            }
+          },
+          "current_reasons": {
+            "name": "Motive pentru ora aceasta"
+          },
+          "suitable_until": {
+            "name": "Potrivit până la"
+          },
+          "minimum_hours": {
+            "name": "Ore necesare"
+          },
+          "best_start": {
+            "name": "Începutul celui mai bun interval"
+          },
+          "best_end": {
+            "name": "Sfârșitul celui mai bun interval"
+          },
+          "best_level": {
+            "name": "Cel mai bun interval este",
+            "state": {
+              "favourable": "Favorabil",
+              "less_favourable": "Mai puțin favorabil",
+              "unfavourable": "Nefavorabil"
+            }
+          },
+          "next_start": {
+            "name": "Începutul primului interval"
+          },
+          "next_end": {
+            "name": "Sfârșitul primului interval"
+          },
+          "next_level": {
+            "name": "Primul interval este",
+            "state": {
+              "favourable": "Favorabil",
+              "less_favourable": "Mai puțin favorabil",
+              "unfavourable": "Nefavorabil"
+            }
+          },
+          "forecast_until": {
+            "name": "Prognoza ajunge până la"
+          },
+          "not_checked": {
+            "name": "Neverificat"
+          },
+          "text_language": {
+            "name": "Limba textelor",
+            "state": {
+              "en": "Engleză",
+              "el": "Greacă",
+              "de": "Germană",
+              "es": "Spaniolă",
+              "fr": "Franceză",
+              "it": "Italiană",
+              "pt": "Portugheză",
+              "nl": "Neerlandeză",
+              "sv": "Suedeză",
+              "da": "Daneză",
+              "nb": "Norvegiană",
+              "fi": "Finlandeză",
+              "pl": "Poloneză",
+              "ro": "Română",
+              "bg": "Bulgară",
+              "tr": "Turcă"
+            }
+          }
+        }
+      },
+      "motorcycle_riding": {
+        "name": "Mers cu motocicleta",
+        "state": {
+          "favourable": "Favorabil",
+          "less_favourable": "Mai puțin favorabil",
+          "unfavourable": "Nefavorabil"
+        },
+        "state_attributes": {
+          "explanation": {
+            "name": "Explicație"
+          },
+          "summary": {
+            "name": "Rezumat"
+          },
+          "today_date": {
+            "name": "Data de astăzi"
+          },
+          "today_summary": {
+            "name": "Astăzi"
+          },
+          "tomorrow_summary": {
+            "name": "Mâine"
+          },
+          "reasons": {
+            "name": "Motive"
+          },
+          "current_conditions": {
+            "name": "Numai ora aceasta",
+            "state": {
+              "favourable": "Favorabilă",
+              "less_favourable": "Mai puțin favorabilă",
+              "unfavourable": "Nefavorabilă",
+              "unknown": "Date insuficiente"
+            }
+          },
+          "current_reasons": {
+            "name": "Motive pentru ora aceasta"
+          },
+          "suitable_until": {
+            "name": "Potrivit până la"
+          },
+          "minimum_hours": {
+            "name": "Ore necesare"
+          },
+          "best_start": {
+            "name": "Începutul celui mai bun interval"
+          },
+          "best_end": {
+            "name": "Sfârșitul celui mai bun interval"
+          },
+          "best_level": {
+            "name": "Cel mai bun interval este",
+            "state": {
+              "favourable": "Favorabil",
+              "less_favourable": "Mai puțin favorabil",
+              "unfavourable": "Nefavorabil"
+            }
+          },
+          "next_start": {
+            "name": "Începutul primului interval"
+          },
+          "next_end": {
+            "name": "Sfârșitul primului interval"
+          },
+          "next_level": {
+            "name": "Primul interval este",
+            "state": {
+              "favourable": "Favorabil",
+              "less_favourable": "Mai puțin favorabil",
+              "unfavourable": "Nefavorabil"
+            }
+          },
+          "forecast_until": {
+            "name": "Prognoza ajunge până la"
+          },
+          "not_checked": {
+            "name": "Neverificat"
+          },
+          "text_language": {
+            "name": "Limba textelor",
+            "state": {
+              "en": "Engleză",
+              "el": "Greacă",
+              "de": "Germană",
+              "es": "Spaniolă",
+              "fr": "Franceză",
+              "it": "Italiană",
+              "pt": "Portugheză",
+              "nl": "Neerlandeză",
+              "sv": "Suedeză",
+              "da": "Daneză",
+              "nb": "Norvegiană",
+              "fi": "Finlandeză",
+              "pl": "Poloneză",
+              "ro": "Română",
+              "bg": "Bulgară",
+              "tr": "Turcă"
+            }
+          }
+        }
+      },
+      "ventilation_conditions": {
+        "name": "Condiții de aerisire",
+        "state": {
+          "favourable": "Favorabile",
+          "less_favourable": "Mai puțin favorabile",
+          "unfavourable": "Nefavorabile"
+        },
+        "state_attributes": {
+          "explanation": {
+            "name": "Explicație"
+          },
+          "summary": {
+            "name": "Rezumat"
+          },
+          "today_date": {
+            "name": "Data de astăzi"
+          },
+          "today_summary": {
+            "name": "Astăzi"
+          },
+          "tomorrow_summary": {
+            "name": "Mâine"
+          },
+          "reasons": {
+            "name": "Motive"
+          },
+          "current_conditions": {
+            "name": "Numai ora aceasta",
+            "state": {
+              "favourable": "Favorabilă",
+              "less_favourable": "Mai puțin favorabilă",
+              "unfavourable": "Nefavorabilă",
+              "unknown": "Date insuficiente"
+            }
+          },
+          "current_reasons": {
+            "name": "Motive pentru ora aceasta"
+          },
+          "suitable_until": {
+            "name": "Favorabile până la"
+          },
+          "minimum_hours": {
+            "name": "Durata minimă în ore"
+          },
+          "best_start": {
+            "name": "Începutul celui mai bun interval favorabil"
+          },
+          "best_end": {
+            "name": "Sfârșitul celui mai bun interval favorabil"
+          },
+          "best_level": {
+            "name": "Cel mai bun interval favorabil este",
+            "state": {
+              "favourable": "Favorabil",
+              "less_favourable": "Mai puțin favorabil",
+              "unfavourable": "Nefavorabil"
+            }
+          },
+          "next_start": {
+            "name": "Începutul primului interval favorabil"
+          },
+          "next_end": {
+            "name": "Sfârșitul primului interval favorabil"
+          },
+          "next_level": {
+            "name": "Primul interval favorabil este",
+            "state": {
+              "favourable": "Favorabil",
+              "less_favourable": "Mai puțin favorabil",
+              "unfavourable": "Nefavorabil"
+            }
+          },
+          "forecast_until": {
+            "name": "Prognoza ajunge până la"
+          },
+          "not_checked": {
+            "name": "Neverificat"
+          },
+          "text_language": {
+            "name": "Limba textelor",
+            "state": {
+              "en": "Engleză",
+              "el": "Greacă",
+              "de": "Germană",
+              "es": "Spaniolă",
+              "fr": "Franceză",
+              "it": "Italiană",
+              "pt": "Portugheză",
+              "nl": "Neerlandeză",
+              "sv": "Suedeză",
+              "da": "Daneză",
+              "nb": "Norvegiană",
+              "fi": "Finlandeză",
+              "pl": "Poloneză",
+              "ro": "Română",
+              "bg": "Bulgară",
+              "tr": "Turcă"
+            }
+          }
+        }
+      },
+      "min_outdoor_temperature": {
+        "name": "Temperatură exterioară minimă",
+        "state_attributes": {
+          "configured_minimum": {
+            "name": "Minim configurat"
+          },
+          "learned_adjustment": {
+            "name": "Învățat din evaluări"
+          },
+          "last_change": {
+            "name": "Ultima modificare"
+          },
+          "last_change_reason": {
+            "name": "Motivul ultimei modificări",
+            "state": {
+              "too_cold_feedback": "Trei evaluări „Prea frig”",
+              "reset": "Resetare",
+              "baseline_changed": "Minimul configurat s-a schimbat"
+            }
+          },
+          "last_change_from": {
+            "name": "Ultima modificare de la"
+          },
+          "last_change_to": {
+            "name": "Ultima modificare la"
+          },
+          "temperature_unit": {
+            "name": "Unitate de temperatură"
+          }
+        }
+      },
+      "too_cold_ratings": {
+        "name": "Evaluări „Prea frig”",
+        "state_attributes": {
+          "ratings_needed": {
+            "name": "Evaluări care ridică minimul"
+          }
+        }
+      },
+      "feedback_status": {
+        "name": "Evaluare",
+        "state": {
+          "active": "Se poate evalua acum",
+          "previous": "Ultima se mai poate evalua",
+          "already_rated": "Deja evaluată",
+          "expired": "Prea târziu pentru evaluare",
+          "no_recommendation": "Nimic de evaluat încă",
+          "limit_reached": "Minimul nu mai poate crește"
+        },
+        "state_attributes": {
+          "recommended_at": {
+            "name": "Aerisire recomandată la"
+          },
+          "recommendation_ended_at": {
+            "name": "Recomandare încheiată la"
+          },
+          "can_be_rated_until": {
+            "name": "Se poate evalua până la"
+          },
+          "ratings": {
+            "name": "Evaluări luate în calcul"
+          },
+          "ratings_needed": {
+            "name": "Evaluări care ridică minimul"
+          }
+        }
+      },
+      "weather_last_update": {
+        "name": "Ultima actualizare a vremii"
+      },
+      "air_quality_last_update": {
+        "name": "Ultima actualizare a calității aerului"
+      },
+      "service_status": {
+        "name": "Starea serviciului",
+        "state": {
+          "operational": "Funcționează",
+          "degraded": "Funcționează parțial",
+          "no_data": "Fără date utilizabile"
+        },
+        "state_attributes": {
+          "problems": {
+            "name": "Probleme"
+          }
+        }
+      },
+      "apparent_temperature": {
+        "name": "Temperatură resimțită",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Tipul valorii",
+            "state": {
+              "forecast": "Prognoză",
+              "estimate": "Estimare"
+            }
+          },
+          "valid_from": {
+            "name": "Valabil de la"
+          },
+          "value_status": {
+            "name": "Starea valorii",
+            "state": {
+              "reported": "Raportată",
+              "not_reported": "Neraportată",
+              "invalid": "Inutilizabilă",
+              "not_supported": "Indisponibilă aici"
+            }
+          }
+        }
+      },
+      "precipitation_probability": {
+        "name": "Probabilitate de precipitații",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Tipul valorii",
+            "state": {
+              "forecast": "Prognoză",
+              "estimate": "Estimare"
+            }
+          },
+          "valid_from": {
+            "name": "Valabil de la"
+          },
+          "value_status": {
+            "name": "Starea valorii",
+            "state": {
+              "reported": "Raportată",
+              "not_reported": "Neraportată",
+              "invalid": "Inutilizabilă",
+              "not_supported": "Indisponibilă aici"
+            }
+          }
+        }
+      },
+      "european_aqi": {
+        "name": "AQI european",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Tipul valorii",
+            "state": {
+              "forecast": "Prognoză",
+              "estimate": "Estimare"
+            }
+          },
+          "valid_from": {
+            "name": "Valabil de la"
+          },
+          "value_status": {
+            "name": "Starea valorii",
+            "state": {
+              "reported": "Raportată",
+              "not_reported": "Neraportată",
+              "invalid": "Inutilizabilă",
+              "not_supported": "Indisponibilă aici"
+            }
+          },
+          "category": {
+            "name": "Categorie",
+            "state": {
+              "good": "Bun",
+              "fair": "Acceptabil",
+              "moderate": "Moderat",
+              "poor": "Rău",
+              "very_poor": "Foarte rău",
+              "extremely_poor": "Extrem de rău"
+            }
+          },
+          "main_pollutant": {
+            "name": "Poluant principal",
+            "state": {
+              "pm2_5": "PM2.5",
+              "pm10": "PM10",
+              "nitrogen_dioxide": "Dioxid de azot",
+              "ozone": "Ozon",
+              "sulphur_dioxide": "Dioxid de sulf"
+            }
+          }
+        }
+      },
+      "uv_index": {
+        "name": "Indice UV",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Tipul valorii",
+            "state": {
+              "forecast": "Prognoză",
+              "estimate": "Estimare"
+            }
+          },
+          "valid_from": {
+            "name": "Valabil de la"
+          },
+          "value_status": {
+            "name": "Starea valorii",
+            "state": {
+              "reported": "Raportată",
+              "not_reported": "Neraportată",
+              "invalid": "Inutilizabilă",
+              "not_supported": "Indisponibilă aici"
+            }
+          },
+          "category": {
+            "name": "Categorie",
+            "state": {
+              "low": "Scăzut",
+              "moderate": "Moderat",
+              "high": "Ridicat",
+              "very_high": "Foarte ridicat",
+              "extreme": "Extrem"
+            }
+          }
+        }
+      },
+      "us_aqi": {
+        "name": "AQI american",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Tipul valorii",
+            "state": {
+              "forecast": "Prognoză",
+              "estimate": "Estimare"
+            }
+          },
+          "valid_from": {
+            "name": "Valabil de la"
+          },
+          "value_status": {
+            "name": "Starea valorii",
+            "state": {
+              "reported": "Raportată",
+              "not_reported": "Neraportată",
+              "invalid": "Inutilizabilă",
+              "not_supported": "Indisponibilă aici"
+            }
+          },
+          "category": {
+            "name": "Categorie",
+            "state": {
+              "good": "Bun",
+              "moderate": "Moderat",
+              "unhealthy_for_sensitive_groups": "Nesănătos pentru grupurile sensibile",
+              "unhealthy": "Nesănătos",
+              "very_unhealthy": "Foarte nesănătos",
+              "hazardous": "Periculos"
+            }
+          }
+        }
+      },
+      "nitrogen_dioxide": {
+        "name": "Dioxid de azot",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Tipul valorii",
+            "state": {
+              "forecast": "Prognoză",
+              "estimate": "Estimare"
+            }
+          },
+          "valid_from": {
+            "name": "Valabil de la"
+          },
+          "value_status": {
+            "name": "Starea valorii",
+            "state": {
+              "reported": "Raportată",
+              "not_reported": "Neraportată",
+              "invalid": "Inutilizabilă",
+              "not_supported": "Indisponibilă aici"
+            }
+          }
+        }
+      },
+      "ozone": {
+        "name": "Ozon",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Tipul valorii",
+            "state": {
+              "forecast": "Prognoză",
+              "estimate": "Estimare"
+            }
+          },
+          "valid_from": {
+            "name": "Valabil de la"
+          },
+          "value_status": {
+            "name": "Starea valorii",
+            "state": {
+              "reported": "Raportată",
+              "not_reported": "Neraportată",
+              "invalid": "Inutilizabilă",
+              "not_supported": "Indisponibilă aici"
+            }
+          }
+        }
+      },
+      "sulphur_dioxide": {
+        "name": "Dioxid de sulf",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Tipul valorii",
+            "state": {
+              "forecast": "Prognoză",
+              "estimate": "Estimare"
+            }
+          },
+          "valid_from": {
+            "name": "Valabil de la"
+          },
+          "value_status": {
+            "name": "Starea valorii",
+            "state": {
+              "reported": "Raportată",
+              "not_reported": "Neraportată",
+              "invalid": "Inutilizabilă",
+              "not_supported": "Indisponibilă aici"
+            }
+          }
+        }
+      },
+      "carbon_monoxide": {
+        "name": "Monoxid de carbon",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Tipul valorii",
+            "state": {
+              "forecast": "Prognoză",
+              "estimate": "Estimare"
+            }
+          },
+          "valid_from": {
+            "name": "Valabil de la"
+          },
+          "value_status": {
+            "name": "Starea valorii",
+            "state": {
+              "reported": "Raportată",
+              "not_reported": "Neraportată",
+              "invalid": "Inutilizabilă",
+              "not_supported": "Indisponibilă aici"
+            }
+          }
+        }
+      },
+      "dust": {
+        "name": "Praf",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Tipul valorii",
+            "state": {
+              "forecast": "Prognoză",
+              "estimate": "Estimare"
+            }
+          },
+          "valid_from": {
+            "name": "Valabil de la"
+          },
+          "value_status": {
+            "name": "Starea valorii",
+            "state": {
+              "reported": "Raportată",
+              "not_reported": "Neraportată",
+              "invalid": "Inutilizabilă",
+              "not_supported": "Indisponibilă aici"
+            }
+          }
+        }
+      },
+      "uv_index_clear_sky": {
+        "name": "Indice UV pentru cer senin",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Tipul valorii",
+            "state": {
+              "forecast": "Prognoză",
+              "estimate": "Estimare"
+            }
+          },
+          "valid_from": {
+            "name": "Valabil de la"
+          },
+          "value_status": {
+            "name": "Starea valorii",
+            "state": {
+              "reported": "Raportată",
+              "not_reported": "Neraportată",
+              "invalid": "Inutilizabilă",
+              "not_supported": "Indisponibilă aici"
+            }
+          }
+        }
+      },
+      "dew_point": {
+        "name": "Punct de rouă",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Tipul valorii",
+            "state": {
+              "forecast": "Prognoză",
+              "estimate": "Estimare"
+            }
+          },
+          "valid_from": {
+            "name": "Valabil de la"
+          },
+          "value_status": {
+            "name": "Starea valorii",
+            "state": {
+              "reported": "Raportată",
+              "not_reported": "Neraportată",
+              "invalid": "Inutilizabilă",
+              "not_supported": "Indisponibilă aici"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "name": "Vizibilitate",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Tipul valorii",
+            "state": {
+              "forecast": "Prognoză",
+              "estimate": "Estimare"
+            }
+          },
+          "valid_from": {
+            "name": "Valabil de la"
+          },
+          "value_status": {
+            "name": "Starea valorii",
+            "state": {
+              "reported": "Raportată",
+              "not_reported": "Neraportată",
+              "invalid": "Inutilizabilă",
+              "not_supported": "Indisponibilă aici"
+            }
+          }
+        }
+      },
+      "wind_direction": {
+        "name": "Direcția vântului",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Tipul valorii",
+            "state": {
+              "forecast": "Prognoză",
+              "estimate": "Estimare"
+            }
+          },
+          "valid_from": {
+            "name": "Valabil de la"
+          },
+          "value_status": {
+            "name": "Starea valorii",
+            "state": {
+              "reported": "Raportată",
+              "not_reported": "Neraportată",
+              "invalid": "Inutilizabilă",
+              "not_supported": "Indisponibilă aici"
+            }
+          }
+        }
+      },
+      "solar_radiation": {
+        "name": "Radiație solară",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Tipul valorii",
+            "state": {
+              "forecast": "Prognoză",
+              "estimate": "Estimare"
+            }
+          },
+          "valid_from": {
+            "name": "Valabil de la"
+          },
+          "value_status": {
+            "name": "Starea valorii",
+            "state": {
+              "reported": "Raportată",
+              "not_reported": "Neraportată",
+              "invalid": "Inutilizabilă",
+              "not_supported": "Indisponibilă aici"
+            }
+          }
+        }
+      },
+      "precipitation": {
+        "name": "Precipitații",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Tipul valorii",
+            "state": {
+              "forecast": "Prognoză",
+              "estimate": "Estimare"
+            }
+          },
+          "valid_from": {
+            "name": "Valabil de la"
+          },
+          "value_status": {
+            "name": "Starea valorii",
+            "state": {
+              "reported": "Raportată",
+              "not_reported": "Neraportată",
+              "invalid": "Inutilizabilă",
+              "not_supported": "Indisponibilă aici"
+            }
+          }
+        }
+      },
+      "pollen_alder": {
+        "name": "Polen de arin",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Tipul valorii",
+            "state": {
+              "forecast": "Prognoză",
+              "estimate": "Estimare"
+            }
+          },
+          "valid_from": {
+            "name": "Valabil de la"
+          },
+          "value_status": {
+            "name": "Starea valorii",
+            "state": {
+              "reported": "Raportată",
+              "not_reported": "Neraportată",
+              "invalid": "Inutilizabilă",
+              "not_supported": "Indisponibilă aici"
+            }
+          },
+          "level": {
+            "name": "Nivel astăzi",
+            "state": {
+              "none": "Deloc",
+              "low": "Scăzut",
+              "moderate": "Moderat",
+              "high": "Ridicat",
+              "very_high": "Foarte ridicat"
+            }
+          }
+        }
+      },
+      "pollen_birch": {
+        "name": "Polen de mesteacăn",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Tipul valorii",
+            "state": {
+              "forecast": "Prognoză",
+              "estimate": "Estimare"
+            }
+          },
+          "valid_from": {
+            "name": "Valabil de la"
+          },
+          "value_status": {
+            "name": "Starea valorii",
+            "state": {
+              "reported": "Raportată",
+              "not_reported": "Neraportată",
+              "invalid": "Inutilizabilă",
+              "not_supported": "Indisponibilă aici"
+            }
+          },
+          "level": {
+            "name": "Nivel astăzi",
+            "state": {
+              "none": "Deloc",
+              "low": "Scăzut",
+              "moderate": "Moderat",
+              "high": "Ridicat",
+              "very_high": "Foarte ridicat"
+            }
+          }
+        }
+      },
+      "pollen_grass": {
+        "name": "Polen de graminee",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Tipul valorii",
+            "state": {
+              "forecast": "Prognoză",
+              "estimate": "Estimare"
+            }
+          },
+          "valid_from": {
+            "name": "Valabil de la"
+          },
+          "value_status": {
+            "name": "Starea valorii",
+            "state": {
+              "reported": "Raportată",
+              "not_reported": "Neraportată",
+              "invalid": "Inutilizabilă",
+              "not_supported": "Indisponibilă aici"
+            }
+          },
+          "level": {
+            "name": "Nivel astăzi",
+            "state": {
+              "none": "Deloc",
+              "low": "Scăzut",
+              "moderate": "Moderat",
+              "high": "Ridicat",
+              "very_high": "Foarte ridicat"
+            }
+          }
+        }
+      },
+      "pollen_mugwort": {
+        "name": "Polen de pelin",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Tipul valorii",
+            "state": {
+              "forecast": "Prognoză",
+              "estimate": "Estimare"
+            }
+          },
+          "valid_from": {
+            "name": "Valabil de la"
+          },
+          "value_status": {
+            "name": "Starea valorii",
+            "state": {
+              "reported": "Raportată",
+              "not_reported": "Neraportată",
+              "invalid": "Inutilizabilă",
+              "not_supported": "Indisponibilă aici"
+            }
+          },
+          "level": {
+            "name": "Nivel astăzi",
+            "state": {
+              "none": "Deloc",
+              "low": "Scăzut",
+              "moderate": "Moderat",
+              "high": "Ridicat",
+              "very_high": "Foarte ridicat"
+            }
+          }
+        }
+      },
+      "pollen_olive": {
+        "name": "Polen de măslin",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Tipul valorii",
+            "state": {
+              "forecast": "Prognoză",
+              "estimate": "Estimare"
+            }
+          },
+          "valid_from": {
+            "name": "Valabil de la"
+          },
+          "value_status": {
+            "name": "Starea valorii",
+            "state": {
+              "reported": "Raportată",
+              "not_reported": "Neraportată",
+              "invalid": "Inutilizabilă",
+              "not_supported": "Indisponibilă aici"
+            }
+          }
+        }
+      },
+      "pollen_ragweed": {
+        "name": "Polen de ambrozie",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Tipul valorii",
+            "state": {
+              "forecast": "Prognoză",
+              "estimate": "Estimare"
+            }
+          },
+          "valid_from": {
+            "name": "Valabil de la"
+          },
+          "value_status": {
+            "name": "Starea valorii",
+            "state": {
+              "reported": "Raportată",
+              "not_reported": "Neraportată",
+              "invalid": "Inutilizabilă",
+              "not_supported": "Indisponibilă aici"
+            }
+          },
+          "level": {
+            "name": "Nivel astăzi",
+            "state": {
+              "none": "Deloc",
+              "low": "Scăzut",
+              "moderate": "Moderat",
+              "high": "Ridicat",
+              "very_high": "Foarte ridicat"
+            }
+          }
+        }
+      },
+      "pollen_level": {
+        "name": "Nivel de polen",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Tipul valorii",
+            "state": {
+              "forecast": "Prognoză",
+              "estimate": "Estimare"
+            }
+          },
+          "valid_from": {
+            "name": "Valabil de la"
+          },
+          "value_status": {
+            "name": "Starea valorii",
+            "state": {
+              "reported": "Raportată",
+              "not_reported": "Neraportată",
+              "invalid": "Inutilizabilă",
+              "not_supported": "Indisponibilă aici"
+            }
+          },
+          "alder": {
+            "name": "Arin",
+            "state": {
+              "none": "Deloc",
+              "low": "Scăzut",
+              "moderate": "Moderat",
+              "high": "Ridicat",
+              "very_high": "Foarte ridicat"
+            }
+          },
+          "birch": {
+            "name": "Mesteacăn",
+            "state": {
+              "none": "Deloc",
+              "low": "Scăzut",
+              "moderate": "Moderat",
+              "high": "Ridicat",
+              "very_high": "Foarte ridicat"
+            }
+          },
+          "grass": {
+            "name": "Graminee",
+            "state": {
+              "none": "Deloc",
+              "low": "Scăzut",
+              "moderate": "Moderat",
+              "high": "Ridicat",
+              "very_high": "Foarte ridicat"
+            }
+          },
+          "mugwort": {
+            "name": "Pelin",
+            "state": {
+              "none": "Deloc",
+              "low": "Scăzut",
+              "moderate": "Moderat",
+              "high": "Ridicat",
+              "very_high": "Foarte ridicat"
+            }
+          },
+          "ragweed": {
+            "name": "Ambrozie",
+            "state": {
+              "none": "Deloc",
+              "low": "Scăzut",
+              "moderate": "Moderat",
+              "high": "Ridicat",
+              "very_high": "Foarte ridicat"
+            }
+          }
+        },
+        "state": {
+          "none": "Deloc",
+          "low": "Scăzut",
+          "moderate": "Moderat",
+          "high": "Ridicat",
+          "very_high": "Foarte ridicat"
+        }
+      }
+    },
+    "button": {
+      "too_cold": {
+        "name": "Prea frig"
+      },
+      "reset_adaptation": {
+        "name": "Resetează temperatura învățată"
+      }
+    },
+    "binary_sensor": {
+      "weather_connection": {
+        "name": "Conexiune date meteo",
+        "state_attributes": {
+          "using_cached_data": {
+            "name": "Se folosesc date anterioare",
+            "state": {
+              "true": "Da",
+              "false": "Nu"
+            }
+          },
+          "data_status": {
+            "name": "Date",
+            "state": {
+              "fresh": "Actuale",
+              "partial": "Parțial actuale",
+              "stale": "Neactualizate",
+              "missing": "Lipsă"
+            }
+          },
+          "unusable_measurements": {
+            "name": "Valori care nu pot fi folosite"
+          },
+          "retry_at": {
+            "name": "Următoarea cerere după eșec"
+          },
+          "last_error": {
+            "name": "Ultima eroare",
+            "state": {
+              "cannot_connect": "Niciun răspuns de la sursa de date",
+              "invalid_response": "Răspuns neașteptat"
+            }
+          }
+        }
+      },
+      "air_quality_connection": {
+        "name": "Conexiune calitatea aerului",
+        "state_attributes": {
+          "using_cached_data": {
+            "name": "Se folosesc date anterioare",
+            "state": {
+              "true": "Da",
+              "false": "Nu"
+            }
+          },
+          "data_status": {
+            "name": "Date",
+            "state": {
+              "fresh": "Actuale",
+              "partial": "Parțial actuale",
+              "stale": "Neactualizate",
+              "missing": "Lipsă"
+            }
+          },
+          "unusable_measurements": {
+            "name": "Valori care nu pot fi folosite"
+          },
+          "retry_at": {
+            "name": "Următoarea cerere după eșec"
+          },
+          "last_error": {
+            "name": "Ultima eroare",
+            "state": {
+              "cannot_connect": "Niciun răspuns de la sursa de date",
+              "invalid_response": "Răspuns neașteptat"
+            }
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "update_failed": {
+      "message": "Nu s-au primit date meteo sau despre calitatea aerului."
+    },
+    "feedback_no_recommendation": {
+      "message": "Nu este nimic de evaluat încă. Poți trimite o evaluare după ce SkyLuma recomandă aerisirea."
+    },
+    "feedback_expired": {
+      "message": "Ultima recomandare de aerisire s-a încheiat cu mai mult de o oră în urmă și nu mai poate fi evaluată."
+    },
+    "feedback_already_rated": {
+      "message": "Ai evaluat deja această recomandare de aerisire. Următoarea evaluare contează când SkyLuma recomandă din nou aerisirea."
+    },
+    "feedback_superseded": {
+      "message": "Aceasta privea o recomandare de aerisire anterioară. Între timp, SkyLuma a făcut una nouă, așa că evaluarea nu a fost luată în calcul."
+    },
+    "feedback_limit_reached": {
+      "message": "Temperatura exterioară minimă este la limita superioară și nu mai poate fi ridicată."
+    },
+    "feedback_not_saved": {
+      "message": "Evaluarea ta nu a putut fi salvată, așa că nu s-a schimbat nimic. Vezi detaliile în Configurare → Remedieri."
+    },
+    "not_a_too_cold_button": {
+      "message": "{entity_id} nu este butonul „Prea frig” al unei locații SkyLuma."
+    }
+  },
+  "issues": {
+    "feedback_not_saved": {
+      "title": "SkyLuma nu a putut salva evaluarea pentru {name}",
+      "description": "Home Assistant nu a putut scrie ce a învățat SkyLuma din evaluările tale pentru {name}. Recomandările funcționează în continuare, dar ultimele evaluări sau modificări se pot pierde la următoarea repornire. Verifică dacă spațiul de stocare al Home Assistant permite scrierea și are loc liber. Această notificare dispare după următoarea salvare reușită."
+    },
+    "feedback_unreadable": {
+      "title": "SkyLuma nu a putut citi evaluările salvate pentru {name}",
+      "description": "Ce a învățat SkyLuma din evaluările tale pentru {name} este salvat într-o formă pe care această versiune nu o poate citi, de exemplu după revenirea la o versiune mai veche. Datele salvate rămân neatinse, iar SkyLuma folosește temperatura exterioară minimă configurată. Între timp, evaluările nu se salvează. Pentru a păstra datele salvate, restaurează o copie de rezervă sau instalează versiunea care le-a scris. Pentru a le șterge și a o lua de la capăt, apasă **Resetează temperatura învățată** pe pagina dispozitivului SkyLuma."
+    },
+    "indoor_sensor_missing": {
+      "title": "SkyLuma nu găsește un senzor selectat pentru {name}",
+      "description": "Un senzor selectat pentru {name} a fost eliminat din Home Assistant: {entities}. Valorile care depind de el lipsesc. Cât timp un senzor PM2.5 selectat nu poate fi folosit, nu există nicio recomandare de aerisire. Recomandările din cauza umidității au nevoie atât de temperatura, cât și de umiditatea din interior.\n\nPentru a remedia problema, deschide **Configurare → Dispozitive și servicii → SkyLuma**, alege **Configurare** pentru {name} și selectează alt senzor sau golește câmpul. Această notificare dispare de la sine când același senzor revine sau când selecția se schimbă."
+    },
+    "indoor_sensor_disabled": {
+      "title": "Un senzor selectat pentru SkyLuma {name} este dezactivat",
+      "description": "Un senzor selectat pentru {name} este dezactivat în Home Assistant și nu raportează nimic: {entities}. Valorile care depind de el lipsesc. Cât timp un senzor PM2.5 selectat nu poate fi folosit, nu există nicio recomandare de aerisire. Recomandările din cauza umidității au nevoie atât de temperatura, cât și de umiditatea din interior.\n\nPentru a remedia problema, activează entitatea din setările ei sau alege **Configurare** pentru {name} în **Configurare → Dispozitive și servicii → SkyLuma** și selectează alt senzor sau golește câmpul. Această notificare dispare apoi de la sine."
+    },
+    "indoor_sensor_replaced": {
+      "title": "Confirmă un senzor înlocuit pentru SkyLuma {name}",
+      "description": "Un senzor selectat pentru {name} a fost eliminat din Home Assistant, iar ID-ul său de entitate aparține acum altei entități: {entities}. SkyLuma nu poate ști dacă aceasta măsoară același lucru, așa că nu o folosește până când nu o confirmi. Valorile care depind de ea lipsesc. Cât timp un senzor PM2.5 selectat nu poate fi folosit, nu există nicio recomandare de aerisire. Recomandările din cauza umidității au nevoie atât de temperatura, cât și de umiditatea din interior.\n\nPentru a remedia problema, deschide **Configurare → Dispozitive și servicii → SkyLuma** și alege **Configurare** pentru {name}. La **Senzori înlocuiți**, bifează fiecare entitate care este senzorul dorit, selectează alt senzor sau golește câmpul. Simpla salvare a altor setări nu înseamnă confirmare."
+    }
+  },
+  "services": {
+    "rate_too_cold": {
+      "name": "Evaluează ca prea frig",
+      "description": "Arată că a fost prea frig când ai urmat o anumită recomandare de aerisire. Evaluarea nu este luată în calcul dacă între timp a început altă recomandare.",
+      "fields": {
+        "entity_id": {
+          "name": "Butonul „Prea frig”",
+          "description": "Butonul „Prea frig” al locației."
+        },
+        "recommended_at": {
+          "name": "Recomandată la",
+          "description": "Când a început recomandarea: atributul „Aerisire recomandată la” (recommended_at) al senzorului „Evaluare” al locației, cu toate cifrele."
+        }
+      }
+    }
+  }
+}

@@ -12,7 +12,7 @@ The **Ventilation recommendation** sensor has one of these states:
 
 | State | When |
 | --- | --- |
-| Insufficient data | A selected indoor PM2.5 sensor, outdoor PM2.5 or the outdoor temperature is missing, outdated or invalid, or no indoor PM2.5 sensor is selected. Indoor readings count for two hours, the air-quality forecast for two hours and the weather forecast for six. |
+| Insufficient data | A selected indoor PM2.5 sensor, outdoor PM2.5 or the outdoor temperature is missing, outdated or invalid, or no indoor PM2.5 sensor is selected and no limit for [indoor humidity](#humidity) is set. Indoor readings count for two hours, the air-quality forecast for two hours and the weather forecast for six. |
 | Do not ventilate | Outdoor PM2.5 is 25 μg/m³ or more, or it is colder outside than the minimum outdoor temperature (12 °C unless configured or [learned](#feedback) otherwise). Either is enough, however clean the indoor air is. |
 | No action needed | Indoor PM2.5 is below 25 μg/m³. |
 | Ventilate briefly | Indoor PM2.5 is 25 μg/m³ or more and outdoor PM2.5 is 15 μg/m³ or less. |
@@ -34,8 +34,8 @@ as "Ventilate briefly: indoor PM2.5 is 40 μg/m³ (at or above 25), outdoor PM2.
 is forecast at 8 μg/m³ (at or below 15) and the outdoor temperature is estimated
 at 18 °C (at least 12)."; `reasons` lists the factors as codes; the remaining
 attributes give the values used, their status and the limits. Both texts are
-in the language of Home Assistant itself, English or Greek, and in English for any
-other; `text_language` tells which (`en` or `el`). Entity names
+in the language of Home Assistant itself, if it is [one of SkyLuma's](card.md#language),
+and in English for any other; `text_language` tells which, such as `en` or `de`. Entity names
 follow the language of Home Assistant itself as well; translated states and
 attribute labels follow the profile of each user.
 
@@ -110,7 +110,7 @@ What to know about the limits:
 
 Humidity can be a second reason to ventilate. It is off until you turn it on
 during setup, which asks when you select both sensors, or set
-**Indoor humidity that calls for ventilation** under **Configure**. It is off
+**Indoor humidity limit** under **Configure**. It is off
 again when you clear that field. It needs an indoor temperature and an indoor
 humidity sensor. 60 % is a common choice; a room that is always above your
 limit, as in many humid climates, needs a higher one to be of use.
@@ -337,11 +337,11 @@ limits.
 
 | Limit | Default | Range |
 | --- | --- | --- |
-| Indoor PM2.5 that calls for ventilation | 25 μg/m³ | 1 to 500 |
-| Highest outdoor PM2.5 for ventilating | 15 μg/m³ | 0 to 500, not above the next limit |
-| Outdoor PM2.5 that speaks against ventilating | 25 μg/m³ | 1 to 500 |
+| Indoor PM2.5 limit | 25 μg/m³ | 1 to 500 |
+| Low outdoor PM2.5: ventilating is recommended up to here | 15 μg/m³ | 0 to 500, not above the next limit |
+| High outdoor PM2.5: ventilating is advised against from here on | 25 μg/m³ | 1 to 500 |
 | Minimum outdoor temperature | 12 °C | −30 to 40 |
-| Indoor humidity that calls for ventilation | Empty: humidity is not considered | 40 to 90 % |
+| Indoor humidity limit | Empty: humidity is not considered | 40 to 90 % |
 
 Every sensor is optional, and a field can be cleared again. Without an indoor
 PM2.5 sensor the outdoor sensors work as usual and the recommendation reads

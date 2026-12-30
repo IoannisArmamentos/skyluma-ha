@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from typing import TypedDict
 
 from .conditions import OPEN_METEO, OPEN_WEATHER
+from .languages import LANGUAGES
 
 ENGLISH: Mapping[str, str] = {
     # Open-Meteo's data is passed on under CC BY 4.0. A SkyLuma server reshapes
@@ -24,26 +25,10 @@ ENGLISH: Mapping[str, str] = {
         "official warning."
     ),
 }
-GREEK: Mapping[str, str] = {
-    "adapted": ", με επεξεργασία από το SkyLuma",
-    "open_meteo": "Δεδομένα καιρού από το Open-Meteo.com (CC BY 4.0)",
-    "open_weather": "Δεδομένα καιρού από το OpenWeather, μέσω του SkyLuma",
-    "other": "Δεδομένα καιρού μέσω του SkyLuma",
-    "uv": "Δείκτης UV από το CAMS μέσω του Open-Meteo.com (CC BY 4.0)",
-    "air_quality": (
-        "Πρόγνωση ποιότητας αέρα από το CAMS μέσω του Open-Meteo.com (CC BY 4.0)"
-    ),
-    "environment": (
-        "Πρόγνωση ποιότητας αέρα, UV και γύρης από το CAMS μέσω του "
-        "Open-Meteo.com (CC BY 4.0)"
-    ),
-    "pollen_levels": (
-        "Τα επίπεδα γύρης υπολογίζονται από το SkyLuma με βάση τη μέση ημερήσια "
-        "τιμή της πρόγνωσης και τις κλίμακες της MeteoSwiss: είναι εκτίμηση "
-        "μοντέλου, όχι μέτρηση ούτε επίσημη προειδοποίηση."
-    ),
+_WORDS: Mapping[str, Mapping[str, str]] = {
+    "en": ENGLISH,
+    **{code: words.credits for code, words in LANGUAGES.items() if words.credits},
 }
-_WORDS: Mapping[str, Mapping[str, str]] = {"en": ENGLISH, "el": GREEK}
 
 
 class Credit(TypedDict):

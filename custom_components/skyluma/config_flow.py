@@ -91,6 +91,7 @@ from .indoor_sensors import (
     async_remember_sensors,
     async_sensor_states,
 )
+from .languages import LANGUAGES, spoken
 from .manager import DEFAULT_THRESHOLDS, thresholds_from_options
 from .units import from_celsius, to_celsius
 
@@ -314,7 +315,10 @@ def _sensor_errors(hass: HomeAssistant, given: Mapping[str, Any]) -> dict[str, s
 
 
 # The name of an entry for a place that is neither the home nor in a zone.
-_PLACES = {"en": "Location", "el": "Τοποθεσία"}
+_PLACES = {
+    "en": "Location",
+    **{code: words.place for code, words in LANGUAGES.items() if words.place},
+}
 # How far rounding to two decimals can move a place, in metres.
 _ROUNDING_MARGIN = 800
 _NUMBERED = re.compile(r"^(?P<base>.+?)(?: \d+)?$")
@@ -362,7 +366,7 @@ def _place_name(hass: HomeAssistant, latitude: float, longitude: float) -> str:
     """Name a place after the home or a zone, or neutrally."""
     if _is_home(hass, latitude, longitude):
         return hass.config.location_name
-    place = _PLACES.get(hass.config.language.partition("-")[0], _PLACES["en"])
+    place = _PLACES.get(spoken(hass.config.language), _PLACES["en"])
     return next(iter(_zone_names(hass, latitude, longitude)), place)
 
 

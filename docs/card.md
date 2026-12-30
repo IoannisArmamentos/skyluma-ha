@@ -118,8 +118,11 @@ licences ask for it.
 
 ## Language
 
-SkyLuma speaks English and Greek; in any other language it is English. Two
-settings of Home Assistant decide which is shown:
+SkyLuma speaks Bulgarian, Danish, Dutch, English, Finnish, French, German, Greek,
+Italian, Norwegian, Polish, Portuguese, Romanian, Spanish, Swedish and Turkish; in any
+other language it is English. Brazilian Portuguese, Latin American Spanish and Nynorsk
+show the Portuguese, Spanish and Bokmål texts. Two settings of Home Assistant decide
+which is shown:
 
 | What | Follows |
 | --- | --- |
@@ -132,3 +135,8 @@ settings differ, the card shows both languages. After a change of the language
 of Home Assistant, summaries and explanations change at once; for the entity
 names, reload the integration or restart Home Assistant. A name that you gave
 an entity yourself never changes.
+
+Entity IDs never change with the language either. Only when you add a location, Home
+Assistant makes the IDs from the names in its own language, if that is written in Latin
+letters: a new location on a German system has German entity IDs. Where the documents
+name an entity ID, pick the entity by its name instead.

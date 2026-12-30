@@ -41,8 +41,16 @@ from custom_components.skyluma.const import (
     CONF_MIN_OUTDOOR_TEMPERATURE,
     DOMAIN,
 )
+from custom_components.skyluma.languages import LANGUAGES, spoken
 
-from .conftest import URL, advance, make_entry, setup_integration
+from .conftest import (
+    UNKNOWN_LANGUAGES,
+    URL,
+    advance,
+    blueprint_words,
+    make_entry,
+    setup_integration,
+)
 from .test_feedback import (
     FEEDBACK,
     INDOOR,
@@ -1294,21 +1302,73 @@ async def test_notification_never_presses_the_button(
     assert state(hass, FEEDBACK).state == "active"
 
 
-# --- In Greek ---------------------------------------------------------------------
+# --- In other languages ------------------------------------------------------------
 
 
-async def test_notification_is_greek_where_the_texts_are(
-    hass: HomeAssistant, pushed: Pushed
+@pytest.mark.parametrize("language", [*LANGUAGES, "pt-BR", "nn"])
+async def test_notification_is_in_the_language_of_the_texts(
+    hass: HomeAssistant, pushed: Pushed, language: str
 ) -> None:
-    hass.config.language = "el"
+    """The entities were set up in English, so their IDs are the usual ones."""
     await start_without_recommendation(hass)
+    await hass.config.async_update(language=language)
+    await hass.async_block_till_done()
     await set_indoor(hass, "40")
 
+    words = blueprint_words("ventilation_recommendation")[spoken(language)]
     (sent,) = pushed.all
-    assert sent["title"] == "Αερίστε τώρα"
-    assert sent["message"].startswith("Υψηλά εσωτερικά PM2.5 · 40 μg/m³")
+    assert sent["title"] == words["title"]
+    assert sent["message"] == state(hass, RECOMMENDATION).attributes["summary"]
     (action,) = sent["data"]["actions"]
-    assert action["title"] == "Πολύ κρύο"
+    assert action["title"] == words["too_cold"]
 
+    await tap(hass, action["action"])
+    assert state(hass, RATINGS).state == "1"
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+async def test_warning_is_in_the_language_of_the_texts(
+    hass: HomeAssistant, pushed: Pushed, outdoors, language: str
+) -> None:
+    outdoors(icon="95")
+    await start_without_recommendation(hass, outdoors=CONDITIONS)
+    await hass.config.async_update(language=language)
+    await hass.async_block_till_done()
+    await set_indoor(hass, "40")
+
+    words = blueprint_words("ventilation_recommendation")[language]
+    (sent,) = pushed.all
+    assert sent["title"] == words["caution"]
+    first, _, _ = sent["message"].partition("\n")
+    assert first.startswith(f"{words['outdoors']} ")
+    assert first.endswith(f" · {state(hass, CONDITIONS).attributes['summary']}")
+    assert "Unfavourable" not in first
+
+
+@pytest.mark.parametrize("told", UNKNOWN_LANGUAGES)
+@pytest.mark.parametrize("warned", [False, True])
+async def test_words_are_english_where_the_language_is_not_known(
+    hass: HomeAssistant,
+    pushed: Pushed,
+    outdoors,
+    tell_language,
+    told: dict[str, Any],
+    warned: bool,
+) -> None:
+    tell_language(**told)
+    if warned:
+        outdoors(icon="95")
+    await start_without_recommendation(hass, outdoors=CONDITIONS)
+    for entity_id in (RECOMMENDATION, CONDITIONS):
+        attributes = state(hass, entity_id).attributes
+        assert {k: v for k, v in attributes.items() if k == "text_language"} == told
+
+    title, message = await announced(hass, pushed)
+
+    warning = "Outdoors now: Unfavourable · Thunder this hour\n" if warned else ""
+    assert title == ("Ventilate with caution" if warned else USUAL[0])
+    assert message == warning + USUAL[1]
+    (action,) = pushed.all[0]["data"]["actions"]
+    assert action["title"] == "Too cold"
     await tap(hass, action["action"])
     assert state(hass, RATINGS).state == "1"

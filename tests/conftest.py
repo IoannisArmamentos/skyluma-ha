@@ -1,8 +1,10 @@
 """Shared fixtures for the SkyLuma tests."""
 
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 import json
 from pathlib import Path
+import re
 import sys
 from types import ModuleType
 from typing import Any
@@ -15,8 +17,13 @@ from homeassistant.util import dt as dt_util
 import pytest
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
+import yaml
 
 from custom_components.skyluma.const import DOMAIN, SOURCE_OPEN_METEO, SOURCE_SKYLUMA
+from custom_components.skyluma.sensor import (
+    ActivitySensor,
+    VentilationRecommendationSensor,
+)
 
 URL = "https://skyluma.test"
 ENVIRONMENT_URL = f"{URL}/api/environment"
@@ -232,3 +239,53 @@ async def configure_flow(
         )
         assert result["step_id"] == f"{prefix}{source}"
     return await flow.async_configure(flow_id, user_input)
+
+
+BLUEPRINT_NAMES = (
+    "bring_laundry_in",
+    "good_times_outdoors",
+    "ventilation_recommendation",
+)
+
+
+def blueprint_words(name: str) -> dict[str, dict[str, str]]:
+    """Return the fixed words of a blueprint by language, as they are written there."""
+    folder = Path(__file__).parents[1] / "blueprints/automation/skyluma"
+    text = (folder / f"{name}.yaml").read_text()
+    found = re.search(r"^( +)words:\n((?:\1 .*\n)+)", text, re.MULTILINE)
+    assert found is not None
+    words: dict[str, dict[str, str]] = yaml.safe_load(found[2])
+    return words
+
+
+@pytest.fixture
+def tell_language(monkeypatch: pytest.MonkeyPatch) -> Callable[..., None]:
+    """Return a function that changes what the sensors tell of their language.
+
+    Without one they tell none, as in SkyLuma 0.4.0 and 0.5.0. That attribute
+    is all that those versions lack of what the blueprints read.
+    """
+
+    def tell(**told: Any) -> None:
+        for sensor in (VentilationRecommendationSensor, ActivitySensor):
+            real = sensor.extra_state_attributes.fget
+            assert real is not None
+
+            def attributes(self: Any, real: Any = real) -> dict[str, Any]:
+                own = dict(real(self))
+                del own["text_language"]
+                return own | told
+
+            monkeypatch.setattr(sensor, "extra_state_attributes", property(attributes))
+
+    return tell
+
+
+# What a sensor can tell of its language that no blueprint has words for: nothing,
+# as older versions do, and a language of a later version.
+UNKNOWN_LANGUAGES = [
+    pytest.param({}, id="older version"),
+    pytest.param({"text_language": None}, id="none"),
+    pytest.param({"text_language": ""}, id="empty"),
+    pytest.param({"text_language": "xx"}, id="unsupported"),
+]

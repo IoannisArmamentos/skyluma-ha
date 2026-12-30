@@ -122,11 +122,141 @@ actions:
       forecast_day: !input forecast_day
       # Of this automation alone, whatever it is called.
       tag: "skyluma_times_{{ this.attributes.id | default(this.entity_id) }}"
-      # The fixed words follow the language of the texts of SkyLuma. Either
+      # The fixed words, by the language of the texts of SkyLuma. Either
       # sensor can be left out, gone or unavailable, and then tells none.
-      greek: >-
-        {{ 'el' in [laundry, motorcycle] | select
-        | map('state_attr', 'text_language') | list }}
+      words:
+        en:
+          laundry: Laundry
+          riding: Riding
+          colon: ": "
+          today: Today
+          tomorrow: Tomorrow
+          date: "%s %s"
+          months: Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec
+        el:
+          laundry: Άπλωμα
+          riding: Μοτοσυκλέτα
+          colon: ": "
+          today: Σήμερα
+          tomorrow: Αύριο
+          date: "%s %s"
+          months: Ιαν Φεβ Μαρ Απρ Μαΐ Ιουν Ιουλ Αυγ Σεπ Οκτ Νοε Δεκ
+        de:
+          laundry: Wäsche
+          riding: Motorrad
+          colon: ": "
+          today: Heute
+          tomorrow: Morgen
+          date: "%s. %s"
+          months: Jan. Feb. März Apr. Mai Juni Juli Aug. Sept. Okt. Nov. Dez.
+        es:
+          laundry: Ropa
+          riding: Moto
+          colon: ": "
+          today: Hoy
+          tomorrow: Mañana
+          date: "%s %s"
+          months: ene feb mar abr may jun jul ago sept oct nov dic
+        fr:
+          laundry: Linge
+          riding: Moto
+          colon: " : "
+          today: Aujourd’hui
+          tomorrow: Demain
+          date: "%s %s"
+          months: janv. févr. mars avr. mai juin juil. août sept. oct. nov. déc.
+        it:
+          laundry: Bucato
+          riding: Moto
+          colon: ": "
+          today: Oggi
+          tomorrow: Domani
+          date: "%s %s"
+          months: gen feb mar apr mag giu lug ago set ott nov dic
+        pt:
+          laundry: Roupa
+          riding: Moto
+          colon: ": "
+          today: Hoje
+          tomorrow: Amanhã
+          date: "%s de %s"
+          months: jan. fev. mar. abr. mai. jun. jul. ago. set. out. nov. dez.
+        nl:
+          laundry: Was drogen
+          riding: Motorrijden
+          colon: ": "
+          today: Vandaag
+          tomorrow: Morgen
+          date: "%s %s"
+          months: jan feb mrt apr mei jun jul aug sep okt nov dec
+        sv:
+          laundry: Tvätt
+          riding: Motorcykel
+          colon: ": "
+          today: I dag
+          tomorrow: I morgon
+          date: "%s %s"
+          months: jan. feb. mars apr. maj juni juli aug. sep. okt. nov. dec.
+        da:
+          laundry: Vasketøj
+          riding: Motorcykel
+          colon: ": "
+          today: I dag
+          tomorrow: I morgen
+          date: "%s. %s"
+          months: jan. feb. mar. apr. maj jun. jul. aug. sep. okt. nov. dec.
+        nb:
+          laundry: Klestørk
+          riding: Motorsykkel
+          colon: ": "
+          today: I dag
+          tomorrow: I morgen
+          date: "%s. %s"
+          months: jan. feb. mars apr. mai juni juli aug. sep. okt. nov. des.
+        fi:
+          laundry: Pyykin kuivaus
+          riding: Moottoripyöräily
+          colon: ": "
+          today: Tänään
+          tomorrow: Huomenna
+          date: "%s.%s."
+          months: 1 2 3 4 5 6 7 8 9 10 11 12
+        pl:
+          laundry: Pranie
+          riding: Motocykl
+          colon: ": "
+          today: Dziś
+          tomorrow: Jutro
+          date: "%s %s"
+          months: sty lut mar kwi maj cze lip sie wrz paź lis gru
+        ro:
+          laundry: Rufe
+          riding: Motocicletă
+          colon: ": "
+          today: Astăzi
+          tomorrow: Mâine
+          date: "%s %s"
+          months: ian. feb. mar. apr. mai iun. iul. aug. sept. oct. nov. dec.
+        bg:
+          laundry: Пране
+          riding: Мотоциклет
+          colon: ": "
+          today: Днес
+          tomorrow: Утре
+          date: "%s.%s"
+          months: 01 02 03 04 05 06 07 08 09 10 11 12
+        tr:
+          laundry: Çamaşır
+          riding: Motosiklet
+          colon: ": "
+          today: Bugün
+          tomorrow: Yarın
+          date: "%s %s"
+          months: Oca Şub Mar Nis May Haz Tem Ağu Eyl Eki Kas Ara
+      said: >-
+        {{ words[[laundry, motorcycle] | select
+        | map('state_attr', 'text_language') | reject('in', [none, 'en'])
+        | first | default('en')] | default(words.en) }}
       # The places are named when SkyLuma has more than one, and beside each
       # activity when the two are for different ones: the day can then be
       # another as well.
@@ -138,11 +268,9 @@ actions:
         and device_id(laundry) != device_id(motorcycle) else false }}
       found: >-
         {% set ns = namespace(found=[]) %}
-        {% set months = ['Ιαν', 'Φεβ', 'Μαρ', 'Απρ', 'Μαΐ', 'Ιουν', 'Ιουλ',
-        'Αυγ', 'Σεπ', 'Οκτ', 'Νοε', 'Δεκ'] %}
         {% for sensor, label in [
-        (laundry, '🧺 Άπλωμα' if greek else '🧺 Laundry'),
-        (motorcycle, '🏍️ Μοτοσυκλέτα' if greek else '🏍️ Riding')] if sensor %}
+        (laundry, '🧺 ' ~ said.laundry),
+        (motorcycle, '🏍️ ' ~ said.riding)] if sensor %}
           {% set text = state_attr(sensor, forecast_day ~ '_summary') %}
           {% set today = state_attr(sensor, 'today_date') %}
           {% if text and today %}
@@ -151,8 +279,8 @@ actions:
             {% set ns.found = ns.found + [{
               'label': label,
               'text': text,
-              'date': day.day ~ ' '
-              ~ (months[day.month - 1] if greek else day.strftime('%b')),
+              'date': said.date
+              | format(day.day, said.months.split()[day.month - 1]),
               'place': device_attr(sensor, 'name_by_user')
               or (device_attr(sensor, 'name') or '') | replace('SkyLuma ', '', 1),
             }] %}
@@ -169,12 +297,11 @@ actions:
         title: >-
           SkyLuma ·
           {{ found[0].place ~ ' · ' if several and not apart }}
-          {{- {'today': 'Σήμερα', 'tomorrow': 'Αύριο'}[forecast_day] if greek
-          else forecast_day | capitalize }}
+          {{- said[forecast_day] }}
           {{- ', ' ~ found[0].date if not apart }}
         message: >-
           {% for one in found %}
-          {{- one.label }}{{ ' (' ~ one.place ~ ', ' ~ one.date ~ ')' if apart }}: {{ one.text }}
+          {{- one.label }}{{ ' (' ~ one.place ~ ', ' ~ one.date ~ ')' if apart }}{{ said.colon }}{{ one.text }}
           {{- '\n' if not loop.last }}
           {%- endfor %}
         data:

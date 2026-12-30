@@ -1,0 +1,1716 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Woher sollen die Daten kommen?",
+        "description": "SkyLuma zeigt Wetter und Luftqualität draußen für einen Standort an und kann dir sagen, wann du lüften solltest. Beide Quellen liefern dieselben Entitäten, und die Vorhersage stammt in beiden Fällen von Open-Meteo. Du kannst die Quelle später mit **Neu konfigurieren** ändern; sonst ändert sich dabei nichts.",
+        "menu_options": {
+          "open_meteo": "Open-Meteo Direct",
+          "skyluma": "SkyLuma Server"
+        },
+        "menu_option_descriptions": {
+          "open_meteo": "Home Assistant fragt Open-Meteo selbst ab. Ein SkyLuma-Server ist nicht beteiligt. Open-Meteo sieht deine Netzwerkadresse und den gerundeten Standort.",
+          "skyluma": "Ein SkyLuma-Server fragt Open-Meteo für dich ab und gibt die Antworten weiter. Der Server sieht deine Netzwerkadresse und den gerundeten Standort; Open-Meteo sieht nur den Server."
+        }
+      },
+      "open_meteo": {
+        "title": "Standort hinzufügen (Open-Meteo Direct)",
+        "description": "Der Standort wird nach deinem Zuhause oder der Zone benannt, in der er liegt. Du kannst ihn danach umbenennen und weitere Standorte hinzufügen, indem du die Integration erneut hinzufügst.",
+        "data": {
+          "location": "Standort"
+        },
+        "data_description": {
+          "location": "Wähle den Ort auf der Karte oder gib seine Koordinaten ein. Sie werden vor dem Senden auf zwei Nachkommastellen (etwa 1 km) gerundet."
+        }
+      },
+      "skyluma": {
+        "title": "Standort hinzufügen (SkyLuma Server)",
+        "description": "Der Standort wird nach deinem Zuhause oder der Zone benannt, in der er liegt. Du kannst ihn danach umbenennen und weitere Standorte hinzufügen, indem du die Integration erneut hinzufügst.",
+        "data": {
+          "location": "Standort",
+          "url": "SkyLuma-Server"
+        },
+        "data_description": {
+          "location": "Wähle den Ort auf der Karte oder gib seine Koordinaten ein. Sie werden vor dem Senden auf zwei Nachkommastellen (etwa 1 km) gerundet.",
+          "url": "Behalte die Voreinstellung bei, sofern du keinen eigenen SkyLuma-Server betreibst."
+        }
+      },
+      "indoor": {
+        "title": "Innensensoren (optional)",
+        "description": "Mit Innensensoren kann SkyLuma auch das Lüften empfehlen, wenn deine Räume es brauchen. Wetter, Luftqualität, gute Zeiten zum Lüften, Wäschetrocknen und Motorradfahren funktionieren auch ohne sie.\n\nUm diesen Schritt zu überspringen, lass die Felder leer und bestätige mit OK. Du kannst Sensoren später mit **Konfigurieren** auf der Seite der Integration hinzufügen oder ändern.\n\nSkyLuma verarbeitet Messwerte aus Innenräumen lokal und sendet sie nicht an Wetterdienste.",
+        "data": {
+          "indoor_pm25": "PM2.5 innen",
+          "indoor_temperature": "Innentemperatur",
+          "indoor_humidity": "Relative Luftfeuchtigkeit innen"
+        },
+        "data_description": {
+          "indoor_pm25": "Empfiehlt Lüften, wenn PM2.5 (Feinstaub) innen hoch und die Außenluft sauber ist. Funktioniert ohne die anderen Sensoren. Luftqualitätsmessgeräte und Luftreiniger haben oft einen solchen Sensor.",
+          "indoor_temperature": "Vergleicht den Raum mit der Außenluft, um genauer zu beurteilen, wann es draußen zum Lüften zu heiß ist. Löst allein keine Empfehlungen aus.",
+          "indoor_humidity": "Zusammen mit der Innentemperatur ermöglicht dieser Wert auch Lüftungsempfehlungen bei hoher Luftfeuchtigkeit innen, selbst ohne PM2.5-Sensor. Wenn du beide auswählst, wirst du im nächsten Schritt gefragt, ob du das möchtest."
+        }
+      },
+      "humidity": {
+        "title": "Lüften nach Luftfeuchtigkeit (optional)",
+        "description": "SkyLuma kann Lüften empfehlen, wenn die Luftfeuchtigkeit innen hoch ist und die Außenluft deutlich weniger Feuchtigkeit enthält. Das ist ausgeschaltet, solange du es nicht einschaltest.\n\nWenn du es ausgeschaltet lässt, brauchen Lüftungsempfehlungen einen PM2.5-Sensor innen. Die Temperatur dient dann nur dazu, die Hitze draußen zu beurteilen, und die Luftfeuchtigkeit ergänzt nur Details.\n\nDu kannst das später mit **Konfigurieren** auf der Seite der Integration ändern.",
+        "data": {
+          "humidity_advice": "Bei hoher Luftfeuchtigkeit innen Lüften empfehlen",
+          "indoor_humidity_threshold": "Feuchtegrenzwert innen"
+        },
+        "data_description": {
+          "humidity_advice": "SkyLuma rät weiterhin vom Lüften ab, wenn PM2.5 außen hoch ist oder es draußen zu kalt oder zu heiß ist.",
+          "indoor_humidity_threshold": "Wird nur verwendet, wenn die Option oben eingeschaltet ist. 60 % ist ein üblicher Wert. Wähle einen höheren Wert, wenn deine Räume meist feuchter sind."
+        }
+      },
+      "reconfigure": {
+        "title": "Standort oder Datenquelle ändern",
+        "description": "Dieser Standort verwendet derzeit **{current}**. Wähle dieselbe Quelle, um nur den Standort zu ändern, oder die andere, um die Quelle zu wechseln.\n\nSensoren, Grenzwerte, Entitäten und das aus Feedback Gelernte bleiben erhalten. Auch ein Name, den du diesem Standort gegeben hast, bleibt erhalten.",
+        "menu_options": {
+          "reconfigure_open_meteo": "Open-Meteo Direct",
+          "reconfigure_skyluma": "SkyLuma Server"
+        },
+        "menu_option_descriptions": {
+          "reconfigure_open_meteo": "Home Assistant fragt Open-Meteo selbst ab. Ein SkyLuma-Server ist nicht beteiligt. Open-Meteo sieht deine Netzwerkadresse und den gerundeten Standort.",
+          "reconfigure_skyluma": "Ein SkyLuma-Server fragt Open-Meteo für dich ab und gibt die Antworten weiter. Der Server sieht deine Netzwerkadresse und den gerundeten Standort; Open-Meteo sieht nur den Server."
+        }
+      },
+      "reconfigure_open_meteo": {
+        "title": "Standort (Open-Meteo Direct)",
+        "description": "Sensoren, Grenzwerte, Entitäten und das aus Feedback Gelernte bleiben erhalten. Auch ein Name, den du diesem Standort gegeben hast, bleibt erhalten.",
+        "data": {
+          "location": "Standort"
+        },
+        "data_description": {
+          "location": "Wähle den Ort auf der Karte oder gib seine Koordinaten ein. Sie werden vor dem Senden auf zwei Nachkommastellen (etwa 1 km) gerundet."
+        }
+      },
+      "reconfigure_skyluma": {
+        "title": "Standort und Server (SkyLuma Server)",
+        "description": "Sensoren, Grenzwerte, Entitäten und das aus Feedback Gelernte bleiben erhalten. Auch ein Name, den du diesem Standort gegeben hast, bleibt erhalten.",
+        "data": {
+          "location": "Standort",
+          "url": "SkyLuma-Server"
+        },
+        "data_description": {
+          "location": "Wähle den Ort auf der Karte oder gib seine Koordinaten ein. Sie werden vor dem Senden auf zwei Nachkommastellen (etwa 1 km) gerundet.",
+          "url": "Behalte die Voreinstellung bei, sofern du keinen eigenen SkyLuma-Server betreibst."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Der SkyLuma-Server hat nicht geantwortet oder kann derzeit nicht antworten. Prüfe die Adresse. Diese Adresse und dieser Standort können um {retry_time} erneut geprüft werden, in etwa {retry_minutes} min; bis dahin wird SkyLuma nicht erneut abgefragt. Eine andere Adresse oder ein anderer Standort kann sofort geprüft werden.",
+      "invalid_response": "Der Server hat nicht wie ein SkyLuma-Server geantwortet. Prüfe die Adresse. Diese Adresse und dieser Standort können um {retry_time} erneut geprüft werden, in etwa {retry_minutes} min; bis dahin wird SkyLuma nicht erneut abgefragt. Eine andere Adresse oder ein anderer Standort kann sofort geprüft werden.",
+      "invalid_url": "Gib eine Adresse ein, die mit http:// oder https:// beginnt.",
+      "unknown": "Unerwarteter Fehler.",
+      "entity_not_found": "Diese Entität existiert nicht.",
+      "unknown_measurement": "Dieser Sensor hat weder eine Geräteklasse noch eine Einheit. Daher ist unklar, was er misst.",
+      "wrong_device_class": "Dieser Sensor misst etwas anderes.",
+      "unsupported_unit": "Die Einheit dieses Sensors wird nicht unterstützt.",
+      "own_sensor": "Das ist einer der Außensensoren von SkyLuma selbst. Wähle einen Sensor, der die Luft in deinem Zuhause misst.",
+      "asked_recently": "SkyLuma wurde nicht erneut abgefragt: Die letzte Prüfung dieser Adresse und dieses Standorts ist vor Kurzem fehlgeschlagen. Eine erneute Prüfung ist um {retry_time} möglich, in etwa {retry_minutes} min. Eine andere Adresse oder ein anderer Standort kann sofort geprüft werden.",
+      "cannot_connect_open_meteo": "Open-Meteo hat nicht geantwortet oder kann derzeit nicht antworten. Dieser Standort kann um {retry_time} erneut geprüft werden, in etwa {retry_minutes} min; bis dahin wird Open-Meteo nicht erneut abgefragt. Ein anderer Standort kann sofort geprüft werden.",
+      "invalid_response_open_meteo": "Die Antwort von Open-Meteo war keine Vorhersage. Dieser Standort kann um {retry_time} erneut geprüft werden, in etwa {retry_minutes} min; bis dahin wird Open-Meteo nicht erneut abgefragt. Ein anderer Standort kann sofort geprüft werden.",
+      "asked_recently_open_meteo": "Open-Meteo wurde nicht erneut abgefragt: Die letzte Prüfung dieses Standorts ist vor Kurzem fehlgeschlagen. Eine erneute Prüfung ist um {retry_time} möglich, in etwa {retry_minutes} min. Ein anderer Standort kann sofort geprüft werden."
+    },
+    "create_entry": {
+      "first_location": "SkyLuma bringt ein fertiges Dashboard mit. **Lade diese Seite neu** (in der App: schließen und wieder öffnen) und gehe dann zu **Einstellungen → Dashboards → Dashboard hinzufügen → SkyLuma**."
+    },
+    "abort": {
+      "already_configured": "Dieser Standort ist bereits konfiguriert.",
+      "reconfigure_successful": "Die Konfiguration wurde aktualisiert."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Sensoren und Grenzwerte",
+        "description": "Wetter und Luftqualität draußen brauchen keine Einstellungen. Hier geht es nur um Lüftungsempfehlungen, und alle Angaben sind optional.\n\n**Innensensoren.** Empfehlungen brauchen PM2.5 innen oder Temperatur und Luftfeuchtigkeit zusammen mit einem Grenzwert für die Luftfeuchtigkeit innen. Ohne diesen Grenzwert dient die Temperatur nur dazu, die Hitze draußen zu beurteilen, und die Luftfeuchtigkeit ergänzt nur Details. Der Luftdruck wird noch nicht verwendet. Leere ein Feld, um einen Sensor nicht mehr zu verwenden. SkyLuma verarbeitet Messwerte aus Innenräumen lokal und sendet sie nicht an Wetterdienste.",
+        "data": {
+          "indoor_pm25": "PM2.5 innen",
+          "indoor_temperature": "Innentemperatur",
+          "indoor_humidity": "Relative Luftfeuchtigkeit innen",
+          "indoor_pressure": "Luftdruck innen"
+        },
+        "data_description": {
+          "indoor_pm25": "Ein Messwert gilt nach seiner letzten Meldung zwei Stunden lang, auch bei Temperatur und Luftfeuchtigkeit. Wenn du diesen Sensor auswählst, gibt es keine Empfehlung, solange er nicht verfügbar ist, auch nicht wegen der Luftfeuchtigkeit.",
+          "indoor_temperature": "Wird mit der Hitze draußen verglichen. Ab 35 °C (95 °F) draußen kann nur ein Messwert aus den letzten 15 Minuten das Lüften erlauben. Zusammen mit der Luftfeuchtigkeit ergibt sich auch, wie viel Feuchtigkeit die Innenluft enthält.",
+          "indoor_humidity": "Nur zur Ergänzung, sofern du nicht unten bei den Grenzwerten „Feuchtegrenzwert innen“ festlegst. Dafür ist auch die Innentemperatur nötig.",
+          "indoor_pressure": "Wird noch nicht verwendet. Der Messwert erscheint nur in den heruntergeladenen Diagnosedaten."
+        },
+        "sections": {
+          "replaced": {
+            "name": "Ersetzte Sensoren: bestätigen",
+            "description": "Ein oben ausgewählter Sensor wurde aus Home Assistant entfernt, und eine andere Entität hat jetzt seine Entitäts-ID. Sie wird erst verwendet, wenn du es bestätigst, denn sie misst möglicherweise etwas anderes.",
+            "data": {
+              "confirm_replaced_sensors": "Diese Entitäten ab jetzt verwenden"
+            },
+            "data_description": {
+              "confirm_replaced_sensors": "Hake jede Entität an, die der gewünschte Sensor ist. Lass die anderen ohne Haken oder wähle oben einen anderen Sensor. Speichern ohne Haken ändert an ihnen nichts."
+            }
+          },
+          "limits": {
+            "name": "Grenzwerte für Empfehlungen",
+            "description": "Wann Lüften empfohlen oder davon abgeraten wird. Die Voreinstellungen passen für die meisten Haushalte.",
+            "data": {
+              "indoor_pm25_threshold": "PM2.5-Grenzwert innen",
+              "outdoor_pm25_clean_threshold": "Niedriges PM2.5 außen",
+              "outdoor_pm25_polluted_threshold": "Hohes PM2.5 außen",
+              "min_outdoor_temperature": "Mindestaußentemperatur",
+              "indoor_humidity_threshold": "Feuchtegrenzwert innen"
+            },
+            "data_description": {
+              "indoor_pm25_threshold": "Lüften kommt infrage, wenn PM2.5 innen diesen Wert erreicht oder überschreitet.",
+              "outdoor_pm25_clean_threshold": "Lüften wird nur empfohlen, wenn PM2.5 außen diesen Wert nicht überschreitet.",
+              "outdoor_pm25_polluted_threshold": "Vom Lüften wird abgeraten, wenn PM2.5 außen diesen Wert erreicht oder überschreitet. Zwischen den beiden Außengrenzwerten gibt es keine Empfehlung.",
+              "min_outdoor_temperature": "Vom Lüften wird abgeraten, wenn es draußen kälter ist. Das Feedback „Zu kalt“ hebt den verwendeten Wert darüber hinaus an. Wenn du diesen Wert änderst, wird das aus Feedback Gelernte verworfen.",
+              "indoor_humidity_threshold": "Optional. Ohne Angabe spielt die Luftfeuchtigkeit keine Rolle; 60 % ist ein üblicher Wert. Lüften wird dann auch empfohlen, wenn die Luftfeuchtigkeit innen diesen Wert erreicht oder überschreitet und die Außenluft deutlich weniger Feuchtigkeit enthält. Benötigt die Sensoren für Innentemperatur und Luftfeuchtigkeit innen."
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "entity_not_found": "Diese Entität existiert nicht.",
+      "unknown_measurement": "Dieser Sensor hat weder eine Geräteklasse noch eine Einheit. Daher ist unklar, was er misst.",
+      "wrong_device_class": "Dieser Sensor misst etwas anderes.",
+      "unsupported_unit": "Die Einheit dieses Sensors wird nicht unterstützt.",
+      "clean_above_polluted": "„Niedriges PM2.5 außen“ darf nicht höher sein als „Hohes PM2.5 außen“.",
+      "own_sensor": "Das ist einer der Außensensoren von SkyLuma selbst. Wähle einen Sensor, der die Luft in deinem Zuhause misst.",
+      "replacement_changed": "Die Sensoren haben sich geändert, während dieses Formular geöffnet war. Daher wurde nichts bestätigt oder gespeichert. Prüfe den Abschnitt „Ersetzte Sensoren“ und sende das Formular erneut ab."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "outdoor_pm25": {
+        "name": "PM2.5 außen",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Art des Werts",
+            "state": {
+              "forecast": "Vorhersage",
+              "estimate": "Schätzung"
+            }
+          },
+          "valid_from": {
+            "name": "Gültig ab"
+          }
+        }
+      },
+      "outdoor_pm10": {
+        "name": "PM10 außen",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Art des Werts",
+            "state": {
+              "forecast": "Vorhersage",
+              "estimate": "Schätzung"
+            }
+          },
+          "valid_from": {
+            "name": "Gültig ab"
+          }
+        }
+      },
+      "outdoor_temperature": {
+        "name": "Außentemperatur",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Art des Werts",
+            "state": {
+              "forecast": "Vorhersage",
+              "estimate": "Schätzung"
+            }
+          },
+          "valid_from": {
+            "name": "Gültig ab"
+          }
+        }
+      },
+      "outdoor_humidity": {
+        "name": "Luftfeuchtigkeit außen",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Art des Werts",
+            "state": {
+              "forecast": "Vorhersage",
+              "estimate": "Schätzung"
+            }
+          },
+          "valid_from": {
+            "name": "Gültig ab"
+          }
+        }
+      },
+      "outdoor_pressure": {
+        "name": "Luftdruck außen",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Art des Werts",
+            "state": {
+              "forecast": "Vorhersage",
+              "estimate": "Schätzung"
+            }
+          },
+          "valid_from": {
+            "name": "Gültig ab"
+          }
+        }
+      },
+      "wind_speed": {
+        "name": "Windgeschwindigkeit",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Art des Werts",
+            "state": {
+              "forecast": "Vorhersage",
+              "estimate": "Schätzung"
+            }
+          },
+          "valid_from": {
+            "name": "Gültig ab"
+          }
+        }
+      },
+      "wind_gusts": {
+        "name": "Windböen",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Art des Werts",
+            "state": {
+              "forecast": "Vorhersage",
+              "estimate": "Schätzung"
+            }
+          },
+          "valid_from": {
+            "name": "Gültig ab"
+          }
+        }
+      },
+      "ventilation_recommendation": {
+        "name": "Lüftungsempfehlung",
+        "state": {
+          "ventilate": "Kurz lüften",
+          "do_not_ventilate": "Nicht lüften",
+          "no_action_needed": "Kein Handlungsbedarf",
+          "no_recommendation": "Keine Empfehlung",
+          "insufficient_data": "Zu wenig Daten"
+        },
+        "state_attributes": {
+          "explanation": {
+            "name": "Erklärung"
+          },
+          "summary": {
+            "name": "Zusammenfassung"
+          },
+          "reasons": {
+            "name": "Alle Gründe"
+          },
+          "indoor_pm25": {
+            "name": "PM2.5 innen"
+          },
+          "indoor_pm25_status": {
+            "name": "Messwert PM2.5 innen",
+            "state": {
+              "fresh": "Aktuell",
+              "stale": "Veraltet",
+              "missing": "Fehlt",
+              "invalid": "Ungültig"
+            }
+          },
+          "indoor_sensor_problem": {
+            "name": "Problem mit einem Innensensor",
+            "state": {
+              "not_configured": "Kein Sensor ausgewählt",
+              "entity_not_found": "Sensor nicht gefunden",
+              "entity_removed": "Sensor entfernt",
+              "entity_disabled": "Sensor deaktiviert",
+              "entity_replaced": "Sensor ersetzt",
+              "unavailable": "Sensor nicht verfügbar",
+              "unknown": "Noch kein Messwert",
+              "not_numeric": "Messwert ist keine Zahl",
+              "unsupported_unit": "Einheit nicht unterstützt",
+              "out_of_range": "Messwert außerhalb des gültigen Bereichs",
+              "future_timestamp": "Messwert aus der Zukunft",
+              "too_old": "Seit zwei Stunden keine Meldung"
+            }
+          },
+          "outdoor_pm25": {
+            "name": "PM2.5 außen"
+          },
+          "outdoor_pm25_status": {
+            "name": "Daten zu PM2.5 außen",
+            "state": {
+              "fresh": "Aktuell",
+              "stale": "Veraltet",
+              "missing": "Fehlen",
+              "invalid": "Ungültig"
+            }
+          },
+          "outdoor_pm25_kind": {
+            "name": "Art des Werts für PM2.5 außen",
+            "state": {
+              "forecast": "Vorhersage",
+              "estimate": "Schätzung"
+            }
+          },
+          "outdoor_temperature": {
+            "name": "Außentemperatur"
+          },
+          "outdoor_temperature_status": {
+            "name": "Daten zur Außentemperatur",
+            "state": {
+              "fresh": "Aktuell",
+              "stale": "Veraltet",
+              "missing": "Fehlen",
+              "invalid": "Ungültig"
+            }
+          },
+          "outdoor_temperature_kind": {
+            "name": "Art des Werts für die Außentemperatur",
+            "state": {
+              "forecast": "Vorhersage",
+              "estimate": "Schätzung"
+            }
+          },
+          "indoor_absolute_humidity": {
+            "name": "Absolute Luftfeuchtigkeit innen"
+          },
+          "outdoor_absolute_humidity": {
+            "name": "Absolute Luftfeuchtigkeit außen"
+          },
+          "indoor_humidity": {
+            "name": "Luftfeuchtigkeit innen"
+          },
+          "indoor_humidity_status": {
+            "name": "Messwert Luftfeuchtigkeit innen",
+            "state": {
+              "fresh": "Aktuell",
+              "stale": "Veraltet",
+              "missing": "Fehlt",
+              "invalid": "Ungültig"
+            }
+          },
+          "indoor_pm25_threshold": {
+            "name": "PM2.5-Grenzwert innen"
+          },
+          "outdoor_pm25_clean_threshold": {
+            "name": "Grenzwert für niedriges PM2.5 außen"
+          },
+          "outdoor_pm25_polluted_threshold": {
+            "name": "Grenzwert für hohes PM2.5 außen"
+          },
+          "min_outdoor_temperature": {
+            "name": "Verwendete Mindestaußentemperatur"
+          },
+          "indoor_humidity_threshold": {
+            "name": "Feuchtegrenzwert innen"
+          },
+          "temperature_unit": {
+            "name": "Temperatureinheit"
+          },
+          "weather_provider": {
+            "name": "Wetterdienst",
+            "state": {
+              "openmeteo": "Open-Meteo",
+              "openweather": "OpenWeather"
+            }
+          },
+          "text_language": {
+            "name": "Sprache der Texte",
+            "state": {
+              "en": "Englisch",
+              "el": "Griechisch",
+              "de": "Deutsch",
+              "es": "Spanisch",
+              "fr": "Französisch",
+              "it": "Italienisch",
+              "pt": "Portugiesisch",
+              "nl": "Niederländisch",
+              "sv": "Schwedisch",
+              "da": "Dänisch",
+              "nb": "Norwegisch",
+              "fi": "Finnisch",
+              "pl": "Polnisch",
+              "ro": "Rumänisch",
+              "bg": "Bulgarisch",
+              "tr": "Türkisch"
+            }
+          }
+        }
+      },
+      "ventilation_reason": {
+        "name": "Lüftungsgrund",
+        "state": {
+          "indoor_pm25_elevated": "PM2.5 innen ist erhöht",
+          "indoor_pm25_acceptable": "PM2.5 innen ist akzeptabel",
+          "outdoor_pm25_low": "PM2.5 außen ist niedrig",
+          "outdoor_pm25_moderate": "PM2.5 außen ist mäßig",
+          "outdoor_pm25_high": "PM2.5 außen ist hoch",
+          "outdoor_temperature_acceptable": "Außentemperatur ist akzeptabel",
+          "outdoor_temperature_too_low": "Außentemperatur ist zu niedrig",
+          "outdoor_temperature_too_high": "Außentemperatur ist zu hoch",
+          "indoor_pm25_missing": "PM2.5 innen fehlt",
+          "indoor_pm25_stale": "PM2.5 innen ist veraltet",
+          "indoor_pm25_invalid": "PM2.5 innen ist ungültig",
+          "outdoor_pm25_missing": "PM2.5 außen fehlt",
+          "outdoor_pm25_stale": "PM2.5 außen ist veraltet",
+          "outdoor_pm25_invalid": "PM2.5 außen ist ungültig",
+          "outdoor_temperature_missing": "Außentemperatur fehlt",
+          "outdoor_temperature_stale": "Außentemperatur ist veraltet",
+          "outdoor_temperature_invalid": "Außentemperatur ist ungültig",
+          "indoor_humidity_high": "Luftfeuchtigkeit innen ist hoch",
+          "indoor_humidity_acceptable": "Luftfeuchtigkeit innen ist nicht hoch",
+          "outdoor_air_drier": "Außenluft enthält weniger Feuchtigkeit",
+          "outdoor_air_not_drier": "Außenluft ist nicht deutlich trockener",
+          "outdoor_air_more_humid": "Außenluft enthält mehr Feuchtigkeit",
+          "indoor_humidity_missing": "Luftfeuchtigkeit innen fehlt",
+          "indoor_humidity_stale": "Luftfeuchtigkeit innen ist veraltet",
+          "indoor_humidity_invalid": "Luftfeuchtigkeit innen ist ungültig",
+          "indoor_temperature_missing": "Innentemperatur fehlt",
+          "indoor_temperature_stale": "Innentemperatur ist veraltet",
+          "indoor_temperature_invalid": "Innentemperatur ist ungültig",
+          "outdoor_humidity_missing": "Luftfeuchtigkeit außen fehlt",
+          "outdoor_humidity_stale": "Luftfeuchtigkeit außen ist veraltet",
+          "outdoor_humidity_invalid": "Luftfeuchtigkeit außen ist ungültig"
+        }
+      },
+      "laundry_drying": {
+        "name": "Wäschetrocknen",
+        "state": {
+          "favourable": "Günstig",
+          "less_favourable": "Weniger günstig",
+          "unfavourable": "Ungünstig"
+        },
+        "state_attributes": {
+          "explanation": {
+            "name": "Erklärung"
+          },
+          "summary": {
+            "name": "Zusammenfassung"
+          },
+          "today_date": {
+            "name": "Heutiges Datum"
+          },
+          "today_summary": {
+            "name": "Heute"
+          },
+          "tomorrow_summary": {
+            "name": "Morgen"
+          },
+          "bring_in_before": {
+            "name": "Hereinholen vor"
+          },
+          "bring_in_summary": {
+            "name": "Hereinholen wegen"
+          },
+          "reasons": {
+            "name": "Gründe"
+          },
+          "current_conditions": {
+            "name": "Nur diese Stunde",
+            "state": {
+              "favourable": "Günstig",
+              "less_favourable": "Weniger günstig",
+              "unfavourable": "Ungünstig",
+              "unknown": "Zu wenig Daten"
+            }
+          },
+          "current_reasons": {
+            "name": "Gründe für diese Stunde"
+          },
+          "suitable_until": {
+            "name": "Geeignet bis"
+          },
+          "minimum_hours": {
+            "name": "Benötigte Stunden"
+          },
+          "best_start": {
+            "name": "Beginn der besten Zeit"
+          },
+          "best_end": {
+            "name": "Ende der besten Zeit"
+          },
+          "best_level": {
+            "name": "Einstufung der besten Zeit",
+            "state": {
+              "favourable": "Günstig",
+              "less_favourable": "Weniger günstig",
+              "unfavourable": "Ungünstig"
+            }
+          },
+          "next_start": {
+            "name": "Beginn der frühesten Zeit"
+          },
+          "next_end": {
+            "name": "Ende der frühesten Zeit"
+          },
+          "next_level": {
+            "name": "Einstufung der frühesten Zeit",
+            "state": {
+              "favourable": "Günstig",
+              "less_favourable": "Weniger günstig",
+              "unfavourable": "Ungünstig"
+            }
+          },
+          "forecast_until": {
+            "name": "Vorhersage reicht bis"
+          },
+          "not_checked": {
+            "name": "Nicht geprüft"
+          },
+          "text_language": {
+            "name": "Sprache der Texte",
+            "state": {
+              "en": "Englisch",
+              "el": "Griechisch",
+              "de": "Deutsch",
+              "es": "Spanisch",
+              "fr": "Französisch",
+              "it": "Italienisch",
+              "pt": "Portugiesisch",
+              "nl": "Niederländisch",
+              "sv": "Schwedisch",
+              "da": "Dänisch",
+              "nb": "Norwegisch",
+              "fi": "Finnisch",
+              "pl": "Polnisch",
+              "ro": "Rumänisch",
+              "bg": "Bulgarisch",
+              "tr": "Türkisch"
+            }
+          }
+        }
+      },
+      "motorcycle_riding": {
+        "name": "Motorradfahren",
+        "state": {
+          "favourable": "Günstig",
+          "less_favourable": "Weniger günstig",
+          "unfavourable": "Ungünstig"
+        },
+        "state_attributes": {
+          "explanation": {
+            "name": "Erklärung"
+          },
+          "summary": {
+            "name": "Zusammenfassung"
+          },
+          "today_date": {
+            "name": "Heutiges Datum"
+          },
+          "today_summary": {
+            "name": "Heute"
+          },
+          "tomorrow_summary": {
+            "name": "Morgen"
+          },
+          "reasons": {
+            "name": "Gründe"
+          },
+          "current_conditions": {
+            "name": "Nur diese Stunde",
+            "state": {
+              "favourable": "Günstig",
+              "less_favourable": "Weniger günstig",
+              "unfavourable": "Ungünstig",
+              "unknown": "Zu wenig Daten"
+            }
+          },
+          "current_reasons": {
+            "name": "Gründe für diese Stunde"
+          },
+          "suitable_until": {
+            "name": "Geeignet bis"
+          },
+          "minimum_hours": {
+            "name": "Benötigte Stunden"
+          },
+          "best_start": {
+            "name": "Beginn der besten Zeit"
+          },
+          "best_end": {
+            "name": "Ende der besten Zeit"
+          },
+          "best_level": {
+            "name": "Einstufung der besten Zeit",
+            "state": {
+              "favourable": "Günstig",
+              "less_favourable": "Weniger günstig",
+              "unfavourable": "Ungünstig"
+            }
+          },
+          "next_start": {
+            "name": "Beginn der frühesten Zeit"
+          },
+          "next_end": {
+            "name": "Ende der frühesten Zeit"
+          },
+          "next_level": {
+            "name": "Einstufung der frühesten Zeit",
+            "state": {
+              "favourable": "Günstig",
+              "less_favourable": "Weniger günstig",
+              "unfavourable": "Ungünstig"
+            }
+          },
+          "forecast_until": {
+            "name": "Vorhersage reicht bis"
+          },
+          "not_checked": {
+            "name": "Nicht geprüft"
+          },
+          "text_language": {
+            "name": "Sprache der Texte",
+            "state": {
+              "en": "Englisch",
+              "el": "Griechisch",
+              "de": "Deutsch",
+              "es": "Spanisch",
+              "fr": "Französisch",
+              "it": "Italienisch",
+              "pt": "Portugiesisch",
+              "nl": "Niederländisch",
+              "sv": "Schwedisch",
+              "da": "Dänisch",
+              "nb": "Norwegisch",
+              "fi": "Finnisch",
+              "pl": "Polnisch",
+              "ro": "Rumänisch",
+              "bg": "Bulgarisch",
+              "tr": "Türkisch"
+            }
+          }
+        }
+      },
+      "ventilation_conditions": {
+        "name": "Lüftungsbedingungen",
+        "state": {
+          "favourable": "Günstig",
+          "less_favourable": "Weniger günstig",
+          "unfavourable": "Ungünstig"
+        },
+        "state_attributes": {
+          "explanation": {
+            "name": "Erklärung"
+          },
+          "summary": {
+            "name": "Zusammenfassung"
+          },
+          "today_date": {
+            "name": "Heutiges Datum"
+          },
+          "today_summary": {
+            "name": "Heute"
+          },
+          "tomorrow_summary": {
+            "name": "Morgen"
+          },
+          "reasons": {
+            "name": "Gründe"
+          },
+          "current_conditions": {
+            "name": "Nur diese Stunde",
+            "state": {
+              "favourable": "Günstig",
+              "less_favourable": "Weniger günstig",
+              "unfavourable": "Ungünstig",
+              "unknown": "Zu wenig Daten"
+            }
+          },
+          "current_reasons": {
+            "name": "Gründe für diese Stunde"
+          },
+          "suitable_until": {
+            "name": "Günstig bis"
+          },
+          "minimum_hours": {
+            "name": "Mindestdauer in Stunden"
+          },
+          "best_start": {
+            "name": "Beginn der besten günstigen Zeit"
+          },
+          "best_end": {
+            "name": "Ende der besten günstigen Zeit"
+          },
+          "best_level": {
+            "name": "Einstufung der besten günstigen Zeit",
+            "state": {
+              "favourable": "Günstig",
+              "less_favourable": "Weniger günstig",
+              "unfavourable": "Ungünstig"
+            }
+          },
+          "next_start": {
+            "name": "Beginn der frühesten günstigen Zeit"
+          },
+          "next_end": {
+            "name": "Ende der frühesten günstigen Zeit"
+          },
+          "next_level": {
+            "name": "Einstufung der frühesten günstigen Zeit",
+            "state": {
+              "favourable": "Günstig",
+              "less_favourable": "Weniger günstig",
+              "unfavourable": "Ungünstig"
+            }
+          },
+          "forecast_until": {
+            "name": "Vorhersage reicht bis"
+          },
+          "not_checked": {
+            "name": "Nicht geprüft"
+          },
+          "text_language": {
+            "name": "Sprache der Texte",
+            "state": {
+              "en": "Englisch",
+              "el": "Griechisch",
+              "de": "Deutsch",
+              "es": "Spanisch",
+              "fr": "Französisch",
+              "it": "Italienisch",
+              "pt": "Portugiesisch",
+              "nl": "Niederländisch",
+              "sv": "Schwedisch",
+              "da": "Dänisch",
+              "nb": "Norwegisch",
+              "fi": "Finnisch",
+              "pl": "Polnisch",
+              "ro": "Rumänisch",
+              "bg": "Bulgarisch",
+              "tr": "Türkisch"
+            }
+          }
+        }
+      },
+      "min_outdoor_temperature": {
+        "name": "Mindestaußentemperatur",
+        "state_attributes": {
+          "configured_minimum": {
+            "name": "Eingestelltes Minimum"
+          },
+          "learned_adjustment": {
+            "name": "Aus Feedback gelernt"
+          },
+          "last_change": {
+            "name": "Letzte Änderung"
+          },
+          "last_change_reason": {
+            "name": "Grund der letzten Änderung",
+            "state": {
+              "too_cold_feedback": "Drei Bewertungen „Zu kalt“",
+              "reset": "Zurückgesetzt",
+              "baseline_changed": "Eingestelltes Minimum geändert"
+            }
+          },
+          "last_change_from": {
+            "name": "Letzte Änderung von"
+          },
+          "last_change_to": {
+            "name": "Letzte Änderung auf"
+          },
+          "temperature_unit": {
+            "name": "Temperatureinheit"
+          }
+        }
+      },
+      "too_cold_ratings": {
+        "name": "Bewertungen „Zu kalt“",
+        "state_attributes": {
+          "ratings_needed": {
+            "name": "Bewertungen bis zur Anhebung des Minimums"
+          }
+        }
+      },
+      "feedback_status": {
+        "name": "Feedback",
+        "state": {
+          "active": "Kann jetzt bewertet werden",
+          "previous": "Letzte kann noch bewertet werden",
+          "already_rated": "Bereits bewertet",
+          "expired": "Zu spät zum Bewerten",
+          "no_recommendation": "Noch nichts zu bewerten",
+          "limit_reached": "Minimum kann nicht weiter steigen"
+        },
+        "state_attributes": {
+          "recommended_at": {
+            "name": "Lüften empfohlen um"
+          },
+          "recommendation_ended_at": {
+            "name": "Empfehlung beendet um"
+          },
+          "can_be_rated_until": {
+            "name": "Bewertbar bis"
+          },
+          "ratings": {
+            "name": "Gezählte Bewertungen"
+          },
+          "ratings_needed": {
+            "name": "Bewertungen bis zur Anhebung des Minimums"
+          }
+        }
+      },
+      "weather_last_update": {
+        "name": "Letzte Aktualisierung Wetter"
+      },
+      "air_quality_last_update": {
+        "name": "Letzte Aktualisierung Luftqualität"
+      },
+      "service_status": {
+        "name": "Dienststatus",
+        "state": {
+          "operational": "Funktioniert",
+          "degraded": "Funktioniert teilweise",
+          "no_data": "Keine nutzbaren Daten"
+        },
+        "state_attributes": {
+          "problems": {
+            "name": "Probleme"
+          }
+        }
+      },
+      "apparent_temperature": {
+        "name": "Gefühlte Temperatur",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Art des Werts",
+            "state": {
+              "forecast": "Vorhersage",
+              "estimate": "Schätzung"
+            }
+          },
+          "valid_from": {
+            "name": "Gültig ab"
+          },
+          "value_status": {
+            "name": "Status des Werts",
+            "state": {
+              "reported": "Gemeldet",
+              "not_reported": "Nicht gemeldet",
+              "invalid": "Nicht verwendbar",
+              "not_supported": "Hier nicht verfügbar"
+            }
+          }
+        }
+      },
+      "precipitation_probability": {
+        "name": "Niederschlagswahrscheinlichkeit",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Art des Werts",
+            "state": {
+              "forecast": "Vorhersage",
+              "estimate": "Schätzung"
+            }
+          },
+          "valid_from": {
+            "name": "Gültig ab"
+          },
+          "value_status": {
+            "name": "Status des Werts",
+            "state": {
+              "reported": "Gemeldet",
+              "not_reported": "Nicht gemeldet",
+              "invalid": "Nicht verwendbar",
+              "not_supported": "Hier nicht verfügbar"
+            }
+          }
+        }
+      },
+      "european_aqi": {
+        "name": "Europäischer AQI",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Art des Werts",
+            "state": {
+              "forecast": "Vorhersage",
+              "estimate": "Schätzung"
+            }
+          },
+          "valid_from": {
+            "name": "Gültig ab"
+          },
+          "value_status": {
+            "name": "Status des Werts",
+            "state": {
+              "reported": "Gemeldet",
+              "not_reported": "Nicht gemeldet",
+              "invalid": "Nicht verwendbar",
+              "not_supported": "Hier nicht verfügbar"
+            }
+          },
+          "category": {
+            "name": "Kategorie",
+            "state": {
+              "good": "Gut",
+              "fair": "Mittelmäßig",
+              "moderate": "Mäßig",
+              "poor": "Schlecht",
+              "very_poor": "Sehr schlecht",
+              "extremely_poor": "Extrem schlecht"
+            }
+          },
+          "main_pollutant": {
+            "name": "Hauptschadstoff",
+            "state": {
+              "pm2_5": "PM2.5",
+              "pm10": "PM10",
+              "nitrogen_dioxide": "Stickstoffdioxid",
+              "ozone": "Ozon",
+              "sulphur_dioxide": "Schwefeldioxid"
+            }
+          }
+        }
+      },
+      "uv_index": {
+        "name": "UV-Index",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Art des Werts",
+            "state": {
+              "forecast": "Vorhersage",
+              "estimate": "Schätzung"
+            }
+          },
+          "valid_from": {
+            "name": "Gültig ab"
+          },
+          "value_status": {
+            "name": "Status des Werts",
+            "state": {
+              "reported": "Gemeldet",
+              "not_reported": "Nicht gemeldet",
+              "invalid": "Nicht verwendbar",
+              "not_supported": "Hier nicht verfügbar"
+            }
+          },
+          "category": {
+            "name": "Kategorie",
+            "state": {
+              "low": "Niedrig",
+              "moderate": "Mäßig",
+              "high": "Hoch",
+              "very_high": "Sehr hoch",
+              "extreme": "Extrem"
+            }
+          }
+        }
+      },
+      "us_aqi": {
+        "name": "US-AQI",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Art des Werts",
+            "state": {
+              "forecast": "Vorhersage",
+              "estimate": "Schätzung"
+            }
+          },
+          "valid_from": {
+            "name": "Gültig ab"
+          },
+          "value_status": {
+            "name": "Status des Werts",
+            "state": {
+              "reported": "Gemeldet",
+              "not_reported": "Nicht gemeldet",
+              "invalid": "Nicht verwendbar",
+              "not_supported": "Hier nicht verfügbar"
+            }
+          },
+          "category": {
+            "name": "Kategorie",
+            "state": {
+              "good": "Gut",
+              "moderate": "Mäßig",
+              "unhealthy_for_sensitive_groups": "Ungesund für empfindliche Gruppen",
+              "unhealthy": "Ungesund",
+              "very_unhealthy": "Sehr ungesund",
+              "hazardous": "Gefährlich"
+            }
+          }
+        }
+      },
+      "nitrogen_dioxide": {
+        "name": "Stickstoffdioxid",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Art des Werts",
+            "state": {
+              "forecast": "Vorhersage",
+              "estimate": "Schätzung"
+            }
+          },
+          "valid_from": {
+            "name": "Gültig ab"
+          },
+          "value_status": {
+            "name": "Status des Werts",
+            "state": {
+              "reported": "Gemeldet",
+              "not_reported": "Nicht gemeldet",
+              "invalid": "Nicht verwendbar",
+              "not_supported": "Hier nicht verfügbar"
+            }
+          }
+        }
+      },
+      "ozone": {
+        "name": "Ozon",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Art des Werts",
+            "state": {
+              "forecast": "Vorhersage",
+              "estimate": "Schätzung"
+            }
+          },
+          "valid_from": {
+            "name": "Gültig ab"
+          },
+          "value_status": {
+            "name": "Status des Werts",
+            "state": {
+              "reported": "Gemeldet",
+              "not_reported": "Nicht gemeldet",
+              "invalid": "Nicht verwendbar",
+              "not_supported": "Hier nicht verfügbar"
+            }
+          }
+        }
+      },
+      "sulphur_dioxide": {
+        "name": "Schwefeldioxid",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Art des Werts",
+            "state": {
+              "forecast": "Vorhersage",
+              "estimate": "Schätzung"
+            }
+          },
+          "valid_from": {
+            "name": "Gültig ab"
+          },
+          "value_status": {
+            "name": "Status des Werts",
+            "state": {
+              "reported": "Gemeldet",
+              "not_reported": "Nicht gemeldet",
+              "invalid": "Nicht verwendbar",
+              "not_supported": "Hier nicht verfügbar"
+            }
+          }
+        }
+      },
+      "carbon_monoxide": {
+        "name": "Kohlenmonoxid",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Art des Werts",
+            "state": {
+              "forecast": "Vorhersage",
+              "estimate": "Schätzung"
+            }
+          },
+          "valid_from": {
+            "name": "Gültig ab"
+          },
+          "value_status": {
+            "name": "Status des Werts",
+            "state": {
+              "reported": "Gemeldet",
+              "not_reported": "Nicht gemeldet",
+              "invalid": "Nicht verwendbar",
+              "not_supported": "Hier nicht verfügbar"
+            }
+          }
+        }
+      },
+      "dust": {
+        "name": "Staub",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Art des Werts",
+            "state": {
+              "forecast": "Vorhersage",
+              "estimate": "Schätzung"
+            }
+          },
+          "valid_from": {
+            "name": "Gültig ab"
+          },
+          "value_status": {
+            "name": "Status des Werts",
+            "state": {
+              "reported": "Gemeldet",
+              "not_reported": "Nicht gemeldet",
+              "invalid": "Nicht verwendbar",
+              "not_supported": "Hier nicht verfügbar"
+            }
+          }
+        }
+      },
+      "uv_index_clear_sky": {
+        "name": "UV-Index bei klarem Himmel",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Art des Werts",
+            "state": {
+              "forecast": "Vorhersage",
+              "estimate": "Schätzung"
+            }
+          },
+          "valid_from": {
+            "name": "Gültig ab"
+          },
+          "value_status": {
+            "name": "Status des Werts",
+            "state": {
+              "reported": "Gemeldet",
+              "not_reported": "Nicht gemeldet",
+              "invalid": "Nicht verwendbar",
+              "not_supported": "Hier nicht verfügbar"
+            }
+          }
+        }
+      },
+      "dew_point": {
+        "name": "Taupunkt",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Art des Werts",
+            "state": {
+              "forecast": "Vorhersage",
+              "estimate": "Schätzung"
+            }
+          },
+          "valid_from": {
+            "name": "Gültig ab"
+          },
+          "value_status": {
+            "name": "Status des Werts",
+            "state": {
+              "reported": "Gemeldet",
+              "not_reported": "Nicht gemeldet",
+              "invalid": "Nicht verwendbar",
+              "not_supported": "Hier nicht verfügbar"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "name": "Sichtweite",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Art des Werts",
+            "state": {
+              "forecast": "Vorhersage",
+              "estimate": "Schätzung"
+            }
+          },
+          "valid_from": {
+            "name": "Gültig ab"
+          },
+          "value_status": {
+            "name": "Status des Werts",
+            "state": {
+              "reported": "Gemeldet",
+              "not_reported": "Nicht gemeldet",
+              "invalid": "Nicht verwendbar",
+              "not_supported": "Hier nicht verfügbar"
+            }
+          }
+        }
+      },
+      "wind_direction": {
+        "name": "Windrichtung",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Art des Werts",
+            "state": {
+              "forecast": "Vorhersage",
+              "estimate": "Schätzung"
+            }
+          },
+          "valid_from": {
+            "name": "Gültig ab"
+          },
+          "value_status": {
+            "name": "Status des Werts",
+            "state": {
+              "reported": "Gemeldet",
+              "not_reported": "Nicht gemeldet",
+              "invalid": "Nicht verwendbar",
+              "not_supported": "Hier nicht verfügbar"
+            }
+          }
+        }
+      },
+      "solar_radiation": {
+        "name": "Sonneneinstrahlung",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Art des Werts",
+            "state": {
+              "forecast": "Vorhersage",
+              "estimate": "Schätzung"
+            }
+          },
+          "valid_from": {
+            "name": "Gültig ab"
+          },
+          "value_status": {
+            "name": "Status des Werts",
+            "state": {
+              "reported": "Gemeldet",
+              "not_reported": "Nicht gemeldet",
+              "invalid": "Nicht verwendbar",
+              "not_supported": "Hier nicht verfügbar"
+            }
+          }
+        }
+      },
+      "precipitation": {
+        "name": "Niederschlag",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Art des Werts",
+            "state": {
+              "forecast": "Vorhersage",
+              "estimate": "Schätzung"
+            }
+          },
+          "valid_from": {
+            "name": "Gültig ab"
+          },
+          "value_status": {
+            "name": "Status des Werts",
+            "state": {
+              "reported": "Gemeldet",
+              "not_reported": "Nicht gemeldet",
+              "invalid": "Nicht verwendbar",
+              "not_supported": "Hier nicht verfügbar"
+            }
+          }
+        }
+      },
+      "pollen_alder": {
+        "name": "Erlenpollen",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Art des Werts",
+            "state": {
+              "forecast": "Vorhersage",
+              "estimate": "Schätzung"
+            }
+          },
+          "valid_from": {
+            "name": "Gültig ab"
+          },
+          "value_status": {
+            "name": "Status des Werts",
+            "state": {
+              "reported": "Gemeldet",
+              "not_reported": "Nicht gemeldet",
+              "invalid": "Nicht verwendbar",
+              "not_supported": "Hier nicht verfügbar"
+            }
+          },
+          "level": {
+            "name": "Stufe heute",
+            "state": {
+              "none": "Keine",
+              "low": "Niedrig",
+              "moderate": "Mäßig",
+              "high": "Hoch",
+              "very_high": "Sehr hoch"
+            }
+          }
+        }
+      },
+      "pollen_birch": {
+        "name": "Birkenpollen",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Art des Werts",
+            "state": {
+              "forecast": "Vorhersage",
+              "estimate": "Schätzung"
+            }
+          },
+          "valid_from": {
+            "name": "Gültig ab"
+          },
+          "value_status": {
+            "name": "Status des Werts",
+            "state": {
+              "reported": "Gemeldet",
+              "not_reported": "Nicht gemeldet",
+              "invalid": "Nicht verwendbar",
+              "not_supported": "Hier nicht verfügbar"
+            }
+          },
+          "level": {
+            "name": "Stufe heute",
+            "state": {
+              "none": "Keine",
+              "low": "Niedrig",
+              "moderate": "Mäßig",
+              "high": "Hoch",
+              "very_high": "Sehr hoch"
+            }
+          }
+        }
+      },
+      "pollen_grass": {
+        "name": "Gräserpollen",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Art des Werts",
+            "state": {
+              "forecast": "Vorhersage",
+              "estimate": "Schätzung"
+            }
+          },
+          "valid_from": {
+            "name": "Gültig ab"
+          },
+          "value_status": {
+            "name": "Status des Werts",
+            "state": {
+              "reported": "Gemeldet",
+              "not_reported": "Nicht gemeldet",
+              "invalid": "Nicht verwendbar",
+              "not_supported": "Hier nicht verfügbar"
+            }
+          },
+          "level": {
+            "name": "Stufe heute",
+            "state": {
+              "none": "Keine",
+              "low": "Niedrig",
+              "moderate": "Mäßig",
+              "high": "Hoch",
+              "very_high": "Sehr hoch"
+            }
+          }
+        }
+      },
+      "pollen_mugwort": {
+        "name": "Beifußpollen",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Art des Werts",
+            "state": {
+              "forecast": "Vorhersage",
+              "estimate": "Schätzung"
+            }
+          },
+          "valid_from": {
+            "name": "Gültig ab"
+          },
+          "value_status": {
+            "name": "Status des Werts",
+            "state": {
+              "reported": "Gemeldet",
+              "not_reported": "Nicht gemeldet",
+              "invalid": "Nicht verwendbar",
+              "not_supported": "Hier nicht verfügbar"
+            }
+          },
+          "level": {
+            "name": "Stufe heute",
+            "state": {
+              "none": "Keine",
+              "low": "Niedrig",
+              "moderate": "Mäßig",
+              "high": "Hoch",
+              "very_high": "Sehr hoch"
+            }
+          }
+        }
+      },
+      "pollen_olive": {
+        "name": "Olivenpollen",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Art des Werts",
+            "state": {
+              "forecast": "Vorhersage",
+              "estimate": "Schätzung"
+            }
+          },
+          "valid_from": {
+            "name": "Gültig ab"
+          },
+          "value_status": {
+            "name": "Status des Werts",
+            "state": {
+              "reported": "Gemeldet",
+              "not_reported": "Nicht gemeldet",
+              "invalid": "Nicht verwendbar",
+              "not_supported": "Hier nicht verfügbar"
+            }
+          }
+        }
+      },
+      "pollen_ragweed": {
+        "name": "Ambrosiapollen",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Art des Werts",
+            "state": {
+              "forecast": "Vorhersage",
+              "estimate": "Schätzung"
+            }
+          },
+          "valid_from": {
+            "name": "Gültig ab"
+          },
+          "value_status": {
+            "name": "Status des Werts",
+            "state": {
+              "reported": "Gemeldet",
+              "not_reported": "Nicht gemeldet",
+              "invalid": "Nicht verwendbar",
+              "not_supported": "Hier nicht verfügbar"
+            }
+          },
+          "level": {
+            "name": "Stufe heute",
+            "state": {
+              "none": "Keine",
+              "low": "Niedrig",
+              "moderate": "Mäßig",
+              "high": "Hoch",
+              "very_high": "Sehr hoch"
+            }
+          }
+        }
+      },
+      "pollen_level": {
+        "name": "Pollenstufe",
+        "state_attributes": {
+          "data_kind": {
+            "name": "Art des Werts",
+            "state": {
+              "forecast": "Vorhersage",
+              "estimate": "Schätzung"
+            }
+          },
+          "valid_from": {
+            "name": "Gültig ab"
+          },
+          "value_status": {
+            "name": "Status des Werts",
+            "state": {
+              "reported": "Gemeldet",
+              "not_reported": "Nicht gemeldet",
+              "invalid": "Nicht verwendbar",
+              "not_supported": "Hier nicht verfügbar"
+            }
+          },
+          "alder": {
+            "name": "Erle",
+            "state": {
+              "none": "Keine",
+              "low": "Niedrig",
+              "moderate": "Mäßig",
+              "high": "Hoch",
+              "very_high": "Sehr hoch"
+            }
+          },
+          "birch": {
+            "name": "Birke",
+            "state": {
+              "none": "Keine",
+              "low": "Niedrig",
+              "moderate": "Mäßig",
+              "high": "Hoch",
+              "very_high": "Sehr hoch"
+            }
+          },
+          "grass": {
+            "name": "Gräser",
+            "state": {
+              "none": "Keine",
+              "low": "Niedrig",
+              "moderate": "Mäßig",
+              "high": "Hoch",
+              "very_high": "Sehr hoch"
+            }
+          },
+          "mugwort": {
+            "name": "Beifuß",
+            "state": {
+              "none": "Keine",
+              "low": "Niedrig",
+              "moderate": "Mäßig",
+              "high": "Hoch",
+              "very_high": "Sehr hoch"
+            }
+          },
+          "ragweed": {
+            "name": "Ambrosia",
+            "state": {
+              "none": "Keine",
+              "low": "Niedrig",
+              "moderate": "Mäßig",
+              "high": "Hoch",
+              "very_high": "Sehr hoch"
+            }
+          }
+        },
+        "state": {
+          "none": "Keine",
+          "low": "Niedrig",
+          "moderate": "Mäßig",
+          "high": "Hoch",
+          "very_high": "Sehr hoch"
+        }
+      }
+    },
+    "button": {
+      "too_cold": {
+        "name": "Zu kalt"
+      },
+      "reset_adaptation": {
+        "name": "Gelernte Temperatur zurücksetzen"
+      }
+    },
+    "binary_sensor": {
+      "weather_connection": {
+        "name": "Verbindung Wetter",
+        "state_attributes": {
+          "using_cached_data": {
+            "name": "Verwendet frühere Daten",
+            "state": {
+              "true": "Ja",
+              "false": "Nein"
+            }
+          },
+          "data_status": {
+            "name": "Daten",
+            "state": {
+              "fresh": "Aktuell",
+              "partial": "Teilweise aktuell",
+              "stale": "Veraltet",
+              "missing": "Fehlen"
+            }
+          },
+          "unusable_measurements": {
+            "name": "Nicht verwendbare Werte"
+          },
+          "retry_at": {
+            "name": "Nächste Abfrage nach dem Fehler"
+          },
+          "last_error": {
+            "name": "Letzter Fehler",
+            "state": {
+              "cannot_connect": "Keine Antwort von der Datenquelle",
+              "invalid_response": "Unerwartete Antwort"
+            }
+          }
+        }
+      },
+      "air_quality_connection": {
+        "name": "Verbindung Luftqualität",
+        "state_attributes": {
+          "using_cached_data": {
+            "name": "Verwendet frühere Daten",
+            "state": {
+              "true": "Ja",
+              "false": "Nein"
+            }
+          },
+          "data_status": {
+            "name": "Daten",
+            "state": {
+              "fresh": "Aktuell",
+              "partial": "Teilweise aktuell",
+              "stale": "Veraltet",
+              "missing": "Fehlen"
+            }
+          },
+          "unusable_measurements": {
+            "name": "Nicht verwendbare Werte"
+          },
+          "retry_at": {
+            "name": "Nächste Abfrage nach dem Fehler"
+          },
+          "last_error": {
+            "name": "Letzter Fehler",
+            "state": {
+              "cannot_connect": "Keine Antwort von der Datenquelle",
+              "invalid_response": "Unerwartete Antwort"
+            }
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "update_failed": {
+      "message": "Es wurden keine Wetter- oder Luftqualitätsdaten empfangen."
+    },
+    "feedback_no_recommendation": {
+      "message": "Es gibt noch nichts zu bewerten. Du kannst Feedback geben, sobald SkyLuma Lüften empfohlen hat."
+    },
+    "feedback_expired": {
+      "message": "Die letzte Lüftungsempfehlung endete vor mehr als einer Stunde und kann nicht mehr bewertet werden."
+    },
+    "feedback_already_rated": {
+      "message": "Du hast diese Lüftungsempfehlung bereits bewertet. Deine nächste Bewertung zählt, wenn SkyLuma wieder Lüften empfiehlt."
+    },
+    "feedback_superseded": {
+      "message": "Das betraf eine frühere Lüftungsempfehlung. SkyLuma hat seitdem eine neue gegeben, daher wurde nichts gezählt."
+    },
+    "feedback_limit_reached": {
+      "message": "Die Mindestaußentemperatur hat ihre Obergrenze erreicht und kann nicht weiter angehoben werden."
+    },
+    "feedback_not_saved": {
+      "message": "Dein Feedback konnte nicht gespeichert werden, daher wurde nichts geändert. Details findest du unter Einstellungen → Reparaturen."
+    },
+    "not_a_too_cold_button": {
+      "message": "{entity_id} ist nicht die Taste „Zu kalt“ eines SkyLuma-Standorts."
+    }
+  },
+  "issues": {
+    "feedback_not_saved": {
+      "title": "SkyLuma konnte Feedback für {name} nicht speichern",
+      "description": "Home Assistant konnte nicht speichern, was SkyLuma aus deinem Feedback für {name} gelernt hat. Empfehlungen funktionieren weiterhin, aber die letzten Bewertungen oder Änderungen können beim nächsten Neustart verloren gehen. Prüfe, ob der Speicher von Home Assistant beschreibbar ist und freien Platz hat. Dieser Hinweis verschwindet nach dem nächsten erfolgreichen Speichern."
+    },
+    "feedback_unreadable": {
+      "title": "SkyLuma konnte gespeichertes Feedback für {name} nicht lesen",
+      "description": "Was SkyLuma aus deinem Feedback für {name} gelernt hat, ist in einer Form gespeichert, die diese Version nicht lesen kann, zum Beispiel nach einem Downgrade. Die gespeicherten Daten bleiben unverändert, und SkyLuma verwendet die eingestellte Mindestaußentemperatur. Feedback wird währenddessen nicht gespeichert. Um die gespeicherten Daten zu behalten, stelle ein Backup wieder her oder installiere die Version, die sie geschrieben hat. Um sie zu verwerfen und neu zu beginnen, drücke **Gelernte Temperatur zurücksetzen** auf der Geräteseite von SkyLuma."
+    },
+    "indoor_sensor_missing": {
+      "title": "SkyLuma kann einen ausgewählten Sensor für {name} nicht finden",
+      "description": "Ein für {name} ausgewählter Sensor wurde aus Home Assistant entfernt: {entities}. Davon abhängige Werte fehlen. Solange ein ausgewählter PM2.5-Sensor nicht verwendet werden kann, gibt es überhaupt keine Lüftungsempfehlung. Empfehlungen wegen der Luftfeuchtigkeit brauchen sowohl die Temperatur als auch die Luftfeuchtigkeit innen.\n\nUm das zu beheben, öffne **Einstellungen → Geräte & Dienste → SkyLuma**, wähle **Konfigurieren** für {name} und wähle einen anderen Sensor aus oder leere das Feld. Dieser Hinweis verschwindet von selbst, wenn derselbe Sensor wieder da ist oder die Auswahl geändert wird."
+    },
+    "indoor_sensor_disabled": {
+      "title": "Ein für SkyLuma {name} ausgewählter Sensor ist deaktiviert",
+      "description": "Ein für {name} ausgewählter Sensor ist in Home Assistant deaktiviert und meldet nichts: {entities}. Davon abhängige Werte fehlen. Solange ein ausgewählter PM2.5-Sensor nicht verwendet werden kann, gibt es überhaupt keine Lüftungsempfehlung. Empfehlungen wegen der Luftfeuchtigkeit brauchen sowohl die Temperatur als auch die Luftfeuchtigkeit innen.\n\nUm das zu beheben, aktiviere die Entität in ihren Einstellungen oder wähle **Konfigurieren** für {name} unter **Einstellungen → Geräte & Dienste → SkyLuma** und wähle einen anderen Sensor aus oder leere das Feld. Dieser Hinweis verschwindet danach von selbst."
+    },
+    "indoor_sensor_replaced": {
+      "title": "Ersetzten Sensor für SkyLuma {name} bestätigen",
+      "description": "Ein für {name} ausgewählter Sensor wurde aus Home Assistant entfernt, und eine andere Entität hat jetzt seine Entitäts-ID: {entities}. SkyLuma kann nicht erkennen, ob sie dasselbe misst. Daher wird sie erst verwendet, wenn du sie bestätigst. Davon abhängige Werte fehlen. Solange ein ausgewählter PM2.5-Sensor nicht verwendet werden kann, gibt es überhaupt keine Lüftungsempfehlung. Empfehlungen wegen der Luftfeuchtigkeit brauchen sowohl die Temperatur als auch die Luftfeuchtigkeit innen.\n\nUm das zu beheben, öffne **Einstellungen → Geräte & Dienste → SkyLuma** und wähle **Konfigurieren** für {name}. Hake unter **Ersetzte Sensoren** jede Entität an, die der gewünschte Sensor ist, oder wähle einen anderen Sensor aus oder leere das Feld. Das Speichern anderer Einstellungen allein bestätigt sie nicht."
+    }
+  },
+  "services": {
+    "rate_too_cold": {
+      "name": "Als zu kalt bewerten",
+      "description": "Gibt an, dass es zu kalt war, einer bestimmten Lüftungsempfehlung zu folgen. Es wird nichts gezählt, wenn seitdem eine andere Empfehlung begonnen hat.",
+      "fields": {
+        "entity_id": {
+          "name": "Taste „Zu kalt“",
+          "description": "Die Taste „Zu kalt“ des Standorts."
+        },
+        "recommended_at": {
+          "name": "Empfohlen um",
+          "description": "Wann die Empfehlung begann: das Attribut „Lüften empfohlen um“ (recommended_at) des Sensors „Feedback“ dieses Standorts, mit allen Ziffern."
+        }
+      }
+    }
+  }
+}

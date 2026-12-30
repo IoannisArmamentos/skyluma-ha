@@ -8,7 +8,8 @@ from collections.abc import Mapping, Sequence
 from datetime import date, datetime
 
 from ..decision.models import HOT, VERY_HOT
-from . import greek, ventilation as rules
+from ..languages import LANGUAGES
+from . import ventilation as rules
 from .explanation import ENGLISH as SHARED, OVER, Explainer, Units
 from .plan import HOUR, Finding, Level, Plan, Window
 from .ventilation import VentilationPlan, times_on
@@ -86,7 +87,14 @@ ENGLISH: Mapping[str, str] = {
 }
 
 # The catalogue of each supported language, by language code.
-PHRASES: Mapping[str, Mapping[str, str]] = {"en": ENGLISH, "el": greek.VENTILATION}
+PHRASES: Mapping[str, Mapping[str, str]] = {
+    "en": ENGLISH,
+    **{
+        code: {**words.laundry, **words.ventilation}
+        for code, words in LANGUAGES.items()
+        if words.ventilation
+    },
+}
 
 # How many reasons the line about a less favourable time names.
 _DAY_REASONS = 2

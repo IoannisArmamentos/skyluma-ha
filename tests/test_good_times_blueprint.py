@@ -27,8 +27,9 @@ from pytest_homeassistant.common import (
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.skyluma.const import DOMAIN
+from custom_components.skyluma.languages import LANGUAGES, spoken
 
-from .conftest import URL, setup_integration
+from .conftest import URL, blueprint_words, setup_integration
 from .test_blueprint import BLUEPRINTS, Pushed, add_phone, stand_in_phones
 from .weather_data import (
     HOUR,
@@ -671,6 +672,100 @@ async def test_message_is_greek_where_the_texts_are(
     (sent,) = pushed.all
     assert sent["title"] == "SkyLuma · Σήμερα, 28 Δεκ"
     assert sent["message"] == message
+
+
+@pytest.mark.parametrize("language", [*LANGUAGES, "es-419"])
+async def test_message_is_in_the_language_of_the_texts(
+    hass: HomeAssistant, pushed: Pushed, days: Days, language: str
+) -> None:
+    await days.begin(days.at("07:10"), wet=SHOWERS)
+    await hass.config.async_update(language=language)
+    await automate(hass, {**HOME, "phone": await add_phone(hass)})
+    await days.until(days.at("07:31"))
+
+    words = blueprint_words("good_times_outdoors")[spoken(language)]
+    date = words["date"] % (28, words["months"].split()[-1])
+    (sent,) = pushed.all
+    assert sent["title"] == f"SkyLuma · {words['today']}, {date}"
+    said = {}
+    for one, entity_id in HOME.items():
+        shown = hass.states.get(entity_id)
+        assert shown is not None
+        said[one] = shown.attributes["today_summary"]
+    assert sent["message"].splitlines() == [
+        f"🧺 {words['laundry']}{words['colon']}{said['laundry']}",
+        f"🏍️ {words['riding']}{words['colon']}{said['motorcycle']}",
+    ]
+
+
+# A day of each language as the Unicode CLDR writes it, in its short form: what
+# `Intl.DateTimeFormat(language, {day: "numeric", month: "short"})` gives, by CLDR 48.
+# Portuguese is that of Brazil, because Portugal has the month as a number there,
+# and English has "Sep", which only British English writes "Sept".
+DATES = {
+    "en": ("28 {}", "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec"),
+    "el": ("28 {}", "Ιαν Φεβ Μαρ Απρ Μαΐ Ιουν Ιουλ Αυγ Σεπ Οκτ Νοε Δεκ"),  # noqa: RUF001
+    "de": ("28. {}", "Jan. Feb. März Apr. Mai Juni Juli Aug. Sept. Okt. Nov. Dez."),
+    "es": ("28 {}", "ene feb mar abr may jun jul ago sept oct nov dic"),
+    "fr": (
+        "28 {}",
+        "janv. févr. mars avr. mai juin juil. août sept. oct. nov. déc.",
+    ),
+    "it": ("28 {}", "gen feb mar apr mag giu lug ago set ott nov dic"),
+    "pt": (
+        "28 de {}",
+        "jan. fev. mar. abr. mai. jun. jul. ago. set. out. nov. dez.",
+    ),
+    "nl": ("28 {}", "jan feb mrt apr mei jun jul aug sep okt nov dec"),
+    "sv": ("28 {}", "jan. feb. mars apr. maj juni juli aug. sep. okt. nov. dec."),
+    "da": ("28. {}", "jan. feb. mar. apr. maj jun. jul. aug. sep. okt. nov. dec."),
+    "nb": ("28. {}", "jan. feb. mars apr. mai juni juli aug. sep. okt. nov. des."),
+    "fi": ("28.{}.", "1 2 3 4 5 6 7 8 9 10 11 12"),
+    "pl": ("28 {}", "sty lut mar kwi maj cze lip sie wrz paź lis gru"),
+    "ro": ("28 {}", "ian. feb. mar. apr. mai iun. iul. aug. sept. oct. nov. dec."),
+    "bg": ("28.{}", "01 02 03 04 05 06 07 08 09 10 11 12"),
+    "tr": ("28 {}", "Oca Şub Mar Nis May Haz Tem Ağu Eyl Eki Kas Ara"),
+}
+
+
+def test_dates_are_written_as_the_languages_write_them() -> None:
+    table = blueprint_words("good_times_outdoors")
+    assert table.keys() == DATES.keys()
+    for language, (day, months) in DATES.items():
+        words = table[language]
+        own = [words["date"] % (28, month) for month in words["months"].split()]
+        assert own == [day.format(month) for month in months.split()], language
+
+
+@pytest.mark.parametrize(
+    ("language", "month", "title"),
+    [
+        ("en", 1, "SkyLuma · Today, 28 Jan"),
+        ("de", 3, "SkyLuma · Heute, 28. März"),
+        ("pt", 5, "SkyLuma · Hoje, 28 de mai."),
+        ("fi", 6, "SkyLuma · Tänään, 28.6."),
+        ("bg", 7, "SkyLuma · Днес, 28.07"),
+        ("fr", 8, "SkyLuma · Aujourd’hui, 28 août"),  # noqa: RUF001
+        ("pl", 9, "SkyLuma · Dziś, 28 wrz"),
+        ("tr", 11, "SkyLuma · Bugün, 28 Kas"),
+    ],
+)
+async def test_message_names_the_month(
+    hass: HomeAssistant,
+    pushed: Pushed,
+    days: Days,
+    language: str,
+    month: int,
+    title: str,
+) -> None:
+    await days.begin(days.at("07:10", date(2027, month, 28)))
+    await hass.config.async_update(language=language)
+    given = {"laundry": HOME["laundry"], "phone": await add_phone(hass)}
+    await automate(hass, given)
+    await days.until(days.at("07:31", date(2027, month, 28)))
+
+    (sent,) = pushed.all
+    assert sent["title"] == title
 
 
 @pytest.mark.parametrize("without", ["removed", "unavailable", "never there", "older"])

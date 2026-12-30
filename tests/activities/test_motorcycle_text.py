@@ -386,17 +386,17 @@ def test_greek_line_keeps_the_gusts_after_what_matters_more() -> None:
             ride(**given), now=NOW, phrases=MOTORCYCLE_PHRASES["el"], units=units
         )
 
-    start = "Χωρίς βροχή · Ξεκινήστε έως 16:00"
+    start = "Χωρίς βροχή · Εκκίνηση το αργότερο: 16:00"
     assert greek() == f"{start} · Ριπές 6 m/s"
     assert greek(units=KMH) == f"{start} · Ριπές 22 km/h"
     assert greek(units=US) == f"{start} · Ριπές 13 mph"
     # What is not known comes before both.
     assert greek(every={"visibility": None}, units=KMH) == (
-        "Χωρίς βροχή · Άγνωστη ορατότητα · Ξεκινήστε έως 16:00 · Ριπές 22 km/h"
+        "Χωρίς βροχή · Άγνωστη ορατότητα · Εκκίνηση το αργότερο: 16:00 · Ριπές 22 km/h"
     )
     # And gusts that are not known are not left out.
     assert greek(every={"windSpeed": 3, "windGusts": None}) == (
-        "Άνεμος 3 m/s, άγνωστες ριπές · Ξεκινήστε έως 16:00"
+        "Άνεμος 3 m/s, άγνωστες ριπές · Εκκίνηση το αργότερο: 16:00"
     )
     assert greek(every={"windGusts": 19}) == "Δυνατές ριπές · 19 m/s"
 
