@@ -1,6 +1,6 @@
 [project]
 name = "skyluma-ha"
-version = "0.5.0"
+version = "0.6.0"
 description = "SkyLuma custom integration for Home Assistant"
 readme = "README.md"
 license = "MIT"
