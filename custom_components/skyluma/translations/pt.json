@@ -20,7 +20,7 @@
           "location": "Localização"
         },
         "data_description": {
-          "location": "Escolha o local no mapa ou introduza as suas coordenadas. São arredondadas a duas casas decimais (cerca de 1 km) antes de serem enviadas."
+          "location": "Escolha o local no mapa ou introduza as suas coordenadas. São arredondadas a duas casas decimais (cerca de 1 km) antes de serem enviadas."
         }
       },
       "skyluma": {
@@ -31,7 +31,7 @@
           "url": "Servidor SkyLuma"
         },
         "data_description": {
-          "location": "Escolha o local no mapa ou introduza as suas coordenadas. São arredondadas a duas casas decimais (cerca de 1 km) antes de serem enviadas.",
+          "location": "Escolha o local no mapa ou introduza as suas coordenadas. São arredondadas a duas casas decimais (cerca de 1 km) antes de serem enviadas.",
           "url": "Mantenha o valor predefinido, a não ser que use o seu próprio servidor SkyLuma."
         }
       },
@@ -44,14 +44,14 @@
           "indoor_humidity": "Humidade relativa interior"
         },
         "data_description": {
-          "indoor_pm25": "Recomenda ventilar quando o nível de PM2.5 interior (partículas finas) é elevado e o ar exterior está limpo. Funciona sem os outros sensores. Os monitores de qualidade do ar e os purificadores de ar têm muitas vezes um.",
+          "indoor_pm25": "Recomenda ventilar quando o nível de PM2.5 interior (partículas finas) é elevado e o ar exterior está limpo. Funciona sem os outros sensores. Os monitores de qualidade do ar e os purificadores de ar incluem muitas vezes um destes sensores.",
           "indoor_temperature": "Compara o interior com o ar exterior para avaliar com mais precisão quando está demasiado calor lá fora para ventilar. Não gera recomendações por si só.",
           "indoor_humidity": "Em conjunto com a temperatura interior, o SkyLuma também pode recomendar a ventilação quando a humidade interior é elevada, mesmo sem um sensor de PM2.5. Se selecionar ambos, o passo seguinte pergunta-lhe se pretende isto."
         }
       },
       "humidity": {
         "title": "Ventilação com base na humidade (opcional)",
-        "description": "O SkyLuma pode recomendar a ventilação quando a humidade interior é elevada e o ar exterior contém claramente menos humidade. Está desativado até que o ative.\n\nSe o deixar desativado, as recomendações de ventilação precisam de um sensor interior de PM2.5. Nesse caso, a temperatura serve apenas para avaliar o calor no exterior e a humidade só acrescenta detalhes.\n\nPode alterar isto mais tarde com **Configurar** na página da integração.",
+        "description": "O SkyLuma pode recomendar a ventilação quando a humidade interior é elevada e o ar exterior contém claramente menos humidade. Esta opção está desativada até que a ative.\n\nSe a deixar desativada, as recomendações de ventilação precisam de um sensor interior de PM2.5. Nesse caso, a temperatura serve apenas para avaliar o calor no exterior e a humidade só acrescenta detalhes.\n\nPode alterar isto mais tarde com **Configurar** na página da integração.",
         "data": {
           "humidity_advice": "Recomendar a ventilação quando a humidade interior é elevada",
           "indoor_humidity_threshold": "Limite de humidade interior"
@@ -80,7 +80,7 @@
           "location": "Localização"
         },
         "data_description": {
-          "location": "Escolha o local no mapa ou introduza as suas coordenadas. São arredondadas a duas casas decimais (cerca de 1 km) antes de serem enviadas."
+          "location": "Escolha o local no mapa ou introduza as suas coordenadas. São arredondadas a duas casas decimais (cerca de 1 km) antes de serem enviadas."
         }
       },
       "reconfigure_skyluma": {
@@ -91,7 +91,7 @@
           "url": "Servidor SkyLuma"
         },
         "data_description": {
-          "location": "Escolha o local no mapa ou introduza as suas coordenadas. São arredondadas a duas casas decimais (cerca de 1 km) antes de serem enviadas.",
+          "location": "Escolha o local no mapa ou introduza as suas coordenadas. São arredondadas a duas casas decimais (cerca de 1 km) antes de serem enviadas.",
           "url": "Mantenha o valor predefinido, a não ser que use o seu próprio servidor SkyLuma."
         }
       }
@@ -132,7 +132,7 @@
         },
         "data_description": {
           "indoor_pm25": "Uma leitura é válida durante duas horas desde a última vez que o sensor a comunicou, incluindo as de temperatura e humidade. Enquanto este sensor estiver indisponível, não há recomendação.",
-          "indoor_temperature": "É comparada com o calor no exterior. A partir de 35 °C (95 °F) no exterior, só uma leitura dos últimos 15 minutos pode permitir ventilar. Em conjunto com a humidade, também indica quanta humidade o ar interior contém.",
+          "indoor_temperature": "É comparada com o calor no exterior. A partir de 35 °C (95 °F) no exterior, só uma leitura dos últimos 15 minutos pode permitir ventilar. Em conjunto com a humidade, também indica quanta humidade o ar interior contém.",
           "indoor_humidity": "Apenas contexto, a não ser que defina «Limite de humidade interior» nos limites abaixo. Para isso também é necessária a temperatura interior.",
           "indoor_pressure": "Ainda não é usada. A sua leitura aparece apenas nos dados de diagnóstico descarregados."
         },

@@ -421,6 +421,7 @@ MOTORCYCLE: Catalogue = {
     "day_gusts": "Windstoten tot {gusts}",
     "day_wind_only": "Wind tot {wind}, windstoten onbekend",
     "now_until": "nu tot {time} (vertrek uiterlijk om {last})",
+    "day_time": "{day} {time}",
     "brief_start_by": "Vertrek uiterlijk {time}",
 }
 

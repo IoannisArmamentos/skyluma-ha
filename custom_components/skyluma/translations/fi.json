@@ -20,7 +20,7 @@
           "location": "Sijainti"
         },
         "data_description": {
-          "location": "Valitse paikka kartalta tai anna sen koordinaatit. Ne pyöristetään kahteen desimaaliin (noin 1 km) ennen lähettämistä."
+          "location": "Valitse paikka kartalta tai anna sen koordinaatit. Ne pyöristetään kahteen desimaaliin (noin 1 km) ennen lähettämistä."
         }
       },
       "skyluma": {
@@ -31,7 +31,7 @@
           "url": "SkyLuma-palvelin"
         },
         "data_description": {
-          "location": "Valitse paikka kartalta tai anna sen koordinaatit. Ne pyöristetään kahteen desimaaliin (noin 1 km) ennen lähettämistä.",
+          "location": "Valitse paikka kartalta tai anna sen koordinaatit. Ne pyöristetään kahteen desimaaliin (noin 1 km) ennen lähettämistä.",
           "url": "Säilytä oletusarvo, ellei sinulla ole omaa SkyLuma-palvelinta."
         }
       },
@@ -80,7 +80,7 @@
           "location": "Sijainti"
         },
         "data_description": {
-          "location": "Valitse paikka kartalta tai anna sen koordinaatit. Ne pyöristetään kahteen desimaaliin (noin 1 km) ennen lähettämistä."
+          "location": "Valitse paikka kartalta tai anna sen koordinaatit. Ne pyöristetään kahteen desimaaliin (noin 1 km) ennen lähettämistä."
         }
       },
       "reconfigure_skyluma": {
@@ -91,7 +91,7 @@
           "url": "SkyLuma-palvelin"
         },
         "data_description": {
-          "location": "Valitse paikka kartalta tai anna sen koordinaatit. Ne pyöristetään kahteen desimaaliin (noin 1 km) ennen lähettämistä.",
+          "location": "Valitse paikka kartalta tai anna sen koordinaatit. Ne pyöristetään kahteen desimaaliin (noin 1 km) ennen lähettämistä.",
           "url": "Säilytä oletusarvo, ellei sinulla ole omaa SkyLuma-palvelinta."
         }
       }
@@ -132,7 +132,7 @@
         },
         "data_description": {
           "indoor_pm25": "Mittaus on voimassa kaksi tuntia viimeisimmästä ilmoituksesta, myös lämpötilan ja kosteuden osalta. Suositusta ei anneta, kun tämä anturi ei ole saatavilla.",
-          "indoor_temperature": "Verrataan ulkoilman kuumuuteen. Kun ulkona on vähintään 35 °C (95 °F), vain viimeisten 15 minuutin aikana saatu mittaus voi sallia tuuletuksen. Yhdessä kosteuden kanssa se kertoo myös, kuinka paljon kosteutta sisäilmassa on.",
+          "indoor_temperature": "Verrataan ulkoilman kuumuuteen. Kun ulkona on vähintään 35 °C (95 °F), vain viimeisten 15 minuutin aikana saatu mittaus voi sallia tuuletuksen. Yhdessä kosteuden kanssa se kertoo myös, kuinka paljon kosteutta sisäilmassa on.",
           "indoor_humidity": "Vain lisätietoa, ellet aseta alla olevissa rajoissa arvoa ”Sisäilman kosteusraja”. Siihen tarvitaan myös sisälämpötila.",
           "indoor_pressure": "Ei vielä käytössä. Mittaus näkyy vain ladattavassa diagnostiikassa."
         },

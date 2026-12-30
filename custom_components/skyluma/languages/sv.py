@@ -373,6 +373,7 @@ MOTORCYCLE: Catalogue = {
     ),
     "latest_start": "Starta senast {time} för att få en timme med gynnsamt väder.",
     "now_until": "nu till kl. {time} (starta senast {last})",
+    "day_time": "{day} {time}",
     "brief_start_by": "Starta senast {time}",
     "too_wet": "{detail}",
     "frostbite": "känns som {value}, hög risk för köldskador",

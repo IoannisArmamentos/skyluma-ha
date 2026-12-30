@@ -20,7 +20,7 @@
           "location": "Locatie"
         },
         "data_description": {
-          "location": "Kies de plek op de kaart of voer de coördinaten in. Ze worden vóór het verzenden afgerond op twee decimalen (ongeveer 1 km)."
+          "location": "Kies de plek op de kaart of voer de coördinaten in. Ze worden vóór het verzenden afgerond op twee decimalen (ongeveer 1 km)."
         }
       },
       "skyluma": {
@@ -31,7 +31,7 @@
           "url": "SkyLuma-server"
         },
         "data_description": {
-          "location": "Kies de plek op de kaart of voer de coördinaten in. Ze worden vóór het verzenden afgerond op twee decimalen (ongeveer 1 km).",
+          "location": "Kies de plek op de kaart of voer de coördinaten in. Ze worden vóór het verzenden afgerond op twee decimalen (ongeveer 1 km).",
           "url": "Laat de standaardwaarde staan, tenzij je een eigen SkyLuma-server gebruikt."
         }
       },
@@ -80,7 +80,7 @@
           "location": "Locatie"
         },
         "data_description": {
-          "location": "Kies de plek op de kaart of voer de coördinaten in. Ze worden vóór het verzenden afgerond op twee decimalen (ongeveer 1 km)."
+          "location": "Kies de plek op de kaart of voer de coördinaten in. Ze worden vóór het verzenden afgerond op twee decimalen (ongeveer 1 km)."
         }
       },
       "reconfigure_skyluma": {
@@ -91,7 +91,7 @@
           "url": "SkyLuma-server"
         },
         "data_description": {
-          "location": "Kies de plek op de kaart of voer de coördinaten in. Ze worden vóór het verzenden afgerond op twee decimalen (ongeveer 1 km).",
+          "location": "Kies de plek op de kaart of voer de coördinaten in. Ze worden vóór het verzenden afgerond op twee decimalen (ongeveer 1 km).",
           "url": "Laat de standaardwaarde staan, tenzij je een eigen SkyLuma-server gebruikt."
         }
       }
@@ -132,7 +132,7 @@
         },
         "data_description": {
           "indoor_pm25": "Een meting telt tot twee uur na de laatste melding, ook bij temperatuur en luchtvochtigheid. Zolang deze sensor niet beschikbaar is, is er geen advies.",
-          "indoor_temperature": "Wordt vergeleken met de hitte buiten. Vanaf 35 °C (95 °F) buiten kan alleen een meting van de laatste 15 minuten ventileren toestaan. Samen met de luchtvochtigheid geeft dit ook aan hoeveel vocht de binnenlucht bevat.",
+          "indoor_temperature": "Wordt vergeleken met de hitte buiten. Vanaf 35 °C (95 °F) buiten kan alleen een meting van de laatste 15 minuten ventileren toestaan. Samen met de luchtvochtigheid geeft dit ook aan hoeveel vocht de binnenlucht bevat.",
           "indoor_humidity": "Alleen als aanvulling, tenzij je hieronder bij de grenzen ‘Vochtigheidsgrens binnen’ instelt. Daarvoor is ook de binnentemperatuur nodig.",
           "indoor_pressure": "Wordt nog niet gebruikt. De meting staat alleen in de gedownloade diagnostische gegevens."
         },

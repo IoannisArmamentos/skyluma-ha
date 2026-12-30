@@ -46,6 +46,8 @@ ENGLISH: Mapping[str, str] = {
         "to rule one out."
     ),
     # Where no time that is named says so: at night, or a day ahead.
+    # A last start on another day.
+    "day_time": "{day} {time}",
     "latest_start": "Start by {time} for an hour of favourable weather.",
     "too_wet": "{detail}",
     "frostbite": "feels like {value}, a high risk of frostbite",
@@ -327,7 +329,9 @@ class _Explainer(Explainer):
 
     def _when(self, moment: datetime) -> str:
         day, time = self._day(moment), self._clock(moment)
-        return time if day == self._say("today") else f"{day} {time}"
+        if day == self._say("today"):
+            return time
+        return self._say("day_time", day=day, time=time)
 
     def _brief_time(self, plan: Plan) -> str | None:
         """Return by when to start while it is good, or when it next is."""

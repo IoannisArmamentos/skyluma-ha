@@ -20,7 +20,7 @@
           "location": "Sted"
         },
         "data_description": {
-          "location": "Vælg stedet på kortet, eller angiv dets koordinater. De afrundes til to decimaler (cirka 1 km), før de sendes."
+          "location": "Vælg stedet på kortet, eller angiv dets koordinater. De afrundes til to decimaler (cirka 1 km), før de sendes."
         }
       },
       "skyluma": {
@@ -31,7 +31,7 @@
           "url": "SkyLuma-server"
         },
         "data_description": {
-          "location": "Vælg stedet på kortet, eller angiv dets koordinater. De afrundes til to decimaler (cirka 1 km), før de sendes.",
+          "location": "Vælg stedet på kortet, eller angiv dets koordinater. De afrundes til to decimaler (cirka 1 km), før de sendes.",
           "url": "Behold standardværdien, medmindre du har din egen SkyLuma-server."
         }
       },
@@ -80,7 +80,7 @@
           "location": "Sted"
         },
         "data_description": {
-          "location": "Vælg stedet på kortet, eller angiv dets koordinater. De afrundes til to decimaler (cirka 1 km), før de sendes."
+          "location": "Vælg stedet på kortet, eller angiv dets koordinater. De afrundes til to decimaler (cirka 1 km), før de sendes."
         }
       },
       "reconfigure_skyluma": {
@@ -91,7 +91,7 @@
           "url": "SkyLuma-server"
         },
         "data_description": {
-          "location": "Vælg stedet på kortet, eller angiv dets koordinater. De afrundes til to decimaler (cirka 1 km), før de sendes.",
+          "location": "Vælg stedet på kortet, eller angiv dets koordinater. De afrundes til to decimaler (cirka 1 km), før de sendes.",
           "url": "Behold standardværdien, medmindre du har din egen SkyLuma-server."
         }
       }
@@ -131,7 +131,7 @@
           "indoor_pressure": "Lufttryk indendørs"
         },
         "data_description": {
-          "indoor_pm25": "En måling gælder i to timer efter sensorens seneste rapport, også for temperatur og luftfugtighed. Så længe denne sensor er utilgængelig, gives der ingen anbefaling.",
+          "indoor_pm25": "En måling gælder i to timer efter sensorens seneste opdatering, også for temperatur og luftfugtighed. Så længe denne sensor er utilgængelig, gives der ingen anbefaling.",
           "indoor_temperature": "Sammenlignes med varmen udenfor. Fra 35 °C (95 °F) udenfor kan kun en måling fra de seneste 15 minutter tillade udluftning. Sammen med luftfugtigheden viser den også, hvor meget fugt indeluften indeholder.",
           "indoor_humidity": "Giver kun sammenhæng, medmindre du angiver “Fugtgrænse indendørs” under grænserne nedenfor. Det kræver også indetemperaturen.",
           "indoor_pressure": "Bruges ikke endnu. Målingen vises kun i den downloadede diagnostik."
@@ -330,7 +330,7 @@
               "unsupported_unit": "Måleenheden understøttes ikke",
               "out_of_range": "Målingen er urealistisk",
               "future_timestamp": "Måling fra fremtiden",
-              "too_old": "Ingen rapport i to timer"
+              "too_old": "Ingen opdatering i to timer"
             }
           },
           "outdoor_pm25": {

@@ -131,7 +131,7 @@ DECISION: Catalogue = {
     ),
     "drier_but_cold": (
         " İç ortam nemi yüksek ve dış hava daha az nem içeriyor, ancak dışarısı "
-        "belirlediğiniz en düşük sıcaklıktan daha soğuk."
+        "alt sınırınızdan daha soğuk."
     ),
     "brief_ventilate": "İç ortam PM2.5 yüksek · {indoor} μg/m³",
     "brief_no_action_needed": "İç ortam PM2.5 düşük · {indoor} μg/m³",
@@ -395,6 +395,7 @@ MOTORCYCLE: Catalogue = {
     "brief_gusts_up_to": "Hamle {gusts}",
     "brief_valued": "{reason} · {value} · {detail}",
     "brief_valued_long": "{reason} · {detail} · {value}",
+    "day_time": "{day} {time}",
     "brief_start_by": "En geç çıkış: {time}",
     "brief_improves_from": "{time} itibarıyla düzeliyor",
     "brief_improves_at": "Düzelme: {time}",

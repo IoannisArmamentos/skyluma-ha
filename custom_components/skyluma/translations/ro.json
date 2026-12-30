@@ -20,7 +20,7 @@
           "location": "Locație"
         },
         "data_description": {
-          "location": "Alege locul pe hartă sau introdu coordonatele. Acestea sunt rotunjite la două zecimale (circa 1 km) înainte de a fi trimise."
+          "location": "Alege locul pe hartă sau introdu coordonatele. Acestea sunt rotunjite la două zecimale (circa 1 km) înainte de a fi trimise."
         }
       },
       "skyluma": {
@@ -31,7 +31,7 @@
           "url": "Server SkyLuma"
         },
         "data_description": {
-          "location": "Alege locul pe hartă sau introdu coordonatele. Acestea sunt rotunjite la două zecimale (circa 1 km) înainte de a fi trimise.",
+          "location": "Alege locul pe hartă sau introdu coordonatele. Acestea sunt rotunjite la două zecimale (circa 1 km) înainte de a fi trimise.",
           "url": "Păstrează valoarea implicită dacă nu ai propriul server SkyLuma."
         }
       },
@@ -80,7 +80,7 @@
           "location": "Locație"
         },
         "data_description": {
-          "location": "Alege locul pe hartă sau introdu coordonatele. Acestea sunt rotunjite la două zecimale (circa 1 km) înainte de a fi trimise."
+          "location": "Alege locul pe hartă sau introdu coordonatele. Acestea sunt rotunjite la două zecimale (circa 1 km) înainte de a fi trimise."
         }
       },
       "reconfigure_skyluma": {
@@ -91,7 +91,7 @@
           "url": "Server SkyLuma"
         },
         "data_description": {
-          "location": "Alege locul pe hartă sau introdu coordonatele. Acestea sunt rotunjite la două zecimale (circa 1 km) înainte de a fi trimise.",
+          "location": "Alege locul pe hartă sau introdu coordonatele. Acestea sunt rotunjite la două zecimale (circa 1 km) înainte de a fi trimise.",
           "url": "Păstrează valoarea implicită dacă nu ai propriul server SkyLuma."
         }
       }
@@ -132,7 +132,7 @@
         },
         "data_description": {
           "indoor_pm25": "O valoare este luată în considerare timp de două ore de la ultima raportare, inclusiv pentru temperatură și umiditate. Cât timp acest senzor este indisponibil, nu există nicio recomandare.",
-          "indoor_temperature": "Se compară cu căldura de afară. De la 35 °C (95 °F) afară, numai o valoare din ultimele 15 minute poate permite aerisirea. Împreună cu umiditatea, arată și câtă umiditate conține aerul din interior.",
+          "indoor_temperature": "Se compară cu căldura de afară. De la 35 °C (95 °F) afară, numai o valoare din ultimele 15 minute poate permite aerisirea. Împreună cu umiditatea, arată și câtă umiditate conține aerul din interior.",
           "indoor_humidity": "Numai context, dacă nu stabilești „Limită umiditate interioară” la limitele de mai jos. Este nevoie și de temperatura interioară.",
           "indoor_pressure": "Nu este folosită încă. Valoarea apare numai în fișierul de diagnosticare descărcat."
         },

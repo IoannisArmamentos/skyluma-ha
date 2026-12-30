@@ -20,7 +20,7 @@
           "location": "Standort"
         },
         "data_description": {
-          "location": "Wähle den Ort auf der Karte oder gib seine Koordinaten ein. Sie werden vor dem Senden auf zwei Nachkommastellen (etwa 1 km) gerundet."
+          "location": "Wähle den Ort auf der Karte oder gib seine Koordinaten ein. Sie werden vor dem Senden auf zwei Nachkommastellen (etwa 1 km) gerundet."
         }
       },
       "skyluma": {
@@ -31,7 +31,7 @@
           "url": "SkyLuma-Server"
         },
         "data_description": {
-          "location": "Wähle den Ort auf der Karte oder gib seine Koordinaten ein. Sie werden vor dem Senden auf zwei Nachkommastellen (etwa 1 km) gerundet.",
+          "location": "Wähle den Ort auf der Karte oder gib seine Koordinaten ein. Sie werden vor dem Senden auf zwei Nachkommastellen (etwa 1 km) gerundet.",
           "url": "Behalte die Voreinstellung bei, sofern du keinen eigenen SkyLuma-Server betreibst."
         }
       },
@@ -80,7 +80,7 @@
           "location": "Standort"
         },
         "data_description": {
-          "location": "Wähle den Ort auf der Karte oder gib seine Koordinaten ein. Sie werden vor dem Senden auf zwei Nachkommastellen (etwa 1 km) gerundet."
+          "location": "Wähle den Ort auf der Karte oder gib seine Koordinaten ein. Sie werden vor dem Senden auf zwei Nachkommastellen (etwa 1 km) gerundet."
         }
       },
       "reconfigure_skyluma": {
@@ -91,7 +91,7 @@
           "url": "SkyLuma-Server"
         },
         "data_description": {
-          "location": "Wähle den Ort auf der Karte oder gib seine Koordinaten ein. Sie werden vor dem Senden auf zwei Nachkommastellen (etwa 1 km) gerundet.",
+          "location": "Wähle den Ort auf der Karte oder gib seine Koordinaten ein. Sie werden vor dem Senden auf zwei Nachkommastellen (etwa 1 km) gerundet.",
           "url": "Behalte die Voreinstellung bei, sofern du keinen eigenen SkyLuma-Server betreibst."
         }
       }
@@ -132,7 +132,7 @@
         },
         "data_description": {
           "indoor_pm25": "Ein Messwert gilt nach seiner letzten Meldung zwei Stunden lang, auch bei Temperatur und Luftfeuchtigkeit. Solange dieser Sensor nicht verfügbar ist, gibt es keine Empfehlung.",
-          "indoor_temperature": "Wird mit der Hitze draußen verglichen. Ab 35 °C (95 °F) draußen kann nur ein Messwert aus den letzten 15 Minuten das Lüften erlauben. Zusammen mit der Luftfeuchtigkeit ergibt sich auch, wie viel Feuchtigkeit die Innenluft enthält.",
+          "indoor_temperature": "Wird mit der Hitze draußen verglichen. Ab 35 °C (95 °F) draußen kann nur ein Messwert aus den letzten 15 Minuten das Lüften erlauben. Zusammen mit der Luftfeuchtigkeit ergibt sich auch, wie viel Feuchtigkeit die Innenluft enthält.",
           "indoor_humidity": "Nur zur Ergänzung, sofern du nicht unten bei den Grenzwerten „Feuchtegrenzwert innen“ festlegst. Dafür ist auch die Innentemperatur nötig.",
           "indoor_pressure": "Wird noch nicht verwendet. Der Messwert erscheint nur in den heruntergeladenen Diagnosedaten."
         },

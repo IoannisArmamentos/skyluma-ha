@@ -127,7 +127,7 @@ DECISION: Catalogue = {
     ),
     "drier_but_cold": (
         " Sisäilman kosteus on korkea, ja ulkoilmassa on vähemmän kosteutta, mutta "
-        "ulkona on kylmempää kuin asettamasi vähimmäislämpötila."
+        "ulkona on kylmempää kuin vähimmäislämpötilasi."
     ),
     "brief_ventilate": "Korkea PM2.5 sisällä · {indoor} μg/m³",
     "brief_no_action_needed": "Matala PM2.5 sisällä · {indoor} μg/m³",
@@ -402,6 +402,7 @@ MOTORCYCLE: Catalogue = {
     "brief_gusts_up_to": "Puuskat {gusts}",
     "brief_valued": "{reason} · {value} · {detail}",
     "brief_valued_long": "{reason} · {detail} · {value}",
+    "day_time": "{day} {time}",
     "brief_start_by": "Lähde {time} mennessä",
     "brief_improves_from": "Paranee {time} alkaen",
     "brief_improves_at": "Paranee klo {time}",

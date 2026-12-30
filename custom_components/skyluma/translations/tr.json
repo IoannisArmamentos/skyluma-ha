@@ -20,7 +20,7 @@
           "location": "Konum"
         },
         "data_description": {
-          "location": "Yeri haritadan seçin veya koordinatlarını girin. Koordinatlar gönderilmeden önce iki ondalık basamağa (yaklaşık 1 km) yuvarlanır."
+          "location": "Yeri haritadan seçin veya koordinatlarını girin. Koordinatlar gönderilmeden önce iki ondalık basamağa (yaklaşık 1 km) yuvarlanır."
         }
       },
       "skyluma": {
@@ -31,7 +31,7 @@
           "url": "SkyLuma sunucusu"
         },
         "data_description": {
-          "location": "Yeri haritadan seçin veya koordinatlarını girin. Koordinatlar gönderilmeden önce iki ondalık basamağa (yaklaşık 1 km) yuvarlanır.",
+          "location": "Yeri haritadan seçin veya koordinatlarını girin. Koordinatlar gönderilmeden önce iki ondalık basamağa (yaklaşık 1 km) yuvarlanır.",
           "url": "Kendi SkyLuma sunucunuz yoksa varsayılanı koruyun."
         }
       },
@@ -80,7 +80,7 @@
           "location": "Konum"
         },
         "data_description": {
-          "location": "Yeri haritadan seçin veya koordinatlarını girin. Koordinatlar gönderilmeden önce iki ondalık basamağa (yaklaşık 1 km) yuvarlanır."
+          "location": "Yeri haritadan seçin veya koordinatlarını girin. Koordinatlar gönderilmeden önce iki ondalık basamağa (yaklaşık 1 km) yuvarlanır."
         }
       },
       "reconfigure_skyluma": {
@@ -91,7 +91,7 @@
           "url": "SkyLuma sunucusu"
         },
         "data_description": {
-          "location": "Yeri haritadan seçin veya koordinatlarını girin. Koordinatlar gönderilmeden önce iki ondalık basamağa (yaklaşık 1 km) yuvarlanır.",
+          "location": "Yeri haritadan seçin veya koordinatlarını girin. Koordinatlar gönderilmeden önce iki ondalık basamağa (yaklaşık 1 km) yuvarlanır.",
           "url": "Kendi SkyLuma sunucunuz yoksa varsayılanı koruyun."
         }
       }
@@ -132,7 +132,7 @@
         },
         "data_description": {
           "indoor_pm25": "Bir ölçüm, son bildiriminden sonra iki saat geçerlidir; bu, sıcaklık ve nem için de böyledir. Bu sensör kullanılamadığı sürece öneri verilmez.",
-          "indoor_temperature": "Dışarıdaki sıcakla karşılaştırılır. Dışarısı 35 °C (95 °F) ve üzerindeyken havalandırmaya yalnızca son 15 dakikadan bir ölçüm izin verebilir. Nemle birlikte, iç havanın ne kadar nem içerdiğini de gösterir.",
+          "indoor_temperature": "Dışarıdaki sıcakla karşılaştırılır. Dışarısı 35 °C (95 °F) ve üzerindeyken havalandırmaya yalnızca son 15 dakikadan bir ölçüm izin verebilir. Nemle birlikte, iç havanın ne kadar nem içerdiğini de gösterir.",
           "indoor_humidity": "Aşağıdaki sınırlarda “İç ortam nem sınırı” ayarlanmadıkça yalnızca bağlam sağlar. Bunun için iç ortam sıcaklığı da gerekir.",
           "indoor_pressure": "Henüz kullanılmıyor. Ölçümü yalnızca indirilen tanılama dosyasında görünür."
         },
@@ -1455,7 +1455,7 @@
         }
       },
       "pollen_ragweed": {
-        "name": "Ambrosia poleni",
+        "name": "Zaylan (Ambrosia) poleni",
         "state_attributes": {
           "data_kind": {
             "name": "Değer türü",
@@ -1551,7 +1551,7 @@
             }
           },
           "ragweed": {
-            "name": "Ambrosia",
+            "name": "Zaylan (Ambrosia)",
             "state": {
               "none": "Yok",
               "low": "Düşük",

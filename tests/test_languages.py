@@ -2,6 +2,7 @@
 
 from collections import Counter
 from datetime import datetime, timedelta
+from functools import cache
 import json
 import os
 from pathlib import Path
@@ -264,11 +265,11 @@ AT_THE_LATEST = {
     "es": "a más tardar|límite",
     "fi": "mennessä|viimeistään",
     "fr": "au plus tard",
-    "it": "entro|ultimo",
+    "it": "entro|ultimo|al più tardi",
     "nb": "senest",
     "nl": "uiterlijk",
     "pl": "najpóźniej|najpóźniejszy",
-    "pt": "o mais tardar|saia até|limite",
+    "pt": "o mais tardar|limite",
     "ro": "cel târziu|limită",
     "sv": "senast",
     "tr": "en geç",
@@ -465,19 +466,29 @@ def test_blueprints_have_the_words_of_every_language(name: str, language: str) -
 # --- What the card says ------------------------------------------------------------
 
 
-@pytest.mark.skipif(
+needs_node = pytest.mark.skipif(
     shutil.which("node") is None and not os.environ.get("CI"),
     reason="Node is not installed",
 )
-def test_the_card_knows_the_credits_of_the_integration() -> None:
-    """In every language, because the two can speak different ones."""
+
+
+@cache
+def card_texts() -> dict[str, Any]:
+    """Return the words of the card in every language."""
     result = subprocess.run(  # noqa: S603 - our own script
         ["node", str(Path(__file__).parent / "frontend/texts.mjs")],  # noqa: S607
         capture_output=True,
         check=True,
         text=True,
     )
-    said = json.loads(result.stdout)
+    said: dict[str, Any] = json.loads(result.stdout)
+    return said
+
+
+@needs_node
+def test_the_card_knows_the_credits_of_the_integration() -> None:
+    """In every language, because the two can speak different ones."""
+    said = card_texts()
     keys = {"openmeteo": "open_meteo", "openweather": "open_weather", "other": "other"}
     assert said.keys() == {"en", *OTHERS}
     begins = {

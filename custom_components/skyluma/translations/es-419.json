@@ -20,7 +20,7 @@
           "location": "Ubicación"
         },
         "data_description": {
-          "location": "Elige el lugar en el mapa o introduce sus coordenadas. Se redondean a dos decimales (alrededor de 1 km) antes de enviarse."
+          "location": "Elige el lugar en el mapa o introduce sus coordenadas. Se redondean a dos decimales (alrededor de 1 km) antes de enviarse."
         }
       },
       "skyluma": {
@@ -31,7 +31,7 @@
           "url": "Servidor de SkyLuma"
         },
         "data_description": {
-          "location": "Elige el lugar en el mapa o introduce sus coordenadas. Se redondean a dos decimales (alrededor de 1 km) antes de enviarse.",
+          "location": "Elige el lugar en el mapa o introduce sus coordenadas. Se redondean a dos decimales (alrededor de 1 km) antes de enviarse.",
           "url": "Deja el valor predeterminado, salvo que uses tu propio servidor de SkyLuma."
         }
       },
@@ -80,7 +80,7 @@
           "location": "Ubicación"
         },
         "data_description": {
-          "location": "Elige el lugar en el mapa o introduce sus coordenadas. Se redondean a dos decimales (alrededor de 1 km) antes de enviarse."
+          "location": "Elige el lugar en el mapa o introduce sus coordenadas. Se redondean a dos decimales (alrededor de 1 km) antes de enviarse."
         }
       },
       "reconfigure_skyluma": {
@@ -91,7 +91,7 @@
           "url": "Servidor de SkyLuma"
         },
         "data_description": {
-          "location": "Elige el lugar en el mapa o introduce sus coordenadas. Se redondean a dos decimales (alrededor de 1 km) antes de enviarse.",
+          "location": "Elige el lugar en el mapa o introduce sus coordenadas. Se redondean a dos decimales (alrededor de 1 km) antes de enviarse.",
           "url": "Deja el valor predeterminado, salvo que uses tu propio servidor de SkyLuma."
         }
       }
@@ -132,7 +132,7 @@
         },
         "data_description": {
           "indoor_pm25": "Una lectura es válida durante dos horas desde la última vez que el sensor la comunicó, también las de temperatura y humedad. Mientras este sensor no esté disponible, no habrá recomendación.",
-          "indoor_temperature": "Se compara con el calor exterior. A partir de 35 °C (95 °F) en el exterior, solo una lectura de los últimos 15 minutos puede permitir ventilar. Junto con la humedad, también indica cuánta humedad contiene el aire interior.",
+          "indoor_temperature": "Se compara con el calor exterior. A partir de 35 °C (95 °F) en el exterior, solo una lectura de los últimos 15 minutos puede permitir ventilar. Junto con la humedad, también indica cuánta humedad contiene el aire interior.",
           "indoor_humidity": "Solo da contexto, salvo que definas «Límite de humedad interior» en los límites de abajo. Para eso también se necesita la temperatura interior.",
           "indoor_pressure": "Aún no se usa. Su lectura solo aparece en la descarga de diagnósticos."
         },

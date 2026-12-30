@@ -416,6 +416,7 @@ MOTORCYCLE: Catalogue = {
     "brief_valued": "{reason} · {value} · {detail}",
     "brief_valued_long": "{reason} · {detail} · {value}",
     # Without an article, because a day can stand before the time.
+    "day_time": "{day} στις {time}",
     "brief_start_by": "Ξεκινήστε έως {time}",
     "brief_improves_from": "Βελτίωση από τις {time}",
     "brief_improves_at": "Βελτίωση στις {time}",

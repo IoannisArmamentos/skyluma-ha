@@ -20,7 +20,7 @@
           "location": "Luogo"
         },
         "data_description": {
-          "location": "Scegli il punto sulla mappa o inserisci le sue coordinate. Vengono arrotondate a due decimali (circa 1 km) prima dell’invio."
+          "location": "Scegli il punto sulla mappa o inserisci le sue coordinate. Vengono arrotondate a due decimali (circa 1 km) prima dell’invio."
         }
       },
       "skyluma": {
@@ -31,7 +31,7 @@
           "url": "Server SkyLuma"
         },
         "data_description": {
-          "location": "Scegli il punto sulla mappa o inserisci le sue coordinate. Vengono arrotondate a due decimali (circa 1 km) prima dell’invio.",
+          "location": "Scegli il punto sulla mappa o inserisci le sue coordinate. Vengono arrotondate a due decimali (circa 1 km) prima dell’invio.",
           "url": "Lascia il valore predefinito, a meno che tu non gestisca un tuo server SkyLuma."
         }
       },
@@ -80,7 +80,7 @@
           "location": "Luogo"
         },
         "data_description": {
-          "location": "Scegli il punto sulla mappa o inserisci le sue coordinate. Vengono arrotondate a due decimali (circa 1 km) prima dell’invio."
+          "location": "Scegli il punto sulla mappa o inserisci le sue coordinate. Vengono arrotondate a due decimali (circa 1 km) prima dell’invio."
         }
       },
       "reconfigure_skyluma": {
@@ -91,7 +91,7 @@
           "url": "Server SkyLuma"
         },
         "data_description": {
-          "location": "Scegli il punto sulla mappa o inserisci le sue coordinate. Vengono arrotondate a due decimali (circa 1 km) prima dell’invio.",
+          "location": "Scegli il punto sulla mappa o inserisci le sue coordinate. Vengono arrotondate a due decimali (circa 1 km) prima dell’invio.",
           "url": "Lascia il valore predefinito, a meno che tu non gestisca un tuo server SkyLuma."
         }
       }
@@ -132,7 +132,7 @@
         },
         "data_description": {
           "indoor_pm25": "Una misurazione vale per due ore dall’ultima trasmissione, anche per temperatura e umidità. Finché questo sensore non è disponibile, non viene dato alcun consiglio.",
-          "indoor_temperature": "Confrontata con il caldo esterno. Da 35 °C (95 °F) esterni in su, solo una misurazione degli ultimi 15 minuti può consentire di arieggiare. Insieme all’umidità indica anche quanta umidità contiene l’aria interna.",
+          "indoor_temperature": "Confrontata con il caldo esterno. Da 35 °C (95 °F) esterni in su, solo una misurazione degli ultimi 15 minuti può consentire di arieggiare. Insieme all’umidità indica anche quanta umidità contiene l’aria interna.",
           "indoor_humidity": "Solo a titolo informativo, a meno che tu non imposti «Soglia di umidità interna» tra le soglie qui sotto. In quel caso serve anche la temperatura interna.",
           "indoor_pressure": "Non ancora usata. La sua misurazione compare solo nella diagnostica scaricata."
         },

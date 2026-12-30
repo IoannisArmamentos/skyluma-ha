@@ -20,7 +20,7 @@
           "location": "Sted"
         },
         "data_description": {
-          "location": "Velg stedet på kartet eller skriv inn koordinatene. De avrundes til to desimaler (omtrent 1 km) før de sendes."
+          "location": "Velg stedet på kartet eller skriv inn koordinatene. De avrundes til to desimaler (omtrent 1 km) før de sendes."
         }
       },
       "skyluma": {
@@ -31,7 +31,7 @@
           "url": "SkyLuma-server"
         },
         "data_description": {
-          "location": "Velg stedet på kartet eller skriv inn koordinatene. De avrundes til to desimaler (omtrent 1 km) før de sendes.",
+          "location": "Velg stedet på kartet eller skriv inn koordinatene. De avrundes til to desimaler (omtrent 1 km) før de sendes.",
           "url": "Behold standardverdien med mindre du har din egen SkyLuma-server."
         }
       },
@@ -80,7 +80,7 @@
           "location": "Sted"
         },
         "data_description": {
-          "location": "Velg stedet på kartet eller skriv inn koordinatene. De avrundes til to desimaler (omtrent 1 km) før de sendes."
+          "location": "Velg stedet på kartet eller skriv inn koordinatene. De avrundes til to desimaler (omtrent 1 km) før de sendes."
         }
       },
       "reconfigure_skyluma": {
@@ -91,7 +91,7 @@
           "url": "SkyLuma-server"
         },
         "data_description": {
-          "location": "Velg stedet på kartet eller skriv inn koordinatene. De avrundes til to desimaler (omtrent 1 km) før de sendes.",
+          "location": "Velg stedet på kartet eller skriv inn koordinatene. De avrundes til to desimaler (omtrent 1 km) før de sendes.",
           "url": "Behold standardverdien med mindre du har din egen SkyLuma-server."
         }
       }
@@ -132,7 +132,7 @@
         },
         "data_description": {
           "indoor_pm25": "En måling gjelder i to timer etter at den sist ble rapportert, også for temperatur og luftfuktighet. Mens denne sensoren er utilgjengelig, gis det ingen anbefaling.",
-          "indoor_temperature": "Sammenlignes med varmen ute. Fra 35 °C (95 °F) ute er det bare en måling fra de siste 15 minuttene som kan åpne for lufting. Sammen med luftfuktigheten viser den også hvor mye fukt inneluften inneholder.",
+          "indoor_temperature": "Sammenlignes med varmen ute. Fra 35 °C (95 °F) ute er det bare en måling fra de siste 15 minuttene som kan åpne for lufting. Sammen med luftfuktigheten viser den også hvor mye fukt inneluften inneholder.",
           "indoor_humidity": "Bare til informasjon, med mindre du angir «Luftfuktighetsgrense inne» under grensene nedenfor. Det krever også innetemperaturen.",
           "indoor_pressure": "Brukes ikke ennå. Målingen vises bare i den nedlastede diagnostikken."
         },

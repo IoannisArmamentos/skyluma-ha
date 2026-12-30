@@ -20,7 +20,7 @@
           "location": "Lokalizacja"
         },
         "data_description": {
-          "location": "Wskaż miejsce na mapie lub wpisz jego współrzędne. Przed wysłaniem są zaokrąglane do dwóch miejsc po przecinku (około 1 km)."
+          "location": "Wskaż miejsce na mapie lub wpisz jego współrzędne. Przed wysłaniem są zaokrąglane do dwóch miejsc po przecinku (około 1 km)."
         }
       },
       "skyluma": {
@@ -31,7 +31,7 @@
           "url": "Serwer SkyLuma"
         },
         "data_description": {
-          "location": "Wskaż miejsce na mapie lub wpisz jego współrzędne. Przed wysłaniem są zaokrąglane do dwóch miejsc po przecinku (około 1 km).",
+          "location": "Wskaż miejsce na mapie lub wpisz jego współrzędne. Przed wysłaniem są zaokrąglane do dwóch miejsc po przecinku (około 1 km).",
           "url": "Zostaw wartość domyślną, chyba że masz własny serwer SkyLuma."
         }
       },
@@ -80,7 +80,7 @@
           "location": "Lokalizacja"
         },
         "data_description": {
-          "location": "Wskaż miejsce na mapie lub wpisz jego współrzędne. Przed wysłaniem są zaokrąglane do dwóch miejsc po przecinku (około 1 km)."
+          "location": "Wskaż miejsce na mapie lub wpisz jego współrzędne. Przed wysłaniem są zaokrąglane do dwóch miejsc po przecinku (około 1 km)."
         }
       },
       "reconfigure_skyluma": {
@@ -91,7 +91,7 @@
           "url": "Serwer SkyLuma"
         },
         "data_description": {
-          "location": "Wskaż miejsce na mapie lub wpisz jego współrzędne. Przed wysłaniem są zaokrąglane do dwóch miejsc po przecinku (około 1 km).",
+          "location": "Wskaż miejsce na mapie lub wpisz jego współrzędne. Przed wysłaniem są zaokrąglane do dwóch miejsc po przecinku (około 1 km).",
           "url": "Zostaw wartość domyślną, chyba że masz własny serwer SkyLuma."
         }
       }
@@ -132,7 +132,7 @@
         },
         "data_description": {
           "indoor_pm25": "Odczyt jest ważny przez dwie godziny od ostatniego zgłoszenia; dotyczy to także temperatury i wilgotności. Gdy ten czujnik jest niedostępny, nie ma zalecenia.",
-          "indoor_temperature": "Porównywana z upałem na zewnątrz. Od 35 °C (95 °F) na zewnątrz na wietrzenie może pozwolić tylko odczyt z ostatnich 15 minut. Razem z wilgotnością pokazuje też, ile wilgoci zawiera powietrze w pomieszczeniu.",
+          "indoor_temperature": "Porównywana z upałem na zewnątrz. Od 35 °C (95 °F) na zewnątrz na wietrzenie może pozwolić tylko odczyt z ostatnich 15 minut. Razem z wilgotnością pokazuje też, ile wilgoci zawiera powietrze w pomieszczeniu.",
           "indoor_humidity": "Tylko dodatkowa informacja, chyba że poniżej, wśród progów, ustawisz „Próg wilgotności wewnątrz”. Do tego potrzebna jest też temperatura w pomieszczeniu.",
           "indoor_pressure": "Jeszcze nieużywane. Odczyt pojawia się tylko w pobieranym pliku diagnostyki."
         },

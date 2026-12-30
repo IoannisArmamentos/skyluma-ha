@@ -17,15 +17,17 @@ from custom_components.skyluma.activities import (
     explanation as laundry,
     laundry_on,
     motorcycle_explanation as riding,
+    summarize_motorcycle,
     ventilation_explanation as conditions,
 )
 from custom_components.skyluma.decision import explanation as decision
 
 from .activities.data import NOW, answer, entry, planned
+from .activities.riding import LATE, RAIN, ride as riding_plan
 from .activities.test_summary import LIGHT
 from .conftest import BLUEPRINT_NAMES, blueprint_words
 from .samples import samples
-from .test_languages import OTHERS, numbers, texts, words_for
+from .test_languages import OTHERS, card_texts, needs_node, numbers, texts, words_for
 
 CATALOGUES = {
     "advice": decision.PHRASES,
@@ -415,3 +417,81 @@ def test_labels_of_the_limits_fit_a_phone(language: str) -> None:
     assert 0 <= error.find(low) < error.find(high), error
     assert humidity in form["options.step.init.data_description.indoor_humidity"]
     assert humidity == form["config.step.humidity.data.indoor_humidity_threshold"]
+
+
+# --- Sentences put together -------------------------------------------------------
+
+# "Conditions", where the ratings of the outdoor air are plural adjectives that
+# need the noun beside them. In English, German, Dutch and Turkish they do not.
+CONDITIONS_NOUN = {
+    "bg": "Условия",
+    "da": "Forhold",
+    "el": "Συνθήκες",
+    "es": "Condiciones",
+    "fi": "Olosuhteet",
+    "fr": "Conditions",
+    "it": "Condizioni",
+    "nb": "Forhold",
+    "pl": "Warunki",
+    "pt": "Condições",
+    "ro": "Condiții",
+    "sv": "Förhållanden",
+}
+
+
+@needs_node
+@pytest.mark.parametrize("language", ["en", *OTHERS])
+def test_the_warning_about_the_outdoor_air_is_whole(language: str) -> None:
+    told = blueprint_words("ventilation_recommendation")[language]["outdoors"]
+    assert told == card_texts()[language]["outdoorsNow"]
+    assert told.startswith(CONDITIONS_NOUN.get(language, ""))
+    assert (language in CONDITIONS_NOUN) == (language not in ("en", "de", "nl", "tr"))
+
+
+def test_near_freezing_is_true_in_fahrenheit() -> None:
+    """Freezing is 32 °F, so no phrase may call it zero."""
+    for language in ("en", *OTHERS):
+        for name in ("laundry", "riding", "conditions"):
+            for key, text in CATALOGUES[name][language].items():
+                if "freez" in key or "ice" in key or "cold" in key:
+                    zero = r"\b(cero|zero|zéro|null|noll|nul|nulla|μηδέν|нула|sıfır)\b"
+                    assert not re.search(zero, text, re.IGNORECASE), text
+
+
+@pytest.mark.parametrize("language", ["en", *OTHERS])
+def test_squalls_and_gusts_are_told_apart(language: str) -> None:
+    """Both can be named in one line."""
+    phrases = laundry.PHRASES[language]
+    assert phrases["type_squall"].casefold() != phrases["brief_gusts"].casefold()
+
+
+def test_romanian_names_unchecked_data_without_an_article() -> None:
+    for name in ("laundry", "riding", "conditions"):
+        for key, text in CATALOGUES[name]["ro"].items():
+            if key.startswith("check_") and " " not in text:
+                assert not re.search(r"(ile|ele|ul|tatea)$", text), (name, key, text)
+
+
+@pytest.mark.parametrize(
+    ("language", "summary"),
+    [
+        ("en", "Start by tomorrow 08:00"),
+        ("es", "Salida límite: mañana a las 08:00"),
+        ("it", "Partenza al più tardi: domani alle 08:00"),
+        ("pl", "Wyjazd najpóźniej: jutro o 08:00"),
+        ("pt", "Saída o mais tardar: amanhã às 08:00"),
+        ("ro", "Plecare cel târziu: mâine la 08:00"),
+    ],
+)
+def test_a_last_start_on_another_day(language: str, summary: str) -> None:
+    # No sun times, so that the night does not end the good weather, and rain at last.
+    ride = riding_plan(LATE, members={"daylight": []}, h20=RAIN)
+    said = summarize_motorcycle(ride, now=LATE, phrases=riding.PHRASES[language])
+    assert f" · {summary} · " in f"{said} · ", said
+
+
+@pytest.mark.parametrize("language", ["en", *OTHERS])
+def test_a_number_stays_with_its_unit(language: str) -> None:
+    """A line of a form does not end between the two."""
+    for key, text in texts(language).items():
+        assert not re.search(r"\d (°|%|km\b)", text), (key, text)

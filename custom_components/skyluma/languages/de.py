@@ -286,7 +286,7 @@ LAUNDRY: Catalogue = {
     "brief_good": "Gut",
     "brief_hours": "{verdict} für {hours} Stunden",
     "brief_unchecked": "{verdict}, {check} ungeprüft",
-    "brief_unchecked_several": "{verdict}, {count} Werte ungeprüft",
+    "brief_unchecked_several": "{verdict}, {count} Angaben ungeprüft",
     "brief_check_condition": "Wetterlage",
     "brief_check_gusts": "Böen",
     "brief_check_dew_point": "Taupunkt",
@@ -437,6 +437,7 @@ MOTORCYCLE: Catalogue = {
     "day_gusts": "Böen bis {gusts}",
     "day_wind_only": "Wind bis {wind}, Böen unbekannt",
     "now_until": "jetzt bis {time} Uhr (Abfahrt bis spätestens {last} Uhr)",
+    "day_time": "{day} {time}",
     "brief_start_by": "Abfahrt bis spätestens {time}",
 }
 

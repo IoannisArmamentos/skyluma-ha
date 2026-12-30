@@ -383,6 +383,7 @@ MOTORCYCLE: Catalogue = {
     "brief_gusts_up_to": "Vindkast {gusts}",
     "brief_valued": "{reason} · {value} · {detail}",
     "brief_valued_long": "{reason} · {detail} · {value}",
+    "day_time": "{day} {time}",
     "brief_start_by": "Start senest {time}",
     "brief_improves_from": "Bedring fra {time}",
     "brief_improves_at": "Bedring kl. {time}",

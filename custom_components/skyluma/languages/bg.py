@@ -440,6 +440,7 @@ MOTORCYCLE: Catalogue = {
     "day_gusts": "Пориви до {gusts}",
     "day_wind_only": "Вятър до {wind}, неизвестни пориви",
     "now_until": "отсега до {time} (тръгнете най-късно в {last})",
+    "day_time": "{day} в {time}",
     "brief_start_by": "Последно тръгване: {time}",
 }
 

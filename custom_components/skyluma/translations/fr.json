@@ -20,7 +20,7 @@
           "location": "Lieu"
         },
         "data_description": {
-          "location": "Choisissez l’endroit sur la carte ou saisissez ses coordonnées. Elles sont arrondies à deux décimales (environ 1 km) avant d’être envoyées."
+          "location": "Choisissez l’endroit sur la carte ou saisissez ses coordonnées. Elles sont arrondies à deux décimales (environ 1 km) avant d’être envoyées."
         }
       },
       "skyluma": {
@@ -31,7 +31,7 @@
           "url": "Serveur SkyLuma"
         },
         "data_description": {
-          "location": "Choisissez l’endroit sur la carte ou saisissez ses coordonnées. Elles sont arrondies à deux décimales (environ 1 km) avant d’être envoyées.",
+          "location": "Choisissez l’endroit sur la carte ou saisissez ses coordonnées. Elles sont arrondies à deux décimales (environ 1 km) avant d’être envoyées.",
           "url": "Conservez la valeur par défaut, sauf si vous exploitez votre propre serveur SkyLuma."
         }
       },
@@ -45,7 +45,7 @@
         },
         "data_description": {
           "indoor_pm25": "Permet de recommander d’aérer quand les PM2.5 intérieures (particules fines) sont élevées et que l’air extérieur est propre. Fonctionne sans les autres capteurs. Les moniteurs de qualité de l’air et les purificateurs d’air en ont souvent un.",
-          "indoor_temperature": "Compare la pièce avec l’air extérieur pour juger plus précisément quand il fait trop chaud dehors pour aérer. Ne donne aucune recommandation à lui seul.",
+          "indoor_temperature": "Compare la pièce avec l’air extérieur pour juger plus précisément quand il fait trop chaud dehors pour aérer. À elle seule, cette mesure ne donne aucune recommandation.",
           "indoor_humidity": "Avec la température intérieure, SkyLuma peut aussi recommander d’aérer quand l’humidité intérieure est élevée, même sans capteur de PM2.5. Si vous sélectionnez les deux, l’étape suivante vous demande si vous le souhaitez."
         }
       },
@@ -80,7 +80,7 @@
           "location": "Lieu"
         },
         "data_description": {
-          "location": "Choisissez l’endroit sur la carte ou saisissez ses coordonnées. Elles sont arrondies à deux décimales (environ 1 km) avant d’être envoyées."
+          "location": "Choisissez l’endroit sur la carte ou saisissez ses coordonnées. Elles sont arrondies à deux décimales (environ 1 km) avant d’être envoyées."
         }
       },
       "reconfigure_skyluma": {
@@ -91,7 +91,7 @@
           "url": "Serveur SkyLuma"
         },
         "data_description": {
-          "location": "Choisissez l’endroit sur la carte ou saisissez ses coordonnées. Elles sont arrondies à deux décimales (environ 1 km) avant d’être envoyées.",
+          "location": "Choisissez l’endroit sur la carte ou saisissez ses coordonnées. Elles sont arrondies à deux décimales (environ 1 km) avant d’être envoyées.",
           "url": "Conservez la valeur par défaut, sauf si vous exploitez votre propre serveur SkyLuma."
         }
       }
@@ -132,7 +132,7 @@
         },
         "data_description": {
           "indoor_pm25": "Un relevé reste valable deux heures après sa dernière transmission, y compris pour la température et l’humidité. Tant que ce capteur est indisponible, il n’y a pas de recommandation.",
-          "indoor_temperature": "Comparée à la chaleur extérieure. À partir de 35 °C (95 °F) dehors, seul un relevé des 15 dernières minutes peut permettre d’aérer. Avec l’humidité, elle indique aussi combien d’humidité contient l’air intérieur.",
+          "indoor_temperature": "Comparée à la chaleur extérieure. À partir de 35 °C (95 °F) dehors, seul un relevé des 15 dernières minutes peut permettre d’aérer. Avec l’humidité, elle indique aussi combien d’humidité contient l’air intérieur.",
           "indoor_humidity": "À titre indicatif seulement, sauf si vous définissez « Seuil d’humidité intérieure » dans les seuils ci-dessous. La température intérieure est alors aussi nécessaire.",
           "indoor_pressure": "Pas encore utilisée. Son relevé n’apparaît que dans les diagnostics téléchargés."
         },

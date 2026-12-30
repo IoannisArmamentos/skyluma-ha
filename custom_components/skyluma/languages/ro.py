@@ -31,7 +31,7 @@ DECISION: Catalogue = {
     "too_hot_for_humidity": (
         "Evită aerisirea din cauza căldurii de afară: {heat}. {humidity}."
     ),
-    "hotter_than_room": "{outside}, mai mult decât în cameră ({room} {unit})",
+    "hotter_than_room": "{outside}, mai ridicată decât în cameră ({room} {unit})",
     "hotter_than_last": (
         "{outside}, iar la ultima raportare în cameră erau {room} {unit}"
     ),
@@ -419,6 +419,7 @@ MOTORCYCLE: Catalogue = {
     "brief_valued": "{reason} · {value} · {detail}",
     "brief_valued_long": "{reason} · {detail} · {value}",
     # A day can stand before the time.
+    "day_time": "{day} la {time}",
     "brief_start_by": "Plecare cel târziu: {time}",
     "brief_improves_from": "Se ameliorează de la {time}",
     "brief_improves_at": "Se ameliorează la {time}",
@@ -492,7 +493,7 @@ VENTILATION: Catalogue = {
     "minimum_raised": "{minimum}, mărit de la {configured} pe baza evaluărilor tale",
     "heat": "{value} afară, foarte cald",
     "name_pm25": "PM2.5 din exterior",
-    "check_precipitation": "precipitațiile",
+    "check_precipitation": "precipitații",
     "brief_good_air": "Aer bun afară",
     "brief_good": "Aer bun afară",
     "brief_dry": "Aer bun afară",

@@ -166,7 +166,7 @@ actions:
                 es:
                   title: Ventila ahora
                   caution: Ventila con precaución
-                  outdoors: "En el exterior ahora:"
+                  outdoors: "Condiciones exteriores ahora:"
                   advice: Se recomienda ventilar ahora.
                   too_cold: Demasiado frío
                 fr:
@@ -184,7 +184,7 @@ actions:
                 pt:
                   title: Ventile agora
                   caution: Ventile com precaução
-                  outdoors: "No exterior agora:"
+                  outdoors: "Condições no exterior agora:"
                   advice: Recomenda-se ventilar agora.
                   too_cold: Demasiado frio
                 nl:
@@ -208,31 +208,31 @@ actions:
                 nb:
                   title: Luft ut nå
                   caution: Luft ut med forsiktighet
-                  outdoors: "Ute nå:"
+                  outdoors: "Forhold ute nå:"
                   advice: Lufting anbefales nå.
                   too_cold: For kaldt
                 fi:
                   title: Tuuleta nyt
                   caution: Tuuleta harkiten
-                  outdoors: "Ulkona nyt:"
+                  outdoors: "Olosuhteet ulkona nyt:"
                   advice: Tuuletusta suositellaan nyt.
                   too_cold: Liian kylmää
                 pl:
                   title: Przewietrz teraz
                   caution: Wietrz ostrożnie
-                  outdoors: "Na zewnątrz teraz:"
+                  outdoors: "Warunki na zewnątrz teraz:"
                   advice: Wietrzenie jest teraz zalecane.
                   too_cold: Za zimno
                 ro:
                   title: Aerisește acum
                   caution: Aerisește cu prudență
-                  outdoors: "Afară, acum:"
+                  outdoors: "Condiții exterioare acum:"
                   advice: Aerisirea este recomandată acum.
                   too_cold: Prea frig
                 bg:
                   title: Проветрете сега
                   caution: Проветрявайте внимателно
-                  outdoors: "Навън сега:"
+                  outdoors: "Условия навън сега:"
                   advice: Сега се препоръчва проветряване.
                   too_cold: Твърде студено
                 tr:

@@ -20,7 +20,7 @@
           "location": "Location"
         },
         "data_description": {
-          "location": "Pick the place on the map or enter its coordinates. They are rounded to two decimals (about 1 km) before they are sent."
+          "location": "Pick the place on the map or enter its coordinates. They are rounded to two decimals (about 1 km) before they are sent."
         }
       },
       "skyluma": {
@@ -31,7 +31,7 @@
           "url": "SkyLuma server"
         },
         "data_description": {
-          "location": "Pick the place on the map or enter its coordinates. They are rounded to two decimals (about 1 km) before they are sent.",
+          "location": "Pick the place on the map or enter its coordinates. They are rounded to two decimals (about 1 km) before they are sent.",
           "url": "Keep the default unless you run your own SkyLuma server."
         }
       },
@@ -80,7 +80,7 @@
           "location": "Location"
         },
         "data_description": {
-          "location": "Pick the place on the map or enter its coordinates. They are rounded to two decimals (about 1 km) before they are sent."
+          "location": "Pick the place on the map or enter its coordinates. They are rounded to two decimals (about 1 km) before they are sent."
         }
       },
       "reconfigure_skyluma": {
@@ -91,7 +91,7 @@
           "url": "SkyLuma server"
         },
         "data_description": {
-          "location": "Pick the place on the map or enter its coordinates. They are rounded to two decimals (about 1 km) before they are sent.",
+          "location": "Pick the place on the map or enter its coordinates. They are rounded to two decimals (about 1 km) before they are sent.",
           "url": "Keep the default unless you run your own SkyLuma server."
         }
       }
@@ -132,7 +132,7 @@
         },
         "data_description": {
           "indoor_pm25": "A reading counts for two hours after its last report, for temperature and humidity too. While this sensor is unavailable there is no recommendation.",
-          "indoor_temperature": "Compared with the heat outside. From 35 °C (95 °F) outside on, only a reading from the last 15 minutes can allow ventilating. With humidity it also gives how much moisture the indoor air holds.",
+          "indoor_temperature": "Compared with the heat outside. From 35 °C (95 °F) outside on, only a reading from the last 15 minutes can allow ventilating. With humidity it also gives how much moisture the indoor air holds.",
           "indoor_humidity": "Context only, unless you set \"Indoor humidity limit\" under the limits below. That also needs the indoor temperature.",
           "indoor_pressure": "Not used yet. Its reading appears only in the diagnostics download."
         },

@@ -302,7 +302,7 @@ LAUNDRY: Catalogue = {
     "brief_too_early": "Ainda é cedo",
     "brief_too_late": "Hoje já é tarde",
     "brief_none": "Nenhum período adequado na previsão",
-    "brief_none_uncertain": "Nada encontrado · Previsão incompleta",
+    "brief_none_uncertain": "Nenhum período encontrado · Previsão parcial",
     "brief_this_hour": "{reason} a esta hora",
     "brief_at": "{reason} às {time}",
     "brief_start_by": "Estenda o mais tardar às {time}",
@@ -368,7 +368,7 @@ MOTORCYCLE: Catalogue = {
     "wind_and_gusts": "Vento previsto até {wind}, com rajadas até {gusts}.",
     "wind_only": "Vento previsto até {wind}.",
     "gusts_unknown": "As rajadas são desconhecidas e podem ser mais fortes.",
-    "now_until": "de agora até às {time} (saia até às {last})",
+    "now_until": "de agora até às {time} (saia o mais tardar às {last})",
     "none": (
         "Na previsão, que vai até {day} às {time}, não há nenhum período adequado de "
         "pelo menos uma hora entre as {start} e as {end}."
@@ -409,7 +409,8 @@ MOTORCYCLE: Catalogue = {
     "brief_gusts_up_to": "Rajadas {gusts}",
     "brief_valued": "{reason} · {value} · {detail}",
     "brief_valued_long": "{reason} · {detail} · {value}",
-    "brief_start_by": "Saia até {time}",
+    "day_time": "{day} às {time}",
+    "brief_start_by": "Saída o mais tardar: {time}",
     "brief_improves_from": "Melhora a partir das {time}",
     "brief_improves_at": "Melhora às {time}",
     "brief_improves_day": "Melhora {day} às {time}",

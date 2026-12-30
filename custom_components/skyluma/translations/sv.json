@@ -20,7 +20,7 @@
           "location": "Plats"
         },
         "data_description": {
-          "location": "Välj platsen på kartan eller ange dess koordinater. De avrundas till två decimaler (cirka 1 km) innan de skickas."
+          "location": "Välj platsen på kartan eller ange dess koordinater. De avrundas till två decimaler (cirka 1 km) innan de skickas."
         }
       },
       "skyluma": {
@@ -31,7 +31,7 @@
           "url": "SkyLuma-server"
         },
         "data_description": {
-          "location": "Välj platsen på kartan eller ange dess koordinater. De avrundas till två decimaler (cirka 1 km) innan de skickas.",
+          "location": "Välj platsen på kartan eller ange dess koordinater. De avrundas till två decimaler (cirka 1 km) innan de skickas.",
           "url": "Behåll standardvärdet om du inte har en egen SkyLuma-server."
         }
       },
@@ -80,7 +80,7 @@
           "location": "Plats"
         },
         "data_description": {
-          "location": "Välj platsen på kartan eller ange dess koordinater. De avrundas till två decimaler (cirka 1 km) innan de skickas."
+          "location": "Välj platsen på kartan eller ange dess koordinater. De avrundas till två decimaler (cirka 1 km) innan de skickas."
         }
       },
       "reconfigure_skyluma": {
@@ -91,7 +91,7 @@
           "url": "SkyLuma-server"
         },
         "data_description": {
-          "location": "Välj platsen på kartan eller ange dess koordinater. De avrundas till två decimaler (cirka 1 km) innan de skickas.",
+          "location": "Välj platsen på kartan eller ange dess koordinater. De avrundas till två decimaler (cirka 1 km) innan de skickas.",
           "url": "Behåll standardvärdet om du inte har en egen SkyLuma-server."
         }
       }

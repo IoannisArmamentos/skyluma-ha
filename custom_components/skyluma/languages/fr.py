@@ -31,7 +31,7 @@ DECISION: Catalogue = {
     "too_hot_for_humidity": (
         "Évitez d’aérer en raison de la chaleur dehors : {heat}. {humidity}."
     ),
-    "hotter_than_room": "{outside}, plus que dans la pièce ({room} {unit})",
+    "hotter_than_room": "{outside}, plus élevée que dans la pièce ({room} {unit})",
     "hotter_than_last": (
         "{outside}, et la pièce était à {room} {unit} lors du dernier relevé"
     ),
@@ -226,7 +226,7 @@ LAUNDRY: Catalogue = {
     "next_reason": " ; ",
     "and": " et ",
     "now_until": "de maintenant à {time} (à étendre au plus tard à {last})",
-    "now_until_day": "de maintenant à {day} {time}",
+    "now_until_day": "de maintenant jusqu’à {day} à {time}",
     "range": "{day} de {start} à {end}",
     "today": "aujourd’hui",
     "tomorrow": "demain",
@@ -341,7 +341,7 @@ LAUNDRY: Catalogue = {
     "category_very-unhealthy": "très mauvaise pour la santé",
     "category_hazardous": "dangereuse",
     "check_air_quality": "la qualité de l’air",
-    "brief_check_air_quality": "AQI inconnu",
+    "brief_check_air_quality": "qualité de l’air inconnue",
     "brief_air_quality": "Mauvaise qualité de l’air",
 }
 
@@ -427,6 +427,7 @@ MOTORCYCLE: Catalogue = {
     "day_gusts": "Rafales jusqu’à {gusts}",
     "day_wind_only": "Vent jusqu’à {wind}, rafales inconnues",
     "now_until": "de maintenant à {time} (départ au plus tard à {last})",
+    "day_time": "{day} à {time}",
     "brief_start_by": "Départ au plus tard : {time}",
 }
 

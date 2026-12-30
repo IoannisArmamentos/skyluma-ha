@@ -32,7 +32,7 @@ DECISION: Catalogue = {
     "too_hot_for_humidity": (
         "Unikaj wietrzenia z powodu upału na zewnątrz: {heat}. {humidity}."
     ),
-    "hotter_than_room": "{outside}, więcej niż w pomieszczeniu ({room} {unit})",
+    "hotter_than_room": "{outside}, wyższa niż w pomieszczeniu ({room} {unit})",
     "hotter_than_last": (
         "{outside}, a przy ostatnim odczycie w pomieszczeniu było {room} {unit}"
     ),
@@ -444,6 +444,7 @@ MOTORCYCLE: Catalogue = {
     "day_gusts": "Porywy do {gusts}",
     "day_wind_only": "Wiatr do {wind}, porywy nieznane",
     "now_until": "od teraz do {time} (wyjazd najpóźniej o {last})",
+    "day_time": "{day} o {time}",
     "brief_start_by": "Wyjazd najpóźniej: {time}",
 }
 
