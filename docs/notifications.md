@@ -93,8 +93,16 @@ is handled late can count for a newer recommendation.
 ### In your language
 
 The notifications of all three blueprints are in the language of Home Assistant itself,
-if it is [one of SkyLuma's](card.md#language), otherwise in English. This needs a version of SkyLuma newer than 0.5.0, and a blueprint
-that you imported before has to be imported again; your automations stay as they are.
+if it is [one of SkyLuma's](card.md#language), otherwise in English. This needs SkyLuma 0.6.0 or newer.
+
+A blueprint that you imported before goes on working, but sends its own words, such as
+the title and the button, in English. Import it again to have them translated: in
+**Settings → Automations & scenes → Blueprints**, open its menu and choose **Re-import
+blueprint**, for each of the three you use. Your automations stay as they are.
+
+After you change the language of Home Assistant itself, restart it. Until then a state in
+a notification, such as *Unfavourable*, can appear untranslated.
+
 The form of a blueprint is always in English, because Home Assistant cannot translate it.
 
 ## Good times outdoors, once a day
