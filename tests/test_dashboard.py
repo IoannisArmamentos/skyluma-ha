@@ -2,6 +2,7 @@
 
 from collections import Counter
 import io
+import json
 from pathlib import Path
 import re
 from typing import Any
@@ -284,3 +285,13 @@ def test_the_feedback_follows_the_ventilation_it_is_about() -> None:
         "Data source",
     ]
     assert len(details["sections"]) == len(headings)
+
+
+def test_the_advice_to_ventilate_is_called_as_everywhere_else() -> None:
+    path = Path(__file__).parents[1] / "custom_components/skyluma/translations/en.json"
+    names = json.loads(path.read_text())["entity"]["sensor"]
+    label = names["ventilation_recommendation"]["state"][Verdict.VENTILATE]
+    main, _ = views()
+    assert [
+        tile["name"] for tile in tiles(main, RECOMMENDATION) if tile["color"] == GREEN
+    ] == [label]

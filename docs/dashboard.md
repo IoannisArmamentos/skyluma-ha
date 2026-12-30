@@ -37,7 +37,7 @@ tap rates it. A recommendation that has ended can still be rated for an hour.
 The tile then reads **Last time was too cold**, because a rating is about that
 earlier recommendation and not about the present advice.
 
-**Ventilate with caution**, in amber, stands in place of **Ventilate now** while the
+**Ventilate with caution**, in amber, stands in place of **Ventilate briefly** while the
 [outdoor conditions](ventilation-conditions.md) are less favourable or unfavourable, for
 example in a thunderstorm. The tile **Outdoors now** below it says why.
 
@@ -91,7 +91,7 @@ the main view into it and add the details view.
 An update of the integration does not change your views. Until you change them they go
 on saying **Ventilate now** in green also in a thunderstorm. Replace the YAML of both views
 with that below, or, if you changed yours, copy from the main view the tile
-**Ventilate now** with its new second condition, the tile **Ventilate with caution** and
+**Ventilate briefly**, as **Ventilate now** is called today, with its second condition, the tile **Ventilate with caution** and
 the two tiles **Outdoors now**, and from the details the card that begins with
 `{% set c = 'sensor.skyluma_home_ventilation_conditions' %}`. This needs SkyLuma 0.5.0 or
 newer, which has the **Ventilation conditions** sensor.
@@ -145,7 +145,7 @@ sections:
         icon: mdi:home-outline
       - type: tile
         entity: sensor.skyluma_home_ventilation_recommendation
-        name: Ventilate now
+        name: Ventilate briefly
         icon: mdi:window-open-variant
         color: '#2e9e4f'
         state_content: summary
