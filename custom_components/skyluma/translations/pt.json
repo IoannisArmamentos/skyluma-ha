@@ -54,7 +54,7 @@
         "description": "O SkyLuma pode recomendar a ventilação quando a humidade interior é elevada e o ar exterior contém claramente menos humidade. Está desativado até que o ative.\n\nSe o deixar desativado, as recomendações de ventilação precisam de um sensor interior de PM2.5. Nesse caso, a temperatura serve apenas para avaliar o calor no exterior e a humidade só acrescenta detalhes.\n\nPode alterar isto mais tarde com **Configurar** na página da integração.",
         "data": {
           "humidity_advice": "Recomendar a ventilação quando a humidade interior é elevada",
-          "indoor_humidity_threshold": "Humidade interior a partir da qual convém ventilar"
+          "indoor_humidity_threshold": "Limite de humidade interior"
         },
         "data_description": {
           "humidity_advice": "O SkyLuma continua a desaconselhar a ventilação quando o nível de PM2.5 exterior é elevado ou quando está demasiado frio ou demasiado calor lá fora.",
@@ -133,7 +133,7 @@
         "data_description": {
           "indoor_pm25": "Uma leitura é válida durante duas horas desde a última vez que o sensor a comunicou, incluindo as de temperatura e humidade. Enquanto este sensor estiver indisponível, não há recomendação.",
           "indoor_temperature": "É comparada com o calor no exterior. A partir de 35 °C (95 °F) no exterior, só uma leitura dos últimos 15 minutos pode permitir ventilar. Em conjunto com a humidade, também indica quanta humidade o ar interior contém.",
-          "indoor_humidity": "Apenas contexto, a não ser que defina «Humidade interior a partir da qual convém ventilar» nos limites abaixo. Para isso também é necessária a temperatura interior.",
+          "indoor_humidity": "Apenas contexto, a não ser que defina «Limite de humidade interior» nos limites abaixo. Para isso também é necessária a temperatura interior.",
           "indoor_pressure": "Ainda não é usada. A sua leitura aparece apenas nos dados de diagnóstico descarregados."
         },
         "sections": {
@@ -151,11 +151,11 @@
             "name": "Limites das recomendações",
             "description": "Quando a ventilação é recomendada ou desaconselhada. Os valores predefinidos servem para a maioria das casas.",
             "data": {
-              "indoor_pm25_threshold": "PM2.5 interior a partir do qual convém ventilar",
-              "outdoor_pm25_clean_threshold": "PM2.5 exterior máximo para ventilar",
-              "outdoor_pm25_polluted_threshold": "PM2.5 exterior que desaconselha ventilar",
+              "indoor_pm25_threshold": "Limite de PM2.5 interior",
+              "outdoor_pm25_clean_threshold": "PM2.5 exterior baixo",
+              "outdoor_pm25_polluted_threshold": "PM2.5 exterior elevado",
               "min_outdoor_temperature": "Temperatura exterior mínima",
-              "indoor_humidity_threshold": "Humidade interior a partir da qual convém ventilar"
+              "indoor_humidity_threshold": "Limite de humidade interior"
             },
             "data_description": {
               "indoor_pm25_threshold": "A ventilação é considerada quando o PM2.5 interior é igual ou superior a este valor.",
@@ -173,7 +173,7 @@
       "unknown_measurement": "Este sensor não tem classe de dispositivo nem unidade, por isso não é claro o que mede.",
       "wrong_device_class": "Este sensor mede outra coisa.",
       "unsupported_unit": "A unidade deste sensor não é suportada.",
-      "clean_above_polluted": "«PM2.5 exterior máximo para ventilar» não pode ser superior a «PM2.5 exterior que desaconselha ventilar».",
+      "clean_above_polluted": "«PM2.5 exterior baixo» não pode ser superior a «PM2.5 exterior elevado».",
       "own_sensor": "Este é um dos sensores exteriores do próprio SkyLuma. Selecione um sensor que meça o ar dentro da sua casa.",
       "replacement_changed": "Os sensores mudaram enquanto este formulário estava aberto, por isso nada foi confirmado nem guardado. Verifique a secção «Sensores substituídos» e envie novamente o formulário."
     }
@@ -390,19 +390,19 @@
             }
           },
           "indoor_pm25_threshold": {
-            "name": "PM2.5 interior a partir do qual convém ventilar"
+            "name": "Limite de PM2.5 interior"
           },
           "outdoor_pm25_clean_threshold": {
-            "name": "PM2.5 exterior máximo para ventilar"
+            "name": "Limite de PM2.5 exterior baixo"
           },
           "outdoor_pm25_polluted_threshold": {
-            "name": "PM2.5 exterior que desaconselha ventilar"
+            "name": "Limite de PM2.5 exterior elevado"
           },
           "min_outdoor_temperature": {
             "name": "Temperatura exterior mínima em uso"
           },
           "indoor_humidity_threshold": {
-            "name": "Humidade interior a partir da qual convém ventilar"
+            "name": "Limite de humidade interior"
           },
           "temperature_unit": {
             "name": "Unidade de temperatura"

@@ -54,7 +54,7 @@
         "description": "SkyLuma kan adviseren te ventileren wanneer de luchtvochtigheid binnen hoog is en de buitenlucht duidelijk minder vocht bevat. Dit staat uit, tenzij je het inschakelt.\n\nAls je het uit laat staan, is voor ventilatieadvies een PM2.5-sensor binnen nodig. De temperatuur wordt dan alleen gebruikt om de hitte buiten te beoordelen en de luchtvochtigheid voegt alleen details toe.\n\nJe kunt dit later wijzigen met **Configureer** op de pagina van de integratie.",
         "data": {
           "humidity_advice": "Adviseer te ventileren bij hoge luchtvochtigheid binnen",
-          "indoor_humidity_threshold": "Luchtvochtigheid binnen waarbij ventileren nodig is"
+          "indoor_humidity_threshold": "Vochtigheidsgrens binnen"
         },
         "data_description": {
           "humidity_advice": "SkyLuma raadt ventileren nog steeds af wanneer PM2.5 buiten hoog is of wanneer het buiten te koud of te heet is.",
@@ -133,7 +133,7 @@
         "data_description": {
           "indoor_pm25": "Een meting telt tot twee uur na de laatste melding, ook bij temperatuur en luchtvochtigheid. Zolang deze sensor niet beschikbaar is, is er geen advies.",
           "indoor_temperature": "Wordt vergeleken met de hitte buiten. Vanaf 35 °C (95 °F) buiten kan alleen een meting van de laatste 15 minuten ventileren toestaan. Samen met de luchtvochtigheid geeft dit ook aan hoeveel vocht de binnenlucht bevat.",
-          "indoor_humidity": "Alleen als aanvulling, tenzij je hieronder bij de grenzen ‘Luchtvochtigheid binnen waarbij ventileren nodig is’ instelt. Daarvoor is ook de binnentemperatuur nodig.",
+          "indoor_humidity": "Alleen als aanvulling, tenzij je hieronder bij de grenzen ‘Vochtigheidsgrens binnen’ instelt. Daarvoor is ook de binnentemperatuur nodig.",
           "indoor_pressure": "Wordt nog niet gebruikt. De meting staat alleen in de gedownloade diagnostische gegevens."
         },
         "sections": {
@@ -151,11 +151,11 @@
             "name": "Grenzen voor adviezen",
             "description": "Wanneer ventileren wordt aangeraden of afgeraden. De standaardwaarden passen bij de meeste woningen.",
             "data": {
-              "indoor_pm25_threshold": "PM2.5 binnen waarbij ventileren nodig is",
-              "outdoor_pm25_clean_threshold": "Hoogste PM2.5 buiten om te ventileren",
-              "outdoor_pm25_polluted_threshold": "PM2.5 buiten waarbij ventileren wordt afgeraden",
+              "indoor_pm25_threshold": "PM2.5-grens binnen",
+              "outdoor_pm25_clean_threshold": "Laag PM2.5 buiten",
+              "outdoor_pm25_polluted_threshold": "Hoog PM2.5 buiten",
               "min_outdoor_temperature": "Minimale buitentemperatuur",
-              "indoor_humidity_threshold": "Luchtvochtigheid binnen waarbij ventileren nodig is"
+              "indoor_humidity_threshold": "Vochtigheidsgrens binnen"
             },
             "data_description": {
               "indoor_pm25_threshold": "Ventileren wordt overwogen wanneer PM2.5 binnen gelijk is aan of hoger is dan deze waarde.",
@@ -173,7 +173,7 @@
       "unknown_measurement": "Deze sensor heeft geen apparaatklasse en geen eenheid, dus het is onduidelijk wat hij meet.",
       "wrong_device_class": "Deze sensor meet iets anders.",
       "unsupported_unit": "De eenheid van deze sensor wordt niet ondersteund.",
-      "clean_above_polluted": "‘Hoogste PM2.5 buiten om te ventileren’ mag niet hoger zijn dan ‘PM2.5 buiten waarbij ventileren wordt afgeraden’.",
+      "clean_above_polluted": "‘Laag PM2.5 buiten’ mag niet hoger zijn dan ‘Hoog PM2.5 buiten’.",
       "own_sensor": "Dit is een van de eigen buitensensoren van SkyLuma. Kies een sensor die de lucht in je huis meet.",
       "replacement_changed": "De sensoren zijn gewijzigd terwijl dit formulier openstond, dus er is niets bevestigd of opgeslagen. Controleer het onderdeel ‘Vervangen sensoren’ en verzend het formulier opnieuw."
     }
@@ -390,19 +390,19 @@
             }
           },
           "indoor_pm25_threshold": {
-            "name": "PM2.5 binnen waarbij ventileren nodig is"
+            "name": "PM2.5-grens binnen"
           },
           "outdoor_pm25_clean_threshold": {
-            "name": "Hoogste PM2.5 buiten om te ventileren"
+            "name": "Grens voor laag PM2.5 buiten"
           },
           "outdoor_pm25_polluted_threshold": {
-            "name": "PM2.5 buiten waarbij ventileren wordt afgeraden"
+            "name": "Grens voor hoog PM2.5 buiten"
           },
           "min_outdoor_temperature": {
             "name": "Gebruikte minimale buitentemperatuur"
           },
           "indoor_humidity_threshold": {
-            "name": "Luchtvochtigheid binnen waarbij ventileren nodig is"
+            "name": "Vochtigheidsgrens binnen"
           },
           "temperature_unit": {
             "name": "Temperatuureenheid"

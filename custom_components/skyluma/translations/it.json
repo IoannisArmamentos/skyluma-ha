@@ -54,7 +54,7 @@
         "description": "SkyLuma può consigliare di arieggiare quando l’umidità interna è alta e l’aria esterna contiene nettamente meno umidità. Questa funzione è disattivata finché non la attivi.\n\nSe la lasci disattivata, i consigli di ventilazione richiedono un sensore di PM2.5 interno. La temperatura serve allora solo a valutare il caldo esterno e l’umidità aggiunge soltanto dettagli.\n\nPuoi cambiare questa scelta in seguito con **Configura** nella pagina dell’integrazione.",
         "data": {
           "humidity_advice": "Consiglia di arieggiare quando l’umidità interna è alta",
-          "indoor_humidity_threshold": "Soglia di umidità interna per arieggiare"
+          "indoor_humidity_threshold": "Soglia di umidità interna"
         },
         "data_description": {
           "humidity_advice": "SkyLuma sconsiglia comunque di arieggiare quando il PM2.5 esterno è alto o fuori fa troppo freddo o troppo caldo.",
@@ -133,7 +133,7 @@
         "data_description": {
           "indoor_pm25": "Una misurazione vale per due ore dall’ultima trasmissione, anche per temperatura e umidità. Finché questo sensore non è disponibile, non viene dato alcun consiglio.",
           "indoor_temperature": "Confrontata con il caldo esterno. Da 35 °C (95 °F) esterni in su, solo una misurazione degli ultimi 15 minuti può consentire di arieggiare. Insieme all’umidità indica anche quanta umidità contiene l’aria interna.",
-          "indoor_humidity": "Solo a titolo informativo, a meno che tu non imposti «Soglia di umidità interna per arieggiare» tra le soglie qui sotto. In quel caso serve anche la temperatura interna.",
+          "indoor_humidity": "Solo a titolo informativo, a meno che tu non imposti «Soglia di umidità interna» tra le soglie qui sotto. In quel caso serve anche la temperatura interna.",
           "indoor_pressure": "Non ancora usata. La sua misurazione compare solo nella diagnostica scaricata."
         },
         "sections": {
@@ -151,11 +151,11 @@
             "name": "Soglie dei consigli",
             "description": "Queste soglie determinano quando arieggiare è consigliato o sconsigliato. I valori predefiniti vanno bene per la maggior parte delle case.",
             "data": {
-              "indoor_pm25_threshold": "Soglia di PM2.5 interno per arieggiare",
-              "outdoor_pm25_clean_threshold": "PM2.5 esterno massimo per arieggiare",
-              "outdoor_pm25_polluted_threshold": "Soglia di PM2.5 esterno per non arieggiare",
+              "indoor_pm25_threshold": "Soglia di PM2.5 interno",
+              "outdoor_pm25_clean_threshold": "PM2.5 esterno basso",
+              "outdoor_pm25_polluted_threshold": "PM2.5 esterno alto",
               "min_outdoor_temperature": "Temperatura esterna minima",
-              "indoor_humidity_threshold": "Soglia di umidità interna per arieggiare"
+              "indoor_humidity_threshold": "Soglia di umidità interna"
             },
             "data_description": {
               "indoor_pm25_threshold": "La ventilazione viene presa in considerazione quando il PM2.5 interno è pari o superiore a questo valore.",
@@ -173,7 +173,7 @@
       "unknown_measurement": "Questo sensore non ha né una classe di dispositivo né un’unità, quindi non è chiaro che cosa misuri.",
       "wrong_device_class": "Questo sensore misura qualcos’altro.",
       "unsupported_unit": "L’unità di questo sensore non è supportata.",
-      "clean_above_polluted": "«PM2.5 esterno massimo per arieggiare» non può essere superiore a «Soglia di PM2.5 esterno per non arieggiare».",
+      "clean_above_polluted": "«PM2.5 esterno basso» non può essere superiore a «PM2.5 esterno alto».",
       "own_sensor": "Questo è uno dei sensori esterni di SkyLuma. Seleziona un sensore che misura l’aria all’interno della tua casa.",
       "replacement_changed": "I sensori sono cambiati mentre questo modulo era aperto, quindi nulla è stato confermato o salvato. Controlla la sezione «Sensori sostituiti» e invia di nuovo."
     }
@@ -390,19 +390,19 @@
             }
           },
           "indoor_pm25_threshold": {
-            "name": "Soglia di PM2.5 interno per arieggiare"
+            "name": "Soglia di PM2.5 interno"
           },
           "outdoor_pm25_clean_threshold": {
-            "name": "PM2.5 esterno massimo per arieggiare"
+            "name": "Soglia di PM2.5 esterno basso"
           },
           "outdoor_pm25_polluted_threshold": {
-            "name": "Soglia di PM2.5 esterno per non arieggiare"
+            "name": "Soglia di PM2.5 esterno alto"
           },
           "min_outdoor_temperature": {
             "name": "Temperatura esterna minima in uso"
           },
           "indoor_humidity_threshold": {
-            "name": "Soglia di umidità interna per arieggiare"
+            "name": "Soglia di umidità interna"
           },
           "temperature_unit": {
             "name": "Unità di temperatura"

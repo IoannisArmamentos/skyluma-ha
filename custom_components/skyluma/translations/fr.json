@@ -54,7 +54,7 @@
         "description": "SkyLuma peut recommander d’aérer quand l’humidité intérieure est élevée et que l’air extérieur contient nettement moins d’humidité. Cette fonction est désactivée tant que vous ne l’activez pas.\n\nSi vous la laissez désactivée, les recommandations d’aération nécessitent un capteur de PM2.5 intérieures. La température sert alors uniquement à évaluer la chaleur extérieure, et l’humidité ne fait qu’ajouter des détails.\n\nVous pourrez changer cela plus tard avec **Configurer** sur la page de l’intégration.",
         "data": {
           "humidity_advice": "Recommander d’aérer quand l’humidité intérieure est élevée",
-          "indoor_humidity_threshold": "Humidité intérieure à partir de laquelle aérer"
+          "indoor_humidity_threshold": "Seuil d’humidité intérieure"
         },
         "data_description": {
           "humidity_advice": "SkyLuma continue de déconseiller d’aérer quand les PM2.5 extérieures sont élevées ou qu’il fait trop froid ou trop chaud dehors.",
@@ -133,7 +133,7 @@
         "data_description": {
           "indoor_pm25": "Un relevé reste valable deux heures après sa dernière transmission, y compris pour la température et l’humidité. Tant que ce capteur est indisponible, il n’y a pas de recommandation.",
           "indoor_temperature": "Comparée à la chaleur extérieure. À partir de 35 °C (95 °F) dehors, seul un relevé des 15 dernières minutes peut permettre d’aérer. Avec l’humidité, elle indique aussi combien d’humidité contient l’air intérieur.",
-          "indoor_humidity": "À titre indicatif seulement, sauf si vous définissez « Humidité intérieure à partir de laquelle aérer » dans les seuils ci-dessous. La température intérieure est alors aussi nécessaire.",
+          "indoor_humidity": "À titre indicatif seulement, sauf si vous définissez « Seuil d’humidité intérieure » dans les seuils ci-dessous. La température intérieure est alors aussi nécessaire.",
           "indoor_pressure": "Pas encore utilisée. Son relevé n’apparaît que dans les diagnostics téléchargés."
         },
         "sections": {
@@ -151,11 +151,11 @@
             "name": "Seuils des recommandations",
             "description": "Ces seuils déterminent quand l’aération est recommandée ou déconseillée. Les valeurs par défaut conviennent à la plupart des logements.",
             "data": {
-              "indoor_pm25_threshold": "PM2.5 intérieures à partir desquelles aérer",
-              "outdoor_pm25_clean_threshold": "PM2.5 extérieures maximales pour aérer",
-              "outdoor_pm25_polluted_threshold": "PM2.5 extérieures à partir desquelles ne pas aérer",
-              "min_outdoor_temperature": "Température extérieure minimale",
-              "indoor_humidity_threshold": "Humidité intérieure à partir de laquelle aérer"
+              "indoor_pm25_threshold": "Seuil PM2.5 intérieur",
+              "outdoor_pm25_clean_threshold": "PM2.5 faibles dehors",
+              "outdoor_pm25_polluted_threshold": "PM2.5 élevées dehors",
+              "min_outdoor_temperature": "Température extérieure min.",
+              "indoor_humidity_threshold": "Seuil d’humidité intérieure"
             },
             "data_description": {
               "indoor_pm25_threshold": "L’aération est envisagée quand les PM2.5 intérieures atteignent ou dépassent cette valeur.",
@@ -173,7 +173,7 @@
       "unknown_measurement": "Ce capteur n’a ni classe d’appareil ni unité ; on ne sait donc pas ce qu’il mesure.",
       "wrong_device_class": "Ce capteur mesure autre chose.",
       "unsupported_unit": "L’unité de ce capteur n’est pas prise en charge.",
-      "clean_above_polluted": "« PM2.5 extérieures maximales pour aérer » ne peut pas être supérieur à « PM2.5 extérieures à partir desquelles ne pas aérer ».",
+      "clean_above_polluted": "« PM2.5 faibles dehors » ne peut pas être supérieur à « PM2.5 élevées dehors ».",
       "own_sensor": "C’est l’un des capteurs extérieurs de SkyLuma. Sélectionnez un capteur qui mesure l’air de votre logement.",
       "replacement_changed": "Les capteurs ont changé pendant que ce formulaire était ouvert ; rien n’a donc été confirmé ni enregistré. Vérifiez la section « Capteurs remplacés » et validez de nouveau."
     }
@@ -390,19 +390,19 @@
             }
           },
           "indoor_pm25_threshold": {
-            "name": "PM2.5 intérieures à partir desquelles aérer"
+            "name": "Seuil PM2.5 intérieur"
           },
           "outdoor_pm25_clean_threshold": {
-            "name": "PM2.5 extérieures maximales pour aérer"
+            "name": "Seuil de PM2.5 faibles dehors"
           },
           "outdoor_pm25_polluted_threshold": {
-            "name": "PM2.5 extérieures à partir desquelles ne pas aérer"
+            "name": "Seuil de PM2.5 élevées dehors"
           },
           "min_outdoor_temperature": {
             "name": "Température extérieure minimale appliquée"
           },
           "indoor_humidity_threshold": {
-            "name": "Humidité intérieure à partir de laquelle aérer"
+            "name": "Seuil d’humidité intérieure"
           },
           "temperature_unit": {
             "name": "Unité de température"

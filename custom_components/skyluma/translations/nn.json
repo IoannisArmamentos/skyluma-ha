@@ -54,7 +54,7 @@
         "description": "SkyLuma kan anbefale lufting når luftfuktigheten inne er høy og uteluften inneholder klart mindre fukt. Dette er av med mindre du slår det på.\n\nHvis du lar det være av, trenger lufteanbefalingene en sensor for PM2.5 inne. Temperaturen brukes da bare til å vurdere varmen ute, og luftfuktigheten gir bare flere detaljer.\n\nDu kan endre dette senere med **Konfigurer** på integrasjonssiden.",
         "data": {
           "humidity_advice": "Anbefal lufting når luftfuktigheten inne er høy",
-          "indoor_humidity_threshold": "Luftfuktighet inne som tilsier lufting"
+          "indoor_humidity_threshold": "Luftfuktighetsgrense inne"
         },
         "data_description": {
           "humidity_advice": "SkyLuma fraråder fortsatt lufting når PM2.5 ute er høy, eller når det er for kaldt eller for varmt ute.",
@@ -133,7 +133,7 @@
         "data_description": {
           "indoor_pm25": "En måling gjelder i to timer etter at den sist ble rapportert, også for temperatur og luftfuktighet. Mens denne sensoren er utilgjengelig, gis det ingen anbefaling.",
           "indoor_temperature": "Sammenlignes med varmen ute. Fra 35 °C (95 °F) ute er det bare en måling fra de siste 15 minuttene som kan åpne for lufting. Sammen med luftfuktigheten viser den også hvor mye fukt inneluften inneholder.",
-          "indoor_humidity": "Bare til informasjon, med mindre du angir «Luftfuktighet inne som tilsier lufting» under grensene nedenfor. Det krever også innetemperaturen.",
+          "indoor_humidity": "Bare til informasjon, med mindre du angir «Luftfuktighetsgrense inne» under grensene nedenfor. Det krever også innetemperaturen.",
           "indoor_pressure": "Brukes ikke ennå. Målingen vises bare i den nedlastede diagnostikken."
         },
         "sections": {
@@ -151,11 +151,11 @@
             "name": "Grenser for anbefalinger",
             "description": "Når lufting anbefales eller frarådes. Standardverdiene passer for de fleste hjem.",
             "data": {
-              "indoor_pm25_threshold": "PM2.5 inne som tilsier lufting",
-              "outdoor_pm25_clean_threshold": "Høyeste PM2.5 ute for lufting",
-              "outdoor_pm25_polluted_threshold": "PM2.5 ute som taler mot lufting",
+              "indoor_pm25_threshold": "PM2.5-grense inne",
+              "outdoor_pm25_clean_threshold": "Lav PM2.5 ute",
+              "outdoor_pm25_polluted_threshold": "Høy PM2.5 ute",
               "min_outdoor_temperature": "Minimum utetemperatur",
-              "indoor_humidity_threshold": "Luftfuktighet inne som tilsier lufting"
+              "indoor_humidity_threshold": "Luftfuktighetsgrense inne"
             },
             "data_description": {
               "indoor_pm25_threshold": "Lufting vurderes når PM2.5 inne er på eller over denne verdien.",
@@ -173,7 +173,7 @@
       "unknown_measurement": "Denne sensoren har verken enhetsklasse eller måleenhet, så det er uklart hva den måler.",
       "wrong_device_class": "Denne sensoren måler noe annet.",
       "unsupported_unit": "Måleenheten til denne sensoren støttes ikke.",
-      "clean_above_polluted": "«Høyeste PM2.5 ute for lufting» kan ikke være høyere enn «PM2.5 ute som taler mot lufting».",
+      "clean_above_polluted": "«Lav PM2.5 ute» kan ikke være høyere enn «Høy PM2.5 ute».",
       "own_sensor": "Dette er en av SkyLumas egne sensorer for uteluften. Velg en sensor som måler luften hjemme hos deg.",
       "replacement_changed": "Sensorene ble endret mens dette skjemaet var åpent, så ingenting ble bekreftet eller lagret. Kontroller delen «Erstattede sensorer» og send inn på nytt."
     }
@@ -390,19 +390,19 @@
             }
           },
           "indoor_pm25_threshold": {
-            "name": "PM2.5 inne som tilsier lufting"
+            "name": "PM2.5-grense inne"
           },
           "outdoor_pm25_clean_threshold": {
-            "name": "Høyeste PM2.5 ute for lufting"
+            "name": "Grense for lav PM2.5 ute"
           },
           "outdoor_pm25_polluted_threshold": {
-            "name": "PM2.5 ute som taler mot lufting"
+            "name": "Grense for høy PM2.5 ute"
           },
           "min_outdoor_temperature": {
             "name": "Minimum utetemperatur i bruk"
           },
           "indoor_humidity_threshold": {
-            "name": "Luftfuktighet inne som tilsier lufting"
+            "name": "Luftfuktighetsgrense inne"
           },
           "temperature_unit": {
             "name": "Temperaturenhet"

@@ -54,7 +54,7 @@
         "description": "SkyLuma poate recomanda aerisirea când umiditatea interioară este ridicată și aerul de afară conține clar mai puțină umiditate. Funcția este dezactivată până când o activezi.\n\nDacă o lași dezactivată, recomandările de aerisire au nevoie de un senzor PM2.5 de interior. Temperatura este folosită atunci numai pentru a aprecia căldura de afară, iar umiditatea adaugă doar detalii.\n\nPoți schimba acest lucru mai târziu din **Configurare**, pe pagina integrării.",
         "data": {
           "humidity_advice": "Recomandă aerisirea când umiditatea interioară este ridicată",
-          "indoor_humidity_threshold": "Umiditate interioară de la care se recomandă aerisirea"
+          "indoor_humidity_threshold": "Limită umiditate interioară"
         },
         "data_description": {
           "humidity_advice": "SkyLuma recomandă în continuare să nu aerisești când nivelul de PM2.5 din exterior este ridicat sau când afară este prea frig ori prea cald.",
@@ -133,7 +133,7 @@
         "data_description": {
           "indoor_pm25": "O valoare este luată în considerare timp de două ore de la ultima raportare, inclusiv pentru temperatură și umiditate. Cât timp acest senzor este indisponibil, nu există nicio recomandare.",
           "indoor_temperature": "Se compară cu căldura de afară. De la 35 °C (95 °F) afară, numai o valoare din ultimele 15 minute poate permite aerisirea. Împreună cu umiditatea, arată și câtă umiditate conține aerul din interior.",
-          "indoor_humidity": "Numai context, dacă nu stabilești „Umiditate interioară de la care se recomandă aerisirea” la limitele de mai jos. Este nevoie și de temperatura interioară.",
+          "indoor_humidity": "Numai context, dacă nu stabilești „Limită umiditate interioară” la limitele de mai jos. Este nevoie și de temperatura interioară.",
           "indoor_pressure": "Nu este folosită încă. Valoarea apare numai în fișierul de diagnosticare descărcat."
         },
         "sections": {
@@ -151,11 +151,11 @@
             "name": "Limite pentru recomandări",
             "description": "Când se recomandă să aerisești sau să nu aerisești. Valorile implicite se potrivesc majorității locuințelor.",
             "data": {
-              "indoor_pm25_threshold": "PM2.5 interior de la care se recomandă aerisirea",
-              "outdoor_pm25_clean_threshold": "PM2.5 exterior maxim pentru aerisire",
-              "outdoor_pm25_polluted_threshold": "PM2.5 exterior de la care aerisirea nu este recomandată",
-              "min_outdoor_temperature": "Temperatură exterioară minimă",
-              "indoor_humidity_threshold": "Umiditate interioară de la care se recomandă aerisirea"
+              "indoor_pm25_threshold": "Limită PM2.5 interior",
+              "outdoor_pm25_clean_threshold": "PM2.5 exterior scăzut",
+              "outdoor_pm25_polluted_threshold": "PM2.5 exterior ridicat",
+              "min_outdoor_temperature": "Temperatură exterioară min.",
+              "indoor_humidity_threshold": "Limită umiditate interioară"
             },
             "data_description": {
               "indoor_pm25_threshold": "Aerisirea este luată în considerare când nivelul de PM2.5 din interior atinge sau depășește această valoare.",
@@ -173,7 +173,7 @@
       "unknown_measurement": "Acest senzor nu are nici clasă de dispozitiv, nici unitate de măsură, așa că nu este clar ce măsoară.",
       "wrong_device_class": "Acest senzor măsoară altceva.",
       "unsupported_unit": "Unitatea de măsură a acestui senzor nu este acceptată.",
-      "clean_above_polluted": "„PM2.5 exterior maxim pentru aerisire” nu poate fi mai mare decât „PM2.5 exterior de la care aerisirea nu este recomandată”.",
+      "clean_above_polluted": "„PM2.5 exterior scăzut” nu poate fi mai mare decât „PM2.5 exterior ridicat”.",
       "own_sensor": "Acesta este unul dintre senzorii de exterior ai SkyLuma. Selectează un senzor care măsoară aerul din interiorul locuinței.",
       "replacement_changed": "Senzorii s-au schimbat cât timp acest formular era deschis, așa că nimic nu a fost confirmat sau salvat. Verifică secțiunea „Senzori înlocuiți” și trimite din nou."
     }
@@ -390,19 +390,19 @@
             }
           },
           "indoor_pm25_threshold": {
-            "name": "PM2.5 interior de la care se recomandă aerisirea"
+            "name": "Limită PM2.5 interior"
           },
           "outdoor_pm25_clean_threshold": {
-            "name": "PM2.5 exterior maxim pentru aerisire"
+            "name": "Limită pentru PM2.5 exterior scăzut"
           },
           "outdoor_pm25_polluted_threshold": {
-            "name": "PM2.5 exterior de la care aerisirea nu este recomandată"
+            "name": "Limită pentru PM2.5 exterior ridicat"
           },
           "min_outdoor_temperature": {
             "name": "Temperatură exterioară minimă folosită"
           },
           "indoor_humidity_threshold": {
-            "name": "Umiditate interioară de la care se recomandă aerisirea"
+            "name": "Limită umiditate interioară"
           },
           "temperature_unit": {
             "name": "Unitate de temperatură"

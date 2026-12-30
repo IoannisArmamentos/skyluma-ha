@@ -54,7 +54,7 @@
         "description": "SkyLuma voi suositella tuuletusta, kun sisäilman kosteus on korkea ja ulkoilmassa on selvästi vähemmän kosteutta. Toiminto on pois päältä, ellet ota sitä käyttöön.\n\nJos jätät sen pois päältä, tuuletussuositukset tarvitsevat sisäilman PM2.5-anturin. Lämpötilaa käytetään silloin vain ulkoilman kuumuuden arviointiin, ja kosteus tuo vain lisätietoa.\n\nVoit muuttaa tätä myöhemmin valitsemalla integraation sivulla **Määrittele**.",
         "data": {
           "humidity_advice": "Suosittele tuuletusta, kun sisäilman kosteus on korkea",
-          "indoor_humidity_threshold": "Sisäilman kosteus, jolla tuuletus on tarpeen"
+          "indoor_humidity_threshold": "Sisäilman kosteusraja"
         },
         "data_description": {
           "humidity_advice": "SkyLuma neuvoo silti olemaan tuulettamatta, kun ulkoilman PM2.5 on korkea tai ulkona on liian kylmää tai liian kuumaa.",
@@ -133,7 +133,7 @@
         "data_description": {
           "indoor_pm25": "Mittaus on voimassa kaksi tuntia viimeisimmästä ilmoituksesta, myös lämpötilan ja kosteuden osalta. Suositusta ei anneta, kun tämä anturi ei ole saatavilla.",
           "indoor_temperature": "Verrataan ulkoilman kuumuuteen. Kun ulkona on vähintään 35 °C (95 °F), vain viimeisten 15 minuutin aikana saatu mittaus voi sallia tuuletuksen. Yhdessä kosteuden kanssa se kertoo myös, kuinka paljon kosteutta sisäilmassa on.",
-          "indoor_humidity": "Vain lisätietoa, ellet aseta alla olevissa rajoissa arvoa ”Sisäilman kosteus, jolla tuuletus on tarpeen”. Siihen tarvitaan myös sisälämpötila.",
+          "indoor_humidity": "Vain lisätietoa, ellet aseta alla olevissa rajoissa arvoa ”Sisäilman kosteusraja”. Siihen tarvitaan myös sisälämpötila.",
           "indoor_pressure": "Ei vielä käytössä. Mittaus näkyy vain ladattavassa diagnostiikassa."
         },
         "sections": {
@@ -151,11 +151,11 @@
             "name": "Suositusten rajat",
             "description": "Milloin tuuletusta suositellaan tai neuvotaan välttämään. Oletusarvot sopivat useimpiin koteihin.",
             "data": {
-              "indoor_pm25_threshold": "Sisäilman PM2.5, jolla tuuletus on tarpeen",
-              "outdoor_pm25_clean_threshold": "Ulkoilman suurin PM2.5 tuuletukseen",
-              "outdoor_pm25_polluted_threshold": "Ulkoilman PM2.5, joka puhuu tuuletusta vastaan",
+              "indoor_pm25_threshold": "Sisäilman PM2.5-raja",
+              "outdoor_pm25_clean_threshold": "Ulkoilman matala PM2.5",
+              "outdoor_pm25_polluted_threshold": "Ulkoilman korkea PM2.5",
               "min_outdoor_temperature": "Alin ulkolämpötila",
-              "indoor_humidity_threshold": "Sisäilman kosteus, jolla tuuletus on tarpeen"
+              "indoor_humidity_threshold": "Sisäilman kosteusraja"
             },
             "data_description": {
               "indoor_pm25_threshold": "Tuuletusta harkitaan, kun sisäilman PM2.5 on vähintään tämä arvo.",
@@ -173,7 +173,7 @@
       "unknown_measurement": "Tällä anturilla ei ole laiteluokkaa eikä yksikköä, joten on epäselvää, mitä se mittaa.",
       "wrong_device_class": "Tämä anturi mittaa jotain muuta.",
       "unsupported_unit": "Tämän anturin yksikköä ei tueta.",
-      "clean_above_polluted": "”Ulkoilman suurin PM2.5 tuuletukseen” ei voi olla suurempi kuin ”Ulkoilman PM2.5, joka puhuu tuuletusta vastaan”.",
+      "clean_above_polluted": "”Ulkoilman matala PM2.5” ei voi olla suurempi kuin ”Ulkoilman korkea PM2.5”.",
       "own_sensor": "Tämä on yksi SkyLuman omista ulkoilman antureista. Valitse anturi, joka mittaa kotisi sisäilmaa.",
       "replacement_changed": "Anturit muuttuivat tämän lomakkeen ollessa auki, joten mitään ei vahvistettu eikä tallennettu. Tarkista osio ”Vaihtuneet anturit” ja lähetä uudelleen."
     }
@@ -390,19 +390,19 @@
             }
           },
           "indoor_pm25_threshold": {
-            "name": "Sisäilman PM2.5, jolla tuuletus on tarpeen"
+            "name": "Sisäilman PM2.5-raja"
           },
           "outdoor_pm25_clean_threshold": {
-            "name": "Ulkoilman suurin PM2.5 tuuletukseen"
+            "name": "Ulkoilman matalan PM2.5-arvon raja"
           },
           "outdoor_pm25_polluted_threshold": {
-            "name": "Ulkoilman PM2.5, joka puhuu tuuletusta vastaan"
+            "name": "Ulkoilman korkean PM2.5-arvon raja"
           },
           "min_outdoor_temperature": {
             "name": "Käytössä oleva alin ulkolämpötila"
           },
           "indoor_humidity_threshold": {
-            "name": "Sisäilman kosteus, jolla tuuletus on tarpeen"
+            "name": "Sisäilman kosteusraja"
           },
           "temperature_unit": {
             "name": "Lämpötilan yksikkö"

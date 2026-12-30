@@ -54,7 +54,7 @@
         "description": "SkyLuma kann Lüften empfehlen, wenn die Luftfeuchtigkeit innen hoch ist und die Außenluft deutlich weniger Feuchtigkeit enthält. Das ist ausgeschaltet, solange du es nicht einschaltest.\n\nWenn du es ausgeschaltet lässt, brauchen Lüftungsempfehlungen einen PM2.5-Sensor innen. Die Temperatur dient dann nur dazu, die Hitze draußen zu beurteilen, und die Luftfeuchtigkeit ergänzt nur Details.\n\nDu kannst das später mit **Konfigurieren** auf der Seite der Integration ändern.",
         "data": {
           "humidity_advice": "Bei hoher Luftfeuchtigkeit innen Lüften empfehlen",
-          "indoor_humidity_threshold": "Luftfeuchtigkeit innen, ab der gelüftet werden soll"
+          "indoor_humidity_threshold": "Feuchtegrenzwert innen"
         },
         "data_description": {
           "humidity_advice": "SkyLuma rät weiterhin vom Lüften ab, wenn PM2.5 außen hoch ist oder es draußen zu kalt oder zu heiß ist.",
@@ -133,7 +133,7 @@
         "data_description": {
           "indoor_pm25": "Ein Messwert gilt nach seiner letzten Meldung zwei Stunden lang, auch bei Temperatur und Luftfeuchtigkeit. Solange dieser Sensor nicht verfügbar ist, gibt es keine Empfehlung.",
           "indoor_temperature": "Wird mit der Hitze draußen verglichen. Ab 35 °C (95 °F) draußen kann nur ein Messwert aus den letzten 15 Minuten das Lüften erlauben. Zusammen mit der Luftfeuchtigkeit ergibt sich auch, wie viel Feuchtigkeit die Innenluft enthält.",
-          "indoor_humidity": "Nur zur Ergänzung, sofern du nicht unten bei den Grenzwerten „Luftfeuchtigkeit innen, ab der gelüftet werden soll“ festlegst. Dafür ist auch die Innentemperatur nötig.",
+          "indoor_humidity": "Nur zur Ergänzung, sofern du nicht unten bei den Grenzwerten „Feuchtegrenzwert innen“ festlegst. Dafür ist auch die Innentemperatur nötig.",
           "indoor_pressure": "Wird noch nicht verwendet. Der Messwert erscheint nur in den heruntergeladenen Diagnosedaten."
         },
         "sections": {
@@ -151,11 +151,11 @@
             "name": "Grenzwerte für Empfehlungen",
             "description": "Wann Lüften empfohlen oder davon abgeraten wird. Die Voreinstellungen passen für die meisten Haushalte.",
             "data": {
-              "indoor_pm25_threshold": "PM2.5-Wert innen, ab dem gelüftet werden soll",
-              "outdoor_pm25_clean_threshold": "Höchster PM2.5-Wert außen zum Lüften",
-              "outdoor_pm25_polluted_threshold": "PM2.5-Wert außen, ab dem vom Lüften abgeraten wird",
+              "indoor_pm25_threshold": "PM2.5-Grenzwert innen",
+              "outdoor_pm25_clean_threshold": "Niedriges PM2.5 außen",
+              "outdoor_pm25_polluted_threshold": "Hohes PM2.5 außen",
               "min_outdoor_temperature": "Mindestaußentemperatur",
-              "indoor_humidity_threshold": "Luftfeuchtigkeit innen, ab der gelüftet werden soll"
+              "indoor_humidity_threshold": "Feuchtegrenzwert innen"
             },
             "data_description": {
               "indoor_pm25_threshold": "Lüften kommt infrage, wenn PM2.5 innen diesen Wert erreicht oder überschreitet.",
@@ -173,7 +173,7 @@
       "unknown_measurement": "Dieser Sensor hat weder eine Geräteklasse noch eine Einheit. Daher ist unklar, was er misst.",
       "wrong_device_class": "Dieser Sensor misst etwas anderes.",
       "unsupported_unit": "Die Einheit dieses Sensors wird nicht unterstützt.",
-      "clean_above_polluted": "„Höchster PM2.5-Wert außen zum Lüften“ darf nicht höher sein als „PM2.5-Wert außen, ab dem vom Lüften abgeraten wird“.",
+      "clean_above_polluted": "„Niedriges PM2.5 außen“ darf nicht höher sein als „Hohes PM2.5 außen“.",
       "own_sensor": "Das ist einer der Außensensoren von SkyLuma selbst. Wähle einen Sensor, der die Luft in deinem Zuhause misst.",
       "replacement_changed": "Die Sensoren haben sich geändert, während dieses Formular geöffnet war. Daher wurde nichts bestätigt oder gespeichert. Prüfe den Abschnitt „Ersetzte Sensoren“ und sende das Formular erneut ab."
     }
@@ -390,19 +390,19 @@
             }
           },
           "indoor_pm25_threshold": {
-            "name": "PM2.5-Wert innen, ab dem gelüftet werden soll"
+            "name": "PM2.5-Grenzwert innen"
           },
           "outdoor_pm25_clean_threshold": {
-            "name": "Höchster PM2.5-Wert außen zum Lüften"
+            "name": "Grenzwert für niedriges PM2.5 außen"
           },
           "outdoor_pm25_polluted_threshold": {
-            "name": "PM2.5-Wert außen, ab dem vom Lüften abgeraten wird"
+            "name": "Grenzwert für hohes PM2.5 außen"
           },
           "min_outdoor_temperature": {
             "name": "Verwendete Mindestaußentemperatur"
           },
           "indoor_humidity_threshold": {
-            "name": "Luftfeuchtigkeit innen, ab der gelüftet werden soll"
+            "name": "Feuchtegrenzwert innen"
           },
           "temperature_unit": {
             "name": "Temperatureinheit"

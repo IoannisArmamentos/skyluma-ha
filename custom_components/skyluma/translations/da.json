@@ -54,7 +54,7 @@
         "description": "SkyLuma kan anbefale udluftning, når luftfugtigheden indendørs er høj, og udeluften indeholder klart mindre fugt. Det er slået fra, medmindre du slår det til.\n\nHvis du lader det være slået fra, kræver udluftningsanbefalinger en PM2.5-sensor indendørs. Temperaturen bruges så kun til at vurdere varmen udenfor, og luftfugtigheden giver kun flere detaljer.\n\nDu kan ændre det senere med **Konfigurér** på integrationens side.",
         "data": {
           "humidity_advice": "Anbefal udluftning, når luftfugtigheden indendørs er høj",
-          "indoor_humidity_threshold": "Luftfugtighed indendørs, der giver grund til udluftning"
+          "indoor_humidity_threshold": "Fugtgrænse indendørs"
         },
         "data_description": {
           "humidity_advice": "SkyLuma fraråder stadig udluftning, når PM2.5-niveauet udendørs er højt, eller det er for koldt eller for varmt udenfor.",
@@ -133,7 +133,7 @@
         "data_description": {
           "indoor_pm25": "En måling gælder i to timer efter sensorens seneste rapport, også for temperatur og luftfugtighed. Så længe denne sensor er utilgængelig, gives der ingen anbefaling.",
           "indoor_temperature": "Sammenlignes med varmen udenfor. Fra 35 °C (95 °F) udenfor kan kun en måling fra de seneste 15 minutter tillade udluftning. Sammen med luftfugtigheden viser den også, hvor meget fugt indeluften indeholder.",
-          "indoor_humidity": "Giver kun sammenhæng, medmindre du angiver “Luftfugtighed indendørs, der giver grund til udluftning” under grænserne nedenfor. Det kræver også indetemperaturen.",
+          "indoor_humidity": "Giver kun sammenhæng, medmindre du angiver “Fugtgrænse indendørs” under grænserne nedenfor. Det kræver også indetemperaturen.",
           "indoor_pressure": "Bruges ikke endnu. Målingen vises kun i den downloadede diagnostik."
         },
         "sections": {
@@ -151,11 +151,11 @@
             "name": "Grænser for anbefalinger",
             "description": "Hvornår udluftning anbefales eller frarådes. Standardværdierne passer til de fleste hjem.",
             "data": {
-              "indoor_pm25_threshold": "PM2.5 indendørs, der giver grund til udluftning",
-              "outdoor_pm25_clean_threshold": "Højeste PM2.5 udendørs for udluftning",
-              "outdoor_pm25_polluted_threshold": "PM2.5 udendørs, der taler imod udluftning",
-              "min_outdoor_temperature": "Nedre grænse for udetemperatur",
-              "indoor_humidity_threshold": "Luftfugtighed indendørs, der giver grund til udluftning"
+              "indoor_pm25_threshold": "PM2.5-grænse indendørs",
+              "outdoor_pm25_clean_threshold": "Lavt PM2.5 udendørs",
+              "outdoor_pm25_polluted_threshold": "Højt PM2.5 udendørs",
+              "min_outdoor_temperature": "Laveste udetemperatur",
+              "indoor_humidity_threshold": "Fugtgrænse indendørs"
             },
             "data_description": {
               "indoor_pm25_threshold": "Udluftning overvejes, når PM2.5-niveauet indendørs er lig med eller højere end denne værdi.",
@@ -173,7 +173,7 @@
       "unknown_measurement": "Denne sensor har hverken en enhedsklasse eller en måleenhed, så det er uklart, hvad den måler.",
       "wrong_device_class": "Denne sensor måler noget andet.",
       "unsupported_unit": "Sensorens måleenhed understøttes ikke.",
-      "clean_above_polluted": "“Højeste PM2.5 udendørs for udluftning” kan ikke være højere end “PM2.5 udendørs, der taler imod udluftning”.",
+      "clean_above_polluted": "“Lavt PM2.5 udendørs” kan ikke være højere end “Højt PM2.5 udendørs”.",
       "own_sensor": "Dette er en af SkyLumas egne udendørs sensorer. Vælg en sensor, der måler luften inde i dit hjem.",
       "replacement_changed": "Sensorerne ændrede sig, mens formularen var åben, så intet er bekræftet eller gemt. Kontrollér afsnittet “Erstattede sensorer”, og indsend igen."
     }
@@ -390,19 +390,19 @@
             }
           },
           "indoor_pm25_threshold": {
-            "name": "PM2.5 indendørs, der giver grund til udluftning"
+            "name": "PM2.5-grænse indendørs"
           },
           "outdoor_pm25_clean_threshold": {
-            "name": "Højeste PM2.5 udendørs for udluftning"
+            "name": "Grænse for lavt PM2.5 udendørs"
           },
           "outdoor_pm25_polluted_threshold": {
-            "name": "PM2.5 udendørs, der taler imod udluftning"
+            "name": "Grænse for højt PM2.5 udendørs"
           },
           "min_outdoor_temperature": {
             "name": "Gældende nedre grænse for udetemperatur"
           },
           "indoor_humidity_threshold": {
-            "name": "Luftfugtighed indendørs, der giver grund til udluftning"
+            "name": "Fugtgrænse indendørs"
           },
           "temperature_unit": {
             "name": "Temperaturenhed"

@@ -54,7 +54,7 @@
         "description": "SkyLuma, iç ortam nemi yüksek olduğunda ve dış hava belirgin biçimde daha az nem içerdiğinde havalandırma önerebilir. Siz açmadıkça bu özellik kapalıdır.\n\nKapalı bırakırsanız havalandırma önerileri için bir iç ortam PM2.5 sensörü gerekir. Bu durumda sıcaklık yalnızca dışarıdaki sıcağı değerlendirmek için kullanılır, nem ise yalnızca ayrıntı ekler.\n\nBunu daha sonra entegrasyonun sayfasındaki **Yapılandır** ile değiştirebilirsiniz.",
         "data": {
           "humidity_advice": "İç ortam nemi yüksek olduğunda havalandırma öner",
-          "indoor_humidity_threshold": "Havalandırma gerektiren iç ortam nemi"
+          "indoor_humidity_threshold": "İç ortam nem sınırı"
         },
         "data_description": {
           "humidity_advice": "SkyLuma, dış ortam PM2.5 düzeyi yüksek olduğunda veya dışarısı çok soğuk ya da çok sıcak olduğunda yine havalandırmamanızı önerir.",
@@ -133,7 +133,7 @@
         "data_description": {
           "indoor_pm25": "Bir ölçüm, son bildiriminden sonra iki saat geçerlidir; bu, sıcaklık ve nem için de böyledir. Bu sensör kullanılamadığı sürece öneri verilmez.",
           "indoor_temperature": "Dışarıdaki sıcakla karşılaştırılır. Dışarısı 35 °C (95 °F) ve üzerindeyken havalandırmaya yalnızca son 15 dakikadan bir ölçüm izin verebilir. Nemle birlikte, iç havanın ne kadar nem içerdiğini de gösterir.",
-          "indoor_humidity": "Aşağıdaki sınırlarda “Havalandırma gerektiren iç ortam nemi” ayarlanmadıkça yalnızca bağlam sağlar. Bunun için iç ortam sıcaklığı da gerekir.",
+          "indoor_humidity": "Aşağıdaki sınırlarda “İç ortam nem sınırı” ayarlanmadıkça yalnızca bağlam sağlar. Bunun için iç ortam sıcaklığı da gerekir.",
           "indoor_pressure": "Henüz kullanılmıyor. Ölçümü yalnızca indirilen tanılama dosyasında görünür."
         },
         "sections": {
@@ -151,11 +151,11 @@
             "name": "Öneri sınırları",
             "description": "Havalandırmanın ne zaman önerileceğini veya önerilmeyeceğini belirler. Varsayılanlar çoğu eve uygundur.",
             "data": {
-              "indoor_pm25_threshold": "Havalandırma gerektiren iç ortam PM2.5",
-              "outdoor_pm25_clean_threshold": "Havalandırma için en yüksek dış ortam PM2.5",
-              "outdoor_pm25_polluted_threshold": "Havalandırmaya engel dış ortam PM2.5",
+              "indoor_pm25_threshold": "İç ortam PM2.5 sınırı",
+              "outdoor_pm25_clean_threshold": "Düşük dış ortam PM2.5",
+              "outdoor_pm25_polluted_threshold": "Yüksek dış ortam PM2.5",
               "min_outdoor_temperature": "En düşük dış ortam sıcaklığı",
-              "indoor_humidity_threshold": "Havalandırma gerektiren iç ortam nemi"
+              "indoor_humidity_threshold": "İç ortam nem sınırı"
             },
             "data_description": {
               "indoor_pm25_threshold": "İç ortam PM2.5 düzeyi bu değerde veya üzerindeyken havalandırma göz önüne alınır.",
@@ -173,7 +173,7 @@
       "unknown_measurement": "Bu sensörün ne cihaz sınıfı ne de birimi var, bu yüzden neyi ölçtüğü belli değil.",
       "wrong_device_class": "Bu sensör başka bir şey ölçüyor.",
       "unsupported_unit": "Bu sensörün birimi desteklenmiyor.",
-      "clean_above_polluted": "“Havalandırma için en yüksek dış ortam PM2.5”, “Havalandırmaya engel dış ortam PM2.5” değerinden yüksek olamaz.",
+      "clean_above_polluted": "“Düşük dış ortam PM2.5”, “Yüksek dış ortam PM2.5” değerinden yüksek olamaz.",
       "own_sensor": "Bu, SkyLuma’nın kendi dış ortam sensörlerinden biri. Evinizin içindeki havayı ölçen bir sensör seçin.",
       "replacement_changed": "Bu form açıkken sensörler değişti, bu yüzden hiçbir şey onaylanmadı veya kaydedilmedi. “Değiştirilen sensörler” bölümünü denetleyip yeniden gönderin."
     }
@@ -390,19 +390,19 @@
             }
           },
           "indoor_pm25_threshold": {
-            "name": "Havalandırma gerektiren iç ortam PM2.5"
+            "name": "İç ortam PM2.5 sınırı"
           },
           "outdoor_pm25_clean_threshold": {
-            "name": "Havalandırma için en yüksek dış ortam PM2.5"
+            "name": "Düşük dış ortam PM2.5 sınırı"
           },
           "outdoor_pm25_polluted_threshold": {
-            "name": "Havalandırmaya engel dış ortam PM2.5"
+            "name": "Yüksek dış ortam PM2.5 sınırı"
           },
           "min_outdoor_temperature": {
             "name": "Kullanılan en düşük dış ortam sıcaklığı"
           },
           "indoor_humidity_threshold": {
-            "name": "Havalandırma gerektiren iç ortam nemi"
+            "name": "İç ortam nem sınırı"
           },
           "temperature_unit": {
             "name": "Sıcaklık birimi"

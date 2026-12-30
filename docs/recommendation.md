@@ -110,7 +110,7 @@ What to know about the limits:
 
 Humidity can be a second reason to ventilate. It is off until you turn it on
 during setup, which asks when you select both sensors, or set
-**Indoor humidity that calls for ventilation** under **Configure**. It is off
+**Indoor humidity limit** under **Configure**. It is off
 again when you clear that field. It needs an indoor temperature and an indoor
 humidity sensor. 60 % is a common choice; a room that is always above your
 limit, as in many humid climates, needs a higher one to be of use.
@@ -337,11 +337,11 @@ limits.
 
 | Limit | Default | Range |
 | --- | --- | --- |
-| Indoor PM2.5 that calls for ventilation | 25 μg/m³ | 1 to 500 |
-| Highest outdoor PM2.5 for ventilating | 15 μg/m³ | 0 to 500, not above the next limit |
-| Outdoor PM2.5 that speaks against ventilating | 25 μg/m³ | 1 to 500 |
+| Indoor PM2.5 limit | 25 μg/m³ | 1 to 500 |
+| Low outdoor PM2.5: ventilating is recommended up to here | 15 μg/m³ | 0 to 500, not above the next limit |
+| High outdoor PM2.5: ventilating is advised against from here on | 25 μg/m³ | 1 to 500 |
 | Minimum outdoor temperature | 12 °C | −30 to 40 |
-| Indoor humidity that calls for ventilation | Empty: humidity is not considered | 40 to 90 % |
+| Indoor humidity limit | Empty: humidity is not considered | 40 to 90 % |
 
 Every sensor is optional, and a field can be cleared again. Without an indoor
 PM2.5 sensor the outdoor sensors work as usual and the recommendation reads

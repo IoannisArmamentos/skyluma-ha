@@ -54,7 +54,7 @@
         "description": "SkyLuma może zalecać wietrzenie, gdy wilgotność w pomieszczeniu jest wysoka, a powietrze na zewnątrz zawiera wyraźnie mniej wilgoci. Ta funkcja jest wyłączona, dopóki jej nie włączysz.\n\nJeśli pozostanie wyłączona, zalecenia wietrzenia wymagają czujnika PM2.5 w pomieszczeniu. Temperatura służy wtedy tylko do oceny upału na zewnątrz, a wilgotność jest jedynie dodatkową informacją.\n\nMożesz to później zmienić, wybierając **Konfiguruj** na stronie integracji.",
         "data": {
           "humidity_advice": "Zalecaj wietrzenie, gdy wilgotność w pomieszczeniu jest wysoka",
-          "indoor_humidity_threshold": "Wilgotność w pomieszczeniu, od której należy wietrzyć"
+          "indoor_humidity_threshold": "Próg wilgotności wewnątrz"
         },
         "data_description": {
           "humidity_advice": "SkyLuma nadal odradza wietrzenie, gdy stężenie PM2.5 na zewnątrz jest wysokie albo na zewnątrz jest za zimno lub za gorąco.",
@@ -133,7 +133,7 @@
         "data_description": {
           "indoor_pm25": "Odczyt jest ważny przez dwie godziny od ostatniego zgłoszenia; dotyczy to także temperatury i wilgotności. Gdy ten czujnik jest niedostępny, nie ma zalecenia.",
           "indoor_temperature": "Porównywana z upałem na zewnątrz. Od 35 °C (95 °F) na zewnątrz na wietrzenie może pozwolić tylko odczyt z ostatnich 15 minut. Razem z wilgotnością pokazuje też, ile wilgoci zawiera powietrze w pomieszczeniu.",
-          "indoor_humidity": "Tylko dodatkowa informacja, chyba że poniżej, wśród progów, ustawisz „Wilgotność w pomieszczeniu, od której należy wietrzyć”. Do tego potrzebna jest też temperatura w pomieszczeniu.",
+          "indoor_humidity": "Tylko dodatkowa informacja, chyba że poniżej, wśród progów, ustawisz „Próg wilgotności wewnątrz”. Do tego potrzebna jest też temperatura w pomieszczeniu.",
           "indoor_pressure": "Jeszcze nieużywane. Odczyt pojawia się tylko w pobieranym pliku diagnostyki."
         },
         "sections": {
@@ -151,11 +151,11 @@
             "name": "Progi zaleceń",
             "description": "Kiedy wietrzenie jest zalecane, a kiedy odradzane. Wartości domyślne pasują do większości domów.",
             "data": {
-              "indoor_pm25_threshold": "PM2.5 w pomieszczeniu, od którego należy wietrzyć",
-              "outdoor_pm25_clean_threshold": "Najwyższe PM2.5 na zewnątrz, przy którym można wietrzyć",
-              "outdoor_pm25_polluted_threshold": "PM2.5 na zewnątrz, które przemawia przeciw wietrzeniu",
-              "min_outdoor_temperature": "Minimalna temperatura na zewnątrz",
-              "indoor_humidity_threshold": "Wilgotność w pomieszczeniu, od której należy wietrzyć"
+              "indoor_pm25_threshold": "Próg PM2.5 wewnątrz",
+              "outdoor_pm25_clean_threshold": "Niskie PM2.5 zewn.",
+              "outdoor_pm25_polluted_threshold": "Wysokie PM2.5 zewn.",
+              "min_outdoor_temperature": "Min. temperatura zewnętrzna",
+              "indoor_humidity_threshold": "Próg wilgotności wewnątrz"
             },
             "data_description": {
               "indoor_pm25_threshold": "Wietrzenie jest brane pod uwagę, gdy stężenie PM2.5 w pomieszczeniu jest równe tej wartości lub wyższe.",
@@ -173,7 +173,7 @@
       "unknown_measurement": "Ten czujnik nie ma ani klasy urządzenia, ani jednostki, więc nie wiadomo, co mierzy.",
       "wrong_device_class": "Ten czujnik mierzy coś innego.",
       "unsupported_unit": "Jednostka tego czujnika nie jest obsługiwana.",
-      "clean_above_polluted": "Wartość „Najwyższe PM2.5 na zewnątrz, przy którym można wietrzyć” nie może być wyższa niż „PM2.5 na zewnątrz, które przemawia przeciw wietrzeniu”.",
+      "clean_above_polluted": "Wartość „Niskie PM2.5 zewn.” nie może być wyższa niż „Wysokie PM2.5 zewn.”.",
       "own_sensor": "To jeden z własnych czujników zewnętrznych SkyLuma. Wybierz czujnik, który mierzy powietrze w twoim domu.",
       "replacement_changed": "Czujniki zmieniły się, gdy ten formularz był otwarty, więc niczego nie potwierdzono ani nie zapisano. Sprawdź sekcję „Zastąpione czujniki” i zatwierdź ponownie."
     }
@@ -390,19 +390,19 @@
             }
           },
           "indoor_pm25_threshold": {
-            "name": "PM2.5 w pomieszczeniu, od którego należy wietrzyć"
+            "name": "Próg PM2.5 wewnątrz"
           },
           "outdoor_pm25_clean_threshold": {
-            "name": "Najwyższe PM2.5 na zewnątrz, przy którym można wietrzyć"
+            "name": "Próg niskiego PM2.5 na zewnątrz"
           },
           "outdoor_pm25_polluted_threshold": {
-            "name": "PM2.5 na zewnątrz, które przemawia przeciw wietrzeniu"
+            "name": "Próg wysokiego PM2.5 na zewnątrz"
           },
           "min_outdoor_temperature": {
             "name": "Stosowana minimalna temperatura na zewnątrz"
           },
           "indoor_humidity_threshold": {
-            "name": "Wilgotność w pomieszczeniu, od której należy wietrzyć"
+            "name": "Próg wilgotności wewnątrz"
           },
           "temperature_unit": {
             "name": "Jednostka temperatury"

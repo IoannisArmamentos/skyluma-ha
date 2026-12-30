@@ -378,3 +378,40 @@ def test_a_reason_inside_a_line(
     )
     assert said is not None
     assert said.endswith(f": {reason}")
+
+
+# --- The limits form ---------------------------------------------------------------
+
+# Home Assistant writes the label of a number field inside the field, at the size
+# of the value while it is empty, and wraps it onto the value and the unit where it
+# is too long. These many letters were seen to fit a phone of 320 px in every
+# language; "μg/m³" takes more room than "%" and "°C".
+LONGEST_LABELS = {
+    "indoor_pm25_threshold": 24,
+    "outdoor_pm25_clean_threshold": 24,
+    "outdoor_pm25_polluted_threshold": 24,
+    "min_outdoor_temperature": 28,
+    "indoor_humidity_threshold": 28,
+}
+
+
+@pytest.mark.parametrize("language", ["en", *OTHERS])
+def test_labels_of_the_limits_fit_a_phone(language: str) -> None:
+    form = texts(language)
+    labels = {
+        key: form[f"options.step.init.sections.limits.data.{key}"]
+        for key in LONGEST_LABELS
+    }
+    for key, label in labels.items():
+        assert len(label) <= LONGEST_LABELS[key], label
+    assert len(set(labels.values())) == len(labels)
+
+    # Whoever reads the name of a field elsewhere has to find it in the form.
+    low, high = (
+        labels[f"outdoor_pm25_{kind}_threshold"] for kind in ("clean", "polluted")
+    )
+    humidity = labels["indoor_humidity_threshold"]
+    error = form["options.error.clean_above_polluted"]
+    assert 0 <= error.find(low) < error.find(high), error
+    assert humidity in form["options.step.init.data_description.indoor_humidity"]
+    assert humidity == form["config.step.humidity.data.indoor_humidity_threshold"]

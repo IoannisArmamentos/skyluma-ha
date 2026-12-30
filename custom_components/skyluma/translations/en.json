@@ -54,7 +54,7 @@
         "description": "SkyLuma can recommend ventilation when indoor humidity is high and the outdoor air holds clearly less moisture. This is off unless you turn it on.\n\nIf you leave it off, ventilation recommendations need an indoor PM2.5 sensor. Temperature is then used only to judge outdoor heat, and humidity only adds detail.\n\nYou can change this later with **Configure** on the integration's page.",
         "data": {
           "humidity_advice": "Recommend ventilation when indoor humidity is high",
-          "indoor_humidity_threshold": "Indoor humidity that calls for ventilation"
+          "indoor_humidity_threshold": "Indoor humidity limit"
         },
         "data_description": {
           "humidity_advice": "SkyLuma still advises against ventilation when outdoor PM2.5 is high or it is too cold or too hot outside.",
@@ -133,7 +133,7 @@
         "data_description": {
           "indoor_pm25": "A reading counts for two hours after its last report, for temperature and humidity too. While this sensor is unavailable there is no recommendation.",
           "indoor_temperature": "Compared with the heat outside. From 35 °C (95 °F) outside on, only a reading from the last 15 minutes can allow ventilating. With humidity it also gives how much moisture the indoor air holds.",
-          "indoor_humidity": "Context only, unless you set \"Indoor humidity that calls for ventilation\" under the limits below. That also needs the indoor temperature.",
+          "indoor_humidity": "Context only, unless you set \"Indoor humidity limit\" under the limits below. That also needs the indoor temperature.",
           "indoor_pressure": "Not used yet. Its reading appears only in the diagnostics download."
         },
         "sections": {
@@ -151,11 +151,11 @@
             "name": "Recommendation limits",
             "description": "When ventilating is recommended or advised against. The defaults suit most homes.",
             "data": {
-              "indoor_pm25_threshold": "Indoor PM2.5 that calls for ventilation",
-              "outdoor_pm25_clean_threshold": "Highest outdoor PM2.5 for ventilating",
-              "outdoor_pm25_polluted_threshold": "Outdoor PM2.5 that speaks against ventilating",
-              "min_outdoor_temperature": "Minimum outdoor temperature",
-              "indoor_humidity_threshold": "Indoor humidity that calls for ventilation"
+              "indoor_pm25_threshold": "Indoor PM2.5 limit",
+              "outdoor_pm25_clean_threshold": "Low outdoor PM2.5",
+              "outdoor_pm25_polluted_threshold": "High outdoor PM2.5",
+              "min_outdoor_temperature": "Min. outdoor temperature",
+              "indoor_humidity_threshold": "Indoor humidity limit"
             },
             "data_description": {
               "indoor_pm25_threshold": "Ventilation is considered when indoor PM2.5 is at or above this value.",
@@ -173,7 +173,7 @@
       "unknown_measurement": "This sensor has neither a device class nor a unit, so it is unclear what it measures.",
       "wrong_device_class": "This sensor measures something else.",
       "unsupported_unit": "This sensor's unit is not supported.",
-      "clean_above_polluted": "\"Highest outdoor PM2.5 for ventilating\" cannot be higher than \"Outdoor PM2.5 that speaks against ventilating\".",
+      "clean_above_polluted": "\"Low outdoor PM2.5\" cannot be higher than \"High outdoor PM2.5\".",
       "own_sensor": "This is one of SkyLuma's own outdoor sensors. Select a sensor that measures the air inside your home.",
       "replacement_changed": "The sensors changed while this form was open, so nothing was confirmed or saved. Check the section \"Replaced sensors\" and submit again."
     }
@@ -390,19 +390,19 @@
             }
           },
           "indoor_pm25_threshold": {
-            "name": "Indoor PM2.5 that calls for ventilation"
+            "name": "Indoor PM2.5 limit"
           },
           "outdoor_pm25_clean_threshold": {
-            "name": "Highest outdoor PM2.5 for ventilating"
+            "name": "Limit for low outdoor PM2.5"
           },
           "outdoor_pm25_polluted_threshold": {
-            "name": "Outdoor PM2.5 that speaks against ventilating"
+            "name": "Limit for high outdoor PM2.5"
           },
           "min_outdoor_temperature": {
             "name": "Minimum outdoor temperature in use"
           },
           "indoor_humidity_threshold": {
-            "name": "Indoor humidity that calls for ventilation"
+            "name": "Indoor humidity limit"
           },
           "temperature_unit": {
             "name": "Temperature unit"

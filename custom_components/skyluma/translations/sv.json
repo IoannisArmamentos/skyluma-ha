@@ -54,7 +54,7 @@
         "description": "SkyLuma kan rekommendera vädring när luftfuktigheten inomhus är hög och uteluften innehåller klart mindre fukt. Detta är av om du inte slår på det.\n\nOm du låter det vara av kräver vädringsrekommendationer en PM2.5-sensor inomhus. Temperaturen används då bara för att bedöma värmen ute, och luftfuktigheten ger bara fler detaljer.\n\nDu kan ändra detta senare med **Konfigurera** på integrationens sida.",
         "data": {
           "humidity_advice": "Rekommendera vädring när luftfuktigheten inomhus är hög",
-          "indoor_humidity_threshold": "Luftfuktighet inomhus som motiverar vädring"
+          "indoor_humidity_threshold": "Fuktighetsgräns inomhus"
         },
         "data_description": {
           "humidity_advice": "SkyLuma avråder ändå från vädring när PM2.5-halten utomhus är hög eller när det är för kallt eller för varmt ute.",
@@ -133,7 +133,7 @@
         "data_description": {
           "indoor_pm25": "En avläsning gäller i två timmar efter sensorns senaste rapport, även för temperatur och luftfuktighet. Så länge den här sensorn är otillgänglig ges ingen rekommendation.",
           "indoor_temperature": "Jämförs med värmen ute. Från 35 °C (95 °F) ute kan vädring tillåtas bara med en avläsning från de senaste 15 minuterna. Tillsammans med luftfuktigheten visar den också hur mycket fukt inomhusluften innehåller.",
-          "indoor_humidity": "Ger bara sammanhang, om du inte anger ”Luftfuktighet inomhus som motiverar vädring” bland gränserna nedan. Det kräver också inomhustemperaturen.",
+          "indoor_humidity": "Ger bara sammanhang, om du inte anger ”Fuktighetsgräns inomhus” bland gränserna nedan. Det kräver också inomhustemperaturen.",
           "indoor_pressure": "Används inte ännu. Avläsningen finns bara med i nedladdade diagnostikdata."
         },
         "sections": {
@@ -151,11 +151,11 @@
             "name": "Gränser för rekommendationer",
             "description": "När SkyLuma rekommenderar eller avråder från vädring. Standardvärdena passar de flesta hem.",
             "data": {
-              "indoor_pm25_threshold": "PM2.5 inomhus som motiverar vädring",
-              "outdoor_pm25_clean_threshold": "Högsta PM2.5 utomhus för vädring",
-              "outdoor_pm25_polluted_threshold": "PM2.5 utomhus som talar emot vädring",
-              "min_outdoor_temperature": "Nedre gräns för utomhustemperatur",
-              "indoor_humidity_threshold": "Luftfuktighet inomhus som motiverar vädring"
+              "indoor_pm25_threshold": "PM2.5-gräns inomhus",
+              "outdoor_pm25_clean_threshold": "Låg PM2.5-halt utomhus",
+              "outdoor_pm25_polluted_threshold": "Hög PM2.5-halt utomhus",
+              "min_outdoor_temperature": "Lägsta utomhustemperatur",
+              "indoor_humidity_threshold": "Fuktighetsgräns inomhus"
             },
             "data_description": {
               "indoor_pm25_threshold": "Vädring övervägs när PM2.5-halten inomhus är lika med eller högre än det här värdet.",
@@ -173,7 +173,7 @@
       "unknown_measurement": "Den här sensorn har varken enhetsklass eller måttenhet, så det är oklart vad den mäter.",
       "wrong_device_class": "Den här sensorn mäter något annat.",
       "unsupported_unit": "Sensorns måttenhet stöds inte.",
-      "clean_above_polluted": "”Högsta PM2.5 utomhus för vädring” kan inte vara högre än ”PM2.5 utomhus som talar emot vädring”.",
+      "clean_above_polluted": "”Låg PM2.5-halt utomhus” kan inte vara högre än ”Hög PM2.5-halt utomhus”.",
       "own_sensor": "Det här är en av SkyLumas egna utomhussensorer. Välj en sensor som mäter luften inne i ditt hem.",
       "replacement_changed": "Sensorerna ändrades medan formuläret var öppet, så inget har bekräftats eller sparats. Kontrollera avsnittet ”Ersatta sensorer” och bekräfta formuläret igen."
     }
@@ -390,19 +390,19 @@
             }
           },
           "indoor_pm25_threshold": {
-            "name": "PM2.5 inomhus som motiverar vädring"
+            "name": "PM2.5-gräns inomhus"
           },
           "outdoor_pm25_clean_threshold": {
-            "name": "Högsta PM2.5 utomhus för vädring"
+            "name": "Gräns för låg PM2.5-halt utomhus"
           },
           "outdoor_pm25_polluted_threshold": {
-            "name": "PM2.5 utomhus som talar emot vädring"
+            "name": "Gräns för hög PM2.5-halt utomhus"
           },
           "min_outdoor_temperature": {
             "name": "Gällande nedre gräns för utomhustemperatur"
           },
           "indoor_humidity_threshold": {
-            "name": "Luftfuktighet inomhus som motiverar vädring"
+            "name": "Fuktighetsgräns inomhus"
           },
           "temperature_unit": {
             "name": "Temperaturenhet"
