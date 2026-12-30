@@ -7,6 +7,9 @@ weather and the air quality, add the [SkyLuma dashboard](skyluma-dashboard.md).
 
 ![The two styles, Compact on the left and Tiles on the right](images/card.png)
 
+*Compact, on the left, is one card. Tiles, on the right, has a card for each kind of advice.
+Both show the same.*
+
 ## Adding it
 
 1. Open a dashboard that you edit yourself and choose **Edit dashboard**
