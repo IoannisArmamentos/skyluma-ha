@@ -1675,8 +1675,23 @@ function buildUncertain(hass, deviceId, config) {
   return grid([Object.keys(ADVICE).some((role) => roles[role] && isWanted(config, role)) ? card : note(TEXT.notYet)]);
 }
 
+const isDark = (hass) => Boolean(hass.themes?.darkMode);
+
+/**
+ * Whether the credit beside a weather card shows OpenWeather's logo now, by the
+ * same conditions as the template of creditCard().
+ */
+export function showsLogo(hass, { weather, unless }) {
+  const state = hass.states?.[weather];
+  if (!state || state.state === "unavailable" || !state.attributes?.attribution?.includes("OpenWeather")) return false;
+  return unless.every(({ entity, key }) => {
+    const values = hass.states[entity]?.attributes ?? {};
+    return (values[key] ?? null) === null && values[`${key}_status`] !== "stale";
+  });
+}
+
 /** The sections of one location: the advice, then the weather and the air. */
-function buildLocation(hass, deviceId, config) {
+function buildLocation(hass, deviceId, config, page) {
   const own = ownEntities(hass).filter((entry) => entry.device_id === deviceId);
   const seen = own.filter((entry) => !isDenied(hass, entry.entity_id));
   const roles = Object.fromEntries(seen.map((entry) => [entry.translation_key, entry.entity_id]));
@@ -1713,7 +1728,9 @@ function buildLocation(hass, deviceId, config) {
   const sources = [];
   // Laundry and riding are without an attribution only while there is no weather.
   if (weather && !shows("laundry_drying") && !riding) {
-    sources.push({ entities: [weather], unless: ventilation("outdoor_temperature"), shown: "reject('is_state', 'unavailable')" });
+    const unless = ventilation("outdoor_temperature");
+    sources.push({ entities: [weather], unless, shown: "reject('is_state', 'unavailable')" });
+    page.credited.push({ weather, unless });
   }
   // Riding needs the weather too, and without it names no source of the air either.
   if (air.length) {
@@ -1722,7 +1739,7 @@ function buildLocation(hass, deviceId, config) {
   }
   if (sources.length) {
     (air.length ? airCards : weatherCards).push({
-      ...creditCard(sources, Boolean(hass.themes?.darkMode)),
+      ...creditCard(sources, page.dark),
       // With a result riding has an attribution, so there is nothing to ask.
       ...(riding ? { visibility: [{ condition: "state", entity: riding, state: ["unknown", "unavailable"] }] } : {}),
     });
@@ -1756,8 +1773,10 @@ function buildLocation(hass, deviceId, config) {
  * All locations are on one view. Home Assistant keeps an open view by its
  * position: with a view for each, one that is removed would leave the next
  * location in its place.
+ *
+ * `page` says for which theme it is, and is told where the weather is credited.
  */
-export function buildDashboard(hass, config) {
+export function buildDashboard(hass, config, page = { dark: isDark(hass), credited: [] }) {
   speak(hass);
   checkConfig(config);
   const view = (sections) => ({
@@ -1771,7 +1790,7 @@ export function buildDashboard(hass, config) {
     .map((deviceId) =>
       isUncertain(hass, deviceId)
         ? { uncertain: buildUncertain(hass, deviceId, config) }
-        : { deviceId, sections: buildLocation(hass, deviceId, config) },
+        : { deviceId, sections: buildLocation(hass, deviceId, config, page) },
     )
     .filter(({ uncertain, sections }) => uncertain || sections.length);
   if (isStarted(hass)) {
@@ -2139,23 +2158,29 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
     static configRequired = true;
 
     static async generate(config, hass) {
-      const dashboard = buildDashboard(hass, config);
-      generated.set(config, JSON.stringify(dashboard));
+      const page = { dark: isDark(hass), credited: [] };
+      const dashboard = buildDashboard(hass, config, page);
+      generated.set(config, { ...page, text: JSON.stringify(dashboard) });
       return dashboard;
     }
 
     /**
      * Only when the dashboard would be another one, because drawing it anew
-     * closes what was opened. The registries change for every integration, and
-     * the logo in the credit follows the theme.
+     * closes what was opened. The registries change for every integration.
+     *
+     * The logo in a credit is that of the theme. Another theme matters only
+     * while a logo is shown, which can also begin later, with other weather. It
+     * is said once: Home Assistant begins to wait again each time it is told.
      */
     static shouldRegenerate(config, before, now) {
       // This file came later than Home Assistant waits for it: it shows an
       // error, which this replaces.
-      if (!generated.has(config)) return true;
-      const sameTheme = Boolean(before.themes?.darkMode) === Boolean(now.themes?.darkMode);
-      if (sameTheme && ["entities", "devices", "language"].every((one) => before[one] === now[one])) return false;
-      return JSON.stringify(buildDashboard(now, config)) !== generated.get(config);
+      const last = generated.get(config);
+      if (!last) return true;
+      const hasWrongLogo = (hass) => isDark(hass) !== last.dark && last.credited.some((one) => showsLogo(hass, one));
+      if (hasWrongLogo(now) && !hasWrongLogo(before)) return true;
+      if (["entities", "devices", "language"].every((one) => before[one] === now[one])) return false;
+      return JSON.stringify(buildDashboard(now, config, { dark: last.dark, credited: [] })) !== last.text;
     }
 
     static getConfigElement() {

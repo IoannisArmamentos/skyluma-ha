@@ -122,7 +122,7 @@ def credit_cards(
         ]
         # Once below the weather and once in a column of its own.
         assert len({card["content"] for card in cards}) == 1
-        found.append(cards[-1])
+        found.append({**cards[-1], "logo": dashboard["logo"]})
     return found
 
 
@@ -279,3 +279,41 @@ async def test_weather_with_an_unknown_condition_is_credited(
 
     assert card.text == with_links(f"{weather_credit} {AIR}")
     card.close()
+
+
+async def test_the_script_knows_when_the_logo_is_shown(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    serve: Callable[..., None],
+    weather_credit: str,
+) -> None:
+    """By it the page decides on another theme, so it must agree with the text."""
+    serve()
+    await setup_integration(hass, mock_config_entry)
+    (weather,) = hass.states.async_all("weather")
+    (advice,) = [
+        state
+        for state in hass.states.async_all("sensor")
+        if state.entity_id.endswith("ventilation_recommendation")
+    ]
+    nothing = {**advice.attributes, "outdoor_temperature": None}
+    seen = set()
+    for condition, attributes in product(
+        (weather.state, STATE_UNKNOWN, STATE_UNAVAILABLE),
+        (
+            advice.attributes,
+            {**nothing, "outdoor_temperature_status": "stale"},
+            {**nothing, "outdoor_temperature_status": "missing"},
+        ),
+    ):
+        hass.states.async_set(weather.entity_id, condition, weather.attributes)
+        hass.states.async_set(advice.entity_id, advice.state, attributes)
+        await hass.async_block_till_done()
+        for shown, card in zip(
+            EVERY_CHOICE, credit_cards(hass, EVERY_CHOICE), strict=True
+        ):
+            page = OpenCard(hass, card)
+            assert ("<img" in page.text) is card["logo"], (shown, condition)
+            seen.add(card["logo"])
+            page.close()
+    assert seen == ({True, False} if weather_credit == OPEN_WEATHER else {False})

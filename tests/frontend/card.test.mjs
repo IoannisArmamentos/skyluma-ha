@@ -1209,9 +1209,8 @@ test("the dashboard is written anew only when it would be another one", async ()
   assert.equal(again({ entities: renamed }), true);
   // The cards choose their words themselves; only a sentence on the page is one of its own.
   assert.equal(again({ language: "el" }), false);
-  // The logo in the credit is that of the theme.
-  assert.equal(again({ themes: { darkMode: true } }), true);
-  assert.equal(again({ themes: { darkMode: false } }), false);
+  // Another theme changes nothing here. With a logo it does: see below.
+  for (const darkMode of [true, false]) assert.equal(again({ themes: { darkMode } }), false);
   const nobody = { ...limited(hass, () => false), language: "en" };
   await Strategy.generate(config, nobody);
   assert.equal(Strategy.shouldRegenerate(config, nobody, { ...nobody, language: "cs" }), false);
@@ -1338,6 +1337,139 @@ test("the credit beside native cards has the logo of the theme, once", () => {
       }
     }
   }
+});
+
+/** The page as Home Assistant keeps it: told of every change, and generated anew when that is asked for. */
+async function openDashboard(config, first) {
+  let hass = first;
+  let text = JSON.stringify(await Strategy.generate(config, hass));
+  let times = 0;
+  return {
+    async becomes(changes) {
+      const before = hass;
+      hass = { ...hass, ...changes };
+      if (!Strategy.shouldRegenerate(config, before, hass)) return false;
+      times += 1;
+      text = JSON.stringify(await Strategy.generate(config, hass));
+      return true;
+    },
+    // Asked again before it was generated, as when changes follow each other closely.
+    asks: (changes) => {
+      const before = hass;
+      hass = { ...hass, ...changes };
+      return Strategy.shouldRegenerate(config, before, hass);
+    },
+    logos: () => new Set([...text.matchAll(/openweather-logo[^"\\]*/g)].map(([name]) => name)),
+    times: () => times,
+    states: () => hass.states,
+  };
+}
+const DARK = { themes: { darkMode: true } };
+const LIGHT = { themes: { darkMode: false } };
+const DARK_LOGO = new Set(["openweather-logo-negative.png"]);
+const LIGHT_LOGO = new Set(["openweather-logo.png"]);
+const OPEN_METEO_SAID = "Weather data by Open-Meteo.com (CC BY 4.0). UV index from CAMS by Open-Meteo.com (CC BY 4.0).";
+const OPEN_WEATHER_SAID = "Weather data by OpenWeather, provided through SkyLuma. UV index from CAMS by Open-Meteo.com (CC BY 4.0).";
+const weatherOf = (attribution, state = "sunny", place = "one") => ({ [`weather.called_${place}`]: { state, attributes: { attribution } } });
+const withWeather = (hass, ...weather) => ({ ...hass, ...LIGHT, states: Object.assign({}, hass.states, ...weather) });
+const NOTHING_SHOWN = { ventilation: false, laundry: false, riding: false };
+const ONLY_VENTILATION = { laundry: false, riding: false };
+
+test("another theme leaves the dashboard alone while no logo is shown", async () => {
+  // Whatever is opened on the page stays open.
+  const some = COMBINATIONS.filter((hidden) => !(hidden.laundry === false && hidden.riding === false));
+  const cases = [
+    ...COMBINATIONS.map((config) => [config, weatherOf(OPEN_METEO_SAID)]),
+    // The SkyLuma card names the weather and changes its own logo.
+    ...some.map((config) => [config, weatherOf(OPEN_WEATHER_SAID)]),
+    [NOTHING_SHOWN, weatherOf(OPEN_WEATHER_SAID, "unavailable")],
+    [NOTHING_SHOWN, weatherOf(undefined)],
+    [NOTHING_SHOWN, {}],
+  ];
+  for (const [config, weather] of cases) {
+    const page = await openDashboard({ type: "custom:skyluma", ...config }, withWeather(house(), weather));
+    for (const theme of [DARK, LIGHT, DARK]) assert.equal(await page.becomes(theme), false, JSON.stringify([config, weather]));
+  }
+});
+
+test("the ventilation advice that names OpenWeather needs no other dashboard either", async () => {
+  const temperature = (attributes) => ({ [RECOMMENDATION]: { state: "ventilate", attributes } });
+  for (const [attributes, anew] of [
+    [{ outdoor_temperature: 18 }, false],
+    [{ outdoor_temperature: 0 }, false],
+    [{ outdoor_temperature: null, outdoor_temperature_status: "stale" }, false],
+    // It holds nothing from the weather, so the credit beside the native cards shows the logo.
+    [{ outdoor_temperature: null, outdoor_temperature_status: "missing" }, true],
+  ]) {
+    const first = withWeather(house({ one: temperature(attributes) }), weatherOf(OPEN_WEATHER_SAID));
+    const page = await openDashboard({ type: "custom:skyluma", ...ONLY_VENTILATION }, first);
+    assert.equal(await page.becomes(DARK), anew, JSON.stringify(attributes));
+  }
+});
+
+test("the logo that is shown follows the theme, in both directions", async () => {
+  // Also with an unknown condition, while the weather card has values.
+  for (const state of ["sunny", "unknown"]) {
+    const page = await openDashboard({ ...NOTHING_SHOWN }, withWeather(house(), weatherOf(OPEN_WEATHER_SAID, state)));
+    assert.deepEqual(page.logos(), LIGHT_LOGO);
+    assert.equal(await page.becomes(DARK), true);
+    assert.deepEqual(page.logos(), DARK_LOGO);
+    assert.equal(await page.becomes(LIGHT), true);
+    assert.deepEqual(page.logos(), LIGHT_LOGO);
+  }
+});
+
+test("one location with a logo is enough among several", async () => {
+  const places = house({ one: {}, two: {} });
+  for (const [one, two] of [[OPEN_METEO_SAID, OPEN_WEATHER_SAID], [OPEN_WEATHER_SAID, OPEN_METEO_SAID]]) {
+    const mixed = withWeather(places, weatherOf(one), weatherOf(two, "sunny", "two"));
+    const page = await openDashboard({ ...NOTHING_SHOWN }, mixed);
+    assert.equal(await page.becomes(DARK), true);
+    assert.deepEqual(page.logos(), DARK_LOGO);
+  }
+});
+
+test("a logo that comes after the theme has changed is that of the theme", async () => {
+  const later = [
+    ["another provider", weatherOf(OPEN_METEO_SAID)],
+    ["weather that was unavailable", weatherOf(OPEN_WEATHER_SAID, "unavailable")],
+    ["a late start without any weather", {}],
+  ];
+  for (const [what, weather] of later) {
+    const page = await openDashboard({ ...NOTHING_SHOWN }, withWeather(house(), weather));
+    assert.equal(await page.becomes(DARK), false, what);
+    const states = { ...page.states(), ...weatherOf(OPEN_WEATHER_SAID) };
+    assert.equal(await page.becomes({ states }), true, what);
+    assert.deepEqual(page.logos(), DARK_LOGO, what);
+    assert.equal(await page.becomes({ states: { ...states, ...weatherOf(OPEN_WEATHER_SAID, "rainy") } }), false, what);
+  }
+});
+
+test("without a change of the theme the weather never asks for another dashboard", async () => {
+  for (const theme of [LIGHT, DARK]) {
+    const page = await openDashboard({ ...NOTHING_SHOWN }, { ...withWeather(house(), weatherOf(OPEN_METEO_SAID)), ...theme });
+    for (const [said, state] of [[OPEN_WEATHER_SAID, "sunny"], [OPEN_WEATHER_SAID, "unavailable"], [OPEN_WEATHER_SAID, "rainy"], [OPEN_METEO_SAID, "sunny"]]) {
+      assert.equal(await page.becomes({ states: { ...page.states(), ...weatherOf(said, state) } }), false);
+    }
+    assert.equal(page.times(), 0);
+  }
+});
+
+test("a wrong logo is said once, so that frequent values do not put the new dashboard off", async () => {
+  const page = await openDashboard({ ...NOTHING_SHOWN }, withWeather(house(), weatherOf(OPEN_WEATHER_SAID)));
+  assert.equal(page.asks(DARK), true);
+  for (const state of ["cloudy", "rainy"]) {
+    assert.equal(page.asks({ states: { ...page.states(), ...weatherOf(OPEN_WEATHER_SAID, state) } }), false);
+  }
+});
+
+test("what else changes is still noticed after another theme", async () => {
+  const hass = withWeather(house({ one: {}, two: {} }), weatherOf(OPEN_METEO_SAID));
+  const page = await openDashboard({ ...NOTHING_SHOWN }, hass);
+  assert.equal(await page.becomes(DARK), false);
+  assert.equal(await page.becomes({ entities: { ...hass.entities } }), false);
+  assert.equal(await page.becomes({ devices: { ...hass.devices, one: { ...hass.devices.one, name_by_user: "Cabin" } } }), true);
+  assert.deepEqual(page.logos(), DARK_LOGO);
 });
 
 test("a credit that becomes empty stays on the page, to return with the data", () => {
