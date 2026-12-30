@@ -3,14 +3,14 @@
     "step": {
       "user": {
         "title": "Mistä tiedot haetaan?",
-        "description": "SkyLuma näyttää sijainnin ulkosään ja ilmanlaadun ja voi kertoa, milloin kannattaa tuulettaa. Molemmat lähteet antavat samat entiteetit, ja ennuste on kummassakin tapauksessa Open-Meteon. Voit vaihtaa lähdettä myöhemmin valitsemalla **Uudelleenmääritä**; mikään muu ei silloin muutu.",
+        "description": "SkyLuma näyttää sijainnin ulkosään ja ilmanlaadun ja voi kertoa, milloin kannattaa tuulettaa. Molemmat lähteet antavat samat entiteetit. Ilmanlaatutiedot tulevat aina Open-Meteolta, samoin säätiedot, ellei SkyLuma-palvelin käytä niihin OpenWeatheria. Voit vaihtaa lähdettä myöhemmin valitsemalla **Uudelleenmääritä**; mikään muu ei silloin muutu.",
         "menu_options": {
           "open_meteo": "Open-Meteo Direct",
           "skyluma": "SkyLuma Server"
         },
         "menu_option_descriptions": {
           "open_meteo": "Home Assistant kysyy tiedot itse Open-Meteolta. SkyLuma-palvelinta ei käytetä. Open-Meteo näkee verkko-osoitteesi ja pyöristetyn sijainnin.",
-          "skyluma": "SkyLuma-palvelin kysyy tiedot puolestasi Open-Meteolta ja välittää vastaukset. Palvelin näkee verkko-osoitteesi ja pyöristetyn sijainnin; Open-Meteo näkee vain palvelimen."
+          "skyluma": "SkyLuma-palvelin kysyy tiedot puolestasi säätietojen tarjoajilta ja välittää vastaukset. Palvelin näkee verkko-osoitteesi ja pyöristetyn sijainnin; tarjoajat näkevät vain palvelimen."
         }
       },
       "open_meteo": {
@@ -70,7 +70,7 @@
         },
         "menu_option_descriptions": {
           "reconfigure_open_meteo": "Home Assistant kysyy tiedot itse Open-Meteolta. SkyLuma-palvelinta ei käytetä. Open-Meteo näkee verkko-osoitteesi ja pyöristetyn sijainnin.",
-          "reconfigure_skyluma": "SkyLuma-palvelin kysyy tiedot puolestasi Open-Meteolta ja välittää vastaukset. Palvelin näkee verkko-osoitteesi ja pyöristetyn sijainnin; Open-Meteo näkee vain palvelimen."
+          "reconfigure_skyluma": "SkyLuma-palvelin kysyy tiedot puolestasi säätietojen tarjoajilta ja välittää vastaukset. Palvelin näkee verkko-osoitteesi ja pyöristetyn sijainnin; tarjoajat näkevät vain palvelimen."
         }
       },
       "reconfigure_open_meteo": {
@@ -132,7 +132,7 @@
         },
         "data_description": {
           "indoor_pm25": "Mittaus on voimassa kaksi tuntia viimeisimmästä ilmoituksesta, myös lämpötilan ja kosteuden osalta. Jos valitset tämän anturin, suositusta ei anneta silloin, kun se ei ole saatavilla, ei edes kosteuden vuoksi.",
-          "indoor_temperature": "Verrataan ulkoilman kuumuuteen. Kun ulkona on vähintään 35 °C (95 °F), vain viimeisten 15 minuutin aikana saatu mittaus voi sallia tuuletuksen. Yhdessä kosteuden kanssa se kertoo myös, kuinka paljon kosteutta sisäilmassa on.",
+          "indoor_temperature": "Verrataan ulkoilman kuumuuteen. Kun ulkona on vähintään 35 °C (95 °F), tuuletussuositus voi alkaa vain viimeisten 15 minuutin aikana saadun mittauksen perusteella. Yhdessä kosteuden kanssa se kertoo myös, kuinka paljon kosteutta sisäilmassa on.",
           "indoor_humidity": "Vain lisätietoa, ellet aseta alla olevissa rajoissa arvoa ”Sisäilman kosteusraja”. Siihen tarvitaan myös sisälämpötila.",
           "indoor_pressure": "Ei vielä käytössä. Mittaus näkyy vain ladattavassa diagnostiikassa."
         },

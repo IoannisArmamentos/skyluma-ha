@@ -3,14 +3,14 @@
     "step": {
       "user": {
         "title": "D’où doivent provenir les données ?",
-        "description": "SkyLuma affiche la météo et la qualité de l’air extérieur d’un lieu et peut vous dire quand aérer. Les deux sources fournissent les mêmes entités, et la prévision vient dans tous les cas d’Open-Meteo. Vous pourrez changer de source plus tard avec **Reconfigurer** ; rien d’autre ne changera alors.",
+        "description": "SkyLuma affiche la météo et la qualité de l’air extérieur d’un lieu et peut vous dire quand aérer. Les deux sources fournissent les mêmes entités. La qualité de l’air vient toujours d’Open-Meteo, la météo aussi, sauf si un serveur SkyLuma utilise OpenWeather pour celle-ci. Vous pourrez changer de source plus tard avec **Reconfigurer** ; rien d’autre ne changera alors.",
         "menu_options": {
           "open_meteo": "Open-Meteo Direct",
           "skyluma": "SkyLuma Server"
         },
         "menu_option_descriptions": {
           "open_meteo": "Home Assistant interroge lui-même Open-Meteo. Aucun serveur SkyLuma n’intervient. Open-Meteo voit votre adresse réseau et la position arrondie.",
-          "skyluma": "Un serveur SkyLuma interroge Open-Meteo pour vous et transmet les réponses. Le serveur voit votre adresse réseau et la position arrondie ; Open-Meteo ne voit que le serveur."
+          "skyluma": "Un serveur SkyLuma interroge les fournisseurs météo pour vous et transmet les réponses. Le serveur voit votre adresse réseau et la position arrondie ; les fournisseurs ne voient que le serveur."
         }
       },
       "open_meteo": {
@@ -70,7 +70,7 @@
         },
         "menu_option_descriptions": {
           "reconfigure_open_meteo": "Home Assistant interroge lui-même Open-Meteo. Aucun serveur SkyLuma n’intervient. Open-Meteo voit votre adresse réseau et la position arrondie.",
-          "reconfigure_skyluma": "Un serveur SkyLuma interroge Open-Meteo pour vous et transmet les réponses. Le serveur voit votre adresse réseau et la position arrondie ; Open-Meteo ne voit que le serveur."
+          "reconfigure_skyluma": "Un serveur SkyLuma interroge les fournisseurs météo pour vous et transmet les réponses. Le serveur voit votre adresse réseau et la position arrondie ; les fournisseurs ne voient que le serveur."
         }
       },
       "reconfigure_open_meteo": {
@@ -132,7 +132,7 @@
         },
         "data_description": {
           "indoor_pm25": "Un relevé reste valable deux heures après sa dernière transmission, y compris pour la température et l’humidité. Si vous sélectionnez ce capteur, il n’y a pas de recommandation tant qu’il est indisponible, même en raison de l’humidité.",
-          "indoor_temperature": "Comparée à la chaleur extérieure. À partir de 35 °C (95 °F) dehors, seul un relevé des 15 dernières minutes peut permettre d’aérer. Avec l’humidité, elle indique aussi combien d’humidité contient l’air intérieur.",
+          "indoor_temperature": "Comparée à la chaleur extérieure. À partir de 35 °C (95 °F) dehors, une recommandation d’aération ne peut commencer qu’avec un relevé des 15 dernières minutes. Avec l’humidité, elle indique aussi combien d’humidité contient l’air intérieur.",
           "indoor_humidity": "À titre indicatif seulement, sauf si vous définissez « Seuil d’humidité intérieure » dans les seuils ci-dessous. La température intérieure est alors aussi nécessaire.",
           "indoor_pressure": "Pas encore utilisée. Son relevé n’apparaît que dans les diagnostics téléchargés."
         },

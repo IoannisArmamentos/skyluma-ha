@@ -3,14 +3,14 @@
     "step": {
       "user": {
         "title": "Da dove devono arrivare i dati?",
-        "description": "SkyLuma mostra il meteo e la qualità dell’aria esterna di un luogo e può dirti quando arieggiare. Entrambe le fonti forniscono le stesse entità e la previsione è in ogni caso di Open-Meteo. Puoi cambiare la fonte in seguito con **Riconfigura**; nient’altro cambierà.",
+        "description": "SkyLuma mostra il meteo e la qualità dell’aria esterna di un luogo e può dirti quando arieggiare. Entrambe le fonti forniscono le stesse entità. La qualità dell’aria proviene sempre da Open-Meteo, e così il meteo, a meno che un server SkyLuma non usi OpenWeather per quest’ultimo. Puoi cambiare la fonte in seguito con **Riconfigura**; nient’altro cambierà.",
         "menu_options": {
           "open_meteo": "Open-Meteo Direct",
           "skyluma": "SkyLuma Server"
         },
         "menu_option_descriptions": {
           "open_meteo": "Home Assistant interroga direttamente Open-Meteo. Nessun server SkyLuma è coinvolto. Open-Meteo vede il tuo indirizzo di rete e la posizione arrotondata.",
-          "skyluma": "Un server SkyLuma interroga Open-Meteo per te e trasmette le risposte. Il server vede il tuo indirizzo di rete e la posizione arrotondata; Open-Meteo vede solo il server."
+          "skyluma": "Un server SkyLuma interroga i fornitori meteo per te e trasmette le risposte. Il server vede il tuo indirizzo di rete e la posizione arrotondata; i fornitori vedono solo il server."
         }
       },
       "open_meteo": {
@@ -70,7 +70,7 @@
         },
         "menu_option_descriptions": {
           "reconfigure_open_meteo": "Home Assistant interroga direttamente Open-Meteo. Nessun server SkyLuma è coinvolto. Open-Meteo vede il tuo indirizzo di rete e la posizione arrotondata.",
-          "reconfigure_skyluma": "Un server SkyLuma interroga Open-Meteo per te e trasmette le risposte. Il server vede il tuo indirizzo di rete e la posizione arrotondata; Open-Meteo vede solo il server."
+          "reconfigure_skyluma": "Un server SkyLuma interroga i fornitori meteo per te e trasmette le risposte. Il server vede il tuo indirizzo di rete e la posizione arrotondata; i fornitori vedono solo il server."
         }
       },
       "reconfigure_open_meteo": {
@@ -132,7 +132,7 @@
         },
         "data_description": {
           "indoor_pm25": "Una misurazione vale per due ore dall’ultima trasmissione, anche per temperatura e umidità. Se selezioni questo sensore, finché non è disponibile non viene dato alcun consiglio, nemmeno per l’umidità.",
-          "indoor_temperature": "Confrontata con il caldo esterno. Da 35 °C (95 °F) esterni in su, solo una misurazione degli ultimi 15 minuti può consentire di arieggiare. Insieme all’umidità indica anche quanta umidità contiene l’aria interna.",
+          "indoor_temperature": "Confrontata con il caldo esterno. Da 35 °C (95 °F) esterni in su, un consiglio di ventilazione può iniziare solo con una misurazione degli ultimi 15 minuti. Insieme all’umidità indica anche quanta umidità contiene l’aria interna.",
           "indoor_humidity": "Solo a titolo informativo, a meno che tu non imposti «Soglia di umidità interna» tra le soglie qui sotto. In quel caso serve anche la temperatura interna.",
           "indoor_pressure": "Non ancora usata. La sua misurazione compare solo nella diagnostica scaricata."
         },

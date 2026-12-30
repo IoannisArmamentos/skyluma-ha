@@ -3,14 +3,14 @@
     "step": {
       "user": {
         "title": "De unde să vină datele?",
-        "description": "SkyLuma afișează vremea și calitatea aerului de afară pentru o locație și îți poate spune când să aerisești. Ambele surse oferă aceleași entități, iar prognoza este oricum cea de la Open-Meteo. Poți schimba sursa mai târziu din **Reconfigurare**; nimic altceva nu se schimbă atunci.",
+        "description": "SkyLuma afișează vremea și calitatea aerului de afară pentru o locație și îți poate spune când să aerisești. Ambele surse oferă aceleași entități. Datele despre calitatea aerului vin întotdeauna de la Open-Meteo, la fel și cele meteo, cu excepția cazului în care un server SkyLuma folosește OpenWeather pentru ele. Poți schimba sursa mai târziu din **Reconfigurare**; nimic altceva nu se schimbă atunci.",
         "menu_options": {
           "open_meteo": "Open-Meteo Direct",
           "skyluma": "SkyLuma Server"
         },
         "menu_option_descriptions": {
           "open_meteo": "Home Assistant cere datele direct de la Open-Meteo. Nu este implicat niciun server SkyLuma. Open-Meteo vede adresa ta de rețea și locația rotunjită.",
-          "skyluma": "Un server SkyLuma cere datele de la Open-Meteo în locul tău și ți le transmite. Serverul vede adresa ta de rețea și locația rotunjită; Open-Meteo vede numai serverul."
+          "skyluma": "Un server SkyLuma cere datele de la furnizorii de date meteo în locul tău și ți le transmite. Serverul vede adresa ta de rețea și locația rotunjită; furnizorii văd numai serverul."
         }
       },
       "open_meteo": {
@@ -70,7 +70,7 @@
         },
         "menu_option_descriptions": {
           "reconfigure_open_meteo": "Home Assistant cere datele direct de la Open-Meteo. Nu este implicat niciun server SkyLuma. Open-Meteo vede adresa ta de rețea și locația rotunjită.",
-          "reconfigure_skyluma": "Un server SkyLuma cere datele de la Open-Meteo în locul tău și ți le transmite. Serverul vede adresa ta de rețea și locația rotunjită; Open-Meteo vede numai serverul."
+          "reconfigure_skyluma": "Un server SkyLuma cere datele de la furnizorii de date meteo în locul tău și ți le transmite. Serverul vede adresa ta de rețea și locația rotunjită; furnizorii văd numai serverul."
         }
       },
       "reconfigure_open_meteo": {
@@ -132,7 +132,7 @@
         },
         "data_description": {
           "indoor_pm25": "O valoare este luată în considerare timp de două ore de la ultima raportare, inclusiv pentru temperatură și umiditate. Dacă selectezi acest senzor, nu există nicio recomandare cât timp este indisponibil, nici măcar din cauza umidității.",
-          "indoor_temperature": "Se compară cu căldura de afară. De la 35 °C (95 °F) afară, numai o valoare din ultimele 15 minute poate permite aerisirea. Împreună cu umiditatea, arată și câtă umiditate conține aerul din interior.",
+          "indoor_temperature": "Se compară cu căldura de afară. De la 35 °C (95 °F) afară, o recomandare de aerisire poate începe numai cu o valoare din ultimele 15 minute. Împreună cu umiditatea, arată și câtă umiditate conține aerul din interior.",
           "indoor_humidity": "Numai context, dacă nu stabilești „Limită umiditate interioară” la limitele de mai jos. Este nevoie și de temperatura interioară.",
           "indoor_pressure": "Nu este folosită încă. Valoarea apare numai în fișierul de diagnosticare descărcat."
         },

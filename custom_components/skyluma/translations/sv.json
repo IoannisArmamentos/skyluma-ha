@@ -3,14 +3,14 @@
     "step": {
       "user": {
         "title": "Varifrån ska data hämtas?",
-        "description": "SkyLuma visar väder och luftkvalitet utomhus för en plats och kan tala om när det är dags att vädra. Båda källorna ger samma entiteter, och prognosen kommer från Open-Meteo i båda fallen. Du kan byta källa senare med **Konfigurera om**; inget annat ändras då.",
+        "description": "SkyLuma visar väder och luftkvalitet utomhus för en plats och kan tala om när det är dags att vädra. Båda källorna ger samma entiteter. Luftkvaliteten kommer alltid från Open-Meteo, och det gör även vädret, om inte en SkyLuma-server använder OpenWeather för det. Du kan byta källa senare med **Konfigurera om**; inget annat ändras då.",
         "menu_options": {
           "open_meteo": "Open-Meteo Direct",
           "skyluma": "SkyLuma Server"
         },
         "menu_option_descriptions": {
           "open_meteo": "Home Assistant frågar Open-Meteo direkt. Ingen SkyLuma-server är inblandad. Open-Meteo ser din nätverksadress och den avrundade platsen.",
-          "skyluma": "En SkyLuma-server frågar Open-Meteo åt dig och skickar svaren vidare. Servern ser din nätverksadress och den avrundade platsen; Open-Meteo ser bara servern."
+          "skyluma": "En SkyLuma-server frågar väderleverantörerna åt dig och skickar svaren vidare. Servern ser din nätverksadress och den avrundade platsen; leverantörerna ser bara servern."
         }
       },
       "open_meteo": {
@@ -70,7 +70,7 @@
         },
         "menu_option_descriptions": {
           "reconfigure_open_meteo": "Home Assistant frågar Open-Meteo direkt. Ingen SkyLuma-server är inblandad. Open-Meteo ser din nätverksadress och den avrundade platsen.",
-          "reconfigure_skyluma": "En SkyLuma-server frågar Open-Meteo åt dig och skickar svaren vidare. Servern ser din nätverksadress och den avrundade platsen; Open-Meteo ser bara servern."
+          "reconfigure_skyluma": "En SkyLuma-server frågar väderleverantörerna åt dig och skickar svaren vidare. Servern ser din nätverksadress och den avrundade platsen; leverantörerna ser bara servern."
         }
       },
       "reconfigure_open_meteo": {
@@ -132,7 +132,7 @@
         },
         "data_description": {
           "indoor_pm25": "En avläsning gäller i två timmar efter sensorns senaste rapport, även för temperatur och luftfuktighet. Om du väljer den här sensorn ges ingen rekommendation så länge den är otillgänglig, inte heller på grund av luftfuktigheten.",
-          "indoor_temperature": "Jämförs med värmen ute. Från 35 °C (95 °F) ute kan vädring tillåtas bara med en avläsning från de senaste 15 minuterna. Tillsammans med luftfuktigheten visar den också hur mycket fukt inomhusluften innehåller.",
+          "indoor_temperature": "Jämförs med värmen ute. Från 35 °C (95 °F) ute kan en vädringsrekommendation bara börja med en avläsning från de senaste 15 minuterna. Tillsammans med luftfuktigheten visar den också hur mycket fukt inomhusluften innehåller.",
           "indoor_humidity": "Ger bara sammanhang, om du inte anger ”Fuktighetsgräns inomhus” bland gränserna nedan. Det kräver också inomhustemperaturen.",
           "indoor_pressure": "Används inte ännu. Avläsningen finns bara med i nedladdade diagnostikdata."
         },

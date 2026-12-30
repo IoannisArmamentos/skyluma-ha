@@ -765,3 +765,25 @@ def test_source_names_are_the_same(language: str) -> None:
     for key, text in texts("en").items():
         if key.endswith((f"menu_options.{SOURCE_OPEN_METEO}", "menu_options.skyluma")):
             assert texts(language)[key] == text
+
+
+@pytest.mark.parametrize("language", ["en", *OTHERS, *REGIONS])
+def test_the_setup_says_which_provider_a_source_can_use(language: str) -> None:
+    """Direct is always Open-Meteo; a server can have the weather from OpenWeather."""
+    steps = json.loads((TRANSLATIONS / f"{language}.json").read_text())["config"][
+        "step"
+    ]
+    first, again = steps["user"], steps["reconfigure"]
+    direct = first["menu_option_descriptions"]["open_meteo"]
+    server = first["menu_option_descriptions"]["skyluma"]
+
+    assert first["description"].count("Open-Meteo") == 1
+    assert first["description"].count("OpenWeather") == 1
+    assert "Open-Meteo" in direct
+    assert "OpenWeather" not in direct
+    # It asks providers, not Open-Meteo alone.
+    assert "Open-Meteo" not in server
+    assert again["menu_option_descriptions"] == {
+        "reconfigure_open_meteo": direct,
+        "reconfigure_skyluma": server,
+    }
