@@ -94,6 +94,7 @@ async def test_state_and_attributes_without_an_indoor_sensor(
         "next_level": "favourable",
         "forecast_until": START + 48 * HOUR,
         "not_checked": [],
+        "text_language": "en",
         "device_class": "enum",
         "attribution": f"{WEATHER_CREDIT} {AIR_CREDIT}",
         "friendly_name": "SkyLuma Home Ventilation conditions",

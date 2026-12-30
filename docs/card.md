@@ -116,8 +116,10 @@ enabled. With a SkyLuma server that takes its weather from OpenWeather, the
 OpenWeather logo stands above it. The line cannot be switched off, because the
 licences ask for it.
 
-## What stays in English
+## Language
 
-The advice, the names and the states are those of the integration and follow
-your language as far as it is translated. The reasons, the explanations and the
-card's own few words are in English, as is the integration today.
+SkyLuma speaks English and Greek; in any other language it is English. The
+advice, the names, the states and the card's own words follow the language of
+your Home Assistant profile. The reasons and the explanations follow the
+language of Home Assistant itself (**Settings → System → General**), because
+they are the same for everybody. If the two differ, the card shows both.

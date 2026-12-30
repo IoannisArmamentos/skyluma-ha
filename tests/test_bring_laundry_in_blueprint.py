@@ -449,3 +449,18 @@ async def test_place_is_named_when_there_are_several(
     await hang(hass)
     (sent,) = pushed.all
     assert sent["title"] == "Bring the laundry in · Home"
+
+
+async def test_notification_is_greek_where_the_texts_are(
+    hass: HomeAssistant, pushed: Pushed, days: Days
+) -> None:
+    hass.config.language = "el"
+    await begin(hass, days, (14, 17))
+    await hang(hass)
+    await days.until(days.at("13:00"))
+
+    (sent,) = pushed.all
+    assert sent["title"] == "Μαζέψτε τα ρούχα"
+    assert sent["message"] == "Βροχή στις 14:00 · 80%"
+    (action,) = sent["data"]["actions"]
+    assert action == {"action": ACTION, "title": "Τα μάζεψα"}  # noqa: RUF001

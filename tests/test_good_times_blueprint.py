@@ -650,3 +650,23 @@ async def test_zones_far_from_utc(
     (sent,) = pushed.all
     assert sent["title"] == "SkyLuma · Today, 28 Dec"
     assert sent["message"] == "🧺 Laundry: Start between 07:00 and 17:00 · Dry"
+
+
+@pytest.mark.parametrize(
+    ("chosen", "message"),
+    [
+        ("laundry", "🧺 Άπλωμα: Ξεκινήστε από 10:00 έως 14:00 · Χωρίς βροχή"),
+        ("motorcycle", "🏍️ Μοτοσυκλέτα: 13:00–18:00 · Ριπές έως 22 km/h"),  # noqa: RUF001
+    ],
+)
+async def test_message_is_greek_where_the_texts_are(
+    hass: HomeAssistant, pushed: Pushed, days: Days, chosen: str, message: str
+) -> None:
+    hass.config.language = "el"
+    await days.begin(days.at("07:10"), wet=SHOWERS)
+    await automate(hass, {chosen: HOME[chosen], "phone": await add_phone(hass)})
+    await days.until(days.at("07:31"))
+
+    (sent,) = pushed.all
+    assert sent["title"] == "SkyLuma · Σήμερα, 28 Δεκ"
+    assert sent["message"] == message

@@ -397,12 +397,10 @@ class SkyLumaSensor(SkyLumaEntity, SensorEntity):
     def attribution(self) -> str | None:
         """Return whose data is shown."""
         if self.entity_description.key in ("outdoor_pm25", "outdoor_pm10"):
-            return environment_source(direct=self._coordinator.direct)
+            return environment_source(**self._credit)
         provider = self._snapshots.weather.provider
         return (
-            None
-            if provider is None
-            else f"{weather_source(provider, direct=self._coordinator.direct)}."
+            None if provider is None else f"{weather_source(provider, **self._credit)}."
         )
 
     @property
@@ -463,11 +461,11 @@ class SkyLumaReadingSensor(SkyLumaEntity, SensorEntity):
             return (
                 None
                 if provider is None
-                else f"{weather_source(provider, direct=self._coordinator.direct)}."
+                else f"{weather_source(provider, **self._credit)}."
             )
         if key == "pollen_level" or key.removeprefix("pollen_") in LEVELLED_POLLEN:
-            return pollen_level_source(direct=self._coordinator.direct)
-        return environment_source(direct=self._coordinator.direct)
+            return pollen_level_source(**self._credit)
+        return environment_source(**self._credit)
 
     @property
     @override
@@ -548,6 +546,7 @@ class VentilationRecommendationSensor(SkyLumaEntity, SensorEntity):
             "indoor_humidity_threshold": thresholds.indoor_humidity,
             "temperature_unit": unit,
             "weather_provider": self._snapshots.weather.provider,
+            "text_language": self._snapshots.text_language,
         }
 
 
@@ -602,10 +601,9 @@ class ActivitySensor(SkyLumaEntity, SensorEntity):
         provider = self._snapshots.weather.provider
         if provider is None:
             return None
-        direct = self._coordinator.direct
-        source = f"{weather_source(provider, direct=direct)}."
+        source = f"{weather_source(provider, **self._credit)}."
         if self._activity.uses_air_quality:
-            source += f" {air_quality_source(direct=direct)}."
+            source += f" {air_quality_source(**self._credit)}."
         return source
 
     @property
@@ -620,6 +618,7 @@ class ActivitySensor(SkyLumaEntity, SensorEntity):
             **self.entity_description.days_fn(self._snapshots),
             **self.entity_description.own_fn(self._snapshots),
             **summary,
+            "text_language": self._snapshots.text_language,
         }
 
 

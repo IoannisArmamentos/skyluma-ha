@@ -136,7 +136,7 @@ globalThis.document = { body: {}, createElement: (name) => new FakeNode(name) };
 document.activeElement = document.body;
 
 // As a data URL, because Node takes a .js file for a module only in newer versions.
-const { ADVICE, STYLES, WEATHER_SOURCES, buildDashboard, checkConfig, describe, render, resolveLocation } = await import(
+const { ADVICE, STYLES, TEXTS, WEATHER_SOURCES, buildDashboard, checkConfig, describe, render, resolveLocation } = await import(
   `data:text/javascript;base64,${Buffer.from(SOURCE).toString("base64")}`
 );
 const Card = defined.get("skyluma-card");
@@ -223,7 +223,7 @@ function home(places = { one: {} }) {
 const change = (hass, changes) => ({ ...hass, states: { ...hass.states, ...home({ one: changes }).states } });
 const pick = (view, role) => view.advice.find((item) => item.role === role);
 const text = (html) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-const styles = Object.keys(STYLES);
+const styles = STYLES;
 
 /* ---------- Tests ---------- */
 
@@ -771,7 +771,7 @@ test("a change of the provider or of the theme changes the credit at once", () =
 
 test("the credits the card knows are those of the integration", () => {
   const python = readFileSync(new URL("attribution.py", COMPONENT), "utf8");
-  for (const known of WEATHER_SOURCES) assert.ok(python.includes(`"${known.sentence}`), known.sentence);
+  for (const sentence of WEATHER_SOURCES.flatMap(({ sentences }) => sentences)) assert.ok(python.includes(`"${sentence}`), sentence);
 });
 
 /* ---------- The element ---------- */
@@ -1212,6 +1212,12 @@ test("the dashboard is written anew only when it would be another one", async ()
     Object.entries(hass.entities).map(([id, entry]) => [id, id === "weather.called_one" ? { ...entry, entity_id: "weather.mine" } : entry]),
   );
   assert.equal(again({ entities: renamed }), true);
+  // The cards choose their words themselves; only a sentence on the page is one of its own.
+  assert.equal(again({ language: "el" }), false);
+  const nobody = { ...limited(hass, () => false), language: "en" };
+  await Strategy.generate(config, nobody);
+  assert.equal(Strategy.shouldRegenerate(config, nobody, { ...nobody, language: "de" }), false);
+  assert.equal(Strategy.shouldRegenerate(config, nobody, { ...nobody, language: "el" }), true);
 });
 
 test("the tiles show what the integration has", () => {
@@ -1533,6 +1539,59 @@ test("what is only hidden is not called out of reach", () => {
   assert.match(card(hass, { ventilation: false, laundry: false, riding: false }), /settings of this card/);
 });
 
+/* ---------- Languages ---------- */
+
+test("every language has all the words, with a place for the same values", () => {
+  const shape = (words) =>
+    Object.fromEntries(Object.entries(words).map(([key, word]) => [key, typeof word === "object" ? shape(word) : typeof word === "function" ? word.length : typeof word]));
+  for (const [language, own] of Object.entries(TEXTS)) assert.deepEqual(shape(own), shape(TEXTS.en), language);
+});
+
+test("the card speaks the language of the user, and English where it has none", () => {
+  const shown = (language) => {
+    const hass = { ...home({ one: from("openweather", { ...sources(), feedback_status: { state: "previous" } }) }), language };
+    return styles.map((style) => text(render(describe(hass, {}), style))).join();
+  };
+  for (const word of ["Την τελευταία φορά έκανε πολύ κρύο", "Ιστορικό και λεπτομέρειες", "Δεδομένα καιρού από το OpenWeather", "Με προσαρμογή από το SkyLuma"]) {
+    assert.ok(shown("el").includes(word), word);
+    assert.ok(!shown("en").includes(word), word);
+  }
+  for (const language of ["de", "constructor", undefined]) assert.equal(shown(language), shown("en"));
+  assert.equal(shown("en-GB"), shown("en"));
+});
+
+test("a card on the page follows the language when it changes", () => {
+  const hass = { ...home(), language: "en" };
+  const card = place(hass);
+  assert.match(card._view.html, /Too cold|too cold/);
+  card.hass = { ...hass, language: "el" };
+  assert.match(card._view.html, /Έκανε πολύ κρύο/);
+  assert.doesNotMatch(card._view.html, /too cold/i);
+});
+
+test("the credit is the same whichever language Home Assistant writes it in", () => {
+  // A Greek server and an English user, and the other way round.
+  const greek = "Δεδομένα καιρού από το Open-Meteo.com (CC BY 4.0).";
+  assert.equal(credit(sources({ weather: greek })).said, credit(sources()).said);
+  const hass = { ...home({ one: sources() }), language: "el" };
+  assert.match(text(render(describe(hass, {}), "tiles")), /Δεδομένα από το Open-Meteo\.com/);
+});
+
+test("lists and settings are in the language of the page", () => {
+  const [offer] = window.customCards;
+  const label = () => Card.getConfigForm().computeLabel({ name: "laundry" });
+  assert.equal(label(), "Laundry drying");
+  try {
+    document.documentElement = { lang: "el" };
+    assert.equal(offer.description, TEXTS.el.cardAbout);
+    assert.equal(label(), "Άπλωμα ρούχων");
+    assert.throws(() => checkConfig({ card_style: "x" }), /πρέπει να είναι/);
+  } finally {
+    delete document.documentElement;
+  }
+  assert.equal(offer.description, TEXTS.en.cardAbout);
+});
+
 /* ---------- The editor ---------- */
 
 function openEditor(config = {}) {
@@ -1643,4 +1702,10 @@ test("the preview says why there is none", () => {
 
 test("a card keeps the location that was chosen for it", () => {
   assert.match(describe(house({ one: {}, two: {} }), { device_id: "gone" }).problem, /was not found/);
+});
+
+test("the editor is in the language of the user", () => {
+  const { editor, about } = openEditor();
+  editor.hass = { ...house({ one: {} }), language: "el" };
+  assert.equal(about(), "Προεπισκόπηση: SkyLuma one");
 });

@@ -165,10 +165,9 @@ class SkyLumaWeather(SkyLumaEntity, WeatherEntity):
         view = self._view
         if view.provider is None:
             return None
-        direct = self._coordinator.direct
-        source = weather_source(view.provider, direct=direct)
+        source = weather_source(view.provider, **self._credit)
         if view.has_uv:
-            return f"{source}. {uv_source(direct=direct)}."
+            return f"{source}. {uv_source(**self._credit)}."
         return f"{source}."
 
     @property

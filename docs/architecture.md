@@ -817,18 +817,34 @@ stored value, so converting back and forth cannot pass for a change.
 
 Entity names, states, attribute names and attribute values, messages of refused
 feedback, repair notices and the config and options flows are in
-`translations/en.json`; another language is another file there. Entity icons
-are in `icons.json`.
+`translations/en.json` and `el.json`; another language is another file there.
+Entity icons are in `icons.json`.
 
 The explanation is a sentence built from the decision, which Home Assistant's
 translation files cannot express. Its wording is a catalogue of phrases in
 `decision/explanation.py` (`ENGLISH`, registered in `PHRASES` by language
 code). `explain()` fills the phrases from the decision; the manager picks the
 catalogue of the instance language and falls back to English, also for single
-phrases a catalogue lacks. A translation is a second catalogue. Since a state
+phrases a catalogue lacks. A translation is a second catalogue: the Greek ones
+are `decision/greek.py` and `activities/greek.py`, and `attribution.py` holds
+the credits in both. A catalogue also has the `decimal_point`. Since a state
 attribute has one value for all users, the language is that of the instance,
-not of the person looking. `Decision.explanation` always holds the English
-text in °C, for logs, diagnostics and tests.
+not of the person looking. A change of it is shown at once.
+
+A template cannot read that language, so the attribute `text_language` tells
+it; the blueprints choose their fixed words by it and are English without it.
+The card has the words no entity has in `TEXTS` and chooses by the language of
+the user.
+
+To add a language: a translation file, a catalogue registered in each `PHRASES`
+and in `attribution.py`, its words in `TEXTS`, the beginnings of its credits in
+`WEATHER_SOURCES`, its code among the states of `text_language`, the name of a
+new place in `config_flow.py` and the words in the blueprints.
+`tests/test_greek.py` and `tests/frontend/card.test.mjs` compare what is there
+with English.
+
+`Decision.explanation` always holds the English text in °C, for logs,
+diagnostics and tests.
 
 ### One line under the advice
 
@@ -1419,7 +1435,7 @@ The provider of the weather is `weather_provider`: `openmeteo`, `openweather`, t
 name another server gives, or empty without usable weather. The attribute is
 missing when the ventilation entity is disabled. The card then recognises the
 provider by how the `attribution` of any other entity begins; `WEATHER_SOURCES`
-holds these beginnings, and a test compares them with `attribution.py`.
+holds these beginnings in every language, and a test compares them with `attribution.py`.
 
 | Source | What it asks for |
 | --- | --- |

@@ -90,6 +90,13 @@ the warning:
 A copy from before SkyLuma 0.4.0 should be imported again in any case: with it, a tap that
 is handled late can count for a newer recommendation.
 
+### In Greek
+
+When Home Assistant itself is in Greek, the notifications of all three
+blueprints are too. This needs a version of SkyLuma newer than 0.5.0, and a blueprint
+that you imported before has to be imported again; your automations stay as they are.
+The form of a blueprint is always in English, because Home Assistant cannot translate it.
+
 ## Good times outdoors, once a day
 
 A second blueprint sends one message a day with the good times for drying

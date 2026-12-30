@@ -7,7 +7,7 @@ that a road is dry, wet or icy: nothing here knows.
 from collections.abc import Mapping, Sequence
 from datetime import date, datetime
 
-from . import motorcycle as rules
+from . import greek, motorcycle as rules
 from .explanation import ENGLISH as SHARED, OVER, Explainer, Units
 from .motorcycle import MotorcyclePlan
 from .plan import HOUR, Finding, HourVerdict, Level, Plan, Window
@@ -94,7 +94,7 @@ ENGLISH: Mapping[str, str] = {
 }
 
 # The catalogue of each supported language, by language code.
-PHRASES: Mapping[str, Mapping[str, str]] = {"en": ENGLISH}
+PHRASES: Mapping[str, Mapping[str, str]] = {"en": ENGLISH, "el": greek.MOTORCYCLE}
 
 _FEET_PER_METRE = 1 / 0.3048
 _WHOLE_TENS_FROM = 100

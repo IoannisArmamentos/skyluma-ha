@@ -142,11 +142,13 @@ actions:
                     after: !input quiet_from
                     before: !input quiet_until
         sequence:
-          # The place is named only when SkyLuma advises for more than one.
+          # The fixed words follow the language of the texts of SkyLuma. The
+          # place is named only when SkyLuma advises for more than one.
           - variables:
               several: >-
                 {{ integration_entities('skyluma') | map('device_id')
                 | reject('none') | unique | list | count > 1 }}
+              greek: "{{ state_attr(recommendation, 'text_language') == 'el' }}"
               place: >-
                 {{ device_attr(recommendation, 'name_by_user')
                 or (device_attr(recommendation, 'name') or '')
@@ -158,24 +160,30 @@ actions:
                 {% if outdoors
                 and device_id(outdoors) == device_id(recommendation)
                 and states(outdoors) in ['less_favourable', 'unfavourable'] %}
-                {{ ['Outdoors now: ' ~ state_translated(outdoors),
+                {{ [('Συνθήκες έξω τώρα: ' if greek else 'Outdoors now: ')
+                ~ state_translated(outdoors),
                 state_attr(outdoors, 'summary')] | select | join(' · ') }}
                 {% endif %}
           - domain: mobile_app
             type: notify
             device_id: !input phone
             title: >-
-              {{ 'Ventilate with caution' if warning else 'Ventilate now' }}
+              {% if greek %}
+              {{- 'Αερίστε με προσοχή' if warning else 'Αερίστε τώρα' }}
+              {%- else %}
+              {{- 'Ventilate with caution' if warning else 'Ventilate now' }}
+              {%- endif %}
               {{- ' · ' ~ place if several }}
             message: >-
               {{ warning ~ '\n' if warning }}
               {{- state_attr(recommendation, 'summary')
               or state_attr(recommendation, 'explanation')
-              or 'Ventilation is recommended now.' }}
+              or ('Συστήνεται αερισμός τώρα.' if greek
+              else 'Ventilation is recommended now.') }}
             data:
               tag: "{{ tag }}"
               actions: >-
-                {{ [{'action': too_cold_action, 'title': 'Too cold'}]
+                {{ [{'action': too_cold_action, 'title': 'Πολύ κρύο' if greek else 'Too cold'}]
                 if is_state(feedback, 'active') else [] }}
       - conditions:
           - condition: trigger

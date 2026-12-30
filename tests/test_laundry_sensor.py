@@ -127,6 +127,7 @@ async def test_state_and_attributes(
         "next_level": "less_favourable",
         "forecast_until": START + 48 * HOUR,
         "not_checked": [],
+        "text_language": "en",
         "device_class": "enum",
         "attribution": (
             "Weather data by Open-Meteo.com (CC BY 4.0), adapted by SkyLuma."

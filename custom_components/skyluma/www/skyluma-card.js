@@ -31,35 +31,132 @@ const ICONS = {
   cloudOff: "M19.8 22.6L17.15 20H6.5Q4.2 20 2.6 18.4T1 14.5Q1 12.58 2.19 11.08 3.38 9.57 5.25 9.15 5.33 8.95 5.4 8.76 5.5 8.57 5.55 8.35L1.4 4.2L2.8 2.8L21.2 21.2M6.5 18H15.15L7.1 9.95Q7.05 10.23 7.03 10.5 7 10.73 7 11H6.5Q5.05 11 4.03 12.03 3 13.05 3 14.5 3 15.95 4.03 17 5.05 18 6.5 18M11.13 14M21.6 18.75L20.15 17.35Q20.58 17 20.79 16.54 21 16.08 21 15.5 21 14.45 20.27 13.73 19.55 13 18.5 13H17V11Q17 8.93 15.54 7.46 14.08 6 12 6 11.33 6 10.7 6.16 10.07 6.33 9.5 6.68L8.05 5.23Q8.93 4.63 9.91 4.31 10.9 4 12 4 14.93 4 16.96 6.04 19 8.07 19 11 20.73 11.2 21.86 12.5 23 13.78 23 15.5 23 16.5 22.63 17.31 22.25 18.15 21.6 18.75M14.83 12.03Z",
 };
 
-// Words that no entity of the integration has.
-const TEXT = {
-  tooCold: "It was too cold",
-  lastTooCold: "Last time was too cold",
-  chooseSensor: "Choose a sensor",
-  checkSensors: "Check indoor sensors",
-  more: "History and details",
-  needSensor: "A sensor for indoor PM2.5, or for temperature and humidity, lets SkyLuma say when your rooms need ventilating.",
-  outlook: "Forecast of the outdoor air alone. The advice above also takes your rooms into account.",
-  outdoorsNow: "Outdoors now",
-  weighOutdoors: "The advice above goes by PM2.5, temperature and humidity only. Take the outdoor conditions into account as well.",
-  offline: "It returns by itself when the data source answers.",
-  ridingLimits: "Weather only: the state of the road and official warnings are not known.",
-  noLocation: "No SkyLuma location is set up.",
-  chooseLocation: "There are several SkyLuma locations. Choose one in the settings of this card.",
-  goneLocation: "The chosen SkyLuma location was not found. It may be disabled or removed. Enable it again, or choose another one in the settings of this card.",
-  waiting: "The advice is not there yet. It appears by itself.",
-  nothingShown: "Nothing to show. Switch something on in the settings of this card, or enable the entities of this location.",
-  noAccess: "Your user account has no access to this SkyLuma location.",
-  noAccessAtAll: "Your user account has no access to any SkyLuma location.",
-  nothingNow: "Nothing is currently shown for this location.",
-  notYet: "Home Assistant is starting. This page is complete once it has started.",
-  nothingHere: "Nothing to show here. Switch a recommendation on in the settings of this dashboard, or enable the entities of this location.",
-  namelessLocation: "SkyLuma location",
-  previewWaiting: "The preview appears once your locations are loaded.",
-  previewNone: "There is no SkyLuma location for a preview. The dashboard shows each location once it is set up.",
-  previewHidden: "All recommendations are hidden. The dashboard still shows the weather and the air quality of each location.",
-  previewDisabled: "No location has these recommendations enabled, so there is no preview.",
+// Words that no entity of the integration has, by language. What a language
+// does not have is said in English.
+export const TEXTS = {
+  en: {
+    tooCold: "It was too cold",
+    lastTooCold: "Last time was too cold",
+    chooseSensor: "Choose a sensor",
+    checkSensors: "Check indoor sensors",
+    more: "History and details",
+    needSensor: "A sensor for indoor PM2.5, or for temperature and humidity, lets SkyLuma say when your rooms need ventilating.",
+    outlook: "Forecast of the outdoor air alone. The advice above also takes your rooms into account.",
+    outdoorsNow: "Outdoors now",
+    weighOutdoors: "The advice above goes by PM2.5, temperature and humidity only. Take the outdoor conditions into account as well.",
+    offline: "It returns by itself when the data source answers.",
+    ridingLimits: "Weather only: the state of the road and official warnings are not known.",
+    noLocation: "No SkyLuma location is set up.",
+    chooseLocation: "There are several SkyLuma locations. Choose one in the settings of this card.",
+    goneLocation: "The chosen SkyLuma location was not found. It may be disabled or removed. Enable it again, or choose another one in the settings of this card.",
+    waiting: "The advice is not there yet. It appears by itself.",
+    nothingShown: "Nothing to show. Switch something on in the settings of this card, or enable the entities of this location.",
+    noAccess: "Your user account has no access to this SkyLuma location.",
+    noAccessAtAll: "Your user account has no access to any SkyLuma location.",
+    nothingNow: "Nothing is currently shown for this location.",
+    notYet: "Home Assistant is starting. This page is complete once it has started.",
+    nothingHere: "Nothing to show here. Switch a recommendation on in the settings of this dashboard, or enable the entities of this location.",
+    namelessLocation: "SkyLuma location",
+    previewWaiting: "The preview appears once your locations are loaded.",
+    previewNone: "There is no SkyLuma location for a preview. The dashboard shows each location once it is set up.",
+    previewHidden: "All recommendations are hidden. The dashboard still shows the weather and the air quality of each location.",
+    previewDisabled: "No location has these recommendations enabled, so there is no preview.",
+    preview: (place) => `Preview: ${place}`,
+    // The choices and fields of the settings, by what they are called in the configuration.
+    labels: {
+      ventilation: "Ventilation",
+      laundry: "Laundry drying",
+      riding: "Motorcycle riding",
+      compact: "Compact",
+      tiles: "Tiles",
+      device_id: "Location",
+      card_style: "Card style",
+    },
+    showAdvice: "Show recommendations",
+    cardAbout: "When to ventilate, dry laundry outside and ride, with the reasons.",
+    dashboardAbout: "Advice, weather and air quality for all your SkyLuma locations.",
+    noConfig: "Invalid configuration",
+    badStyle: (styles) => `card_style must be one of: ${styles}`,
+    badLocation: "device_id must be the ID of a SkyLuma location",
+    badSwitch: (option) => `${option} must be true or false`,
+    // The credits: each gets links to the source and to its licence.
+    dataBy: (source, licence) => `Data by ${source}, ${licence}`,
+    weatherBy: (source, licence) => `Weather data by ${source}, ${licence}`,
+    weatherProvidedBy: (source, licence) => `Weather data provided by ${source}, ${licence}`,
+    weatherByEither: (source, licence) => `Weather data by ${source}${licence} or OpenWeather`,
+    weatherByOther: "Weather data provided through SkyLuma",
+    airFrom: (source) => `Air quality from ${source}`,
+    airFromBy: (source, by, licence) => `Air quality from ${source} by ${by}, ${licence}`,
+    adapted: "Adapted by SkyLuma",
+  },
+  el: {
+    tooCold: "Έκανε πολύ κρύο",
+    lastTooCold: "Την τελευταία φορά έκανε πολύ κρύο",
+    chooseSensor: "Επιλέξτε αισθητήρα",
+    checkSensors: "Ελέγξτε τους εσωτερικούς αισθητήρες",
+    more: "Ιστορικό και λεπτομέρειες",
+    needSensor: "Με έναν αισθητήρα για τα PM2.5 μέσα, ή για θερμοκρασία και υγρασία, το SkyLuma μπορεί να σας λέει πότε χρειάζονται αερισμό τα δωμάτιά σας.",
+    outlook: "Πρόγνωση μόνο για τον αέρα έξω. Η σύσταση παραπάνω λαμβάνει υπόψη και τα δωμάτιά σας.",
+    outdoorsNow: "Συνθήκες έξω τώρα",
+    weighOutdoors: "Η σύσταση παραπάνω βασίζεται μόνο στα PM2.5, τη θερμοκρασία και την υγρασία. Λάβετε υπόψη και τις συνθήκες έξω.",
+    offline: "Θα επιστρέψει μόνο του όταν απαντήσει η πηγή δεδομένων.",
+    ridingLimits: "Αφορά μόνο τον καιρό: η κατάσταση του δρόμου και οι επίσημες προειδοποιήσεις δεν είναι γνωστές.",
+    noLocation: "Δεν έχει προστεθεί τοποθεσία SkyLuma.",
+    chooseLocation: "Υπάρχουν πολλές τοποθεσίες SkyLuma. Επιλέξτε μία στις ρυθμίσεις αυτής της κάρτας.",
+    goneLocation: "Η επιλεγμένη τοποθεσία SkyLuma δεν βρέθηκε. Μπορεί να έχει απενεργοποιηθεί ή αφαιρεθεί. Ενεργοποιήστε την ξανά ή επιλέξτε άλλη στις ρυθμίσεις αυτής της κάρτας.",
+    waiting: "Η σύσταση δεν είναι ακόμη έτοιμη. Θα εμφανιστεί μόνη της.",
+    nothingShown: "Δεν υπάρχει κάτι να εμφανιστεί. Ενεργοποιήστε κάτι στις ρυθμίσεις αυτής της κάρτας ή ενεργοποιήστε τις οντότητες αυτής της τοποθεσίας.",
+    noAccess: "Ο λογαριασμός σας δεν έχει πρόσβαση σε αυτή την τοποθεσία SkyLuma.",
+    noAccessAtAll: "Ο λογαριασμός σας δεν έχει πρόσβαση σε καμία τοποθεσία SkyLuma.",
+    nothingNow: "Προς το παρόν δεν εμφανίζεται κάτι για αυτή την τοποθεσία.",
+    notYet: "Το Home Assistant ξεκινά. Αυτή η σελίδα θα συμπληρωθεί μόλις ολοκληρωθεί η εκκίνηση.",
+    nothingHere: "Δεν υπάρχει κάτι να εμφανιστεί εδώ. Ενεργοποιήστε μια σύσταση στις ρυθμίσεις αυτού του ταμπλό ή ενεργοποιήστε τις οντότητες αυτής της τοποθεσίας.",
+    namelessLocation: "Τοποθεσία SkyLuma",
+    previewWaiting: "Η προεπισκόπηση θα εμφανιστεί μόλις φορτωθούν οι τοποθεσίες σας.",
+    previewNone: "Δεν υπάρχει τοποθεσία SkyLuma για προεπισκόπηση. Το ταμπλό δείχνει κάθε τοποθεσία μόλις προστεθεί.",
+    previewHidden: "Όλες οι συστάσεις είναι κρυμμένες. Το ταμπλό δείχνει και πάλι τον καιρό και την ποιότητα του αέρα κάθε τοποθεσίας.",
+    previewDisabled: "Αυτές οι συστάσεις δεν είναι ενεργές σε καμία τοποθεσία, οπότε δεν υπάρχει προεπισκόπηση.",
+    preview: (place) => `Προεπισκόπηση: ${place}`,
+    labels: {
+      ventilation: "Αερισμός",
+      laundry: "Άπλωμα ρούχων",
+      riding: "Μοτοσυκλέτα",
+      compact: "Συμπαγής",
+      tiles: "Πλακίδια",
+      device_id: "Τοποθεσία",
+      card_style: "Εμφάνιση κάρτας",
+    },
+    showAdvice: "Συστάσεις που εμφανίζονται",
+    cardAbout: "Πότε να αερίσετε, να απλώσετε ρούχα και να βγείτε με τη μοτοσυκλέτα, και γιατί.",
+    dashboardAbout: "Συστάσεις, καιρός και ποιότητα αέρα για όλες τις τοποθεσίες SkyLuma.",
+    noConfig: "Μη έγκυρες ρυθμίσεις",
+    badStyle: (styles) => `Το card_style πρέπει να είναι ένα από τα: ${styles}`,
+    badLocation: "Το device_id πρέπει να είναι το ID μιας τοποθεσίας SkyLuma",
+    badSwitch: (option) => `Το ${option} πρέπει να είναι true ή false`,
+    dataBy: (source, licence) => `Δεδομένα από το ${source}, ${licence}`,
+    weatherBy: (source, licence) => `Δεδομένα καιρού από το ${source}, ${licence}`,
+    weatherProvidedBy: (source, licence) => `Δεδομένα καιρού από το ${source}, ${licence}`,
+    weatherByEither: (source, licence) => `Δεδομένα καιρού από το ${source}${licence} ή το OpenWeather`,
+    weatherByOther: "Δεδομένα καιρού μέσω του SkyLuma",
+    airFrom: (source) => `Ποιότητα αέρα από το ${source}`,
+    airFromBy: (source, by, licence) => `Ποιότητα αέρα από το ${source} μέσω του ${by}, ${licence}`,
+    adapted: "Με προσαρμογή από το SkyLuma",
+  },
 };
+let TEXT = TEXTS.en;
+
+/**
+ * Chooses the words for the language of the user, one for the whole page.
+ *
+ * Without `hass`, as when Home Assistant lists the cards, it is the language
+ * Home Assistant gave the page.
+ */
+function speak(hass) {
+  const language = String(hass?.language ?? globalThis.document?.documentElement?.lang ?? "").split("-")[0];
+  const own = Object.hasOwn(TEXTS, language) ? TEXTS[language] : {};
+  TEXT = { ...TEXTS.en, ...own, labels: { ...TEXTS.en.labels, ...own.labels } };
+  return TEXT;
+}
 
 const GREEN = "#2e9e4f";
 const RED = "#db4437";
@@ -74,7 +171,6 @@ const UNKNOWN_LOOK = [GREY, "help"];
 export const ADVICE = {
   ventilation_recommendation: {
     option: "ventilation",
-    label: "Ventilation",
     looks: {
       ventilate: [GREEN, "windowOpen"],
       do_not_ventilate: [RED, "windowClosed"],
@@ -85,7 +181,6 @@ export const ADVICE = {
   },
   laundry_drying: {
     option: "laundry",
-    label: "Laundry drying",
     looks: {
       favourable: [GREEN, "shirt"],
       less_favourable: [AMBER, "shirtOutline"],
@@ -94,7 +189,6 @@ export const ADVICE = {
   },
   motorcycle_riding: {
     option: "riding",
-    label: "Motorcycle riding",
     looks: {
       favourable: [GREEN, "motorbike"],
       less_favourable: [AMBER, "motorbike"],
@@ -113,15 +207,16 @@ const CONDITIONS_LOOKS = {
 };
 
 // The weather sources by the provider the ventilation advice names, and by how
-// the attribution of every other entity begins. The last one is any other
-// provider. A sentence that is not here is shown as it is.
+// the attribution of every other entity begins, in the language of Home
+// Assistant, which need not be the user's. The last one is any other provider.
+// A sentence that is not here is shown as it is.
 export const WEATHER_SOURCES = [
-  { provider: "openmeteo", sentence: "Weather data by Open-Meteo.com" },
-  { provider: "openweather", sentence: "Weather data by OpenWeather" },
-  { sentence: "Weather data provided through SkyLuma" },
+  { provider: "openmeteo", sentences: ["Weather data by Open-Meteo.com", "Δεδομένα καιρού από το Open-Meteo.com"] },
+  { provider: "openweather", sentences: ["Weather data by OpenWeather", "Δεδομένα καιρού από το OpenWeather"] },
+  { sentences: ["Weather data provided through SkyLuma", "Δεδομένα καιρού μέσω του SkyLuma"] },
 ];
 
-export const STYLES = { compact: "Compact", tiles: "Tiles" };
+export const STYLES = ["compact", "tiles"];
 const DEFAULT_STYLE = "compact";
 
 const known = (value) => value !== null && value !== undefined && value !== "";
@@ -185,17 +280,17 @@ export function resolveLocation(hass, config) {
 }
 
 export function checkConfig(config) {
-  if (!config || typeof config !== "object") throw new Error("Invalid configuration");
+  if (!config || typeof config !== "object") throw new Error(speak().noConfig);
   // The editor leaves an emptied field out, or empty.
-  if (known(config.card_style) && !Object.hasOwn(STYLES, config.card_style)) {
-    throw new Error(`card_style must be one of: ${Object.keys(STYLES).join(", ")}`);
+  if (known(config.card_style) && !STYLES.includes(config.card_style)) {
+    throw new Error(speak().badStyle(STYLES.join(", ")));
   }
   if (known(config.device_id) && typeof config.device_id !== "string") {
-    throw new Error("device_id must be the ID of a SkyLuma location");
+    throw new Error(speak().badLocation);
   }
   for (const option of [...Object.values(ADVICE).map((one) => one.option), "show_name"]) {
     if (known(config[option]) && typeof config[option] !== "boolean") {
-      throw new Error(`${option} must be true or false`);
+      throw new Error(speak().badSwitch(option));
     }
   }
 }
@@ -286,7 +381,7 @@ function describeCredits(states, shown) {
   const named = Object.values(states)
     .map((state) => state.attributes.attribution)
     .filter(known);
-  const source = WEATHER_SOURCES.find(({ sentence }) => named.some((one) => one.startsWith(sentence)));
+  const source = WEATHER_SOURCES.find(({ sentences }) => named.some((one) => sentences.some((begin) => one.startsWith(begin))));
   const own = ["laundry_drying", "outdoor_temperature", "motorcycle_riding"]
     .map((role) => states[role]?.attributes.attribution)
     .find(known);
@@ -364,6 +459,7 @@ function describeVentilation(hass, advice, outdoors) {
 
 /** Everything both styles show, or `{ problem }`. */
 export function describe(hass, config) {
+  speak(hass);
   if (!hass.entities || !hass.devices) return { problem: TEXT.waiting };
   const { deviceId, problem } = resolveLocation(hass, config);
   if (problem) return { problem };
@@ -512,19 +608,19 @@ function renderCredits({ air, weather, dark }) {
   const openMeteo = weather?.provider === "openmeteo";
   const openWeather = weather?.provider === "openweather";
   if (air && openMeteo) {
-    said.push(`Data by ${OPEN_METEO}, ${LICENCE}`, `Air quality from ${CAMS}`);
+    said.push(TEXT.dataBy(OPEN_METEO, LICENCE), TEXT.airFrom(CAMS));
   } else {
-    if (openMeteo) said.push(`Weather data by ${OPEN_METEO}, ${LICENCE}`);
-    else if (openWeather) said.push(`Weather data provided by ${OPEN_WEATHER}, ${ODBL}`);
-    else if (weather?.unnamed) said.push(`Weather data by ${OPEN_METEO}${air ? "" : ` (${LICENCE})`} or OpenWeather`);
-    else if (weather) said.push(esc(weather.sentence));
-    if (air) said.push(`Air quality from ${CAMS} by ${OPEN_METEO}, ${LICENCE}`);
+    if (openMeteo) said.push(TEXT.weatherBy(OPEN_METEO, LICENCE));
+    else if (openWeather) said.push(TEXT.weatherProvidedBy(OPEN_WEATHER, ODBL));
+    else if (weather?.unnamed) said.push(TEXT.weatherByEither(OPEN_METEO, air ? "" : ` (${LICENCE})`));
+    else if (weather) said.push(esc(weather.sentence ?? TEXT.weatherByOther));
+    if (air) said.push(TEXT.airFromBy(CAMS, OPEN_METEO, LICENCE));
   }
   if (!said.length) return "";
   const logo = openWeather
     ? `<img class="logo" src="/skyluma_card/openweather-logo${dark ? "-negative" : ""}.png" width="91" height="40" alt="">`
     : "";
-  return `<div class="credits">${logo}${said.map((one) => `<span class="part">${one}\u00a0·</span>`).join(" ")} <span class="part">Adapted by SkyLuma</span></div>`;
+  return `<div class="credits">${logo}${said.map((one) => `<span class="part">${one}\u00a0·</span>`).join(" ")} <span class="part">${TEXT.adapted}</span></div>`;
 }
 
 /** The two styles differ in how the same parts are put together, not in the parts. */
@@ -829,6 +925,7 @@ function buildLocation(hass, deviceId, config) {
  * location in its place.
  */
 export function buildDashboard(hass, config) {
+  speak(hass);
   checkConfig(config);
   const view = (sections) => ({
     views: [{ type: "sections", title: "SkyLuma", path: DASHBOARD, max_columns: 3, sections }],
@@ -961,6 +1058,7 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
     }
 
     static getConfigForm() {
+      const { labels } = speak();
       return {
         schema: [
           { name: "device_id", required: true, selector: { device: { integration: "skyluma" } } },
@@ -970,15 +1068,13 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
             selector: {
               select: {
                 mode: "dropdown",
-                options: Object.entries(STYLES).map(([value, label]) => ({ value, label })),
+                options: STYLES.map((value) => ({ value, label: labels[value] })),
               },
             },
           },
           ...Object.values(ADVICE).map(({ option }) => ({ name: option, default: true, selector: { boolean: {} } })),
         ],
-        computeLabel: ({ name }) =>
-          ({ device_id: "Location", card_style: "Card style" })[name] ??
-          Object.values(ADVICE).find(({ option }) => option === name)?.label,
+        computeLabel: ({ name }) => labels[name],
         assertConfig: checkConfig,
       };
     }
@@ -1009,7 +1105,7 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
 
     /** Whether anything the card shows can have changed since the last look. */
     _changed() {
-      const { entities, devices, states, user, themes, formatEntityState } = this._hass;
+      const { entities, devices, states, user, themes, language, formatEntityState } = this._hass;
       if (this._entities !== entities) {
         this._entities = entities;
         this._own = Object.values(entities ?? {})
@@ -1018,7 +1114,7 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
       }
       // The formatters are new functions after a change of the language or the
       // number format, and once the translations have arrived.
-      const seen = [entities, devices, user, themes, formatEntityState, ...this._own.map((id) => states[id])];
+      const seen = [entities, devices, user, themes, language, formatEntityState, ...this._own.map((id) => states[id])];
       const same = this._seen?.length === seen.length && seen.every((one, at) => one === this._seen[at]);
       this._seen = seen;
       return !same;
@@ -1121,15 +1217,16 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
     constructor() {
       super();
       this.attachShadow({ mode: "open" });
-      const choices = Object.entries(STYLES).map(
-        ([value, label]) => `<label><input type="radio" name="style" id="${value}" value="${value}">${label}</label>`,
+      const { labels, showAdvice } = speak();
+      const choices = STYLES.map(
+        (value) => `<label><input type="radio" name="style" id="${value}" value="${value}">${labels[value]}</label>`,
       );
       const switches = Object.values(ADVICE).map(
-        ({ option, label }) => `<label>${label}<input type="checkbox" role="switch" id="${option}" value="${option}"></label>`,
+        ({ option }) => `<label>${labels[option]}<input type="checkbox" role="switch" id="${option}" value="${option}"></label>`,
       );
       this.shadowRoot.innerHTML = `<style>${EDITOR_CSS}</style>
-        <fieldset id="styles"><legend>Card style</legend>${choices.join("")}</fieldset>
-        <fieldset id="shown"><legend>Show recommendations</legend>${switches.join("")}</fieldset>
+        <fieldset id="styles"><legend>${labels.card_style}</legend>${choices.join("")}</fieldset>
+        <fieldset id="shown"><legend>${showAdvice}</legend>${switches.join("")}</fieldset>
         <p id="about" role="status"></p><div id="preview" inert></div>`;
       this._part("styles").addEventListener("change", ({ target }) => this._choose({ card_style: target.value }));
       // Only what is switched off is stored, as in a dashboard without these settings.
@@ -1174,7 +1271,7 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
         return wanted.some((role) => roles[role]);
       });
       if (!location) return { about: TEXT.previewDisabled };
-      return { location, about: `Preview: ${nameOf(hass, location) || TEXT.namelessLocation}` };
+      return { location, about: TEXT.preview(nameOf(hass, location) || TEXT.namelessLocation) };
     }
 
     _show() {
@@ -1182,6 +1279,7 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
       this._part(this._config.card_style || DEFAULT_STYLE).checked = true;
       for (const [role, { option }] of Object.entries(ADVICE)) this._part(option).checked = isWanted(this._config, role);
 
+      speak(this._hass);
       const { location, about } = this._find();
       // Read aloud when it changes, and only then.
       if (this._part("about").textContent !== about) this._part("about").textContent = about;
@@ -1221,7 +1319,7 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
       // This file came later than Home Assistant waits for it: it shows an
       // error, which this replaces.
       if (!generated.has(config)) return true;
-      if (before.entities === now.entities && before.devices === now.devices) return false;
+      if (["entities", "devices", "language"].every((one) => before[one] === now[one])) return false;
       return JSON.stringify(buildDashboard(now, config)) !== generated.get(config);
     }
 
@@ -1242,14 +1340,19 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
     type: DASHBOARD,
     strategyType: "dashboard",
     name: "SkyLuma",
-    description: "Advice, weather and air quality for all your SkyLuma locations.",
+    get description() {
+      return speak().dashboardAbout;
+    },
     documentationURL: "https://github.com/IoannisArmamentos/skyluma-ha/blob/main/docs/skyluma-dashboard.md",
   });
   window.customCards = window.customCards || [];
   window.customCards.push({
     type: "skyluma-card",
     name: "SkyLuma",
-    description: "When to ventilate, dry laundry outside and ride, with the reasons.",
+    // Asked for when the cards are listed, by when the page has its language.
+    get description() {
+      return speak().cardAbout;
+    },
     documentationURL: "https://github.com/IoannisArmamentos/skyluma-ha/blob/main/docs/card.md",
     preview: true,
     getEntitySuggestion: (hass, entityId) => {

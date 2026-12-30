@@ -388,6 +388,7 @@ async def test_attributes_describe_inputs_and_limits(
         "indoor_humidity_threshold": None,
         "temperature_unit": "°C",
         "weather_provider": "openmeteo",
+        "text_language": "en",
         "device_class": "enum",
         "options": [
             "ventilate",

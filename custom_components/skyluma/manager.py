@@ -259,12 +259,20 @@ class SkyLumaContext:
         """Return the deciding factor of the decision in a few words."""
         return self._in_words(summarize_decision)
 
-    def _in_words(self, say: Callable[..., str]) -> str:
+    @property
+    def text_language(self) -> str:
+        """Return the language of the sentences: this instance's, or else English.
+
+        Blueprints go by it, as no template can ask for the language.
+        """
         language = self.hass.config.language.partition("-")[0]
+        return language if language in PHRASES else "en"
+
+    def _in_words(self, say: Callable[..., str]) -> str:
         catalogues = DIRECT_PHRASES if self._coordinator.direct else PHRASES
         return say(
             self.decision,
-            phrases=catalogues.get(language, catalogues["en"]),
+            phrases=catalogues[self.text_language],
             temperature_unit=self.hass.config.units.temperature_unit,
         )
 
@@ -365,12 +373,11 @@ class SkyLumaContext:
         activity: ActivityPlan,
         catalogues: Mapping[str, Mapping[str, str]],
     ) -> Words:
-        language = self.hass.config.language.partition("-")[0]
         units = self.hass.config.units
         return say(
             activity,
             now=self.snapshot.created_at,
-            phrases=catalogues.get(language, catalogues["en"]),
+            phrases=catalogues[self.text_language],
             # The units Home Assistant converts the sensors of this location to.
             # What a user sets for a single entity is that entity's alone.
             units=Units(
@@ -587,7 +594,7 @@ class SkyLumaContext:
         """Start following the sensors, the coordinator and the clock."""
         self._unsubscribe += [
             self._coordinator.async_add_listener(self._async_refresh),
-            # The unit system decides how temperatures are shown and worded.
+            # The units and the language decide how values are shown and worded.
             self.hass.bus.async_listen(
                 EVENT_CORE_CONFIG_UPDATE, self._async_core_config_updated
             ),
@@ -796,7 +803,7 @@ class SkyLumaContext:
             )
         # The forecasts change far more often than anything the other
         # entities show, so the weather entity is told on its own.
-        weather_shown = (self.weather, self.hass.config.units)
+        weather_shown = (self.weather, self.hass.config.units, self.text_language)
         if weather_shown != self._weather_shown:
             self._weather_shown = weather_shown
             for listener in list(self._weather_listeners):
@@ -831,6 +838,7 @@ class SkyLumaContext:
             self.feedback,
             self._coordinator.endpoints,
             self.hass.config.units.temperature_unit,
+            self.text_language,
         )
         if shown == self._shown:
             return
@@ -849,17 +857,29 @@ class SkyLumaContext:
         """
         provider = self.weather.provider
         unit = self.hass.config.units.temperature_unit
+        language = self.text_language
         return {
             # The activity sensors are told on their own in the same way. Their
             # sentences name values in the units of the instance.
-            LAUNDRY_KEY: (self.laundry, provider, self.hass.config.units),
-            MOTORCYCLE_KEY: (self.motorcycle, provider, self.hass.config.units),
-            VENTILATION_KEY: (self.ventilation, provider, self.hass.config.units),
+            LAUNDRY_KEY: (self.laundry, provider, self.hass.config.units, language),
+            MOTORCYCLE_KEY: (
+                self.motorcycle,
+                provider,
+                self.hass.config.units,
+                language,
+            ),
+            VENTILATION_KEY: (
+                self.ventilation,
+                provider,
+                self.hass.config.units,
+                language,
+            ),
             **{
                 key: (
                     reading,
                     provider if key in WEATHER_KEYS else None,
                     unit if key in TEMPERATURE_KEYS else None,
+                    language,
                 )
                 for key, reading in self.readings.values.items()
             },
@@ -867,7 +887,7 @@ class SkyLumaContext:
 
     @callback
     def _async_core_config_updated(self, _event: Event[Any]) -> None:
-        """Show temperatures in the new unit at once, not at the next reading."""
+        """Show the new unit or language at once, not at the next reading."""
         self._async_refresh()
 
     @callback
