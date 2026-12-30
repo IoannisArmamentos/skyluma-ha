@@ -698,6 +698,76 @@ async def test_message_is_in_the_language_of_the_texts(
     ]
 
 
+# A day of each language as the Unicode CLDR writes it, in its short form: what
+# `Intl.DateTimeFormat(language, {day: "numeric", month: "short"})` gives, by CLDR 48.
+# Portuguese is that of Brazil, because Portugal has the month as a number there,
+# and English has "Sep", which only British English writes "Sept".
+DATES = {
+    "en": ("28 {}", "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec"),
+    "el": ("28 {}", "Ιαν Φεβ Μαρ Απρ Μαΐ Ιουν Ιουλ Αυγ Σεπ Οκτ Νοε Δεκ"),  # noqa: RUF001
+    "de": ("28. {}", "Jan. Feb. März Apr. Mai Juni Juli Aug. Sept. Okt. Nov. Dez."),
+    "es": ("28 {}", "ene feb mar abr may jun jul ago sept oct nov dic"),
+    "fr": (
+        "28 {}",
+        "janv. févr. mars avr. mai juin juil. août sept. oct. nov. déc.",
+    ),
+    "it": ("28 {}", "gen feb mar apr mag giu lug ago set ott nov dic"),
+    "pt": (
+        "28 de {}",
+        "jan. fev. mar. abr. mai. jun. jul. ago. set. out. nov. dez.",
+    ),
+    "nl": ("28 {}", "jan feb mrt apr mei jun jul aug sep okt nov dec"),
+    "sv": ("28 {}", "jan. feb. mars apr. maj juni juli aug. sep. okt. nov. dec."),
+    "da": ("28. {}", "jan. feb. mar. apr. maj jun. jul. aug. sep. okt. nov. dec."),
+    "nb": ("28. {}", "jan. feb. mars apr. mai juni juli aug. sep. okt. nov. des."),
+    "fi": ("28.{}.", "1 2 3 4 5 6 7 8 9 10 11 12"),
+    "pl": ("28 {}", "sty lut mar kwi maj cze lip sie wrz paź lis gru"),
+    "ro": ("28 {}", "ian. feb. mar. apr. mai iun. iul. aug. sept. oct. nov. dec."),
+    "bg": ("28.{}", "01 02 03 04 05 06 07 08 09 10 11 12"),
+    "tr": ("28 {}", "Oca Şub Mar Nis May Haz Tem Ağu Eyl Eki Kas Ara"),
+}
+
+
+def test_dates_are_written_as_the_languages_write_them() -> None:
+    table = blueprint_words("good_times_outdoors")
+    assert table.keys() == DATES.keys()
+    for language, (day, months) in DATES.items():
+        words = table[language]
+        own = [words["date"] % (28, month) for month in words["months"].split()]
+        assert own == [day.format(month) for month in months.split()], language
+
+
+@pytest.mark.parametrize(
+    ("language", "month", "title"),
+    [
+        ("en", 1, "SkyLuma · Today, 28 Jan"),
+        ("de", 3, "SkyLuma · Heute, 28. März"),
+        ("pt", 5, "SkyLuma · Hoje, 28 de mai."),
+        ("fi", 6, "SkyLuma · Tänään, 28.6."),
+        ("bg", 7, "SkyLuma · Днес, 28.07"),
+        ("fr", 8, "SkyLuma · Aujourd’hui, 28 août"),  # noqa: RUF001
+        ("pl", 9, "SkyLuma · Dziś, 28 wrz"),
+        ("tr", 11, "SkyLuma · Bugün, 28 Kas"),
+    ],
+)
+async def test_message_names_the_month(
+    hass: HomeAssistant,
+    pushed: Pushed,
+    days: Days,
+    language: str,
+    month: int,
+    title: str,
+) -> None:
+    await days.begin(days.at("07:10", date(2027, month, 28)))
+    await hass.config.async_update(language=language)
+    given = {"laundry": HOME["laundry"], "phone": await add_phone(hass)}
+    await automate(hass, given)
+    await days.until(days.at("07:31", date(2027, month, 28)))
+
+    (sent,) = pushed.all
+    assert sent["title"] == title
+
+
 @pytest.mark.parametrize("without", ["removed", "unavailable", "never there", "older"])
 @pytest.mark.parametrize("left", ["laundry", "motorcycle"])
 async def test_language_is_that_of_the_sensor_that_tells_it(

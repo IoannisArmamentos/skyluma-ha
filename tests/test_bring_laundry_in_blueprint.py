@@ -21,7 +21,7 @@ from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 from custom_components.skyluma.const import DOMAIN
 from custom_components.skyluma.languages import LANGUAGES, spoken
 
-from .conftest import blueprint_words, setup_integration
+from .conftest import UNKNOWN_LANGUAGES, blueprint_words, setup_integration
 from .test_blueprint import BLUEPRINTS, Pushed, add_phone, stand_in_phones, tap
 from .test_good_times_blueprint import CLEAR, MONDAY, Days, Sky, make_entry
 from .test_laundry_sensor import LAUNDRY
@@ -471,3 +471,46 @@ async def test_notification_is_in_the_language_of_the_texts(
     assert "80" in sent["message"]
     (action,) = sent["data"]["actions"]
     assert action == {"action": ACTION, "title": words["done"]}
+
+
+@pytest.mark.parametrize("told", UNKNOWN_LANGUAGES)
+async def test_words_are_english_where_the_language_is_not_known(
+    hass: HomeAssistant,
+    pushed: Pushed,
+    days: Days,
+    tell_language,
+    told: dict[str, Any],
+) -> None:
+    tell_language(**told)
+    await begin(hass, days, (14, 17))
+    laundry = hass.states.get(LAUNDRY)
+    assert laundry is not None
+    assert {
+        key: value
+        for key, value in laundry.attributes.items()
+        if key == "text_language"
+    } == told
+    await hang(hass)
+    await days.until(days.at("13:00"))
+
+    (sent,) = pushed.all
+    assert sent["title"] == "Bring the laundry in"
+    assert sent["message"] == "Rain at 14:00 · 80%"
+    (action,) = sent["data"]["actions"]
+    assert action == {"action": ACTION, "title": "It's in"}
+
+
+@pytest.mark.parametrize("told", UNKNOWN_LANGUAGES)
+async def test_test_message_is_english_where_the_language_is_not_known(
+    hass: HomeAssistant,
+    pushed: Pushed,
+    days: Days,
+    tell_language,
+    told: dict[str, Any],
+) -> None:
+    tell_language(**told)
+    await begin(hass, days)
+    await hass.services.async_call(
+        "automation", "trigger", {"entity_id": AUTOMATION}, blocking=True
+    )
+    assert warnings(pushed) == ["Only a test: no rain is forecast."]
