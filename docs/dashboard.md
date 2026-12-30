@@ -18,9 +18,6 @@ with Home Assistant, and only entities that are enabled from the start.
 
 ![The details](images/dashboard-details.png)
 
-The pictures are of a location that uses a SkyLuma server. With Open-Meteo
-Direct the credits end without "adapted by SkyLuma".
-
 ## Reading a tile
 
 The headline is the advice. The line under it gives the main reason and, for
@@ -500,15 +497,18 @@ sections:
           columns: 12
       - type: markdown
         content: |-
-          {% set weather = state_attr('weather.skyluma_home', 'attribution') %}
+          {% set weather = state_attr('weather.skyluma_home', 'attribution') or '' %}
           {% set air = state_attr('sensor.skyluma_home_european_aqi', 'attribution') %}
-          {% set said = [weather, air] | select | join(' ') %}
-          {{ said }}
-          {% if 'Open-Meteo' in said %}
-          [Open-Meteo](https://open-meteo.com/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+          {% set open_meteo = '[Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)' %}
+          {% set cams = 'Air quality and UV from [Copernicus CAMS](https://atmosphere.copernicus.eu/)' %}
+          {% if 'Open-Meteo' in weather %}
+          {% set credits = ['Data by ' ~ open_meteo] + ([cams] if air else []) %}
+          {% else %}
+          {% set open_weather = 'Weather data provided by [OpenWeather](https://openweathermap.org/), [ODbL](https://opendatacommons.org/licenses/odbl/)' %}
+          {% set credits = ([open_weather if 'OpenWeather' in weather else weather] if weather else []) + ([cams ~ ' by ' ~ open_meteo] if air else []) %}
           {% endif %}
-          {% if 'OpenWeather' in said %}
-          [OpenWeather](https://openweathermap.org/) · [ODbL](https://opendatacommons.org/licenses/odbl/)
+          {{ (credits + ['Adapted by SkyLuma']) | join(' · ') if credits }}
+          {% if 'OpenWeather' in weather %}
 
           <picture><source media="(prefers-color-scheme: dark)" srcset="/skyluma_card/openweather-logo-negative.png"><img src="/skyluma_card/openweather-logo.png" width="91" height="40" alt=""></picture>
           {% endif %}
@@ -702,15 +702,18 @@ sections:
         content: Outdoor values are model output for the area, not measurements at your address.
       - type: markdown
         content: |-
-          {% set weather = state_attr('weather.skyluma_home', 'attribution') %}
+          {% set weather = state_attr('weather.skyluma_home', 'attribution') or '' %}
           {% set air = state_attr('sensor.skyluma_home_european_aqi', 'attribution') %}
-          {% set said = [weather, air] | select | join(' ') %}
-          {{ said }}
-          {% if 'Open-Meteo' in said %}
-          [Open-Meteo](https://open-meteo.com/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+          {% set open_meteo = '[Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)' %}
+          {% set cams = 'Air quality and UV from [Copernicus CAMS](https://atmosphere.copernicus.eu/)' %}
+          {% if 'Open-Meteo' in weather %}
+          {% set credits = ['Data by ' ~ open_meteo] + ([cams] if air else []) %}
+          {% else %}
+          {% set open_weather = 'Weather data provided by [OpenWeather](https://openweathermap.org/), [ODbL](https://opendatacommons.org/licenses/odbl/)' %}
+          {% set credits = ([open_weather if 'OpenWeather' in weather else weather] if weather else []) + ([cams ~ ' by ' ~ open_meteo] if air else []) %}
           {% endif %}
-          {% if 'OpenWeather' in said %}
-          [OpenWeather](https://openweathermap.org/) · [ODbL](https://opendatacommons.org/licenses/odbl/)
+          {{ (credits + ['Adapted by SkyLuma']) | join(' · ') if credits }}
+          {% if 'OpenWeather' in weather %}
 
           <picture><source media="(prefers-color-scheme: dark)" srcset="/skyluma_card/openweather-logo-negative.png"><img src="/skyluma_card/openweather-logo.png" width="91" height="40" alt=""></picture>
           {% endif %}
@@ -726,8 +729,8 @@ sections:
   and the chance of rain in the present hour, then the days ahead.
 - **Air quality and sun**: the European AQI and the UV index with their
   categories, and the particulate values. The last card credits the sources of
-  the data, in the words the entities give in their `attribution` attribute,
-  with links to each provider and its licence. The details end with the same card.
+  the data in one line, with links to each provider and its licence. Which providers it
+  names follows from the `attribution` attribute of the entities. The details end with the same card.
   OpenWeather, which a SkyLuma server may use, also asks for its logo. Its light
   version is for dark mode on your device: if you chose a dark theme on a device in light
   mode, or the other way round, put the file name you need in both places. Keep this card

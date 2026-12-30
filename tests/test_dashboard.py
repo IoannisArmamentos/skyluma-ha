@@ -207,37 +207,38 @@ def test_details_say_that_riding_is_judged_by_the_weather_only() -> None:
         assert "safe" not in view.lower()
 
 
-OPEN_METEO_LINKS = {
+OPEN_METEO_LINKS = [
     "https://open-meteo.com/",
     "https://creativecommons.org/licenses/by/4.0/",
-}
-OPEN_WEATHER_LINKS = {
+]
+OPEN_WEATHER_LINKS = [
     "https://openweathermap.org/",
     "https://opendatacommons.org/licenses/odbl/",
-}
+]
+CAMS_LINKS = ["https://atmosphere.copernicus.eu/"]
 
 
 @pytest.mark.parametrize("language", ["en", *LANGUAGES])
 @pytest.mark.parametrize("air", [True, False])
+@pytest.mark.parametrize("direct", [True, False])
 @pytest.mark.parametrize("provider", ["openmeteo", "openweather", "another", None])
-def test_both_views_credit_each_provider_as_it_asks(
-    hass: HomeAssistant, provider: str | None, air: bool, language: str
+def test_both_views_credit_each_provider_once_and_as_it_asks(
+    hass: HomeAssistant, provider: str | None, direct: bool, air: bool, language: str
 ) -> None:
     """With a link and the licence, and for OpenWeather its logo."""
-    said = []
     if provider is not None:
-        said.append(weather_source(provider, direct=False, language=language))
-        hass.states.async_set(
-            "weather.skyluma_home", "sunny", {"attribution": said[-1]}
-        )
+        weather = weather_source(provider, direct=direct, language=language)
+        hass.states.async_set("weather.skyluma_home", "sunny", {"attribution": weather})
     if air:
-        said.append(environment_source(direct=False, language=language))
         hass.states.async_set(
-            "sensor.skyluma_home_european_aqi", "24", {"attribution": said[-1]}
+            "sensor.skyluma_home_european_aqi",
+            "24",
+            {"attribution": environment_source(direct=direct, language=language)},
         )
-    links = OPEN_METEO_LINKS if provider == "openmeteo" or air else set()
+    links = OPEN_METEO_LINKS if provider == "openmeteo" or air else []
+    links = links + (CAMS_LINKS if air else [])
     if provider == "openweather":
-        links = links | OPEN_WEATHER_LINKS
+        links = links + OPEN_WEATHER_LINKS
 
     for view in views():
         (card,) = [
@@ -247,12 +248,20 @@ def test_both_views_credit_each_provider_as_it_asks(
             if "openweathermap" in card.get("content", "")
         ]
         shown = str(Template(card["content"], hass).async_render(parse_result=False))
-        assert all(sentence in shown for sentence in said)
-        assert set(re.findall(r"\]\((.*?)\)", shown)) == links
+        # A list, not a set: nothing is credited twice.
+        assert sorted(re.findall(r"\]\((.*?)\)", shown)) == sorted(links)
         logos = re.findall(r'"/skyluma_card/(.*?)"', shown)
         assert logos == (
             ["openweather-logo-negative.png", "openweather-logo.png"]
             if provider == "openweather"
             else []
         )
-        assert shown.strip() or not said
+        # CC BY 4.0 asks to say that the data was changed.
+        any_source = provider is not None or air
+        assert shown.count("Adapted by SkyLuma") == any_source
+        assert bool(shown.strip()) == any_source
+        assert ("Weather data provided by [OpenWeather]" in shown) == (
+            provider == "openweather"
+        )
+        if provider == "another":
+            assert weather in shown
