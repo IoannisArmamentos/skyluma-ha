@@ -80,7 +80,7 @@ is no warning.
 Home Assistant keeps the copy it has, and that copy goes on working as before. To get
 the warning:
 
-1. Update SkyLuma. The version 0.4.0 does not have the **Ventilation conditions** sensor yet.
+1. Update SkyLuma to 0.5.0 or newer, which has the **Ventilation conditions** sensor.
 2. In **Settings → Automations & scenes → Blueprints**, open the menu of *SkyLuma
    ventilation recommendation* and choose **Re-import blueprint**. Your automations
    keep everything you picked, and nothing changes in what they send.

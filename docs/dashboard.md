@@ -96,8 +96,8 @@ on saying **Ventilate now** in green also in a thunderstorm. Replace the YAML of
 with that below, or, if you changed yours, copy from the main view the tile
 **Ventilate now** with its new second condition, the tile **Ventilate with caution** and
 the two tiles **Outdoors now**, and from the details the card that begins with
-`{% set c = 'sensor.skyluma_home_ventilation_conditions' %}`. This needs a version of SkyLuma
-with the **Ventilation conditions** sensor, which 0.4.0 does not have yet.
+`{% set c = 'sensor.skyluma_home_ventilation_conditions' %}`. This needs SkyLuma 0.5.0 or
+newer, which has the **Ventilation conditions** sensor.
 
 ### Entity IDs
 
