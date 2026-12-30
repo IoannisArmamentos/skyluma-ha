@@ -14,7 +14,11 @@ import pytest
 
 from custom_components.skyluma.activities import Level
 from custom_components.skyluma.adaptation import FeedbackStatus
-from custom_components.skyluma.attribution import environment_source, weather_source
+from custom_components.skyluma.attribution import (
+    environment_source,
+    uv_source,
+    weather_source,
+)
 from custom_components.skyluma.decision import Verdict
 from custom_components.skyluma.languages import LANGUAGES
 
@@ -222,14 +226,24 @@ CAMS_LINKS = ["https://atmosphere.copernicus.eu/"]
 @pytest.mark.parametrize("language", ["en", *LANGUAGES])
 @pytest.mark.parametrize("air", [True, False])
 @pytest.mark.parametrize("direct", [True, False])
+@pytest.mark.parametrize("uv", [True, False])
 @pytest.mark.parametrize("provider", ["openmeteo", "openweather", "another", None])
 def test_both_views_credit_each_provider_once_and_as_it_asks(
-    hass: HomeAssistant, provider: str | None, direct: bool, air: bool, language: str
+    hass: HomeAssistant,
+    provider: str | None,
+    uv: bool,
+    direct: bool,
+    air: bool,
+    language: str,
 ) -> None:
     """With a link and the licence, and for OpenWeather its logo."""
     if provider is not None:
         weather = weather_source(provider, direct=direct, language=language)
-        hass.states.async_set("weather.skyluma_home", "sunny", {"attribution": weather})
+        # As the weather entity says it: the UV index is always Open-Meteo's.
+        said = [weather, *([uv_source(direct=direct, language=language)] if uv else [])]
+        hass.states.async_set(
+            "weather.skyluma_home", "sunny", {"attribution": f"{'. '.join(said)}."}
+        )
     if air:
         hass.states.async_set(
             "sensor.skyluma_home_european_aqi",
@@ -264,6 +278,7 @@ def test_both_views_credit_each_provider_once_and_as_it_asks(
         assert ("Weather data provided by [OpenWeather]" in shown) == (
             provider == "openweather"
         )
+        assert ("Data by [Open-Meteo.com]" in shown) == (provider == "openmeteo")
         if provider == "another":
             assert weather in shown
 

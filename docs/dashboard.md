@@ -498,7 +498,8 @@ sections:
           columns: 12
       - type: markdown
         content: |-
-          {% set weather = state_attr('weather.skyluma_home', 'attribution') or '' %}
+          {# Its first sentence. The second is about the UV index. #}
+          {% set weather = (state_attr('weather.skyluma_home', 'attribution') or '').split('. ')[0].rstrip('.') %}
           {% set air = state_attr('sensor.skyluma_home_european_aqi', 'attribution') %}
           {% set open_meteo = '[Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)' %}
           {% set cams = 'Air quality and UV from [Copernicus CAMS](https://atmosphere.copernicus.eu/)' %}
@@ -708,7 +709,8 @@ sections:
           columns: 12
       - type: markdown
         content: |-
-          {% set weather = state_attr('weather.skyluma_home', 'attribution') or '' %}
+          {# Its first sentence. The second is about the UV index. #}
+          {% set weather = (state_attr('weather.skyluma_home', 'attribution') or '').split('. ')[0].rstrip('.') %}
           {% set air = state_attr('sensor.skyluma_home_european_aqi', 'attribution') %}
           {% set open_meteo = '[Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)' %}
           {% set cams = 'Air quality and UV from [Copernicus CAMS](https://atmosphere.copernicus.eu/)' %}
