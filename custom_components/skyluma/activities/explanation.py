@@ -105,6 +105,8 @@ ENGLISH: Mapping[str, str] = {
     "too_wet": "too wet ({detail})",
     "rain_chance": "{chance}% chance of precipitation",
     "rain_amount": "up to {amount} per hour",
+    # An amount too small to show, which is still not none.
+    "rain_trace": "less than {amount} per hour",
     "less_than": "<{amount}",
     "wind": "wind {value}",
     "calm": "little wind ({value})",
@@ -372,14 +374,17 @@ class Explainer:
     def _chance(self, percent: float) -> str:
         return self._near("chance", percent, 0)
 
-    def _amount(self, millimetres: float) -> str:
+    def _shown_amount(self, millimetres: float) -> tuple[str, bool]:
+        """Return an amount, and whether the real one is less than what is shown."""
         inches = self._units.precipitation == INCHES
         factor, digits, unit = (1 / _MM_PER_INCH, 2, INCHES) if inches else (1, 1, "mm")
-        # An amount too small to show is still not none.
         if millimetres > 0 and round(millimetres * factor, digits) == 0:
-            smallest = f"{self._written(_number(10**-digits, digits))} {unit}"
-            return self._say("less_than", amount=smallest)
-        return f"{self._near('amount', millimetres, digits, factor)} {unit}"
+            return f"{self._written(_number(10**-digits, digits))} {unit}", True
+        return f"{self._near('amount', millimetres, digits, factor)} {unit}", False
+
+    def _amount(self, millimetres: float) -> str:
+        shown, is_less = self._shown_amount(millimetres)
+        return self._say("less_than", amount=shown) if is_less else shown
 
     def _clock(self, moment: datetime) -> str:
         local = moment.astimezone(self._zone)
@@ -408,7 +413,10 @@ class Explainer:
         if finding.chance is not None and finding.chance >= _MENTIONED_CHANCE:
             parts.append(self._say("rain_chance", chance=self._chance(finding.chance)))
         if finding.amount is not None and finding.amount >= _MENTIONED_AMOUNT:
-            parts.append(self._say("rain_amount", amount=self._amount(finding.amount)))
+            amount, is_less = self._shown_amount(finding.amount)
+            parts.append(
+                self._say("rain_trace" if is_less else "rain_amount", amount=amount)
+            )
         # One of the two is always there: a finding is made of nothing less.
         detail = ", ".join(parts)
         if finding.level is Level.UNFAVOURABLE:

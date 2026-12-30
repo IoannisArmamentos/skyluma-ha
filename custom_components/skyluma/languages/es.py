@@ -243,6 +243,7 @@ LAUNDRY: Catalogue = {
     "too_wet": "demasiado riesgo de que la ropa se moje ({detail})",
     "rain_chance": "{chance} % de probabilidad de precipitación",
     "rain_amount": "hasta {amount} por hora",
+    "rain_trace": "menos de {amount} por hora",
     "less_than": "<{amount}",
     "wind": "viento de {value}",
     "calm": "poco viento ({value})",

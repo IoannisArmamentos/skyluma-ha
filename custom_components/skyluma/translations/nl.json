@@ -123,7 +123,7 @@
     "step": {
       "init": {
         "title": "Sensoren en grenzen",
-        "description": "Voor het weer en de luchtkwaliteit buiten zijn geen instellingen nodig. Alles hier gaat over ventilatieadvies en is optioneel.\n\n**Binnensensoren.** Voor adviezen is PM2.5 binnen nodig, of temperatuur en luchtvochtigheid samen met een grens voor de luchtvochtigheid binnen. Zonder die grens vullen temperatuur en luchtvochtigheid alleen de details aan. De luchtdruk wordt nog niet gebruikt. Maak een veld leeg om een sensor niet meer te gebruiken. SkyLuma verwerkt metingen van binnen lokaal en stuurt ze niet naar weerdiensten.",
+        "description": "Voor het weer en de luchtkwaliteit buiten zijn geen instellingen nodig. Alles hier gaat over ventilatieadvies en is optioneel.\n\n**Binnensensoren.** Voor adviezen is PM2.5 binnen nodig, of temperatuur en luchtvochtigheid samen met een grens voor de luchtvochtigheid binnen. Zonder die grens wordt de temperatuur alleen gebruikt om de hitte buiten te beoordelen en voegt de luchtvochtigheid alleen details toe. De luchtdruk wordt nog niet gebruikt. Maak een veld leeg om een sensor niet meer te gebruiken. SkyLuma verwerkt metingen van binnen lokaal en stuurt ze niet naar weerdiensten.",
         "data": {
           "indoor_pm25": "PM2.5 binnen",
           "indoor_temperature": "Binnentemperatuur",
@@ -131,7 +131,7 @@
           "indoor_pressure": "Luchtdruk binnen"
         },
         "data_description": {
-          "indoor_pm25": "Een meting telt tot twee uur na de laatste melding, ook bij temperatuur en luchtvochtigheid. Zolang deze sensor niet beschikbaar is, is er geen advies.",
+          "indoor_pm25": "Een meting telt tot twee uur na de laatste melding, ook bij temperatuur en luchtvochtigheid. Als je deze sensor kiest, is er geen advies zolang hij niet beschikbaar is, ook niet vanwege de luchtvochtigheid.",
           "indoor_temperature": "Wordt vergeleken met de hitte buiten. Vanaf 35 °C (95 °F) buiten kan alleen een meting van de laatste 15 minuten ventileren toestaan. Samen met de luchtvochtigheid geeft dit ook aan hoeveel vocht de binnenlucht bevat.",
           "indoor_humidity": "Alleen als aanvulling, tenzij je hieronder bij de grenzen ‘Vochtigheidsgrens binnen’ instelt. Daarvoor is ook de binnentemperatuur nodig.",
           "indoor_pressure": "Wordt nog niet gebruikt. De meting staat alleen in de gedownloade diagnostische gegevens."
@@ -1669,7 +1669,7 @@
       "message": "De minimale buitentemperatuur heeft de bovengrens bereikt en kan niet verder worden verhoogd."
     },
     "feedback_not_saved": {
-      "message": "Je feedback kon niet worden opgeslagen, dus er is niets gewijzigd. Zie Instellingen > Reparaties voor meer informatie."
+      "message": "Je feedback kon niet worden opgeslagen, dus er is niets gewijzigd. Zie Instellingen → Reparaties voor meer informatie."
     },
     "not_a_too_cold_button": {
       "message": "{entity_id} is niet de knop ‘Te koud’ van een SkyLuma-locatie."
@@ -1686,15 +1686,15 @@
     },
     "indoor_sensor_missing": {
       "title": "SkyLuma kan een gekozen sensor voor {name} niet vinden",
-      "description": "Een voor {name} gekozen sensor is uit Home Assistant verwijderd: {entities}. Waarden die ervan afhangen, ontbreken; zonder PM2.5 binnen is er geen ventilatieadvies.\n\nOm dit op te lossen, open je **Instellingen → Apparaten en diensten → SkyLuma**, kies je **Configureer** voor {name} en kies je een andere sensor of maak je het veld leeg. Deze melding verdwijnt vanzelf wanneer dezelfde sensor terug is of de keuze is gewijzigd."
+      "description": "Een voor {name} gekozen sensor is uit Home Assistant verwijderd: {entities}. Waarden die ervan afhangen, ontbreken. Zolang een gekozen PM2.5-sensor niet kan worden gebruikt, is er helemaal geen ventilatieadvies. Voor advies vanwege de luchtvochtigheid zijn zowel de temperatuur als de luchtvochtigheid binnen nodig.\n\nOm dit op te lossen, open je **Instellingen → Apparaten en diensten → SkyLuma**, kies je **Configureer** voor {name} en kies je een andere sensor of maak je het veld leeg. Deze melding verdwijnt vanzelf wanneer dezelfde sensor terug is of de keuze is gewijzigd."
     },
     "indoor_sensor_disabled": {
       "title": "Een voor SkyLuma {name} gekozen sensor is uitgeschakeld",
-      "description": "Een voor {name} gekozen sensor is uitgeschakeld in Home Assistant en meldt niets: {entities}. Waarden die ervan afhangen, ontbreken; zonder PM2.5 binnen is er geen ventilatieadvies.\n\nOm dit op te lossen, schakel je de entiteit in bij haar instellingen, of kies je **Configureer** voor {name} onder **Instellingen → Apparaten en diensten → SkyLuma** en kies je een andere sensor of maak je het veld leeg. Deze melding verdwijnt daarna vanzelf."
+      "description": "Een voor {name} gekozen sensor is uitgeschakeld in Home Assistant en meldt niets: {entities}. Waarden die ervan afhangen, ontbreken. Zolang een gekozen PM2.5-sensor niet kan worden gebruikt, is er helemaal geen ventilatieadvies. Voor advies vanwege de luchtvochtigheid zijn zowel de temperatuur als de luchtvochtigheid binnen nodig.\n\nOm dit op te lossen, schakel je de entiteit in bij haar instellingen, of kies je **Configureer** voor {name} onder **Instellingen → Apparaten en diensten → SkyLuma** en kies je een andere sensor of maak je het veld leeg. Deze melding verdwijnt daarna vanzelf."
     },
     "indoor_sensor_replaced": {
       "title": "Bevestig een vervangen sensor voor SkyLuma {name}",
-      "description": "Een voor {name} gekozen sensor is uit Home Assistant verwijderd en een andere entiteit heeft nu zijn entiteits-ID: {entities}. SkyLuma kan niet vaststellen of die hetzelfde meet, dus die wordt pas gebruikt als je dat bevestigt. Waarden die ervan afhangen, ontbreken; zonder PM2.5 binnen is er geen ventilatieadvies.\n\nOm dit op te lossen, open je **Instellingen → Apparaten en diensten → SkyLuma** en kies je **Configureer** voor {name}. Vink onder **Vervangen sensoren** elke entiteit aan die de sensor is die je bedoelt, of kies een andere sensor of maak het veld leeg. Alleen andere instellingen opslaan geldt niet als bevestiging."
+      "description": "Een voor {name} gekozen sensor is uit Home Assistant verwijderd en een andere entiteit heeft nu zijn entiteits-ID: {entities}. SkyLuma kan niet vaststellen of die hetzelfde meet, dus die wordt pas gebruikt als je dat bevestigt. Waarden die ervan afhangen, ontbreken. Zolang een gekozen PM2.5-sensor niet kan worden gebruikt, is er helemaal geen ventilatieadvies. Voor advies vanwege de luchtvochtigheid zijn zowel de temperatuur als de luchtvochtigheid binnen nodig.\n\nOm dit op te lossen, open je **Instellingen → Apparaten en diensten → SkyLuma** en kies je **Configureer** voor {name}. Vink onder **Vervangen sensoren** elke entiteit aan die de sensor is die je bedoelt, of kies een andere sensor of maak het veld leeg. Alleen andere instellingen opslaan geldt niet als bevestiging."
     }
   },
   "services": {

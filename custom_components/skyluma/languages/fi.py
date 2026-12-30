@@ -230,6 +230,7 @@ LAUNDRY: Catalogue = {
     "too_wet": "liian märkää ({detail})",
     "rain_chance": "sateen todennäköisyys {chance} %",
     "rain_amount": "enintään {amount} tunnissa",
+    "rain_trace": "alle {amount} tunnissa",
     "less_than": "<{amount}",
     "wind": "tuuli {value}",
     "calm": "heikko tuuli ({value})",

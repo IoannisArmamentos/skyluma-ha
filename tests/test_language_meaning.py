@@ -14,6 +14,8 @@ from typing import Any
 import pytest
 
 from custom_components.skyluma.activities import (
+    Units,
+    explain_laundry,
     explanation as laundry,
     laundry_on,
     motorcycle_explanation as riding,
@@ -476,6 +478,7 @@ def test_romanian_names_unchecked_data_without_an_article() -> None:
     ("language", "summary"),
     [
         ("en", "Start by tomorrow 08:00"),
+        ("el", "Εκκίνηση το αργότερο: αύριο στις 08:00"),
         ("es", "Salida límite: mañana a las 08:00"),
         ("it", "Partenza al più tardi: domani alle 08:00"),
         ("pl", "Wyjazd najpóźniej: jutro o 08:00"),
@@ -495,3 +498,76 @@ def test_a_number_stays_with_its_unit(language: str) -> None:
     """A line of a form does not end between the two."""
     for key, text in texts(language).items():
         assert not re.search(r"\d (°|%|km\b)", text), (key, text)
+
+
+# --- What the sensors are said to do ----------------------------------------------
+
+# Outdoor heat, indoor temperature and humidity, as the forms and notices name them.
+HEAT_TEMPERATURE_HUMIDITY = {
+    "bg": ("горещин", "температур", "влажност"),
+    "da": ("varme", "temperatur", "fugtighed"),
+    "de": ("Hitze", "Temperatur", "Luftfeuchtigkeit"),
+    "el": ("ζέστη", "θερμοκρασία", "υγρασία"),
+    "en": ("heat", "temperature", "humidity"),
+    "es": ("calor", "temperatura", "humedad"),
+    "fi": ("kuumuu", "lämpötila", "kosteu"),
+    "fr": ("chaleur", "température", "humidité"),
+    "it": ("caldo", "temperatura", "umidità"),
+    "nb": ("varme", "temperatur", "luftfuktighet"),
+    "nl": ("hitte", "temperatuur", "luchtvochtigheid"),
+    "pl": ("upał", "temperatur", "wilgotnoś"),
+    "pt": ("calor", "temperatura", "humidade"),
+    "ro": ("căldur", "temperatur", "umidit"),
+    "sv": ("värme", "temperatur", "luftfuktighet"),
+    "tr": ("sıcağı", "sıcaklı", "nem"),
+}
+
+
+@pytest.mark.parametrize("language", ["en", *OTHERS])
+def test_the_form_says_what_each_sensor_does_without_a_humidity_limit(
+    language: str,
+) -> None:
+    """The temperature then still counts in the heat: `test_heat.py`."""
+    heat, *_ = HEAT_TEMPERATURE_HUMIDITY[language]
+    form = texts(language)
+    for key in ("options.step.init", "config.step.humidity"):
+        assert heat in form[f"{key}.description"]
+
+
+@pytest.mark.parametrize("language", ["en", *OTHERS])
+def test_notices_tell_a_silent_pm25_sensor_from_none(language: str) -> None:
+    """Advice against humidity needs no PM2.5 sensor, but not a silent one either.
+
+    `test_silent_pm25_sensor_is_not_the_same_as_none` has the rule.
+    """
+    _, temperature, humidity = HEAT_TEMPERATURE_HUMIDITY[language]
+    form = texts(language)
+    for problem in ("missing", "disabled", "replaced"):
+        notice = form[f"issues.indoor_sensor_{problem}.description"]
+        told = notice.partition("\n\n")[0].casefold()
+        silent = told.index("pm2.5")
+        # First that one PM2.5 sensor ends all advice, then what humidity needs.
+        assert silent < told.rindex(humidity.casefold()), told
+        assert silent < told.rindex(temperature.casefold()), told
+    field = form["options.step.init.data_description.indoor_pm25"]
+    assert humidity.casefold() in re.split(r"[.;·] ", field)[-1].casefold(), field
+
+
+@pytest.mark.parametrize("language", ["en", *OTHERS])
+def test_an_amount_too_small_to_show_is_said_once_to_be_less(language: str) -> None:
+    """Never "up to <0.01 in"."""
+    phrases = laundry.PHRASES[language]
+    wet = {"precipitationProbability": None, "precipitationAmount": 0.1}
+    weather = answer([entry(index, **wet) for index in range(9)], daylight=LIGHT)
+    said = explain_laundry(
+        planned(weather), now=NOW, units=Units(precipitation="in"), phrases=phrases
+    )
+    assert "<" not in said
+    amount = "0.01" if language == "en" else phrases["decimal_point"].join(("0", "01"))
+    assert phrases["rain_trace"].format(amount=f"{amount} in") in said
+
+
+@pytest.mark.parametrize("language", ["en", *OTHERS])
+def test_the_way_to_a_page_is_written_alike(language: str) -> None:
+    for key, text in texts(language).items():
+        assert " > " not in text, (key, text)

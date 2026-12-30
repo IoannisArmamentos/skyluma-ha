@@ -246,6 +246,7 @@ LAUNDRY: Catalogue = {
     "too_wet": "твърде мокро ({detail})",
     "rain_chance": "вероятност за валежи {chance}%",
     "rain_amount": "валежи до {amount} за час",
+    "rain_trace": "валежи под {amount} за час",
     "less_than": "<{amount}",
     "wind": "вятър {value}",
     "calm": "слаб вятър ({value})",

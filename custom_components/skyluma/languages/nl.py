@@ -237,6 +237,7 @@ LAUNDRY: Catalogue = {
     "too_wet": "te nat ({detail})",
     "rain_chance": "{chance}% kans op neerslag",
     "rain_amount": "tot {amount} per uur",
+    "rain_trace": "minder dan {amount} per uur",
     "less_than": "<{amount}",
     "wind": "wind {value}",
     "calm": "weinig wind ({value})",

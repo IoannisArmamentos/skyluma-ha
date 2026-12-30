@@ -123,7 +123,7 @@
     "step": {
       "init": {
         "title": "Senzori și limite",
-        "description": "Vremea și calitatea aerului de afară nu au nevoie de setări. Tot ce se află aici privește recomandările de aerisire și este opțional.\n\n**Senzori de interior.** Recomandările au nevoie de PM2.5 din interior sau de temperatură și umiditate împreună cu o limită pentru umiditatea interioară. Fără această limită, temperatura și umiditatea adaugă numai context în detalii. Presiunea nu este folosită încă. Golește un câmp pentru a nu mai folosi un senzor. SkyLuma prelucrează local valorile din interior și nu le trimite furnizorilor de date meteo.",
+        "description": "Vremea și calitatea aerului de afară nu au nevoie de setări. Tot ce se află aici privește recomandările de aerisire și este opțional.\n\n**Senzori de interior.** Recomandările au nevoie de PM2.5 din interior sau de temperatură și umiditate împreună cu o limită pentru umiditatea interioară. Fără această limită, temperatura este folosită numai pentru a aprecia căldura de afară, iar umiditatea adaugă doar detalii. Presiunea nu este folosită încă. Golește un câmp pentru a nu mai folosi un senzor. SkyLuma prelucrează local valorile din interior și nu le trimite furnizorilor de date meteo.",
         "data": {
           "indoor_pm25": "PM2.5 interior",
           "indoor_temperature": "Temperatură interioară",
@@ -131,7 +131,7 @@
           "indoor_pressure": "Presiune atmosferică interioară"
         },
         "data_description": {
-          "indoor_pm25": "O valoare este luată în considerare timp de două ore de la ultima raportare, inclusiv pentru temperatură și umiditate. Cât timp acest senzor este indisponibil, nu există nicio recomandare.",
+          "indoor_pm25": "O valoare este luată în considerare timp de două ore de la ultima raportare, inclusiv pentru temperatură și umiditate. Dacă selectezi acest senzor, nu există nicio recomandare cât timp este indisponibil, nici măcar din cauza umidității.",
           "indoor_temperature": "Se compară cu căldura de afară. De la 35 °C (95 °F) afară, numai o valoare din ultimele 15 minute poate permite aerisirea. Împreună cu umiditatea, arată și câtă umiditate conține aerul din interior.",
           "indoor_humidity": "Numai context, dacă nu stabilești „Limită umiditate interioară” la limitele de mai jos. Este nevoie și de temperatura interioară.",
           "indoor_pressure": "Nu este folosită încă. Valoarea apare numai în fișierul de diagnosticare descărcat."
@@ -1669,7 +1669,7 @@
       "message": "Temperatura exterioară minimă este la limita superioară și nu mai poate fi ridicată."
     },
     "feedback_not_saved": {
-      "message": "Evaluarea ta nu a putut fi salvată, așa că nu s-a schimbat nimic. Vezi detaliile în Configurare > Remedieri."
+      "message": "Evaluarea ta nu a putut fi salvată, așa că nu s-a schimbat nimic. Vezi detaliile în Configurare → Remedieri."
     },
     "not_a_too_cold_button": {
       "message": "{entity_id} nu este butonul „Prea frig” al unei locații SkyLuma."
@@ -1686,15 +1686,15 @@
     },
     "indoor_sensor_missing": {
       "title": "SkyLuma nu găsește un senzor selectat pentru {name}",
-      "description": "Un senzor selectat pentru {name} a fost eliminat din Home Assistant: {entities}. Valorile care depind de el lipsesc; fără PM2.5 din interior nu există nicio recomandare de aerisire.\n\nPentru a remedia problema, deschide **Configurare → Dispozitive și servicii → SkyLuma**, alege **Configurare** pentru {name} și selectează alt senzor sau golește câmpul. Această notificare dispare de la sine când același senzor revine sau când selecția se schimbă."
+      "description": "Un senzor selectat pentru {name} a fost eliminat din Home Assistant: {entities}. Valorile care depind de el lipsesc. Cât timp un senzor PM2.5 selectat nu poate fi folosit, nu există nicio recomandare de aerisire. Recomandările din cauza umidității au nevoie atât de temperatura, cât și de umiditatea din interior.\n\nPentru a remedia problema, deschide **Configurare → Dispozitive și servicii → SkyLuma**, alege **Configurare** pentru {name} și selectează alt senzor sau golește câmpul. Această notificare dispare de la sine când același senzor revine sau când selecția se schimbă."
     },
     "indoor_sensor_disabled": {
       "title": "Un senzor selectat pentru SkyLuma {name} este dezactivat",
-      "description": "Un senzor selectat pentru {name} este dezactivat în Home Assistant și nu raportează nimic: {entities}. Valorile care depind de el lipsesc; fără PM2.5 din interior nu există nicio recomandare de aerisire.\n\nPentru a remedia problema, activează entitatea din setările ei sau alege **Configurare** pentru {name} în **Configurare → Dispozitive și servicii → SkyLuma** și selectează alt senzor sau golește câmpul. Această notificare dispare apoi de la sine."
+      "description": "Un senzor selectat pentru {name} este dezactivat în Home Assistant și nu raportează nimic: {entities}. Valorile care depind de el lipsesc. Cât timp un senzor PM2.5 selectat nu poate fi folosit, nu există nicio recomandare de aerisire. Recomandările din cauza umidității au nevoie atât de temperatura, cât și de umiditatea din interior.\n\nPentru a remedia problema, activează entitatea din setările ei sau alege **Configurare** pentru {name} în **Configurare → Dispozitive și servicii → SkyLuma** și selectează alt senzor sau golește câmpul. Această notificare dispare apoi de la sine."
     },
     "indoor_sensor_replaced": {
       "title": "Confirmă un senzor înlocuit pentru SkyLuma {name}",
-      "description": "Un senzor selectat pentru {name} a fost eliminat din Home Assistant, iar ID-ul său de entitate aparține acum altei entități: {entities}. SkyLuma nu poate ști dacă aceasta măsoară același lucru, așa că nu o folosește până când nu o confirmi. Valorile care depind de ea lipsesc; fără PM2.5 din interior nu există nicio recomandare de aerisire.\n\nPentru a remedia problema, deschide **Configurare → Dispozitive și servicii → SkyLuma** și alege **Configurare** pentru {name}. La **Senzori înlocuiți**, bifează fiecare entitate care este senzorul dorit, selectează alt senzor sau golește câmpul. Simpla salvare a altor setări nu înseamnă confirmare."
+      "description": "Un senzor selectat pentru {name} a fost eliminat din Home Assistant, iar ID-ul său de entitate aparține acum altei entități: {entities}. SkyLuma nu poate ști dacă aceasta măsoară același lucru, așa că nu o folosește până când nu o confirmi. Valorile care depind de ea lipsesc. Cât timp un senzor PM2.5 selectat nu poate fi folosit, nu există nicio recomandare de aerisire. Recomandările din cauza umidității au nevoie atât de temperatura, cât și de umiditatea din interior.\n\nPentru a remedia problema, deschide **Configurare → Dispozitive și servicii → SkyLuma** și alege **Configurare** pentru {name}. La **Senzori înlocuiți**, bifează fiecare entitate care este senzorul dorit, selectează alt senzor sau golește câmpul. Simpla salvare a altor setări nu înseamnă confirmare."
     }
   },
   "services": {

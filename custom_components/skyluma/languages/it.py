@@ -238,6 +238,7 @@ LAUNDRY: Catalogue = {
     "too_wet": "il bucato rischia di bagnarsi ({detail})",
     "rain_chance": "{chance}% di probabilità di precipitazioni",
     "rain_amount": "fino a {amount} d’acqua all’ora",
+    "rain_trace": "meno di {amount} d’acqua all’ora",
     "less_than": "<{amount}",
     "wind": "vento di {value}",
     "calm": "poco vento ({value})",

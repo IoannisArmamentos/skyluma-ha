@@ -123,7 +123,7 @@
     "step": {
       "init": {
         "title": "Czujniki i progi",
-        "description": "Pogoda i jakość powietrza na zewnątrz nie wymagają ustawień. Wszystko tutaj dotyczy zaleceń wietrzenia i jest opcjonalne.\n\n**Czujniki w pomieszczeniu.** Zalecenia wymagają pomiaru PM2.5 w pomieszczeniu albo temperatury i wilgotności razem z progiem wilgotności w pomieszczeniu. Bez tego progu temperatura i wilgotność tylko uzupełniają szczegóły. Ciśnienie nie jest jeszcze używane. Wyczyść pole, aby przestać używać czujnika. SkyLuma przetwarza odczyty z pomieszczeń lokalnie i nie wysyła ich do dostawców pogody.",
+        "description": "Pogoda i jakość powietrza na zewnątrz nie wymagają ustawień. Wszystko tutaj dotyczy zaleceń wietrzenia i jest opcjonalne.\n\n**Czujniki w pomieszczeniu.** Zalecenia wymagają pomiaru PM2.5 w pomieszczeniu albo temperatury i wilgotności razem z progiem wilgotności w pomieszczeniu. Bez tego progu temperatura służy tylko do oceny upału na zewnątrz, a wilgotność jest jedynie dodatkową informacją. Ciśnienie nie jest jeszcze używane. Wyczyść pole, aby przestać używać czujnika. SkyLuma przetwarza odczyty z pomieszczeń lokalnie i nie wysyła ich do dostawców pogody.",
         "data": {
           "indoor_pm25": "PM2.5 w pomieszczeniu",
           "indoor_temperature": "Temperatura w pomieszczeniu",
@@ -131,7 +131,7 @@
           "indoor_pressure": "Ciśnienie atmosferyczne w pomieszczeniu"
         },
         "data_description": {
-          "indoor_pm25": "Odczyt jest ważny przez dwie godziny od ostatniego zgłoszenia; dotyczy to także temperatury i wilgotności. Gdy ten czujnik jest niedostępny, nie ma zalecenia.",
+          "indoor_pm25": "Odczyt jest ważny przez dwie godziny od ostatniego zgłoszenia; dotyczy to także temperatury i wilgotności. Jeśli wybierzesz ten czujnik, nie będzie zalecenia, dopóki jest niedostępny, nawet z powodu wilgotności.",
           "indoor_temperature": "Porównywana z upałem na zewnątrz. Od 35 °C (95 °F) na zewnątrz na wietrzenie może pozwolić tylko odczyt z ostatnich 15 minut. Razem z wilgotnością pokazuje też, ile wilgoci zawiera powietrze w pomieszczeniu.",
           "indoor_humidity": "Tylko dodatkowa informacja, chyba że poniżej, wśród progów, ustawisz „Próg wilgotności wewnątrz”. Do tego potrzebna jest też temperatura w pomieszczeniu.",
           "indoor_pressure": "Jeszcze nieużywane. Odczyt pojawia się tylko w pobieranym pliku diagnostyki."
@@ -1669,7 +1669,7 @@
       "message": "Minimalna temperatura na zewnątrz osiągnęła górną granicę i nie można jej bardziej podnieść."
     },
     "feedback_not_saved": {
-      "message": "Nie udało się zapisać twojej oceny, więc nic się nie zmieniło. Szczegóły znajdziesz w sekcji Ustawienia > Problemy."
+      "message": "Nie udało się zapisać twojej oceny, więc nic się nie zmieniło. Szczegóły znajdziesz w sekcji Ustawienia → Problemy."
     },
     "not_a_too_cold_button": {
       "message": "{entity_id} nie jest przyciskiem „Za zimno” lokalizacji SkyLuma."
@@ -1686,15 +1686,15 @@
     },
     "indoor_sensor_missing": {
       "title": "SkyLuma nie może znaleźć wybranego czujnika dla lokalizacji {name}",
-      "description": "Czujnik wybrany dla lokalizacji {name} został usunięty z Home Assistanta: {entities}. Brakuje wartości, które od niego zależą; bez PM2.5 w pomieszczeniu nie ma zalecenia wietrzenia.\n\nAby to naprawić, otwórz **Ustawienia → Urządzenia oraz usługi → SkyLuma**, wybierz **Konfiguruj** dla lokalizacji {name} i wybierz inny czujnik lub wyczyść pole. To powiadomienie zniknie samo, gdy ten sam czujnik wróci lub wybór zostanie zmieniony."
+      "description": "Czujnik wybrany dla lokalizacji {name} został usunięty z Home Assistanta: {entities}. Brakuje wartości, które od niego zależą. Dopóki wybrany czujnik PM2.5 nie może być używany, nie ma żadnego zalecenia wietrzenia. Zalecenia z powodu wilgotności wymagają zarówno temperatury, jak i wilgotności w pomieszczeniu.\n\nAby to naprawić, otwórz **Ustawienia → Urządzenia oraz usługi → SkyLuma**, wybierz **Konfiguruj** dla lokalizacji {name} i wybierz inny czujnik lub wyczyść pole. To powiadomienie zniknie samo, gdy ten sam czujnik wróci lub wybór zostanie zmieniony."
     },
     "indoor_sensor_disabled": {
       "title": "Czujnik wybrany dla lokalizacji SkyLuma {name} jest wyłączony",
-      "description": "Czujnik wybrany dla lokalizacji {name} jest wyłączony w Home Assistancie i niczego nie zgłasza: {entities}. Brakuje wartości, które od niego zależą; bez PM2.5 w pomieszczeniu nie ma zalecenia wietrzenia.\n\nAby to naprawić, włącz encję w jej ustawieniach albo wybierz **Konfiguruj** dla lokalizacji {name} w **Ustawienia → Urządzenia oraz usługi → SkyLuma** i wybierz inny czujnik lub wyczyść pole. To powiadomienie zniknie potem samo."
+      "description": "Czujnik wybrany dla lokalizacji {name} jest wyłączony w Home Assistancie i niczego nie zgłasza: {entities}. Brakuje wartości, które od niego zależą. Dopóki wybrany czujnik PM2.5 nie może być używany, nie ma żadnego zalecenia wietrzenia. Zalecenia z powodu wilgotności wymagają zarówno temperatury, jak i wilgotności w pomieszczeniu.\n\nAby to naprawić, włącz encję w jej ustawieniach albo wybierz **Konfiguruj** dla lokalizacji {name} w **Ustawienia → Urządzenia oraz usługi → SkyLuma** i wybierz inny czujnik lub wyczyść pole. To powiadomienie zniknie potem samo."
     },
     "indoor_sensor_replaced": {
       "title": "Potwierdź zastąpiony czujnik dla lokalizacji SkyLuma {name}",
-      "description": "Czujnik wybrany dla lokalizacji {name} został usunięty z Home Assistanta, a jego identyfikator ma teraz inna encja: {entities}. SkyLuma nie może stwierdzić, czy mierzy ona to samo, więc nie będzie używana, dopóki jej nie potwierdzisz. Brakuje wartości, które od niej zależą; bez PM2.5 w pomieszczeniu nie ma zalecenia wietrzenia.\n\nAby to naprawić, otwórz **Ustawienia → Urządzenia oraz usługi → SkyLuma** i wybierz **Konfiguruj** dla lokalizacji {name}. W sekcji **Zastąpione czujniki** zaznacz każdą encję, która jest właściwym czujnikiem, albo wybierz inny czujnik lub wyczyść pole. Samo zapisanie innych ustawień nie jest potwierdzeniem."
+      "description": "Czujnik wybrany dla lokalizacji {name} został usunięty z Home Assistanta, a jego identyfikator ma teraz inna encja: {entities}. SkyLuma nie może stwierdzić, czy mierzy ona to samo, więc nie będzie używana, dopóki jej nie potwierdzisz. Brakuje wartości, które od niej zależą. Dopóki wybrany czujnik PM2.5 nie może być używany, nie ma żadnego zalecenia wietrzenia. Zalecenia z powodu wilgotności wymagają zarówno temperatury, jak i wilgotności w pomieszczeniu.\n\nAby to naprawić, otwórz **Ustawienia → Urządzenia oraz usługi → SkyLuma** i wybierz **Konfiguruj** dla lokalizacji {name}. W sekcji **Zastąpione czujniki** zaznacz każdą encję, która jest właściwym czujnikiem, albo wybierz inny czujnik lub wyczyść pole. Samo zapisanie innych ustawień nie jest potwierdzeniem."
     }
   },
   "services": {

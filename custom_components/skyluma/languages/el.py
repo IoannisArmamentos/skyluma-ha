@@ -26,7 +26,7 @@ DECISION: Catalogue = {
     ),
     "too_hot_for_pm25": (
         "Δεν δίνεται σύσταση: {indoor}, αλλά με τον αερισμό θα έμπαινε ζέστη στον "
-        "χώρο, επειδή {heat}.{moderate} Αν γίνεται, περιορίστε την πηγή τους και "
+        "χώρο, επειδή {heat}.{moderate} Αν γίνεται, περιορίστε την εσωτερική πηγή και "
         "χρησιμοποιήστε απορροφητήρα ή καθαριστή αέρα, εφόσον έχετε."
     ),
     "too_hot_for_humidity": (
@@ -244,6 +244,7 @@ LAUNDRY: Catalogue = {
     "too_wet": "κίνδυνος να βραχούν τα ρούχα ({detail})",
     "rain_chance": "πιθανότητα βροχής {chance}%",
     "rain_amount": "έως {amount} την ώρα",
+    "rain_trace": "κάτω από {amount} την ώρα",
     "less_than": "<{amount}",
     "wind": "άνεμος {value}",
     "calm": "λίγος αέρας ({value})",
@@ -386,7 +387,7 @@ MOTORCYCLE: Catalogue = {
         "{end}. Η πρόγνωση, που φτάνει έως {day} στις {time}, έχει ελλείψεις, οπότε "
         "δεν αποκλείεται να υπάρχει."
     ),
-    "latest_start": "Για μία ώρα με ευνοϊκό καιρό, ξεκινήστε έως {time}.",
+    "latest_start": "Για μία ώρα με ευνοϊκό καιρό, ξεκινήστε το αργότερο: {time}.",
     "too_wet": "{detail}",
     "frostbite": "αίσθηση {value}, υψηλός κίνδυνος κρυοπαγημάτων",
     "heat": "αίσθηση {value}, ζέστη για μοτοσυκλέτα",
@@ -417,7 +418,7 @@ MOTORCYCLE: Catalogue = {
     "brief_valued_long": "{reason} · {detail} · {value}",
     # Without an article, because a day can stand before the time.
     "day_time": "{day} στις {time}",
-    "brief_start_by": "Ξεκινήστε έως {time}",
+    "brief_start_by": "Εκκίνηση το αργότερο: {time}",
     "brief_improves_from": "Βελτίωση από τις {time}",
     "brief_improves_at": "Βελτίωση στις {time}",
     "brief_improves_day": "Βελτίωση {day} στις {time}",

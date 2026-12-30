@@ -246,6 +246,7 @@ LAUNDRY: Catalogue = {
     "too_wet": "risc să se ude rufele ({detail})",
     "rain_chance": "probabilitate de precipitații de {chance}%",
     "rain_amount": "până la {amount} pe oră",
+    "rain_trace": "sub {amount} pe oră",
     "less_than": "<{amount}",
     "wind": "vânt {value}",
     "calm": "vânt slab ({value})",

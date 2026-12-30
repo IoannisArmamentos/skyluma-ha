@@ -123,7 +123,7 @@
     "step": {
       "init": {
         "title": "Anturit ja rajat",
-        "description": "Ulkosää ja ilmanlaatu eivät tarvitse asetuksia. Kaikki tässä koskee tuuletussuosituksia, ja kaikki on valinnaista.\n\n**Sisäanturit.** Suositukset tarvitsevat sisäilman PM2.5-arvon tai lämpötilan ja kosteuden sekä sisäilman kosteuden rajan. Ilman tätä rajaa lämpötila ja kosteus tuovat vain lisätietoa yksityiskohtiin. Ilmanpainetta ei vielä käytetä. Tyhjennä kenttä, jos et enää halua käyttää anturia. SkyLuma käsittelee sisätilojen mittaukset paikallisesti eikä lähetä niitä säätietojen tarjoajille.",
+        "description": "Ulkosää ja ilmanlaatu eivät tarvitse asetuksia. Kaikki tässä koskee tuuletussuosituksia, ja kaikki on valinnaista.\n\n**Sisäanturit.** Suositukset tarvitsevat sisäilman PM2.5-arvon tai lämpötilan ja kosteuden sekä sisäilman kosteuden rajan. Ilman tätä rajaa lämpötilaa käytetään vain ulkoilman kuumuuden arviointiin, ja kosteus tuo vain lisätietoa. Ilmanpainetta ei vielä käytetä. Tyhjennä kenttä, jos et enää halua käyttää anturia. SkyLuma käsittelee sisätilojen mittaukset paikallisesti eikä lähetä niitä säätietojen tarjoajille.",
         "data": {
           "indoor_pm25": "Sisäilman PM2.5",
           "indoor_temperature": "Sisälämpötila",
@@ -131,7 +131,7 @@
           "indoor_pressure": "Ilmanpaine sisällä"
         },
         "data_description": {
-          "indoor_pm25": "Mittaus on voimassa kaksi tuntia viimeisimmästä ilmoituksesta, myös lämpötilan ja kosteuden osalta. Suositusta ei anneta, kun tämä anturi ei ole saatavilla.",
+          "indoor_pm25": "Mittaus on voimassa kaksi tuntia viimeisimmästä ilmoituksesta, myös lämpötilan ja kosteuden osalta. Jos valitset tämän anturin, suositusta ei anneta silloin, kun se ei ole saatavilla, ei edes kosteuden vuoksi.",
           "indoor_temperature": "Verrataan ulkoilman kuumuuteen. Kun ulkona on vähintään 35 °C (95 °F), vain viimeisten 15 minuutin aikana saatu mittaus voi sallia tuuletuksen. Yhdessä kosteuden kanssa se kertoo myös, kuinka paljon kosteutta sisäilmassa on.",
           "indoor_humidity": "Vain lisätietoa, ellet aseta alla olevissa rajoissa arvoa ”Sisäilman kosteusraja”. Siihen tarvitaan myös sisälämpötila.",
           "indoor_pressure": "Ei vielä käytössä. Mittaus näkyy vain ladattavassa diagnostiikassa."
@@ -1686,15 +1686,15 @@
     },
     "indoor_sensor_missing": {
       "title": "SkyLuma ei löydä sijainnin {name} valittua anturia",
-      "description": "Sijainnille {name} valittu anturi on poistettu Home Assistantista: {entities}. Siitä riippuvat arvot puuttuvat; ilman sisäilman PM2.5-arvoa tuuletussuositusta ei anneta.\n\nKorjaa tämä avaamalla **Asetukset → Laitteet & palvelut → SkyLuma**, valitsemalla sijainnin {name} kohdalla **Määrittele** ja valitsemalla toinen anturi tai tyhjentämällä kenttä. Tämä ilmoitus poistuu itsestään, kun sama anturi palaa tai valintaa muutetaan."
+      "description": "Sijainnille {name} valittu anturi on poistettu Home Assistantista: {entities}. Siitä riippuvat arvot puuttuvat. Niin kauan kuin valittua PM2.5-anturia ei voida käyttää, tuuletussuositusta ei anneta lainkaan. Kosteuteen perustuvat suositukset tarvitsevat sekä sisälämpötilan että sisäilman kosteuden.\n\nKorjaa tämä avaamalla **Asetukset → Laitteet & palvelut → SkyLuma**, valitsemalla sijainnin {name} kohdalla **Määrittele** ja valitsemalla toinen anturi tai tyhjentämällä kenttä. Tämä ilmoitus poistuu itsestään, kun sama anturi palaa tai valintaa muutetaan."
     },
     "indoor_sensor_disabled": {
       "title": "SkyLuman sijainnille {name} valittu anturi on poissa käytöstä",
-      "description": "Sijainnille {name} valittu anturi on poissa käytöstä Home Assistantissa eikä ilmoita mitään: {entities}. Siitä riippuvat arvot puuttuvat; ilman sisäilman PM2.5-arvoa tuuletussuositusta ei anneta.\n\nKorjaa tämä ottamalla entiteetti käyttöön sen asetuksissa, tai valitse sijainnin {name} kohdalla **Määrittele** kohdassa **Asetukset → Laitteet & palvelut → SkyLuma** ja valitse toinen anturi tai tyhjennä kenttä. Tämä ilmoitus poistuu sen jälkeen itsestään."
+      "description": "Sijainnille {name} valittu anturi on poissa käytöstä Home Assistantissa eikä ilmoita mitään: {entities}. Siitä riippuvat arvot puuttuvat. Niin kauan kuin valittua PM2.5-anturia ei voida käyttää, tuuletussuositusta ei anneta lainkaan. Kosteuteen perustuvat suositukset tarvitsevat sekä sisälämpötilan että sisäilman kosteuden.\n\nKorjaa tämä ottamalla entiteetti käyttöön sen asetuksissa, tai valitse sijainnin {name} kohdalla **Määrittele** kohdassa **Asetukset → Laitteet & palvelut → SkyLuma** ja valitse toinen anturi tai tyhjennä kenttä. Tämä ilmoitus poistuu sen jälkeen itsestään."
     },
     "indoor_sensor_replaced": {
       "title": "Vahvista SkyLuman sijainnin {name} vaihtunut anturi",
-      "description": "Sijainnille {name} valittu anturi on poistettu Home Assistantista, ja sen entiteetin tunnus on nyt toisella entiteetillä: {entities}. SkyLuma ei voi tietää, mittaako se samaa asiaa, joten sitä ei käytetä ennen kuin vahvistat sen. Siitä riippuvat arvot puuttuvat; ilman sisäilman PM2.5-arvoa tuuletussuositusta ei anneta.\n\nKorjaa tämä avaamalla **Asetukset → Laitteet & palvelut → SkyLuma** ja valitsemalla sijainnin {name} kohdalla **Määrittele**. Merkitse kohdassa **Vaihtuneet anturit** jokainen entiteetti, joka on tarkoittamasi anturi, tai valitse toinen anturi tai tyhjennä kenttä. Pelkkä muiden asetusten tallentaminen ei vahvista sitä."
+      "description": "Sijainnille {name} valittu anturi on poistettu Home Assistantista, ja sen entiteetin tunnus on nyt toisella entiteetillä: {entities}. SkyLuma ei voi tietää, mittaako se samaa asiaa, joten sitä ei käytetä ennen kuin vahvistat sen. Siitä riippuvat arvot puuttuvat. Niin kauan kuin valittua PM2.5-anturia ei voida käyttää, tuuletussuositusta ei anneta lainkaan. Kosteuteen perustuvat suositukset tarvitsevat sekä sisälämpötilan että sisäilman kosteuden.\n\nKorjaa tämä avaamalla **Asetukset → Laitteet & palvelut → SkyLuma** ja valitsemalla sijainnin {name} kohdalla **Määrittele**. Merkitse kohdassa **Vaihtuneet anturit** jokainen entiteetti, joka on tarkoittamasi anturi, tai valitse toinen anturi tai tyhjennä kenttä. Pelkkä muiden asetusten tallentaminen ei vahvista sitä."
     }
   },
   "services": {

@@ -123,7 +123,7 @@
     "step": {
       "init": {
         "title": "Sensörler ve sınırlar",
-        "description": "Dışarıdaki hava durumu ve hava kalitesi için ayar gerekmez. Buradaki her şey havalandırma önerileriyle ilgilidir ve tamamı isteğe bağlıdır.\n\n**İç ortam sensörleri.** Öneriler için iç ortam PM2.5 değeri ya da sıcaklık ve nemle birlikte bir iç ortam nemi sınırı gerekir. Bu sınır olmadan sıcaklık ve nem yalnızca ayrıntılara bağlam ekler. Basınç henüz kullanılmıyor. Bir sensörü artık kullanmamak için alanını boşaltın. SkyLuma, iç ortam ölçümlerini yerel olarak işler ve hava durumu sağlayıcılarına göndermez.",
+        "description": "Dışarıdaki hava durumu ve hava kalitesi için ayar gerekmez. Buradaki her şey havalandırma önerileriyle ilgilidir ve tamamı isteğe bağlıdır.\n\n**İç ortam sensörleri.** Öneriler için iç ortam PM2.5 değeri ya da sıcaklık ve nemle birlikte bir iç ortam nemi sınırı gerekir. Bu sınır olmadan sıcaklık yalnızca dışarıdaki sıcağı değerlendirmek için kullanılır, nem ise yalnızca ayrıntı ekler. Basınç henüz kullanılmıyor. Bir sensörü artık kullanmamak için alanını boşaltın. SkyLuma, iç ortam ölçümlerini yerel olarak işler ve hava durumu sağlayıcılarına göndermez.",
         "data": {
           "indoor_pm25": "İç ortam PM2.5",
           "indoor_temperature": "İç ortam sıcaklığı",
@@ -131,7 +131,7 @@
           "indoor_pressure": "İç ortam hava basıncı"
         },
         "data_description": {
-          "indoor_pm25": "Bir ölçüm, son bildiriminden sonra iki saat geçerlidir; bu, sıcaklık ve nem için de böyledir. Bu sensör kullanılamadığı sürece öneri verilmez.",
+          "indoor_pm25": "Bir ölçüm, son bildiriminden sonra iki saat geçerlidir; bu, sıcaklık ve nem için de böyledir. Bu sensörü seçerseniz, kullanılamadığı sürece nem nedeniyle bile öneri verilmez.",
           "indoor_temperature": "Dışarıdaki sıcakla karşılaştırılır. Dışarısı 35 °C (95 °F) ve üzerindeyken havalandırmaya yalnızca son 15 dakikadan bir ölçüm izin verebilir. Nemle birlikte, iç havanın ne kadar nem içerdiğini de gösterir.",
           "indoor_humidity": "Aşağıdaki sınırlarda “İç ortam nem sınırı” ayarlanmadıkça yalnızca bağlam sağlar. Bunun için iç ortam sıcaklığı da gerekir.",
           "indoor_pressure": "Henüz kullanılmıyor. Ölçümü yalnızca indirilen tanılama dosyasında görünür."
@@ -1669,7 +1669,7 @@
       "message": "En düşük dış ortam sıcaklığı üst sınırında ve daha fazla yükseltilemez."
     },
     "feedback_not_saved": {
-      "message": "Geri bildiriminiz kaydedilemedi, bu yüzden hiçbir şey değişmedi. Ayrıntılar için Ayarlar > Onarımlar bölümüne bakın."
+      "message": "Geri bildiriminiz kaydedilemedi, bu yüzden hiçbir şey değişmedi. Ayrıntılar için Ayarlar → Onarımlar bölümüne bakın."
     },
     "not_a_too_cold_button": {
       "message": "{entity_id}, bir SkyLuma konumunun “Çok soğuk” düğmesi değil."
@@ -1686,15 +1686,15 @@
     },
     "indoor_sensor_missing": {
       "title": "SkyLuma, {name} için seçilen bir sensörü bulamıyor",
-      "description": "{name} için seçilen bir sensör Home Assistant’tan kaldırıldı: {entities}. Ona bağlı değerler eksik; iç ortam PM2.5 verisi olmadan havalandırma önerisi verilmez.\n\nBunu düzeltmek için **Ayarlar → Cihazlar ve hizmetler → SkyLuma** yolunu izleyin, {name} için **Yapılandır** seçeneğini seçin ve başka bir sensör belirleyin veya alanı boşaltın. Aynı sensör geri geldiğinde veya seçim değiştiğinde bu bildirim kendiliğinden kaybolur."
+      "description": "{name} için seçilen bir sensör Home Assistant’tan kaldırıldı: {entities}. Ona bağlı değerler eksik. Seçili bir PM2.5 sensörü kullanılamadığı sürece hiçbir havalandırma önerisi verilmez. Nem nedeniyle verilen öneriler için hem iç ortam sıcaklığı hem de iç ortam nemi gerekir.\n\nBunu düzeltmek için **Ayarlar → Cihazlar ve hizmetler → SkyLuma** yolunu izleyin, {name} için **Yapılandır** seçeneğini seçin ve başka bir sensör belirleyin veya alanı boşaltın. Aynı sensör geri geldiğinde veya seçim değiştiğinde bu bildirim kendiliğinden kaybolur."
     },
     "indoor_sensor_disabled": {
       "title": "SkyLuma {name} için seçilen bir sensör devre dışı",
-      "description": "{name} için seçilen bir sensör Home Assistant’ta devre dışı ve hiçbir şey bildirmiyor: {entities}. Ona bağlı değerler eksik; iç ortam PM2.5 verisi olmadan havalandırma önerisi verilmez.\n\nBunu düzeltmek için varlığı ayarlarından etkinleştirin veya **Ayarlar → Cihazlar ve hizmetler → SkyLuma** altında {name} için **Yapılandır** seçeneğini seçip başka bir sensör belirleyin ya da alanı boşaltın. Bu bildirim daha sonra kendiliğinden kaybolur."
+      "description": "{name} için seçilen bir sensör Home Assistant’ta devre dışı ve hiçbir şey bildirmiyor: {entities}. Ona bağlı değerler eksik. Seçili bir PM2.5 sensörü kullanılamadığı sürece hiçbir havalandırma önerisi verilmez. Nem nedeniyle verilen öneriler için hem iç ortam sıcaklığı hem de iç ortam nemi gerekir.\n\nBunu düzeltmek için varlığı ayarlarından etkinleştirin veya **Ayarlar → Cihazlar ve hizmetler → SkyLuma** altında {name} için **Yapılandır** seçeneğini seçip başka bir sensör belirleyin ya da alanı boşaltın. Bu bildirim daha sonra kendiliğinden kaybolur."
     },
     "indoor_sensor_replaced": {
       "title": "SkyLuma {name} için değiştirilen bir sensörü onaylayın",
-      "description": "{name} için seçilen bir sensör Home Assistant’tan kaldırıldı ve varlık kimliği artık başka bir varlığa ait: {entities}. SkyLuma bu varlığın aynı şeyi ölçüp ölçmediğini bilemez, bu yüzden siz onaylayana kadar onu kullanmaz. Ona bağlı değerler eksik; iç ortam PM2.5 verisi olmadan havalandırma önerisi verilmez.\n\nBunu düzeltmek için **Ayarlar → Cihazlar ve hizmetler → SkyLuma** yolunu izleyin ve {name} için **Yapılandır** seçeneğini seçin. **Değiştirilen sensörler** altında, kastettiğiniz sensör olan her varlığı işaretleyin, başka bir sensör seçin veya alanı boşaltın. Yalnızca diğer ayarları kaydetmek onay sayılmaz."
+      "description": "{name} için seçilen bir sensör Home Assistant’tan kaldırıldı ve varlık kimliği artık başka bir varlığa ait: {entities}. SkyLuma bu varlığın aynı şeyi ölçüp ölçmediğini bilemez, bu yüzden siz onaylayana kadar onu kullanmaz. Ona bağlı değerler eksik. Seçili bir PM2.5 sensörü kullanılamadığı sürece hiçbir havalandırma önerisi verilmez. Nem nedeniyle verilen öneriler için hem iç ortam sıcaklığı hem de iç ortam nemi gerekir.\n\nBunu düzeltmek için **Ayarlar → Cihazlar ve hizmetler → SkyLuma** yolunu izleyin ve {name} için **Yapılandır** seçeneğini seçin. **Değiştirilen sensörler** altında, kastettiğiniz sensör olan her varlığı işaretleyin, başka bir sensör seçin veya alanı boşaltın. Yalnızca diğer ayarları kaydetmek onay sayılmaz."
     }
   },
   "services": {

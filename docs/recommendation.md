@@ -12,7 +12,7 @@ The **Ventilation recommendation** sensor has one of these states:
 
 | State | When |
 | --- | --- |
-| Insufficient data | A selected indoor PM2.5 sensor, outdoor PM2.5 or the outdoor temperature is missing, outdated or invalid, or no indoor PM2.5 sensor is selected. Indoor readings count for two hours, the air-quality forecast for two hours and the weather forecast for six. |
+| Insufficient data | A selected indoor PM2.5 sensor, outdoor PM2.5 or the outdoor temperature is missing, outdated or invalid, or no indoor PM2.5 sensor is selected and no limit for [indoor humidity](#humidity) is set. Indoor readings count for two hours, the air-quality forecast for two hours and the weather forecast for six. |
 | Do not ventilate | Outdoor PM2.5 is 25 μg/m³ or more, or it is colder outside than the minimum outdoor temperature (12 °C unless configured or [learned](#feedback) otherwise). Either is enough, however clean the indoor air is. |
 | No action needed | Indoor PM2.5 is below 25 μg/m³. |
 | Ventilate briefly | Indoor PM2.5 is 25 μg/m³ or more and outdoor PM2.5 is 15 μg/m³ or less. |

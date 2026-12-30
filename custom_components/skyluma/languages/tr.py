@@ -228,6 +228,7 @@ LAUNDRY: Catalogue = {
     "too_wet": "çamaşır ıslanabilir ({detail})",
     "rain_chance": "yağış olasılığı %{chance}",
     "rain_amount": "saatte en çok {amount}",
+    "rain_trace": "saatte {amount} altında",
     "less_than": "<{amount}",
     "wind": "rüzgâr {value}",
     "calm": "az rüzgâr ({value})",

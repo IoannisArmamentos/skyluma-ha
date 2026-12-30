@@ -123,7 +123,7 @@
     "step": {
       "init": {
         "title": "Sensores y límites",
-        "description": "El tiempo y la calidad del aire exterior no necesitan ajustes. Todo lo que hay aquí se refiere a las recomendaciones de ventilación y es opcional.\n\n**Sensores interiores.** Las recomendaciones necesitan el PM2.5 interior, o la temperatura y la humedad junto con un límite de humedad interior. Sin ese límite, la temperatura y la humedad solo añaden contexto a los detalles. La presión aún no se usa. Vacía un campo para dejar de usar un sensor. SkyLuma procesa las lecturas interiores localmente y no las envía a los proveedores meteorológicos.",
+        "description": "El tiempo y la calidad del aire exterior no necesitan ajustes. Todo lo que hay aquí se refiere a las recomendaciones de ventilación y es opcional.\n\n**Sensores interiores.** Las recomendaciones necesitan el PM2.5 interior, o la temperatura y la humedad junto con un límite de humedad interior. Sin ese límite, la temperatura solo se usa para evaluar el calor exterior y la humedad solo añade detalles. La presión aún no se usa. Vacía un campo para dejar de usar un sensor. SkyLuma procesa las lecturas interiores localmente y no las envía a los proveedores meteorológicos.",
         "data": {
           "indoor_pm25": "PM2.5 interior",
           "indoor_temperature": "Temperatura interior",
@@ -131,7 +131,7 @@
           "indoor_pressure": "Presión atmosférica interior"
         },
         "data_description": {
-          "indoor_pm25": "Una lectura es válida durante dos horas desde la última vez que el sensor la comunicó, también las de temperatura y humedad. Mientras este sensor no esté disponible, no habrá recomendación.",
+          "indoor_pm25": "Una lectura es válida durante dos horas desde la última vez que el sensor la comunicó, también las de temperatura y humedad. Si seleccionas este sensor, no habrá recomendación mientras no esté disponible, ni siquiera por la humedad.",
           "indoor_temperature": "Se compara con el calor exterior. A partir de 35 °C (95 °F) en el exterior, solo una lectura de los últimos 15 minutos puede permitir ventilar. Junto con la humedad, también indica cuánta humedad contiene el aire interior.",
           "indoor_humidity": "Solo da contexto, salvo que definas «Límite de humedad interior» en los límites de abajo. Para eso también se necesita la temperatura interior.",
           "indoor_pressure": "Aún no se usa. Su lectura solo aparece en la descarga de diagnósticos."
@@ -1669,7 +1669,7 @@
       "message": "La temperatura exterior mínima está en su límite superior y no se puede elevar más."
     },
     "feedback_not_saved": {
-      "message": "No se ha podido guardar tu valoración, así que no se ha cambiado nada. Consulta los detalles en Configuración > Reparaciones."
+      "message": "No se ha podido guardar tu valoración, así que no se ha cambiado nada. Consulta los detalles en Configuración → Reparaciones."
     },
     "not_a_too_cold_button": {
       "message": "{entity_id} no es el botón «Demasiado frío» de una ubicación de SkyLuma."
@@ -1686,15 +1686,15 @@
     },
     "indoor_sensor_missing": {
       "title": "SkyLuma no encuentra un sensor seleccionado para {name}",
-      "description": "Un sensor seleccionado para {name} se ha eliminado de Home Assistant: {entities}. Faltan los valores que dependen de él; sin el PM2.5 interior no hay recomendación de ventilación.\n\nPara solucionarlo, abre **Configuración → Dispositivos y servicios → SkyLuma**, elige **Configurar** en {name} y selecciona otro sensor o vacía el campo. Este aviso desaparecerá automáticamente cuando vuelva el mismo sensor o cambies la selección."
+      "description": "Un sensor seleccionado para {name} se ha eliminado de Home Assistant: {entities}. Faltan los valores que dependen de él. Mientras no se pueda usar un sensor de PM2.5 seleccionado, no habrá ninguna recomendación de ventilación. Las recomendaciones por humedad necesitan tanto la temperatura como la humedad interiores.\n\nPara solucionarlo, abre **Configuración → Dispositivos y servicios → SkyLuma**, elige **Configurar** en {name} y selecciona otro sensor o vacía el campo. Este aviso desaparecerá automáticamente cuando vuelva el mismo sensor o cambies la selección."
     },
     "indoor_sensor_disabled": {
       "title": "Un sensor seleccionado para SkyLuma {name} está deshabilitado",
-      "description": "Un sensor seleccionado para {name} está deshabilitado en Home Assistant y no envía ningún dato: {entities}. Faltan los valores que dependen de él; sin el PM2.5 interior no hay recomendación de ventilación.\n\nPara solucionarlo, habilita la entidad en su configuración, o elige **Configurar** en {name}, en **Configuración → Dispositivos y servicios → SkyLuma**, y selecciona otro sensor o vacía el campo. Después, este aviso desaparecerá automáticamente."
+      "description": "Un sensor seleccionado para {name} está deshabilitado en Home Assistant y no envía ningún dato: {entities}. Faltan los valores que dependen de él. Mientras no se pueda usar un sensor de PM2.5 seleccionado, no habrá ninguna recomendación de ventilación. Las recomendaciones por humedad necesitan tanto la temperatura como la humedad interiores.\n\nPara solucionarlo, habilita la entidad en su configuración, o elige **Configurar** en {name}, en **Configuración → Dispositivos y servicios → SkyLuma**, y selecciona otro sensor o vacía el campo. Después, este aviso desaparecerá automáticamente."
     },
     "indoor_sensor_replaced": {
       "title": "Confirma un sensor reemplazado de SkyLuma {name}",
-      "description": "Un sensor seleccionado para {name} se eliminó de Home Assistant y ahora otra entidad tiene su ID de entidad: {entities}. SkyLuma no puede saber si mide lo mismo, así que no se usará hasta que lo confirmes. Faltan los valores que dependen de él; sin el PM2.5 interior no hay recomendación de ventilación.\n\nPara solucionarlo, abre **Configuración → Dispositivos y servicios → SkyLuma** y elige **Configurar** en {name}. En **Sensores reemplazados**, marca cada entidad que sea el sensor que quieres usar, o bien selecciona otro sensor o vacía el campo. Guardar solo otros ajustes no lo confirma."
+      "description": "Un sensor seleccionado para {name} se eliminó de Home Assistant y ahora otra entidad tiene su ID de entidad: {entities}. SkyLuma no puede saber si mide lo mismo, así que no se usará hasta que lo confirmes. Faltan los valores que dependen de él. Mientras no se pueda usar un sensor de PM2.5 seleccionado, no habrá ninguna recomendación de ventilación. Las recomendaciones por humedad necesitan tanto la temperatura como la humedad interiores.\n\nPara solucionarlo, abre **Configuración → Dispositivos y servicios → SkyLuma** y elige **Configurar** en {name}. En **Sensores reemplazados**, marca cada entidad que sea el sensor que quieres usar, o bien selecciona otro sensor o vacía el campo. Guardar solo otros ajustes no lo confirma."
     }
   },
   "services": {

@@ -123,7 +123,7 @@
     "step": {
       "init": {
         "title": "Sensorer och gränser",
-        "description": "Väder och luftkvalitet utomhus kräver inga inställningar. Allt här gäller vädringsrekommendationer, och allt är valfritt.\n\n**Inomhussensorer.** Rekommendationer kräver PM2.5 inomhus, eller temperatur och luftfuktighet tillsammans med en gräns för luftfuktigheten inomhus. Utan den gränsen ger temperatur och luftfuktighet bara mer sammanhang i detaljerna. Lufttryck används inte ännu. Töm ett fält om du vill sluta använda en sensor. SkyLuma behandlar inomhusvärdena lokalt och skickar dem inte till väderleverantörerna.",
+        "description": "Väder och luftkvalitet utomhus kräver inga inställningar. Allt här gäller vädringsrekommendationer, och allt är valfritt.\n\n**Inomhussensorer.** Rekommendationer kräver PM2.5 inomhus, eller temperatur och luftfuktighet tillsammans med en gräns för luftfuktigheten inomhus. Utan den gränsen används temperaturen bara för att bedöma värmen ute, och luftfuktigheten ger bara fler detaljer. Lufttryck används inte ännu. Töm ett fält om du vill sluta använda en sensor. SkyLuma behandlar inomhusvärdena lokalt och skickar dem inte till väderleverantörerna.",
         "data": {
           "indoor_pm25": "PM2.5 inomhus",
           "indoor_temperature": "Inomhustemperatur",
@@ -131,7 +131,7 @@
           "indoor_pressure": "Lufttryck inomhus"
         },
         "data_description": {
-          "indoor_pm25": "En avläsning gäller i två timmar efter sensorns senaste rapport, även för temperatur och luftfuktighet. Så länge den här sensorn är otillgänglig ges ingen rekommendation.",
+          "indoor_pm25": "En avläsning gäller i två timmar efter sensorns senaste rapport, även för temperatur och luftfuktighet. Om du väljer den här sensorn ges ingen rekommendation så länge den är otillgänglig, inte heller på grund av luftfuktigheten.",
           "indoor_temperature": "Jämförs med värmen ute. Från 35 °C (95 °F) ute kan vädring tillåtas bara med en avläsning från de senaste 15 minuterna. Tillsammans med luftfuktigheten visar den också hur mycket fukt inomhusluften innehåller.",
           "indoor_humidity": "Ger bara sammanhang, om du inte anger ”Fuktighetsgräns inomhus” bland gränserna nedan. Det kräver också inomhustemperaturen.",
           "indoor_pressure": "Används inte ännu. Avläsningen finns bara med i nedladdade diagnostikdata."
@@ -1669,7 +1669,7 @@
       "message": "Den nedre gränsen för utomhustemperaturen har nått sitt högsta värde och kan inte höjas mer."
     },
     "feedback_not_saved": {
-      "message": "Din feedback kunde inte sparas, så inget ändrades. Se Inställningar > Lagningar för mer information."
+      "message": "Din feedback kunde inte sparas, så inget ändrades. Se Inställningar → Lagningar för mer information."
     },
     "not_a_too_cold_button": {
       "message": "{entity_id} är inte knappen ”För kallt” för en SkyLuma-plats."
@@ -1686,15 +1686,15 @@
     },
     "indoor_sensor_missing": {
       "title": "SkyLuma hittar inte en vald sensor för {name}",
-      "description": "En sensor som valts för {name} har tagits bort från Home Assistant: {entities}. Värden som är beroende av den saknas; utan PM2.5 inomhus ges ingen vädringsrekommendation.\n\nÅtgärda detta genom att öppna **Inställningar → Enheter och tjänster → SkyLuma**, välja **Konfigurera** för {name} och välja en annan sensor eller tömma fältet. Det här meddelandet försvinner av sig självt när samma sensor är tillbaka eller valet har ändrats."
+      "description": "En sensor som valts för {name} har tagits bort från Home Assistant: {entities}. Värden som är beroende av den saknas. Så länge en vald PM2.5-sensor inte kan användas ges ingen vädringsrekommendation alls. Rekommendationer på grund av luftfuktigheten kräver både temperatur och luftfuktighet inomhus.\n\nÅtgärda detta genom att öppna **Inställningar → Enheter och tjänster → SkyLuma**, välja **Konfigurera** för {name} och välja en annan sensor eller tömma fältet. Det här meddelandet försvinner av sig självt när samma sensor är tillbaka eller valet har ändrats."
     },
     "indoor_sensor_disabled": {
       "title": "En sensor som valts för SkyLuma {name} är inaktiverad",
-      "description": "En sensor som valts för {name} är inaktiverad i Home Assistant och rapporterar inget: {entities}. Värden som är beroende av den saknas; utan PM2.5 inomhus ges ingen vädringsrekommendation.\n\nÅtgärda detta genom att aktivera entiteten i dess inställningar, eller genom att välja **Konfigurera** för {name} under **Inställningar → Enheter och tjänster → SkyLuma** och välja en annan sensor eller tömma fältet. Det här meddelandet försvinner sedan av sig självt."
+      "description": "En sensor som valts för {name} är inaktiverad i Home Assistant och rapporterar inget: {entities}. Värden som är beroende av den saknas. Så länge en vald PM2.5-sensor inte kan användas ges ingen vädringsrekommendation alls. Rekommendationer på grund av luftfuktigheten kräver både temperatur och luftfuktighet inomhus.\n\nÅtgärda detta genom att aktivera entiteten i dess inställningar, eller genom att välja **Konfigurera** för {name} under **Inställningar → Enheter och tjänster → SkyLuma** och välja en annan sensor eller tömma fältet. Det här meddelandet försvinner sedan av sig självt."
     },
     "indoor_sensor_replaced": {
       "title": "Bekräfta en ersatt sensor för SkyLuma {name}",
-      "description": "En sensor som valts för {name} har tagits bort från Home Assistant, och en annan entitet har nu dess entitets-ID: {entities}. SkyLuma kan inte avgöra om den mäter samma sak, så den används inte förrän du bekräftar den. Värden som är beroende av den saknas; utan PM2.5 inomhus ges ingen vädringsrekommendation.\n\nÅtgärda detta genom att öppna **Inställningar → Enheter och tjänster → SkyLuma** och välja **Konfigurera** för {name}. Under **Ersatta sensorer** markerar du varje entitet som är den sensor du avser, eller så väljer du en annan sensor eller tömmer fältet. Att bara spara andra inställningar bekräftar den inte."
+      "description": "En sensor som valts för {name} har tagits bort från Home Assistant, och en annan entitet har nu dess entitets-ID: {entities}. SkyLuma kan inte avgöra om den mäter samma sak, så den används inte förrän du bekräftar den. Värden som är beroende av den saknas. Så länge en vald PM2.5-sensor inte kan användas ges ingen vädringsrekommendation alls. Rekommendationer på grund av luftfuktigheten kräver både temperatur och luftfuktighet inomhus.\n\nÅtgärda detta genom att öppna **Inställningar → Enheter och tjänster → SkyLuma** och välja **Konfigurera** för {name}. Under **Ersatta sensorer** markerar du varje entitet som är den sensor du avser, eller så väljer du en annan sensor eller tömmer fältet. Att bara spara andra inställningar bekräftar den inte."
     }
   },
   "services": {

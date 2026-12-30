@@ -123,7 +123,7 @@
     "step": {
       "init": {
         "title": "Sensorer og grenser",
-        "description": "Været og luftkvaliteten ute trenger ingen innstillinger. Alt her gjelder lufteanbefalinger, og alt er valgfritt.\n\n**Sensorer inne.** Anbefalingene trenger PM2.5 inne, eller temperatur og luftfuktighet sammen med en grense for luftfuktighet inne. Uten den grensen gir temperatur og luftfuktighet bare flere opplysninger i detaljene. Lufttrykket brukes ikke ennå. Tøm et felt for å slutte å bruke en sensor. SkyLuma behandler målingene inne lokalt og sender dem ikke til værleverandører.",
+        "description": "Været og luftkvaliteten ute trenger ingen innstillinger. Alt her gjelder lufteanbefalinger, og alt er valgfritt.\n\n**Sensorer inne.** Anbefalingene trenger PM2.5 inne, eller temperatur og luftfuktighet sammen med en grense for luftfuktighet inne. Uten den grensen brukes temperaturen bare til å vurdere varmen ute, og luftfuktigheten gir bare flere detaljer. Lufttrykket brukes ikke ennå. Tøm et felt for å slutte å bruke en sensor. SkyLuma behandler målingene inne lokalt og sender dem ikke til værleverandører.",
         "data": {
           "indoor_pm25": "PM2.5 inne",
           "indoor_temperature": "Innetemperatur",
@@ -131,7 +131,7 @@
           "indoor_pressure": "Lufttrykk inne"
         },
         "data_description": {
-          "indoor_pm25": "En måling gjelder i to timer etter at den sist ble rapportert, også for temperatur og luftfuktighet. Mens denne sensoren er utilgjengelig, gis det ingen anbefaling.",
+          "indoor_pm25": "En måling gjelder i to timer etter at den sist ble rapportert, også for temperatur og luftfuktighet. Hvis du velger denne sensoren, gis det ingen anbefaling mens den er utilgjengelig, heller ikke på grunn av luftfuktigheten.",
           "indoor_temperature": "Sammenlignes med varmen ute. Fra 35 °C (95 °F) ute er det bare en måling fra de siste 15 minuttene som kan åpne for lufting. Sammen med luftfuktigheten viser den også hvor mye fukt inneluften inneholder.",
           "indoor_humidity": "Bare til informasjon, med mindre du angir «Luftfuktighetsgrense inne» under grensene nedenfor. Det krever også innetemperaturen.",
           "indoor_pressure": "Brukes ikke ennå. Målingen vises bare i den nedlastede diagnostikken."
@@ -1686,15 +1686,15 @@
     },
     "indoor_sensor_missing": {
       "title": "SkyLuma finner ikke en valgt sensor for {name}",
-      "description": "En sensor som er valgt for {name}, ble fjernet fra Home Assistant: {entities}. Verdier som avhenger av den, mangler; uten PM2.5 inne gis det ingen lufteanbefaling.\n\nFor å rette dette åpner du **Innstillinger → Enheter og tjenester → SkyLuma**, velger **Konfigurer** for {name} og velger en annen sensor eller tømmer feltet. Denne meldingen forsvinner av seg selv når den samme sensoren er tilbake eller valget er endret."
+      "description": "En sensor som er valgt for {name}, ble fjernet fra Home Assistant: {entities}. Verdier som avhenger av den, mangler. Så lenge en valgt PM2.5-sensor ikke kan brukes, gis det ingen lufteanbefaling i det hele tatt. Anbefalinger på grunn av luftfuktigheten trenger både temperatur og luftfuktighet inne.\n\nFor å rette dette åpner du **Innstillinger → Enheter og tjenester → SkyLuma**, velger **Konfigurer** for {name} og velger en annen sensor eller tømmer feltet. Denne meldingen forsvinner av seg selv når den samme sensoren er tilbake eller valget er endret."
     },
     "indoor_sensor_disabled": {
       "title": "En sensor valgt for SkyLuma {name} er deaktivert",
-      "description": "En sensor som er valgt for {name}, er deaktivert i Home Assistant og rapporterer ingenting: {entities}. Verdier som avhenger av den, mangler; uten PM2.5 inne gis det ingen lufteanbefaling.\n\nFor å rette dette aktiverer du entiteten i innstillingene dens, eller velger **Konfigurer** for {name} under **Innstillinger → Enheter og tjenester → SkyLuma** og velger en annen sensor eller tømmer feltet. Denne meldingen forsvinner deretter av seg selv."
+      "description": "En sensor som er valgt for {name}, er deaktivert i Home Assistant og rapporterer ingenting: {entities}. Verdier som avhenger av den, mangler. Så lenge en valgt PM2.5-sensor ikke kan brukes, gis det ingen lufteanbefaling i det hele tatt. Anbefalinger på grunn av luftfuktigheten trenger både temperatur og luftfuktighet inne.\n\nFor å rette dette aktiverer du entiteten i innstillingene dens, eller velger **Konfigurer** for {name} under **Innstillinger → Enheter og tjenester → SkyLuma** og velger en annen sensor eller tømmer feltet. Denne meldingen forsvinner deretter av seg selv."
     },
     "indoor_sensor_replaced": {
       "title": "Bekreft en erstattet sensor for SkyLuma {name}",
-      "description": "En sensor som er valgt for {name}, ble fjernet fra Home Assistant, og en annen entitet har nå entitets-ID-en dens: {entities}. SkyLuma kan ikke vite om den måler det samme, så den brukes ikke før du bekrefter den. Verdier som avhenger av den, mangler; uten PM2.5 inne gis det ingen lufteanbefaling.\n\nFor å rette dette åpner du **Innstillinger → Enheter og tjenester → SkyLuma** og velger **Konfigurer** for {name}. Under **Erstattede sensorer** krysser du av for hver entitet som er den sensoren du mener, eller velger en annen sensor eller tømmer feltet. Å lagre bare andre innstillinger bekrefter den ikke."
+      "description": "En sensor som er valgt for {name}, ble fjernet fra Home Assistant, og en annen entitet har nå entitets-ID-en dens: {entities}. SkyLuma kan ikke vite om den måler det samme, så den brukes ikke før du bekrefter den. Verdier som avhenger av den, mangler. Så lenge en valgt PM2.5-sensor ikke kan brukes, gis det ingen lufteanbefaling i det hele tatt. Anbefalinger på grunn av luftfuktigheten trenger både temperatur og luftfuktighet inne.\n\nFor å rette dette åpner du **Innstillinger → Enheter og tjenester → SkyLuma** og velger **Konfigurer** for {name}. Under **Erstattede sensorer** krysser du av for hver entitet som er den sensoren du mener, eller velger en annen sensor eller tømmer feltet. Å lagre bare andre innstillinger bekrefter den ikke."
     }
   },
   "services": {

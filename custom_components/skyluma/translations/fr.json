@@ -123,7 +123,7 @@
     "step": {
       "init": {
         "title": "Capteurs et seuils",
-        "description": "La météo et la qualité de l’air extérieur ne nécessitent aucun réglage. Tout ce qui se trouve ici concerne les recommandations d’aération, et tout est facultatif.\n\n**Capteurs intérieurs.** Les recommandations nécessitent les PM2.5 intérieures, ou la température et l’humidité ensemble avec un seuil d’humidité intérieure. Sans ce seuil, la température et l’humidité ne font que compléter les détails. La pression n’est pas encore utilisée. Videz un champ pour ne plus utiliser un capteur. SkyLuma traite les relevés intérieurs localement et ne les envoie pas aux fournisseurs météo.",
+        "description": "La météo et la qualité de l’air extérieur ne nécessitent aucun réglage. Tout ce qui se trouve ici concerne les recommandations d’aération, et tout est facultatif.\n\n**Capteurs intérieurs.** Les recommandations nécessitent les PM2.5 intérieures, ou la température et l’humidité ensemble avec un seuil d’humidité intérieure. Sans ce seuil, la température sert uniquement à évaluer la chaleur extérieure, et l’humidité ne fait qu’ajouter des détails. La pression n’est pas encore utilisée. Videz un champ pour ne plus utiliser un capteur. SkyLuma traite les relevés intérieurs localement et ne les envoie pas aux fournisseurs météo.",
         "data": {
           "indoor_pm25": "PM2.5 intérieures",
           "indoor_temperature": "Température intérieure",
@@ -131,7 +131,7 @@
           "indoor_pressure": "Pression atmosphérique intérieure"
         },
         "data_description": {
-          "indoor_pm25": "Un relevé reste valable deux heures après sa dernière transmission, y compris pour la température et l’humidité. Tant que ce capteur est indisponible, il n’y a pas de recommandation.",
+          "indoor_pm25": "Un relevé reste valable deux heures après sa dernière transmission, y compris pour la température et l’humidité. Si vous sélectionnez ce capteur, il n’y a pas de recommandation tant qu’il est indisponible, même en raison de l’humidité.",
           "indoor_temperature": "Comparée à la chaleur extérieure. À partir de 35 °C (95 °F) dehors, seul un relevé des 15 dernières minutes peut permettre d’aérer. Avec l’humidité, elle indique aussi combien d’humidité contient l’air intérieur.",
           "indoor_humidity": "À titre indicatif seulement, sauf si vous définissez « Seuil d’humidité intérieure » dans les seuils ci-dessous. La température intérieure est alors aussi nécessaire.",
           "indoor_pressure": "Pas encore utilisée. Son relevé n’apparaît que dans les diagnostics téléchargés."
@@ -1669,7 +1669,7 @@
       "message": "La température extérieure minimale a atteint sa limite supérieure et ne peut pas être relevée davantage."
     },
     "feedback_not_saved": {
-      "message": "Votre avis n’a pas pu être enregistré ; rien n’a donc été modifié. Pour plus de détails, consultez Paramètres > Corrections."
+      "message": "Votre avis n’a pas pu être enregistré ; rien n’a donc été modifié. Pour plus de détails, consultez Paramètres → Corrections."
     },
     "not_a_too_cold_button": {
       "message": "{entity_id} n’est pas le bouton « Trop froid » d’un lieu SkyLuma."
@@ -1686,15 +1686,15 @@
     },
     "indoor_sensor_missing": {
       "title": "SkyLuma ne trouve pas un capteur sélectionné pour {name}",
-      "description": "Un capteur sélectionné pour {name} a été supprimé de Home Assistant : {entities}. Les valeurs qui en dépendent manquent ; sans PM2.5 intérieures, il n’y a pas de recommandation d’aération.\n\nPour y remédier, ouvrez **Paramètres → Appareils et services → SkyLuma**, choisissez **Configurer** pour {name}, puis sélectionnez un autre capteur ou videz le champ. Cette notification disparaîtra d’elle-même quand le même capteur sera de retour ou que la sélection aura changé."
+      "description": "Un capteur sélectionné pour {name} a été supprimé de Home Assistant : {entities}. Les valeurs qui en dépendent manquent. Tant qu’un capteur de PM2.5 sélectionné ne peut pas être utilisé, il n’y a aucune recommandation d’aération. Les recommandations liées à l’humidité nécessitent à la fois la température et l’humidité intérieures.\n\nPour y remédier, ouvrez **Paramètres → Appareils et services → SkyLuma**, choisissez **Configurer** pour {name}, puis sélectionnez un autre capteur ou videz le champ. Cette notification disparaîtra d’elle-même quand le même capteur sera de retour ou que la sélection aura changé."
     },
     "indoor_sensor_disabled": {
       "title": "Un capteur sélectionné pour SkyLuma {name} est désactivé",
-      "description": "Un capteur sélectionné pour {name} est désactivé dans Home Assistant et ne transmet rien : {entities}. Les valeurs qui en dépendent manquent ; sans PM2.5 intérieures, il n’y a pas de recommandation d’aération.\n\nPour y remédier, activez l’entité dans ses paramètres, ou choisissez **Configurer** pour {name} sous **Paramètres → Appareils et services → SkyLuma**, puis sélectionnez un autre capteur ou videz le champ. Cette notification disparaîtra ensuite d’elle-même."
+      "description": "Un capteur sélectionné pour {name} est désactivé dans Home Assistant et ne transmet rien : {entities}. Les valeurs qui en dépendent manquent. Tant qu’un capteur de PM2.5 sélectionné ne peut pas être utilisé, il n’y a aucune recommandation d’aération. Les recommandations liées à l’humidité nécessitent à la fois la température et l’humidité intérieures.\n\nPour y remédier, activez l’entité dans ses paramètres, ou choisissez **Configurer** pour {name} sous **Paramètres → Appareils et services → SkyLuma**, puis sélectionnez un autre capteur ou videz le champ. Cette notification disparaîtra ensuite d’elle-même."
     },
     "indoor_sensor_replaced": {
       "title": "Confirmez un capteur remplacé pour SkyLuma {name}",
-      "description": "Un capteur sélectionné pour {name} a été supprimé de Home Assistant, et une autre entité porte désormais son identifiant d’entité : {entities}. SkyLuma ne peut pas savoir si elle mesure la même chose ; elle n’est donc pas utilisée tant que vous ne l’avez pas confirmée. Les valeurs qui en dépendent manquent ; sans PM2.5 intérieures, il n’y a pas de recommandation d’aération.\n\nPour y remédier, ouvrez **Paramètres → Appareils et services → SkyLuma** et choisissez **Configurer** pour {name}. Sous **Capteurs remplacés**, cochez chaque entité qui correspond bien au capteur voulu, ou sélectionnez un autre capteur ou videz le champ. Enregistrer seulement d’autres paramètres ne vaut pas confirmation."
+      "description": "Un capteur sélectionné pour {name} a été supprimé de Home Assistant, et une autre entité porte désormais son identifiant d’entité : {entities}. SkyLuma ne peut pas savoir si elle mesure la même chose ; elle n’est donc pas utilisée tant que vous ne l’avez pas confirmée. Les valeurs qui en dépendent manquent. Tant qu’un capteur de PM2.5 sélectionné ne peut pas être utilisé, il n’y a aucune recommandation d’aération. Les recommandations liées à l’humidité nécessitent à la fois la température et l’humidité intérieures.\n\nPour y remédier, ouvrez **Paramètres → Appareils et services → SkyLuma** et choisissez **Configurer** pour {name}. Sous **Capteurs remplacés**, cochez chaque entité qui correspond bien au capteur voulu, ou sélectionnez un autre capteur ou videz le champ. Enregistrer seulement d’autres paramètres ne vaut pas confirmation."
     }
   },
   "services": {

@@ -123,7 +123,7 @@
     "step": {
       "init": {
         "title": "Sensoren und Grenzwerte",
-        "description": "Wetter und Luftqualität draußen brauchen keine Einstellungen. Hier geht es nur um Lüftungsempfehlungen, und alle Angaben sind optional.\n\n**Innensensoren.** Empfehlungen brauchen PM2.5 innen oder Temperatur und Luftfeuchtigkeit zusammen mit einem Grenzwert für die Luftfeuchtigkeit innen. Ohne diesen Grenzwert ergänzen Temperatur und Luftfeuchtigkeit nur die Details. Der Luftdruck wird noch nicht verwendet. Leere ein Feld, um einen Sensor nicht mehr zu verwenden. SkyLuma verarbeitet Messwerte aus Innenräumen lokal und sendet sie nicht an Wetterdienste.",
+        "description": "Wetter und Luftqualität draußen brauchen keine Einstellungen. Hier geht es nur um Lüftungsempfehlungen, und alle Angaben sind optional.\n\n**Innensensoren.** Empfehlungen brauchen PM2.5 innen oder Temperatur und Luftfeuchtigkeit zusammen mit einem Grenzwert für die Luftfeuchtigkeit innen. Ohne diesen Grenzwert dient die Temperatur nur dazu, die Hitze draußen zu beurteilen, und die Luftfeuchtigkeit ergänzt nur Details. Der Luftdruck wird noch nicht verwendet. Leere ein Feld, um einen Sensor nicht mehr zu verwenden. SkyLuma verarbeitet Messwerte aus Innenräumen lokal und sendet sie nicht an Wetterdienste.",
         "data": {
           "indoor_pm25": "PM2.5 innen",
           "indoor_temperature": "Innentemperatur",
@@ -131,7 +131,7 @@
           "indoor_pressure": "Luftdruck innen"
         },
         "data_description": {
-          "indoor_pm25": "Ein Messwert gilt nach seiner letzten Meldung zwei Stunden lang, auch bei Temperatur und Luftfeuchtigkeit. Solange dieser Sensor nicht verfügbar ist, gibt es keine Empfehlung.",
+          "indoor_pm25": "Ein Messwert gilt nach seiner letzten Meldung zwei Stunden lang, auch bei Temperatur und Luftfeuchtigkeit. Wenn du diesen Sensor auswählst, gibt es keine Empfehlung, solange er nicht verfügbar ist, auch nicht wegen der Luftfeuchtigkeit.",
           "indoor_temperature": "Wird mit der Hitze draußen verglichen. Ab 35 °C (95 °F) draußen kann nur ein Messwert aus den letzten 15 Minuten das Lüften erlauben. Zusammen mit der Luftfeuchtigkeit ergibt sich auch, wie viel Feuchtigkeit die Innenluft enthält.",
           "indoor_humidity": "Nur zur Ergänzung, sofern du nicht unten bei den Grenzwerten „Feuchtegrenzwert innen“ festlegst. Dafür ist auch die Innentemperatur nötig.",
           "indoor_pressure": "Wird noch nicht verwendet. Der Messwert erscheint nur in den heruntergeladenen Diagnosedaten."
@@ -1669,7 +1669,7 @@
       "message": "Die Mindestaußentemperatur hat ihre Obergrenze erreicht und kann nicht weiter angehoben werden."
     },
     "feedback_not_saved": {
-      "message": "Dein Feedback konnte nicht gespeichert werden, daher wurde nichts geändert. Details findest du unter Einstellungen > Reparaturen."
+      "message": "Dein Feedback konnte nicht gespeichert werden, daher wurde nichts geändert. Details findest du unter Einstellungen → Reparaturen."
     },
     "not_a_too_cold_button": {
       "message": "{entity_id} ist nicht die Taste „Zu kalt“ eines SkyLuma-Standorts."
@@ -1686,15 +1686,15 @@
     },
     "indoor_sensor_missing": {
       "title": "SkyLuma kann einen ausgewählten Sensor für {name} nicht finden",
-      "description": "Ein für {name} ausgewählter Sensor wurde aus Home Assistant entfernt: {entities}. Davon abhängige Werte fehlen; ohne PM2.5 innen gibt es keine Lüftungsempfehlung.\n\nUm das zu beheben, öffne **Einstellungen → Geräte & Dienste → SkyLuma**, wähle **Konfigurieren** für {name} und wähle einen anderen Sensor aus oder leere das Feld. Dieser Hinweis verschwindet von selbst, wenn derselbe Sensor wieder da ist oder die Auswahl geändert wird."
+      "description": "Ein für {name} ausgewählter Sensor wurde aus Home Assistant entfernt: {entities}. Davon abhängige Werte fehlen. Solange ein ausgewählter PM2.5-Sensor nicht verwendet werden kann, gibt es überhaupt keine Lüftungsempfehlung. Empfehlungen wegen der Luftfeuchtigkeit brauchen sowohl die Temperatur als auch die Luftfeuchtigkeit innen.\n\nUm das zu beheben, öffne **Einstellungen → Geräte & Dienste → SkyLuma**, wähle **Konfigurieren** für {name} und wähle einen anderen Sensor aus oder leere das Feld. Dieser Hinweis verschwindet von selbst, wenn derselbe Sensor wieder da ist oder die Auswahl geändert wird."
     },
     "indoor_sensor_disabled": {
       "title": "Ein für SkyLuma {name} ausgewählter Sensor ist deaktiviert",
-      "description": "Ein für {name} ausgewählter Sensor ist in Home Assistant deaktiviert und meldet nichts: {entities}. Davon abhängige Werte fehlen; ohne PM2.5 innen gibt es keine Lüftungsempfehlung.\n\nUm das zu beheben, aktiviere die Entität in ihren Einstellungen oder wähle **Konfigurieren** für {name} unter **Einstellungen → Geräte & Dienste → SkyLuma** und wähle einen anderen Sensor aus oder leere das Feld. Dieser Hinweis verschwindet danach von selbst."
+      "description": "Ein für {name} ausgewählter Sensor ist in Home Assistant deaktiviert und meldet nichts: {entities}. Davon abhängige Werte fehlen. Solange ein ausgewählter PM2.5-Sensor nicht verwendet werden kann, gibt es überhaupt keine Lüftungsempfehlung. Empfehlungen wegen der Luftfeuchtigkeit brauchen sowohl die Temperatur als auch die Luftfeuchtigkeit innen.\n\nUm das zu beheben, aktiviere die Entität in ihren Einstellungen oder wähle **Konfigurieren** für {name} unter **Einstellungen → Geräte & Dienste → SkyLuma** und wähle einen anderen Sensor aus oder leere das Feld. Dieser Hinweis verschwindet danach von selbst."
     },
     "indoor_sensor_replaced": {
       "title": "Ersetzten Sensor für SkyLuma {name} bestätigen",
-      "description": "Ein für {name} ausgewählter Sensor wurde aus Home Assistant entfernt, und eine andere Entität hat jetzt seine Entitäts-ID: {entities}. SkyLuma kann nicht erkennen, ob sie dasselbe misst. Daher wird sie erst verwendet, wenn du sie bestätigst. Davon abhängige Werte fehlen; ohne PM2.5 innen gibt es keine Lüftungsempfehlung.\n\nUm das zu beheben, öffne **Einstellungen → Geräte & Dienste → SkyLuma** und wähle **Konfigurieren** für {name}. Hake unter **Ersetzte Sensoren** jede Entität an, die der gewünschte Sensor ist, oder wähle einen anderen Sensor aus oder leere das Feld. Das Speichern anderer Einstellungen allein bestätigt sie nicht."
+      "description": "Ein für {name} ausgewählter Sensor wurde aus Home Assistant entfernt, und eine andere Entität hat jetzt seine Entitäts-ID: {entities}. SkyLuma kann nicht erkennen, ob sie dasselbe misst. Daher wird sie erst verwendet, wenn du sie bestätigst. Davon abhängige Werte fehlen. Solange ein ausgewählter PM2.5-Sensor nicht verwendet werden kann, gibt es überhaupt keine Lüftungsempfehlung. Empfehlungen wegen der Luftfeuchtigkeit brauchen sowohl die Temperatur als auch die Luftfeuchtigkeit innen.\n\nUm das zu beheben, öffne **Einstellungen → Geräte & Dienste → SkyLuma** und wähle **Konfigurieren** für {name}. Hake unter **Ersetzte Sensoren** jede Entität an, die der gewünschte Sensor ist, oder wähle einen anderen Sensor aus oder leere das Feld. Das Speichern anderer Einstellungen allein bestätigt sie nicht."
     }
   },
   "services": {
