@@ -215,8 +215,9 @@ must be able to reach.
 - **Optional phone notifications** can include an indoor reading and a location
   name. See [how phone notifications are delivered](docs/notifications.md#notification-privacy).
 - **No telemetry or analytics.** SkyLuma only contacts your chosen source for forecast data.
-- **Diagnostics.** The file you download hides your location but includes indoor
-  readings, timestamps and feedback. Review it before sharing it.
+- **Diagnostics.** In the file you download, SkyLuma hides your location but includes
+  indoor readings, timestamps and feedback. Home Assistant adds details of its own, such as
+  your time zone and a list of your custom integrations. Review the file before sharing it.
 
 See [what the integration sends](docs/data-source.md#what-is-sent-and-to-whom)
 and [what the diagnostics file contains](docs/data-source.md#the-diagnostics-download).

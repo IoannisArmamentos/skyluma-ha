@@ -94,11 +94,19 @@ the status entities one by one.
 
 ## The diagnostics download
 
-It is a file you create yourself; the integration sends it nowhere. The location,
-the name of the entry and the address of a server other than the default are
-redacted, and it holds no entity IDs of your sensors. It does contain the latest
-readings of your indoor sensors with their times, the outdoor values, the
-recommendation with its explanation, the configured and learned minimum
-temperature, the rating count, the latest change and the times of the latest
-recommendation. Read it before you post it in public and remove what you do not
-want to share.
+It is a file you create yourself; the integration sends it nowhere. It has two parts.
+
+**What SkyLuma adds.** The location, the name of the entry and the address of a server
+other than the default are redacted, and it holds no entity IDs of your sensors. It does
+contain the latest readings of your indoor sensors with their times, the outdoor values,
+the recommendation with its explanation, the configured and learned minimum temperature,
+the rating count, the latest change and the times of the latest recommendation.
+
+**What Home Assistant adds.** Every diagnostics download has details about your
+installation, which SkyLuma can neither redact nor leave out. They include the time zone
+you configured, which can hint at where you live, and a list of all your installed custom
+integrations with their versions, beside the version of Home Assistant and the kind of
+system it runs on.
+
+Read the whole file before you post it in public, and remove what you do not want to
+share.
