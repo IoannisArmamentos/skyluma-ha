@@ -349,8 +349,11 @@ Reloading the integration does not get data sooner.
   hour. `skyluma.app` and Open-Meteo Direct are not affected.
 - **No official weather warnings.** Home Assistant has its own integrations
   for them, such as [MeteoAlarm](https://www.home-assistant.io/integrations/meteoalarm/).
-- The explanations and the short summaries are in English. Entity names and states can be
-  translated; only English is included so far.
+- **English and Greek only.** In any other language SkyLuma is in English. States,
+  attribute labels and the card's own words follow your profile; entity names,
+  explanations and short summaries follow the language of Home Assistant itself
+  ([details](docs/card.md#language)). Home Assistant cannot translate the form of a blueprint,
+  so those are in English.
 
 ## Troubleshooting
 

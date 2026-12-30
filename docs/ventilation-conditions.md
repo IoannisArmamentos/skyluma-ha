@@ -111,3 +111,4 @@ recommendation.
 | `next_start`, `next_end`, `next_level` | The earliest favourable time. A start in the past means it is under way. |
 | `forecast_until` | The end of the last forecast hour that was looked at. |
 | `not_checked` | Optional rules that could not be applied in some hour: `air_quality`, `condition`, `gusts`, `precipitation`. |
+| `text_language` | The language of the texts: `en` or `el`. |

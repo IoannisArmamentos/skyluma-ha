@@ -6,6 +6,7 @@ from homeassistant.core import CALLBACK_TYPE
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity import Entity
 
+from .attribution import Credit
 from .const import DOMAIN
 from .coordinator import SkyLumaConfigEntry, server_url
 from .manager import SkyLumaContext
@@ -28,6 +29,13 @@ class SkyLumaEntity(Entity):
             manufacturer="SkyLuma",
             entry_type=DeviceEntryType.SERVICE,
             configuration_url=server_url(entry.data) or "https://open-meteo.com",
+        )
+
+    @property
+    def _credit(self) -> Credit:
+        """Return how the source of the data is named here."""
+        return Credit(
+            direct=self._coordinator.direct, language=self._snapshots.language
         )
 
     async def async_update(self) -> None:

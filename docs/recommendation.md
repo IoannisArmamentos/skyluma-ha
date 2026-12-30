@@ -34,7 +34,10 @@ as "Ventilate briefly: indoor PM2.5 is 40 μg/m³ (at or above 25), outdoor PM2.
 is forecast at 8 μg/m³ (at or below 15) and the outdoor temperature is estimated
 at 18 °C (at least 12)."; `reasons` lists the factors as codes; the remaining
 attributes give the values used, their status and the limits. Both texts are
-in English; entity names, states and attribute names can be translated.
+in the language of Home Assistant itself, English or Greek, and in English for any
+other; `text_language` tells which (`en` or `el`). Entity names
+follow the language of Home Assistant itself as well; translated states and
+attribute labels follow the profile of each user.
 
 The **Ventilation reason** sensor holds the deciding factor on its own, for
 dashboards and automations.

@@ -413,6 +413,13 @@
               "openmeteo": "Open-Meteo",
               "openweather": "OpenWeather"
             }
+          },
+          "text_language": {
+            "name": "Language of the texts",
+            "state": {
+              "en": "English",
+              "el": "Greek"
+            }
           }
         }
       },
@@ -535,6 +542,13 @@
           },
           "not_checked": {
             "name": "Not checked"
+          },
+          "text_language": {
+            "name": "Language of the texts",
+            "state": {
+              "en": "English",
+              "el": "Greek"
+            }
           }
         }
       },
@@ -615,6 +629,13 @@
           },
           "not_checked": {
             "name": "Not checked"
+          },
+          "text_language": {
+            "name": "Language of the texts",
+            "state": {
+              "en": "English",
+              "el": "Greek"
+            }
           }
         }
       },
@@ -695,6 +716,13 @@
           },
           "not_checked": {
             "name": "Not checked"
+          },
+          "text_language": {
+            "name": "Language of the texts",
+            "state": {
+              "en": "English",
+              "el": "Greek"
+            }
           }
         }
       },

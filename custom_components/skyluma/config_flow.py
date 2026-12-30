@@ -314,7 +314,7 @@ def _sensor_errors(hass: HomeAssistant, given: Mapping[str, Any]) -> dict[str, s
 
 
 # The name of an entry for a place that is neither the home nor in a zone.
-_PLACE = "Location"
+_PLACES = {"en": "Location", "el": "Τοποθεσία"}
 # How far rounding to two decimals can move a place, in metres.
 _ROUNDING_MARGIN = 800
 _NUMBERED = re.compile(r"^(?P<base>.+?)(?: \d+)?$")
@@ -362,7 +362,8 @@ def _place_name(hass: HomeAssistant, latitude: float, longitude: float) -> str:
     """Name a place after the home or a zone, or neutrally."""
     if _is_home(hass, latitude, longitude):
         return hass.config.location_name
-    return next(iter(_zone_names(hass, latitude, longitude)), _PLACE)
+    place = _PLACES.get(hass.config.language.partition("-")[0], _PLACES["en"])
+    return next(iter(_zone_names(hass, latitude, longitude)), place)
 
 
 def _numbered(name: str, taken: Iterable[str]) -> str:
@@ -385,7 +386,10 @@ def _was_generated(hass: HomeAssistant, title: str, data: Mapping[str, Any]) -> 
         return True
     # The stored place is rounded and may lie a little outside the zone the
     # entry was named after.
-    names = {_PLACE, *_zone_names(hass, latitude, longitude, _ROUNDING_MARGIN)}
+    names = {
+        *_PLACES.values(),
+        *_zone_names(hass, latitude, longitude, _ROUNDING_MARGIN),
+    }
     if _is_home(hass, latitude, longitude):
         names.add(hass.config.location_name)
     match = _NUMBERED.match(title)

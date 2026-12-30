@@ -122,6 +122,11 @@ actions:
       forecast_day: !input forecast_day
       # Of this automation alone, whatever it is called.
       tag: "skyluma_times_{{ this.attributes.id | default(this.entity_id) }}"
+      # The fixed words follow the language of the texts of SkyLuma. Either
+      # sensor can be left out, gone or unavailable, and then tells none.
+      greek: >-
+        {{ 'el' in [laundry, motorcycle] | select
+        | map('state_attr', 'text_language') | list }}
       # The places are named when SkyLuma has more than one, and beside each
       # activity when the two are for different ones: the day can then be
       # another as well.
@@ -133,8 +138,11 @@ actions:
         and device_id(laundry) != device_id(motorcycle) else false }}
       found: >-
         {% set ns = namespace(found=[]) %}
-        {% for sensor, label in [(laundry, '🧺 Laundry'),
-        (motorcycle, '🏍️ Riding')] if sensor %}
+        {% set months = ['Ιαν', 'Φεβ', 'Μαρ', 'Απρ', 'Μαΐ', 'Ιουν', 'Ιουλ',
+        'Αυγ', 'Σεπ', 'Οκτ', 'Νοε', 'Δεκ'] %}
+        {% for sensor, label in [
+        (laundry, '🧺 Άπλωμα' if greek else '🧺 Laundry'),
+        (motorcycle, '🏍️ Μοτοσυκλέτα' if greek else '🏍️ Riding')] if sensor %}
           {% set text = state_attr(sensor, forecast_day ~ '_summary') %}
           {% set today = state_attr(sensor, 'today_date') %}
           {% if text and today %}
@@ -143,7 +151,8 @@ actions:
             {% set ns.found = ns.found + [{
               'label': label,
               'text': text,
-              'date': day.day ~ ' ' ~ day.strftime('%b'),
+              'date': day.day ~ ' '
+              ~ (months[day.month - 1] if greek else day.strftime('%b')),
               'place': device_attr(sensor, 'name_by_user')
               or (device_attr(sensor, 'name') or '') | replace('SkyLuma ', '', 1),
             }] %}
@@ -160,7 +169,8 @@ actions:
         title: >-
           SkyLuma ·
           {{ found[0].place ~ ' · ' if several and not apart }}
-          {{- forecast_day | capitalize }}
+          {{- {'today': 'Σήμερα', 'tomorrow': 'Αύριο'}[forecast_day] if greek
+          else forecast_day | capitalize }}
           {{- ', ' ~ found[0].date if not apart }}
         message: >-
           {% for one in found %}

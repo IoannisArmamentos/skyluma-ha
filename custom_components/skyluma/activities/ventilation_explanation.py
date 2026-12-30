@@ -8,7 +8,7 @@ from collections.abc import Mapping, Sequence
 from datetime import date, datetime
 
 from ..decision.models import HOT, VERY_HOT
-from . import ventilation as rules
+from . import greek, ventilation as rules
 from .explanation import ENGLISH as SHARED, OVER, Explainer, Units
 from .plan import HOUR, Finding, Level, Plan, Window
 from .ventilation import VentilationPlan, times_on
@@ -67,6 +67,8 @@ ENGLISH: Mapping[str, str] = {
     "name_pm25": "outdoor PM2.5",
     "check_precipitation": "precipitation",
     # The line under the state.
+    "brief_good_air": "Good outdoor air",
+    # Where something about it is not known.
     "brief_good": "Good outdoor air",
     "brief_dry": "Good outdoor air",
     "brief_until": "Until {time}",
@@ -84,7 +86,7 @@ ENGLISH: Mapping[str, str] = {
 }
 
 # The catalogue of each supported language, by language code.
-PHRASES: Mapping[str, Mapping[str, str]] = {"en": ENGLISH}
+PHRASES: Mapping[str, Mapping[str, str]] = {"en": ENGLISH, "el": greek.VENTILATION}
 
 # How many reasons the line about a less favourable time names.
 _DAY_REASONS = 2
@@ -189,7 +191,7 @@ class _Explainer(Explainer):
     def _brief_favourable(self, plan: Plan) -> str:
         if plan.start.unchecked:
             return super()._brief_favourable(plan)
-        return self._say("brief_good")
+        return self._say("brief_good_air")
 
     def _brief_time(self, plan: Plan) -> str | None:
         """Return until when it stays favourable, or when it is next."""

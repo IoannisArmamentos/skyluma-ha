@@ -116,8 +116,19 @@ enabled. With a SkyLuma server that takes its weather from OpenWeather, the
 OpenWeather logo stands above it. The line cannot be switched off, because the
 licences ask for it.
 
-## What stays in English
+## Language
 
-The advice, the names and the states are those of the integration and follow
-your language as far as it is translated. The reasons, the explanations and the
-card's own few words are in English, as is the integration today.
+SkyLuma speaks English and Greek; in any other language it is English. Two
+settings of Home Assistant decide which is shown:
+
+| What | Follows |
+| --- | --- |
+| States such as *Ventilate briefly*, attribute labels, the card's own words and its editor | The language of your profile |
+| Entity names such as *Laundry drying* | The language of Home Assistant itself (**Settings → System → General**) |
+| Short summaries, explanations and the source of the data under an entity | The language of Home Assistant itself |
+
+What follows Home Assistant itself is the same for everybody. If the two
+settings differ, the card shows both languages. After a change of the language
+of Home Assistant, summaries and explanations change at once; for the entity
+names, reload the integration or restart Home Assistant. A name that you gave
+an entity yourself never changes.

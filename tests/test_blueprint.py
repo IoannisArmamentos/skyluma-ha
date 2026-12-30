@@ -1292,3 +1292,23 @@ async def test_notification_never_presses_the_button(
 
     assert state(hass, RATINGS).state == "0"
     assert state(hass, FEEDBACK).state == "active"
+
+
+# --- In Greek ---------------------------------------------------------------------
+
+
+async def test_notification_is_greek_where_the_texts_are(
+    hass: HomeAssistant, pushed: Pushed
+) -> None:
+    hass.config.language = "el"
+    await start_without_recommendation(hass)
+    await set_indoor(hass, "40")
+
+    (sent,) = pushed.all
+    assert sent["title"] == "Αερίστε τώρα"
+    assert sent["message"].startswith("Υψηλά εσωτερικά PM2.5 · 40 μg/m³")
+    (action,) = sent["data"]["actions"]
+    assert action["title"] == "Πολύ κρύο"
+
+    await tap(hass, action["action"])
+    assert state(hass, RATINGS).state == "1"

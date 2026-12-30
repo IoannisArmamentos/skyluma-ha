@@ -7,7 +7,7 @@ that a road is dry, wet or icy: nothing here knows.
 from collections.abc import Mapping, Sequence
 from datetime import date, datetime
 
-from . import motorcycle as rules
+from . import greek, motorcycle as rules
 from .explanation import ENGLISH as SHARED, OVER, Explainer, Units
 from .motorcycle import MotorcyclePlan
 from .plan import HOUR, Finding, HourVerdict, Level, Plan, Window
@@ -73,6 +73,9 @@ ENGLISH: Mapping[str, str] = {
     "brief_wind_only": "Wind {wind}, gusts unknown",
     "brief_gusts_up_to": "Gusts {gusts}",
     "brief_valued": "{reason} · {value} · {detail}",
+    # Where that is too long and the weather is favourable. A language of longer
+    # words has the gusts last: a narrow tile then cuts off nothing else.
+    "brief_valued_long": "{reason} · {detail}",
     # Not as bad as now, and not favourable. No promise that it will do.
     "brief_improves_from": "Improves from {time}",
     "brief_improves_at": "Improves at {time}",
@@ -94,7 +97,7 @@ ENGLISH: Mapping[str, str] = {
 }
 
 # The catalogue of each supported language, by language code.
-PHRASES: Mapping[str, Mapping[str, str]] = {"en": ENGLISH}
+PHRASES: Mapping[str, Mapping[str, str]] = {"en": ENGLISH, "el": greek.MOTORCYCLE}
 
 _FEET_PER_METRE = 1 / 0.3048
 _WHOLE_TENS_FROM = 100
@@ -285,7 +288,7 @@ class _Explainer(Explainer):
         """
         reason, value = super()._brief_reason(plan)
         start = plan.start
-        if start.level is Level.FAVOURABLE and not start.unchecked:
+        if start.level is Level.FAVOURABLE:
             _, gusts = self._strongest(plan)
             if gusts is not None:
                 value = self._say("brief_gusts_up_to", gusts=self._speed(gusts))
@@ -344,6 +347,10 @@ class _Explainer(Explainer):
             line = self._say("brief_valued", reason=reason, value=value, detail=detail)
             if len(line) <= _LINE:
                 return line
+            if plan.start.level is Level.FAVOURABLE:
+                return self._say(
+                    "brief_valued_long", reason=reason, value=value, detail=detail
+                )
         detail = detail or value
         if detail is None:
             return reason

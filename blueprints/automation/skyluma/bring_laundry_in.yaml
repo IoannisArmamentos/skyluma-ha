@@ -135,7 +135,9 @@ actions:
               entity_id: !input outside
     default:
       # The place is named only when SkyLuma has more than one.
+      # The fixed words follow the language of the texts of SkyLuma.
       - variables:
+          greek: "{{ state_attr(laundry, 'text_language') == 'el' }}"
           several: >-
             {{ integration_entities('skyluma') | map('device_id')
             | reject('none') | unique | list | count > 1 }}
@@ -146,13 +148,16 @@ actions:
       - domain: mobile_app
         type: notify
         device_id: !input phone
-        title: "Bring the laundry in{{ ' · ' ~ place if several }}"
+        title: >-
+          {{ 'Μαζέψτε τα ρούχα' if greek else 'Bring the laundry in' }}
+          {{- ' · ' ~ place if several }}
         # Without a reason only when it is run by hand.
         message: >-
           {{ state_attr(laundry, 'bring_in_summary')
-          or 'Only a test: no rain is forecast.' }}
+          or ('Μόνο δοκιμή: δεν προβλέπεται βροχή.' if greek
+          else 'Only a test: no rain is forecast.') }}
         data:
           tag: "{{ tag }}"
           actions:
             - action: "{{ brought_in_action }}"
-              title: "It's in"
+              title: "{{ 'Τα μάζεψα' if greek else \"It's in\" }}"

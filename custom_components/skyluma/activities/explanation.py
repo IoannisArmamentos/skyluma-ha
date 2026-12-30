@@ -9,7 +9,7 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, tzinfo
 
-from . import laundry as rules
+from . import greek, laundry as rules
 from .activity import ActivityPlan
 from .laundry import LaundryPlan
 from .plan import (
@@ -42,6 +42,7 @@ class Units:
 
 
 ENGLISH: Mapping[str, str] = {
+    "decimal_point": ".",
     "no_forecast": (
         "No weather forecast is in use, so drying laundry outside cannot be judged."
     ),
@@ -211,7 +212,7 @@ ENGLISH: Mapping[str, str] = {
 }
 
 # The catalogue of each supported language, by language code.
-PHRASES: Mapping[str, Mapping[str, str]] = {"en": ENGLISH}
+PHRASES: Mapping[str, Mapping[str, str]] = {"en": ENGLISH, "el": greek.LAUNDRY}
 
 _PER_METRE_PER_SECOND = {KILOMETRES_PER_HOUR: 3.6, MILES_PER_HOUR: 2.236936}
 _MM_PER_INCH = 25.4
@@ -316,14 +317,19 @@ class Explainer:
     def _say(self, key: str, **values: str) -> str:
         return self._phrases.get(key, self._english[key]).format(**values)
 
+    def _written(self, number: str) -> str:
+        return number.replace(".", self._say("decimal_point"))
+
     def _near(
         self, what: str, value: float, digits: int, factor: float = 1, zero: float = 0
     ) -> str:
         """Return a value in another unit, on its own side of the rules' limits."""
-        return _number(
-            value * factor + zero,
-            digits,
-            [limit * factor + zero for limit in self._limits[what]],
+        return self._written(
+            _number(
+                value * factor + zero,
+                digits,
+                [limit * factor + zero for limit in self._limits[what]],
+            )
         )
 
     def _temperature(self, celsius: float) -> str:
@@ -351,7 +357,7 @@ class Explainer:
         factor, digits, unit = (1 / _MM_PER_INCH, 2, INCHES) if inches else (1, 1, "mm")
         # An amount too small to show is still not none.
         if millimetres > 0 and round(millimetres * factor, digits) == 0:
-            smallest = f"{_number(10**-digits, digits)} {unit}"
+            smallest = f"{self._written(_number(10**-digits, digits))} {unit}"
             return self._say("less_than", amount=smallest)
         return f"{self._near('amount', millimetres, digits, factor)} {unit}"
 
@@ -414,7 +420,7 @@ class Explainer:
         )
 
     def _hours(self, minimum: timedelta) -> str:
-        return _number(minimum / HOUR)
+        return self._written(_number(minimum / HOUR))
 
     def _start_reasons(self, plan: Plan) -> str:
         """Return what gives the level of starting now, each with its hour."""
@@ -627,7 +633,9 @@ class Explainer:
         # What was not looked at is said here too, not only in the sentences.
         if len(start.unchecked) == 1:
             check = self._say(f"brief_check_{start.unchecked[0]}")
-            return self._say("brief_unchecked", verdict=verdict, check=check)
+            said = self._say("brief_unchecked", verdict=verdict, check=check)
+            # A language may give the check a part of the line of its own.
+            return " · ".join(one[:1].upper() + one[1:] for one in said.split(" · "))
         if start.unchecked:
             count = str(len(start.unchecked))
             return self._say("brief_unchecked_several", verdict=verdict, count=count)

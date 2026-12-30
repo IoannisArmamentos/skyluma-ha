@@ -8,6 +8,7 @@ shown in the unit asked for; the decision itself is always in °C.
 from collections.abc import Mapping
 
 from ..context import Measurement, Reason, Source, Status
+from .greek import GREEK, GREEK_DIRECT
 from .models import (
     HOTTER_BY,
     HUMIDITY_RELEASE,
@@ -23,6 +24,7 @@ CELSIUS = "°C"
 FAHRENHEIT = "°F"
 
 ENGLISH: Mapping[str, str] = {
+    "decimal_point": ".",
     "ventilate": "Ventilate briefly: {indoor}, {outdoor} and {temperature}.",
     "do_not_ventilate": "Avoid ventilating because of {causes}: {facts}.",
     "no_action_needed": "No need to ventilate: {indoor}.",
@@ -183,7 +185,7 @@ ENGLISH: Mapping[str, str] = {
 }
 
 # The catalogue of each supported language, by language code.
-PHRASES: Mapping[str, Mapping[str, str]] = {"en": ENGLISH}
+PHRASES: Mapping[str, Mapping[str, str]] = {"en": ENGLISH, "el": GREEK}
 
 # The same for a location that asks Open-Meteo itself, without a SkyLuma server.
 DIRECT_PHRASES: Mapping[str, Mapping[str, str]] = {
@@ -191,7 +193,8 @@ DIRECT_PHRASES: Mapping[str, Mapping[str, str]] = {
         **ENGLISH,
         "why_no_data": "Open-Meteo has not delivered it",
         "why_value_not_reported": "Open-Meteo reports no value",
-    }
+    },
+    "el": {**GREEK, **GREEK_DIRECT},
 }
 
 
@@ -226,6 +229,18 @@ class _Explainer:
     def _say(self, key: str, **values: str) -> str:
         return self._phrases.get(key, ENGLISH[key]).format(**values)
 
+    def _written(self, number: str) -> str:
+        return number.replace(".", self._say("decimal_point"))
+
+    def _number(self, value: float) -> str:
+        return self._written(_number(value))
+
+    def _beside(self, value: float, limit: float) -> str:
+        return self._written(_number_beside(value, limit))
+
+    def _degrees(self, celsius: float, *, digits: int = 1) -> str:
+        return self._written(_degrees(celsius, self._unit, digits=digits))
+
     def _value(self, measurement: Measurement) -> float:
         # The engine names a value in a verdict other than "insufficient data"
         # only when there is one.
@@ -235,17 +250,17 @@ class _Explainer:
         decision = self._decision
         return self._say(
             "indoor_pm25",
-            value=_number(self._value(decision.indoor_pm25)),
+            value=self._number(self._value(decision.indoor_pm25)),
             comparison=self._say(comparison),
-            limit=_number(decision.thresholds.indoor_pm25),
+            limit=self._number(decision.thresholds.indoor_pm25),
         )
 
     def _outdoor(self, comparison: str, limit: float) -> str:
         return self._say(
             "outdoor_pm25",
-            value=_number(self._value(self._decision.outdoor_pm25)),
+            value=self._number(self._value(self._decision.outdoor_pm25)),
             comparison=self._say(comparison),
-            limit=_number(limit),
+            limit=self._number(limit),
         )
 
     def _humidity(self) -> str:
@@ -254,15 +269,15 @@ class _Explainer:
         if self._decision.airs_humidity and value < limit:
             return self._say(
                 "indoor_humidity_continuing",
-                value=_number(value),
-                limit=_number(limit),
-                end=_number(limit - HUMIDITY_RELEASE),
+                value=self._number(value),
+                limit=self._number(limit),
+                end=self._number(limit - HUMIDITY_RELEASE),
             )
         return self._say(
             "indoor_humidity",
-            value=_number_beside(value, limit),
+            value=self._beside(value, limit),
             comparison=self._say("at_or_above" if value >= limit else "below"),
-            limit=_number(limit),
+            limit=self._number(limit),
         )
 
     def _moisture_difference(self) -> str:
@@ -281,24 +296,24 @@ class _Explainer:
             return self._say("not_drier")
         return self._say(
             key,
-            value=_number_beside(abs(drier_by), limit),
+            value=self._beside(abs(drier_by), limit),
             comparison=self._say(comparison),
-            limit=_number(limit),
+            limit=self._number(limit),
         )
 
     def _temperature(self, comparison: str) -> str:
         decision, thresholds = self._decision, self._decision.thresholds
-        limit = _degrees(thresholds.effective_outdoor_temperature_min, self._unit)
+        limit = self._degrees(thresholds.effective_outdoor_temperature_min)
         if thresholds.outdoor_temperature_adjustment:
             limit = self._say(
                 "limit_raised",
                 limit=limit,
-                configured=_degrees(thresholds.outdoor_temperature_min, self._unit),
+                configured=self._degrees(thresholds.outdoor_temperature_min),
             )
         forecast = decision.outdoor_temperature.source is Source.WEATHER_FORECAST
         return self._say(
             "outdoor_temperature_" + ("forecast" if forecast else "estimate"),
-            value=_degrees(self._value(decision.outdoor_temperature), self._unit),
+            value=self._degrees(self._value(decision.outdoor_temperature)),
             unit=self._unit,
             comparison=self._say(comparison),
             limit=limit,
@@ -313,11 +328,11 @@ class _Explainer:
         present = decision.room_is_present
         known = room if room.is_fresh else last
         inside = None if known is None else known.value
-        outside_said = _degrees(value, self._unit)
-        inside_said = "" if inside is None else _degrees(inside, self._unit)
+        outside_said = self._degrees(value)
+        inside_said = "" if inside is None else self._degrees(inside)
         if inside is not None and inside_said == outside_said:
-            outside_said = _degrees(value, self._unit, digits=2)
-            inside_said = _degrees(inside, self._unit, digits=2)
+            outside_said = self._degrees(value, digits=2)
+            inside_said = self._degrees(inside, digits=2)
         outside = self._say(
             "outside_" + ("forecast" if forecast else "estimate"),
             value=outside_said,
@@ -328,7 +343,7 @@ class _Explainer:
             return self._say(
                 "hot_room_unknown",
                 outside=outside,
-                limit=_degrees(VERY_HOT, self._unit),
+                limit=self._degrees(VERY_HOT),
             )
         return self._say(
             "hotter_than_room" if present else "hotter_than_last",
@@ -354,8 +369,8 @@ class _Explainer:
             return ""
         return self._say(
             "moisture_less" if outdoor < indoor else "moisture_no_less",
-            outdoor=_number(outdoor),
-            indoor=_number(indoor),
+            outdoor=self._number(outdoor),
+            indoor=self._number(indoor),
         )
 
     def _unusable_inputs(self) -> dict[str, Measurement]:
@@ -423,12 +438,12 @@ class _Explainer:
         decision = self._decision
         if decision.verdict is Verdict.INSUFFICIENT_DATA:
             return self._brief_problem()
-        degrees = _degrees(self._value(decision.outdoor_temperature), self._unit)
+        degrees = self._degrees(self._value(decision.outdoor_temperature))
         return self._say(
             f"brief_{self._brief_key()}",
-            indoor=_number(self._value(decision.indoor_pm25)),
-            outdoor=_number(self._value(decision.outdoor_pm25)),
-            humidity=_number(self._value(decision.indoor_humidity)),
+            indoor=self._number(self._value(decision.indoor_pm25)),
+            outdoor=self._number(self._value(decision.outdoor_pm25)),
+            humidity=self._number(self._value(decision.indoor_humidity)),
             temperature=f"{degrees} {self._unit}",
         )
 
@@ -549,8 +564,8 @@ class _Explainer:
                 heat=self._heat(),
                 moderate=self._say(
                     "and_moderate",
-                    value=_number(self._value(decision.outdoor_pm25)),
-                    clean=_number(thresholds.outdoor_pm25_clean),
+                    value=self._number(self._value(decision.outdoor_pm25)),
+                    clean=self._number(thresholds.outdoor_pm25_clean),
                 )
                 if moderate
                 else "",
@@ -562,9 +577,9 @@ class _Explainer:
                 if decision.reason is ReasonCode.INDOOR_HUMIDITY_HIGH
                 else self._indoor("at_or_above")
             ),
-            value=_number(self._value(decision.outdoor_pm25)),
-            clean=_number(thresholds.outdoor_pm25_clean),
-            polluted=_number(thresholds.outdoor_pm25_polluted),
+            value=self._number(self._value(decision.outdoor_pm25)),
+            clean=self._number(thresholds.outdoor_pm25_clean),
+            polluted=self._number(thresholds.outdoor_pm25_polluted),
         )
 
 
