@@ -881,11 +881,15 @@ is the user's toggle, and that it was told is the automation's
 `last_triggered`, which Home Assistant keeps across a restart. Its checks are
 therefore conditions of the automation and not of an action: a run that they
 stop does not count. Laundry is other laundry when the toggle was turned on
-after the last run. A restart renews the time of that change as well, but a
-restored state has a context without a user and without a parent. A switch by
-an automation that a time or a device started has none either. It counts from two
-minutes after this automation began. Laundry that was hung out before a
-restart cannot be told from the laundry before it, so there the four hours hold.
+after the last run. A restart renews the time of that change as well, so a
+warning that still holds is sent once more after it. That is accepted: laundry
+hung out before the restart cannot be told from the laundry before it, and a
+repeated warning is better than a missed one. The tag is the same, so it
+replaces a notification that is still on the phone.
+
+The template trigger fires when its result turns true, not when it is true
+already as the automation is set up. Only the start of Home Assistant has a
+trigger of its own.
 
 ### Units and colours
 

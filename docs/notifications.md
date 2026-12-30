@@ -173,8 +173,13 @@ notification away.
   chose, you are told at once, and also when you hang laundry out shortly
   before rain.
 - **You are told once.** The same laundry is not announced again within four
-  hours, whether the forecast wavers, another shower follows or Home Assistant
-  restarts. Running the automation by hand counts as a notification too.
+  hours, whether the forecast wavers or another shower follows. Running the
+  automation by hand counts as a notification too.
+- **After a restart** of Home Assistant you can be told once more while the
+  warning still holds. The new notification replaces the one on your phone.
+- **After you create, edit or turn on the automation** while laundry is already
+  outside, turn the toggle off and on again. Otherwise a warning that was due by
+  then may not come.
 - The notification is not changed when the forecast changes later.
 
 It is a forecast for an area of several kilometres: a local shower can come
