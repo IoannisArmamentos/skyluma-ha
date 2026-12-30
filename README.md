@@ -389,7 +389,8 @@ Reloading the integration does not get data sooner.
 | SkyLuma is not among the cards or dashboards, or its card reads *Configuration error* | Load the page again after adding the first location. After installing or updating, restart Home Assistant first. |
 | The example dashboard shows "Entity not found" | The view uses the entity IDs of a location named "Home". See [Entity IDs](docs/dashboard.md#entity-ids). |
 
-For a bug report, [open an issue](https://github.com/IoannisArmamentos/skyluma-ha/issues).
+For a bug report, [open an issue](https://github.com/IoannisArmamentos/skyluma-ha/issues/new/choose).
+For a security problem, follow the [security policy](SECURITY.md) instead.
 The diagnostics download from the integration's entry helps, but attaching
 it is optional: issues are public, and the file contains indoor readings and
 feedback data (see [Privacy](#privacy)), so review it first.
