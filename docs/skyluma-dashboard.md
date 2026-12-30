@@ -4,7 +4,7 @@ A ready-made dashboard for all your SkyLuma locations: the advice, the weather
 forecast, the air quality and the UV index. It comes with the integration.
 There is no YAML to copy, no entity ID to adjust and nothing else to install.
 
-![The dashboard with two locations](images/skyluma-dashboard.png)
+![The SkyLuma dashboard with two locations, Home and Cabin. Each has the advice, the weather forecast, and tiles for the air quality and the UV index](images/skyluma-dashboard.png)
 
 ## Adding it
 

@@ -14,9 +14,9 @@ forecast and the air quality. Tap an advice for the second one, with the full
 explanation, the limits in use and your feedback. Both use only cards that ship
 with Home Assistant, and only entities that are enabled from the start.
 
-![The example view](images/dashboard.png)
+![The main view in three columns: tiles with the advice and the feedback button, the conditions outdoors with the forecast, and the air quality with the UV index and the credits](images/dashboard.png)
 
-![The details](images/dashboard-details.png)
+![The details view: the reasons for ventilating with a table of values and limits, the feedback with two of three ratings, laundry drying, motorcycle riding, and the data source with the credits](images/dashboard-details.png)
 
 ## Reading a tile
 

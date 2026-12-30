@@ -7,7 +7,7 @@ SkyLuma turns the weather and air-quality forecast into three kinds of advice:
 - **Laundry drying**: whether laundry hung out now would dry, and the best time for it.
 - **Motorcycle riding**: whether the weather suits a ride now, and when it does next.
 
-![The SkyLuma card in its two styles, Compact and Tiles](docs/images/card.png)
+![The SkyLuma card in its two styles, Compact on the left and Tiles on the right. Both advise to ventilate briefly, because indoor PM2.5 is 38 and outdoor PM2.5 is 8 μg/m³, and rate laundry drying and motorcycle riding as favourable](docs/images/card.png)
 
 *The SkyLuma card has two styles with the same content: Compact, on the left, is one card.
 Tiles, on the right, has a card for each kind of advice.*
@@ -47,14 +47,24 @@ nor too hot. With indoor temperature and humidity sensors it can also suggest it
 [room is too humid](docs/recommendation.md#humidity) and the air outside is drier. That is
 off until you turn it on. You can change the limits.
 
-When it was too cold, press **It was too cold**. Three ratings on separate recommendations
-raise the minimum outdoor temperature by 1 °C, and you can reset it at any time.
 [Ventilation recommendation and feedback](docs/recommendation.md) has every state,
 limit and rule.
 
 Without an indoor sensor you still see whether the outdoor air suits ventilating, now
 and over the next two days: the [ventilation conditions](docs/ventilation-conditions.md).
 They cannot tell whether your rooms need it.
+
+### Adaptive feedback
+
+When ventilating left the room too cold, press **It was too cold**. Three ratings on separate
+recommendations raise the minimum outdoor temperature by 1 °C. You can reset it at any time.
+[Feedback](docs/recommendation.md#feedback) has the rules.
+
+![The SkyLuma card in dark mode with the reasons for ventilating open, before and after a rating. Before, the outdoor temperature must be at least 12 °C; after it, at least 13 °C, raised by feedback](docs/images/card-details.png)
+
+*Before and after pressing **It was too cold**. This was the third rating, so the minimum
+rose from 12 to 13 °C, and the explanation says why. It takes ratings on three different
+recommendations; rating the same one again does not count.*
 
 ### Laundry and motorcycle riding
 
@@ -76,7 +86,7 @@ pollutants and more can be enabled. [Entities](docs/entities.md) lists them all.
 
 ### Dashboards
 
-![The SkyLuma dashboard with two locations](docs/images/skyluma-dashboard.png)
+![The SkyLuma dashboard with two locations, Home and Cabin. Each has the advice, the weather forecast, and tiles for the air quality and the UV index](docs/images/skyluma-dashboard.png)
 
 - **[SkyLuma dashboard](docs/skyluma-dashboard.md)**, in the picture: the advice, the
   weather and the air quality of all your locations, with no YAML to copy.

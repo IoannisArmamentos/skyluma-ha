@@ -5,7 +5,7 @@ and motorcycle riding. It comes with the integration, so there is nothing else
 to install, no YAML to copy and no entity ID to adjust. For a complete page with the
 weather and the air quality, add the [SkyLuma dashboard](skyluma-dashboard.md).
 
-![The two styles, Compact on the left and Tiles on the right](images/card.png)
+![The SkyLuma card in its two styles, Compact on the left and Tiles on the right. Both advise to ventilate briefly, because indoor PM2.5 is 38 and outdoor PM2.5 is 8 μg/m³, and rate laundry drying and motorcycle riding as favourable](images/card.png)
 
 *Compact, on the left, is one card. Tiles, on the right, has a card for each kind of advice.
 Both show the same.*
@@ -90,6 +90,12 @@ recommendation has ended it reads **Last time was too cold**. The card then
 confirms the rating with the number of ratings so far; the third one raises the
 minimum outdoor temperature, and the card shows the new minimum. See
 [Feedback](recommendation.md#feedback).
+
+![The SkyLuma card in dark mode with the reasons for ventilating open, before and after a rating. Before, the outdoor temperature must be at least 12 °C; after it, at least 13 °C, raised by feedback](images/card-details.png)
+
+*Before and after pressing **It was too cold**. This was the third rating, so the minimum
+rose from 12 to 13 °C, and the explanation says why. It takes ratings on three different
+recommendations; rating the same one again does not count.*
 
 ### When data is missing
 
