@@ -3,6 +3,17 @@
 SkyLuma advises; it never opens a window or switches a device, and neither
 does anything below.
 
+## Notification privacy
+
+If you enable these blueprints, Home Assistant sends messages to the phone you
+choose. The ventilation message can include indoor PM2.5 or humidity. With
+several locations, the title can also include the location name.
+
+Depending on your Companion App settings and connection, messages may travel
+through a [push notification service](https://companion.home-assistant.io/docs/notifications/notification-details/)
+or use [Local Push](https://companion.home-assistant.io/docs/notifications/notification-local/).
+Check your phone's lock screen settings if you want to hide notification previews.
+
 ## Ventilation recommendation on your phone
 
 A blueprint sends a notification when ventilating is recommended: "Ventilate
@@ -240,7 +251,7 @@ match these triggers, so a missing value announces nothing.
 | Poor air outdoors | **European AQI** | Numeric state above 60 (*Poor* begins there), for 30 minutes |
 | Strong sun | **UV index** | Numeric state above 6 |
 | Rain in the present hour | **Precipitation probability** | Numeric state above 70 |
-| Much pollen today | **Pollen level** | State changes to *High* or *Very high* |
+| High pollen levels today | **Pollen level** | State changes to *High* or *Very high* |
 
 **Pollen level** is disabled on a new location, like all pollen sensors.
 Enable it first under **Settings → Devices & services → SkyLuma → the

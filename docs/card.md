@@ -53,8 +53,8 @@ Laundry and riding have one line with the reason and the time that matters. When
 is not a good time, a second line gives the times of today, or else of
 tomorrow, if there are any.
 
-Tap an advice for the full explanation. **History and details** there opens
-the entity.
+Tap a recommendation to see the full explanation. Select **History and details**
+to open the entity.
 
 | Colour | Meaning |
 | --- | --- |

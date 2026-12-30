@@ -71,9 +71,10 @@ the status entities one by one.
 - **Sent to the data source:** the configured location, rounded to two
   decimals (about 1 km), in read-only requests. Nothing else about you or your
   home.
-- **Not sent:** readings of your indoor sensors, feedback, the learned
-  temperature and its log. They are read from and stored in Home Assistant
-  only. Pressing a button sends nothing.
+- **Never sent to the data source:** indoor sensor readings, feedback, the learned
+  temperature or the history of changes. Home Assistant processes feedback locally.
+- **Optional notifications:** if you enable the ventilation blueprint, a message
+  to your phone can include an indoor reading. See [notification privacy](notifications.md#notification-privacy).
 - **What the other side sees anyway:** as with any web request, the IP
   address your Home Assistant connects from.
   - *Open-Meteo Direct:* Open-Meteo receives the requests. Nothing is sent to
@@ -88,7 +89,7 @@ the status entities one by one.
   that a service can tell this integration from other clients. It is the
   integration's name and version, set by the integration itself: no
   installation, account or device identifier, and not a login.
-- Your Home Assistant contacts only the chosen source. The integration has no
+- SkyLuma fetches forecasts only from the source you selected. It collects no
   telemetry or analytics.
 
 ## The diagnostics download

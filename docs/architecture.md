@@ -939,8 +939,8 @@ the other side of a rule's limit: `_number` adds digits until it is not.
 
 The colours are those of `docs/dashboard.md`: green favourable, red
 unfavourable, amber in between, blue nothing to do, grey not enough data.
-`tests/test_dashboard.py` checks that every state of an advice has exactly one
-tile.
+`tests/test_dashboard.py` checks that each recommendation has exactly one
+tile for each possible state.
 
 ## Configuration and privacy
 

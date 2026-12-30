@@ -10,7 +10,7 @@ Assistant.
 
 It offers two ready-made views. The first tells at a glance what to do
 now: one tile for each kind of advice, then the conditions outdoors, the
-forecast and the air quality. Tap an advice for the second one, with the full
+forecast and the air quality. Tap a recommendation to open the second view, which shows the full
 explanation, the limits in use and your feedback. Both use only cards that ship
 with Home Assistant, and only entities that are enabled from the start.
 
@@ -734,7 +734,7 @@ sections:
 - **Now**: the advice on ventilating, on drying laundry and on the weather for
   riding a motorcycle, and the "It was too cold" tile while a rating is
   possible. Bad conditions outdoors are named below the advice to ventilate. Leave out
-  the tiles of an advice you have no use for.
+  the tiles for any recommendations you do not need.
 - **Outdoors now** and **Forecast**: temperature, how it feels, humidity, wind
   and the chance of rain in the present hour, then the days ahead.
 - **Air quality and sun**: the European AQI and the UV index with their

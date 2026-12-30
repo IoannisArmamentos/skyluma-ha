@@ -4,21 +4,23 @@ SkyLuma turns the weather and air-quality forecast into three kinds of advice:
 
 - **Ventilation**: when opening the windows helps, comparing the air in your room
   with the air outside.
-- **Laundry drying**: whether laundry hung out now would dry, and the best time for it.
-- **Motorcycle riding**: whether the weather suits a ride now, and when it does next.
+- **Laundry drying**: whether conditions are good for drying laundry outside and when to hang it out.
+- **Motorcycle riding**: whether the weather is good for a ride now or likely to improve later.
 
 ![The SkyLuma card in its two styles, Compact on the left and Tiles on the right. Both advise to ventilate briefly, because indoor PM2.5 is 38 and outdoor PM2.5 is 8 μg/m³, and rate laundry drying and motorcycle riding as favourable](docs/images/card.png)
 
 *The SkyLuma card has two styles with the same content: Compact, on the left, is one card.
 Tiles, on the right, has a card for each kind of advice.*
 
-- **It tells you why.** Tap an advice for its reasons. For ventilation these are the
-  values it compared and the limits it used. What could not be checked is named too.
-- **It learns from you.** If ventilating left the room too cold, one tap says so. Three
-  such ratings raise the lowest outdoor temperature at which SkyLuma recommends it.
-- **It decides at home.** The rules run in Home Assistant. Indoor readings and
-  feedback stay there, and you need no account or API key for the forecasts.
-- **It only advises.** It never opens a window or switches a device.
+- **It tells you why.** Tap a recommendation to see what SkyLuma checked, which
+  limits it used and which readings were missing.
+- **It learns from you.** If the room felt too cold after you opened the windows,
+  tap **It was too cold**. After you [rate three separate recommendations](#adaptive-feedback)
+  this way, SkyLuma raises the minimum outdoor temperature by 1 °C.
+- **Decisions are local.** Home Assistant runs the rules. SkyLuma never sends
+  indoor readings or feedback to your forecast provider. You need no account
+  or API key for Open-Meteo Direct or the default SkyLuma server.
+- **You stay in control.** SkyLuma never opens a window or switches a device.
 
 **You need** Home Assistant 2026.12 or newer. An indoor PM2.5 sensor, or a temperature
 and a humidity sensor, is needed only for the [ventilation
@@ -57,7 +59,8 @@ They cannot tell whether your rooms need it.
 ### Adaptive feedback
 
 When ventilating left the room too cold, press **It was too cold**. Three ratings on separate
-recommendations raise the minimum outdoor temperature by 1 °C. You can reset it at any time.
+recommendations raise the minimum outdoor temperature by 1 °C, up to 40 °C.
+You can reset it at any time.
 [Feedback](docs/recommendation.md#feedback) has the rules.
 
 ![The SkyLuma card in dark mode with the reasons for ventilating open, before and after a rating. Before, the outdoor temperature must be at least 12 °C; after it, at least 13 °C, raised by feedback](docs/images/card-details.png)
@@ -111,7 +114,7 @@ Home Assistant app:
 
 [Notifications](docs/notifications.md) explains how to set each one up. It also
 has [triggers for other values](docs/notifications.md#other-things-worth-a-notification),
-such as poor air or much pollen.
+such as poor air quality or high pollen levels.
 
 <!-- ha-marketplace:exclude-start -->
 ## Installation
@@ -188,16 +191,14 @@ Assistant after changing its system language.
 
 ## Data source
 
-| | Open-Meteo Direct | SkyLuma Server |
-| --- | --- | --- |
-| Who Home Assistant asks | Open-Meteo's public API | Your chosen server, by default `https://skyluma.app` |
-| Weather from | Open-Meteo | Open-Meteo or OpenWeather, depending on the server |
-| Air quality from | Open-Meteo | Open-Meteo, through the server |
-| Who sees your network address and the rounded location | Open-Meteo | The server and, for `skyluma.app`, Cloudflare |
-
-- **Open-Meteo Direct** needs no SkyLuma server. Open-Meteo's free API is for
-  non-commercial use, and its [terms](https://open-meteo.com/en/terms) apply to you directly.
-- **SkyLuma Server** is a small shared service without a promise of availability.
+- **Open-Meteo Direct.** Home Assistant requests weather and air quality directly
+  from Open-Meteo, which receives your IP address and rounded location.
+  The free API is for non-commercial use under [Open-Meteo's terms](https://open-meteo.com/en/terms).
+- **SkyLuma Server.** The server you choose receives your IP address and rounded
+  location. The default server, `skyluma.app`, uses Cloudflare, which also sees
+  both. Weather comes from Open-Meteo or OpenWeather, depending on the server.
+  Air quality comes from Open-Meteo. The default server is a shared service
+  with no guarantee of availability.
 
 The rules are the same with both. SkyLuma never changes the source on its own. It asks for the
 weather every 30 minutes and for the air quality every hour. During an outage
@@ -209,14 +210,16 @@ must be able to reach.
 
 - **Sent to the data source:** the location you configured, rounded to two decimals (about
   1 km). As with any web request, it also sees your IP address.
-- **Never sent:** readings of your indoor sensors, your feedback and what was learned
-  from it.
-- **No telemetry or analytics.** Your Home Assistant contacts only the source you chose.
-- **Diagnostics** are a file that you download yourself. The location is redacted, but the
-  file holds indoor readings with their times and feedback data. Read it before you share it.
+- **Indoor readings and feedback** stay out of forecast requests. SkyLuma runs
+  its rules in Home Assistant and stores the learned temperature there.
+- **Optional phone notifications** can include an indoor reading and a location
+  name. See [how phone notifications are delivered](docs/notifications.md#notification-privacy).
+- **No telemetry or analytics.** SkyLuma only contacts your chosen source for forecast data.
+- **Diagnostics.** The file you download hides your location but includes indoor
+  readings, timestamps and feedback. Review it before sharing it.
 
-[What is sent, and to whom](docs/data-source.md#what-is-sent-and-to-whom) has the full list,
-and [The diagnostics download](docs/data-source.md#the-diagnostics-download) what the file contains.
+See [what the integration sends](docs/data-source.md#what-is-sent-and-to-whom)
+and [what the diagnostics file contains](docs/data-source.md#the-diagnostics-download).
 
 ## Limitations
 
