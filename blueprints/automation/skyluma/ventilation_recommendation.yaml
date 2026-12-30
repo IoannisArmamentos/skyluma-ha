@@ -43,7 +43,7 @@ blueprint:
         Optional. The "Ventilation conditions" sensor of the same location. The
         notification then begins with a warning when the conditions outdoors
         are less favourable or unfavourable. A sensor of another location is
-        ignored.
+        ignored. This sensor needs SkyLuma 0.5.0 or newer.
       default: ""
       selector:
         entity:
