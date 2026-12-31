@@ -1905,6 +1905,15 @@ test("the example is a location that has what the card shows", () => {
   assert.match(text(card._view.html), /Preview: two/);
 });
 
+test("the only location is no example of itself", () => {
+  const card = new Card();
+  card.setConfig({});
+  card.preview = true;
+  card.hass = home();
+  assert.doesNotMatch(card._view.html, /Preview/);
+  assert.equal(card._view.inert, false);
+});
+
 test("the number of columns is that of Home Assistant's sections", () => {
   assert.deepEqual([0, 300, 671, 672, 1023, 1024, 3000].map(columnsIn), [1, 1, 1, 2, 2, 3, 3]);
 });
@@ -1915,7 +1924,7 @@ test("the conditions of a card are read as Home Assistant reads them", () => {
   assert.equal(isVisible(hass, 1, {}), true);
   assert.deepEqual([1, 2, 3].map((columns) => seen(columns, { condition: "view_columns", min: 3 })), [false, false, true]);
   assert.deepEqual([1, 2, 3].map((columns) => seen(columns, { condition: "view_columns", max: 2 })), [true, true, false]);
-  assert.equal(seen(1, { condition: "state", entity: "a", state: ["on", "x"] }), true);
+  assert.equal(seen(1, { condition: "state", entity: "a", state: ["x", "on"] }), true);
   assert.equal(seen(1, { condition: "state", entity: "a", state: ["x"] }), false);
   assert.equal(seen(1, { condition: "state", entity: "a", state_not: "on" }), false);
   // One that is gone is unavailable.
@@ -2140,6 +2149,35 @@ test("a card that is not on the screen waits for its width, and stops watching w
   card.connectedCallback();
   assert.deepEqual([card._observer, observer.element], [observer, card]);
   assert.deepEqual(cards(), before);
+});
+
+test("a width that changes nothing draws nothing", async () => {
+  const { card, resize } = await put(Full, awake(), {}, { width: 1200 });
+  let drawn = 0;
+  card._draw = () => (drawn += 1);
+  resize(1300);
+  assert.equal(drawn, 0);
+  resize(800);
+  assert.equal(drawn, 1);
+});
+
+test("a card for one location does not make the others uncertain during a restart", async () => {
+  const hass = { ...awake({ one: {}, two: {} }), user: { is_admin: false } };
+  const all = await put(Full, hass);
+  await put(Full, hass, { device_id: "one" });
+  all.card.hass = { ...hass, states: {}, config: { state: "STARTING" } };
+  assert.deepEqual(all.headings(), ["two", "one"]);
+});
+
+test("what was uncertain while Home Assistant started is settled when it runs", async () => {
+  const starting = { ...awake(), user: { is_admin: false }, states: {}, config: { state: "STARTING" } };
+  const { card } = await put(Full, starting);
+  let drawn = 0;
+  card._draw = () => (drawn += 1);
+  card.hass = { ...starting, config: { state: "STARTING" } };
+  assert.equal(drawn, 0);
+  card.hass = { ...starting, config: { state: "RUNNING" } };
+  assert.equal(drawn, 1);
 });
 
 test("alone on a Panel view the card keeps the frames of what is in it", async () => {
