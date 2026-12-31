@@ -91,15 +91,18 @@ pollutants and more can be enabled. [Entities](docs/entities.md) lists them all.
 
 ![The SkyLuma dashboard with two locations, Home and Cabin. Each has the advice, the weather forecast, and tiles for the air quality and the UV index](docs/images/skyluma-dashboard.png)
 
-- **[SkyLuma dashboard](docs/skyluma-dashboard.md)**, in the picture: the advice, the
-  weather and the air quality of all your locations, with no YAML to copy.
-- **[SkyLuma card](docs/card.md)**: the advice in one card for a dashboard of your own.
-- **[Example dashboard](docs/dashboard.md)**: two views to paste, made only of Home
-  Assistant's own cards.
+SkyLuma adds nothing to your dashboards by itself. After you have [added your first
+location](#configuration), load the Home Assistant page again and choose:
 
-To add the SkyLuma dashboard, load the Home Assistant page again after you have [added your
-first location](#configuration). Then go to **Settings → Dashboards → Add dashboard**,
-choose **SkyLuma** under **Community dashboards**, then **Next** and **Create**.
+| You want | Do this |
+| --- | --- |
+| **A dashboard for SkyLuma**, in the picture | **Settings → Dashboards → Add dashboard**, then **SkyLuma** under **Community dashboards**, **Next** and **Create**. [More](docs/skyluma-dashboard.md) |
+| **SkyLuma on a dashboard you have** | Edit it, choose **Add card → By card** and search for **SkyLuma**. There are [four cards](docs/cards.md): Recommendations, Weather, Air Quality, and Full with all of it. |
+| **A SkyLuma tab** in a dashboard you have | Add a view of the type **Panel (single card)** with the card **SkyLuma Full**. [More](docs/cards.md#full) |
+| **Only Home Assistant's own cards** | Paste the [example dashboard](docs/dashboard.md). |
+
+The SkyLuma dashboard can also be [the one Home Assistant opens
+with](docs/skyluma-dashboard.md#opening-home-assistant-with-it).
 
 ### Notifications
 
@@ -145,6 +148,7 @@ search for **SkyLuma**.
 | Option | Description |
 | --- | --- |
 | Data source | Asked first: **Open-Meteo Direct** or **SkyLuma Server**. Nothing is chosen for you: see [Data source](#data-source). |
+| Name | What you call the place, such as the city. Your dashboards show it. For your home or a zone it can stay empty; the name in Home Assistant is used then. |
 | Location | Where to get outdoor data for. Defaults to your home location. |
 | SkyLuma server | Asked only if you chose a server. Defaults to `https://skyluma.app`. Leave it unless you have another server that speaks the same API. |
 
@@ -163,15 +167,18 @@ leads to no recommendation unless you turn it on.
 
 - **Configure** on the integration's entry selects the indoor sensors and sets
   the limits. It can be changed at any time; the integration reloads itself.
-- **Reconfigure** changes the location or the data source. It says which
-  source is in use and asks again. Entities, their IDs, sensors, limits and
-  what was learned from feedback stay as they are.
+- **Reconfigure** changes the name, the location or the data source. Entities, their
+  IDs, sensors, limits and what was learned from feedback stay as they are.
 - Add the integration again for a further location. Each location has its own
   entities and learns from feedback on its own.
-- A location is named after your home, the zone it lies in, or "Location".
-  Coordinates are never used as a name.
+- SkyLuma does not look up the city: that would send your place to another service.
+  Locations from earlier versions keep names such as "Home" or "Location 2" until you
+  [change them](docs/cards.md#location-names).
 - To remove the integration, delete its entry. What was learned from feedback
   is deleted with it.
+
+The setup ends on the page of the device. That page is for settings: your forecast and
+advice are on a [dashboard](#dashboards), which you add once.
 
 If a selected sensor is removed, disabled or replaced by another entity, a
 notice under **Settings → Repairs** says what to do.
@@ -265,6 +272,9 @@ and [what the diagnostics file contains](docs/data-source.md#the-diagnostics-dow
 | A sensor is *Unknown* | The forecast has no value for it at this place. Its `value_status` attribute says why. |
 | **Too cold** answers with a message | The **Feedback** sensor says what can be rated at the moment. |
 | SkyLuma is not among the cards or dashboards, or its card reads *Configuration error* | Load the page again after adding the first location. After installing or updating, restart Home Assistant first. |
+| After the setup there is only a page with a long list of entities | That is the device page. Add a [dashboard or a card](#dashboards). |
+| A heading reads *Home* or *Location 2* | Give the location a [name of its own](docs/cards.md#location-names). |
+| The Marketplace shows no icon for SkyLuma | Home Assistant loads these icons from its own server and remembers for a while that one was missing. The icon appears by itself, at the latest after you install SkyLuma and restart. |
 | The example dashboard shows "Entity not found" | The view uses the entity IDs of a location named "Home". See [Entity IDs](docs/dashboard.md#entity-ids). |
 
 For a bug report, [open an issue](https://github.com/IoannisArmamentos/skyluma-ha/issues/new/choose).
@@ -308,7 +318,8 @@ Assistant.
 - [Laundry drying](docs/laundry.md)
 - [Motorcycle riding](docs/motorcycle.md)
 - [SkyLuma dashboard](docs/skyluma-dashboard.md)
-- [SkyLuma card](docs/card.md)
+- [SkyLuma cards](docs/cards.md)
+- [SkyLuma Recommendations card](docs/card.md)
 - [Example dashboard](docs/dashboard.md)
 - [Notifications](docs/notifications.md)
 - [Data source](docs/data-source.md)

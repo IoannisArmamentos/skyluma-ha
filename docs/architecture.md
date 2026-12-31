@@ -957,17 +957,22 @@ steps after the location, with the same selectors and checks as the options flow
 skipping them stores no options. Limits that are not stored use their defaults. The one for
 indoor humidity has none: not stored, humidity advice is off.
 
-A new entry is titled after the home (`hass.config.location_name`), else
-after the smallest non-passive zone the picked place lies in, else
-"Location" in the language of the instance; a title that is taken gets the lowest free number ("Location 2").
-Coordinates are not used: the title becomes the device name and the start of
-every entity ID. Zones are read from the state machine, so naming needs no
-request. Home Assistant does not let a flow ask for an entry's name; it is
-changed afterwards in the UI.
+The forms of a new location have an optional name, which becomes the title of the entry.
+Left empty, it is the name of the home (`hass.config.location_name`) or of the
+smallest non-passive zone the picked place lies in, with the lowest free number if it is
+taken. For any other place, and for a typed name that is taken, the step `name` follows,
+because an error at the top of the long location form can be out of sight.
+The device is called "SkyLuma" and the title (`device_name()`), which is the start of
+every entity ID; the cards and the dashboard leave the first word out. The home and zones are
+read inside Home Assistant. The name of any other place would take a request that gives the
+coordinates to a geocoding service, directly or through the server, so there is none.
 
-Reconfiguring keeps the entry's title unless the location changed and the
-title is one the flow made up (the home's name, a zone the stored place lies
-in or near, "Location" with or without a number, or a pair of coordinates); then it is generated for the new location.
+**Reconfigure → Name** (`reconfigure_name`) changes the title and the name of the device
+without loading the entry again and without asking the source, so it works during an outage.
+Changing the location keeps the entry's title unless the title is one the flow made up (the
+home's name, a zone the stored place lies in or near, a pair of coordinates, or what earlier
+versions gave: "Location" in any language with or without a number). Then the
+new location's home or zone gives the name, or the user is asked for one.
 Entity unique IDs are built from the entry ID and never change, and names the
 user gave the device or entities live in the registries and are not touched.
 The setup offers the three indoor sensors that can change the advice; pressure
@@ -1384,7 +1389,7 @@ gives the attributes and the diagnostics the same values. The explanation
 follows the unit system (°C or °F, km/h or mph, mm or in, m or ft) and is not
 recorded; the same holds for the summary and the lines about a day.
 
-## Dashboard card
+## Dashboard cards
 
 `www/skyluma-card.js` is one file of plain JavaScript without a library or a
 build step. `card.py` serves it and has every page load it, as Home
@@ -1471,6 +1476,29 @@ The two OpenWeather logos are in `www/`, with their origin in `NOTICE.md`. They
 are served by Home Assistant itself, and a browser fetches one only when it is
 shown. The negative one is for a dark theme.
 
+### The weather, the air and the full card
+
+`PageCard` is the page of the [ready-made dashboard](#ready-made-dashboard) as a card.
+`WeatherCard` and `AirCard` are the same class with one of its `GROUPS`. There is one
+description of the page, `buildLocations()`, for the dashboard, the view and these cards,
+so they cannot differ. The cards inside are Home Assistant's own and the recommendations card,
+made through `window.loadCardHelpers()`, which custom cards commonly use for this.
+
+- **Columns by the card's own width** (`columnsIn()`), with the sizes of Home Assistant's
+  sections. The conditions on `view_columns` in the description are answered with
+  that number (`isVisible()`), because inside a card nobody else does.
+- **An element stays while it is shown.** Each is kept by location, type, entity and forecast.
+  A new one would close what was opened and subscribe to its forecast again. The
+  recommendations get new settings through `setConfig()`; other cards are made again
+  when their own settings change. A new value makes nothing.
+- **No request and no poll.** The cards read the states the page has. A forecast
+  comes from the weather entity through Home Assistant's subscription.
+- **Examples.** In the list of cards, and beside the settings of the recommendations, one of
+  several locations is shown when none is chosen, with its name above it (`findExample()`). It
+  cannot be used there, and nothing about it is stored. In the list, the full card is drawn small.
+- On a Panel view Home Assistant takes the frames of cards away, so there the card gives
+  them back to the cards inside.
+
 ## Ready-made dashboard
 
 The dashboard is what Home Assistant calls a
@@ -1547,6 +1575,21 @@ in `www/skyluma-card.js` beside the card, so one file brings both and
   subscription Home Assistant offers for it. So the setup of the first location ends with
   a sentence that asks to load the page again (`card_is_loaded()`).
 
+### As a view
+
+`ll-strategy-view-skyluma` is a
+[view strategy](https://contributors.home-assistant.io/frontend/custom-ui/strategy/) with the
+same `buildLocations()` and `shouldRegenerate()`. It gives no title and no path, which
+belong to the view the user made. It takes `device_id` and every setting of the full card;
+the dashboard ignores `device_id`, because its locations are all of them.
+
+Home Assistant 2026.12 offers custom strategies for dashboards when one is added, but not
+for views, and calls no editor for them. Its dialog for the settings of a view does
+not keep `strategy`. So a view is written in the raw configuration editor, and the way
+without YAML is the full card on a Panel view.
+
+### What it relies on
+
 Besides the roles of the card it relies on the translation keys `european_aqi`,
 `us_aqi`, `outdoor_pm10` and `uv_index`, the attribute `category`, and on the weather entity
 being the only one in its domain.
@@ -1588,8 +1631,9 @@ are written there.
 The dashboard card is tested in `tests/frontend/card.test.mjs` with the test
 runner that comes with Node, without further packages: what is said and offered
 in every state, that both styles say the same, the element on a small
-stand-in for a page, and what the ready-made dashboard consists of for any set of
-locations and entities. `tests/test_card.py` runs these tests as a part of
+stand-in for a page, what the ready-made dashboard and the view consist of for any set of
+locations and entities, and that the other cards show the same at every width and keep
+their elements. `tests/test_card.py` runs these tests as a part of
 pytest and tests how the file is served. Without Node they are skipped, except on
 a build server. How the card looks and what the visual editor does is checked in
 a real Home Assistant.

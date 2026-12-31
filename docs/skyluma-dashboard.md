@@ -4,6 +4,9 @@ A ready-made dashboard for all your SkyLuma locations: the advice, the weather
 forecast, the air quality and the UV index. It comes with the integration.
 There is no YAML to copy, no entity ID to adjust and nothing else to install.
 
+To have the same on a dashboard you already have, use the card
+[SkyLuma Full](cards.md#full).
+
 ![The SkyLuma dashboard with two locations, Home and Cabin. Each has the advice, the weather forecast, and tiles for the air quality and the UV index](images/skyluma-dashboard.png)
 
 ## Adding it
@@ -21,6 +24,17 @@ There is no YAML to copy, no entity ID to adjust and nothing else to install.
 SkyLuma never adds a dashboard by itself. You can add several, for example one in
 each style. Each keeps its own settings.
 
+## Opening Home Assistant with it
+
+Home Assistant opens with its own Overview until you say otherwise. SkyLuma never
+changes that.
+
+- **For yourself:** choose your name at the bottom of the sidebar, then **Dashboard**, and
+  choose **SkyLuma**. It counts for your account on every device.
+- **For everybody** (administrators): go to **Settings → Dashboards**, open the menu (three
+  dots) in the row of **SkyLuma** and choose **Set as default**. Whoever chose a dashboard
+  for themselves keeps it.
+
 ## Changing the settings
 
 Open the dashboard and choose **Edit dashboard** (pencil icon, on a phone in the
@@ -31,6 +45,10 @@ menu with the three dots). Change what you like and **Save**.
 | **Card style** | Compact or Tiles |
 | **Show recommendations** | Ventilation, Laundry drying and Motorcycle riding, all shown at first |
 
+Single parts of the weather and the air quality can be hidden too. In the same dialog open the
+menu (three dots), choose **Edit in YAML** and add settings of the [cards](cards.md#weather),
+such as `hourly: false`.
+
 The settings are for all locations of this dashboard. Hiding a recommendation
 changes only what this dashboard shows. Its entity stays enabled, and your
 automations, notifications and feedback go on as before. With all three hidden, the
@@ -38,7 +56,7 @@ weather and the air quality remain.
 
 ## What it shows
 
-Each location has its name as a heading, then:
+Each location has its [name](cards.md#location-names) as a heading, then:
 
 - the [SkyLuma card](card.md) with the advice, the reasons and the feedback, or
   [the outdoor air for ventilating](card.md#ventilation-without-an-indoor-sensor)
