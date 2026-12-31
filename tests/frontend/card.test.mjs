@@ -1215,8 +1215,9 @@ test("the dashboard is written anew only when it would be another one", async ()
     Object.entries(hass.entities).map(([id, entry]) => [id, id === "weather.called_one" ? { ...entry, entity_id: "weather.mine" } : entry]),
   );
   assert.equal(again({ entities: renamed }), true);
-  // The cards choose their words themselves; only a sentence on the page is one of its own.
-  assert.equal(again({ language: "el" }), false);
+  // The cards choose their words themselves; the credit and a sentence on the page are its own.
+  assert.equal(again({ language: "cs" }), false);
+  assert.equal(again({ language: "el" }), true);
   // Another theme changes nothing here. With a logo it does: see below.
   for (const darkMode of [true, false]) assert.equal(again({ themes: { darkMode } }), false);
   const nobody = { ...limited(hass, () => false), language: "en" };
@@ -1320,7 +1321,7 @@ test("native cards are credited where the card does not do it", () => {
   assert.match(credit({ ventilation: false }), riding);
   assert.match(credit({ ventilation: false, laundry: false }), riding);
   const laundry = credit({ ventilation: false, riding: false });
-  assert.doesNotMatch(laundry, /weather\.|is none/);
+  assert.doesNotMatch(laundry, /weather\.\w+'|is none/);
   assert.match(laundry, /sensor\./);
   assert.match(credit({ ventilation: false, laundry: false, riding: false }), /weather\.called_one.*sensor\./);
   assert.match(credit({ laundry: false, riding: false }), /'outdoor_temperature'\) is none.*'outdoor_pm25'\) is none/);
@@ -1328,7 +1329,7 @@ test("native cards are credited where the card does not do it", () => {
   // With both, neither may name it.
   assert.match(credit({}), /'outdoor_pm25'\) is none.*'attribution'\) is none/);
   // Laundry and riding are without a source just when there is no weather to credit.
-  for (const config of [{}, { ventilation: false }, { riding: false }, { laundry: false }]) assert.doesNotMatch(credit(config), /weather\./);
+  for (const config of [{}, { ventilation: false }, { riding: false }, { laundry: false }]) assert.match(credit(config), /set weather = none or/);
   // A disabled entity counts like a hidden one.
   assert.equal(credit({}, { [RIDING]: null }), credit({ riding: false }));
   // What has no value is not shown, and so not credited.
@@ -1339,9 +1340,11 @@ test("the credit beside native cards has the logo of the theme, once", () => {
   for (const [darkMode, name] of [[false, "openweather-logo.png"], [true, "openweather-logo-negative.png"]]) {
     for (const config of COMBINATIONS) {
       for (const { content } of creditCards(sectionsOf({ ...house(), themes: { darkMode } }, config))) {
-        assert.deepEqual(content.match(LOGO).map((logo) => /openweather-logo[^"]*/.exec(logo)[0]), [name]);
+        const logos = (content.match(LOGO) ?? []).map((logo) => /openweather-logo[^"]*/.exec(logo)[0]);
+        // The air alone has none.
+        assert.deepEqual(logos, content.includes("set weather = none") ? [] : [name]);
         // Only while OpenWeather is named.
-        assert.ok(content.indexOf("{% if 'OpenWeather' in said %}") < content.search(LOGO));
+        if (logos.length) assert.ok(content.indexOf("{% if provider == 'openweather' %}") < content.search(LOGO));
       }
     }
   }
@@ -1880,7 +1883,10 @@ test("the example of several locations is named, cannot be used and is not store
 
   card.around = {};
   card.connectedCallback();
-  assert.match(text(card._view.html), /Preview: one There are several SkyLuma locations/);
+  // In the list of cards there is nothing to choose yet, so only the place is told.
+  assert.match(text(card._view.html), /Preview: one/);
+  assert.doesNotMatch(card._view.html, /There are several/);
+  assert.equal(card.marks.example, true);
   assert.match(card._view.html, /data-press=/);
   assert.equal(card._view.inert, true);
   assert.deepEqual(card._config, { card_style: "compact" });
@@ -1889,8 +1895,9 @@ test("the example of several locations is named, cannot be used and is not store
   card.around = undefined;
   card.connectedCallback();
   assert.match(card._view.html, /There are several/);
+  assert.equal(card.marks.example, false);
   card.preview = true;
-  assert.match(text(card._view.html), /Preview: one/);
+  assert.match(text(card._view.html), /Preview: one\. There are several SkyLuma locations/);
   card.setConfig({ card_style: "compact", device_id: "two" });
   assert.doesNotMatch(card._view.html, /Preview/);
   assert.match(card._view.html, /class="place">two</);
@@ -2121,15 +2128,25 @@ test("the list of cards shows one location, says which, and the whole page small
   const hass = awake({ one: {}, two: {} });
   const small = await put(Full, hass, { card_style: "compact" }, { width: 360, around: {} });
   assert.deepEqual([small.example.hidden, small.example.textContent], [false, "Preview: two"]);
-  assert.deepEqual(small.headings(), ["two"]);
-  assert.equal(small.page.style.zoom, 0.5);
-  assert.equal(small.page.style["--columns"], 2);
+  // The label names it already, and the list has room for the main things only.
+  assert.deepEqual(small.headings(), []);
+  assert.equal(small.page.style["--columns"], 1);
+  assert.equal(small.page.className, "small");
+  const inside = (one) => one.cards().map(({ config }) => config);
+  assert.deepEqual(inside(small).filter(({ type }) => type === "weather-forecast").map((one) => one.forecast_type), ["daily"]);
+  assert.equal(inside(small).filter(({ type }) => type === "tile").length, 1);
+  assert.equal(small.card.marks.example, true);
   assert.deepEqual(small.card._config.device_id, undefined);
   const weather = await put(Weather, hass, {}, { width: 360, around: {} });
-  assert.deepEqual([weather.example.textContent, weather.page.style.zoom], ["Preview: two", ""]);
+  assert.deepEqual([weather.example.textContent, weather.page.className], ["Preview: two", "spread small"]);
+  assert.equal(inside(weather).filter(({ type }) => type === "weather-forecast").length, 2);
+  assert.equal((await put(Air, hass, {}, { width: 360, around: {} })).page.className, "spread");
   // With one location, or on a dashboard, there is nothing to explain.
   assert.equal((await put(Full, awake(), {}, { around: {} })).example.hidden, true);
-  assert.equal((await put(Full, hass)).example.hidden, true);
+  const used = await put(Full, hass);
+  assert.equal(used.example.hidden, true);
+  assert.deepEqual(used.headings(), ["two", "one"]);
+  assert.equal(used.card.marks.example, false);
 });
 
 test("a card that is not on the screen waits for its width, and stops watching when it is gone", async () => {

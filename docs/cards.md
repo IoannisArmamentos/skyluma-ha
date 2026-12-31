@@ -24,7 +24,7 @@ YAML to copy and no entity ID to adjust.
    (pencil icon), then **Add card**.
 2. Choose **By card** and search for **SkyLuma**.
 3. Choose a card. The small pictures show your own data. With several locations they show
-   one of them as an example and say which.
+   one of them as an example and say which. The one of **SkyLuma Full** leaves some values out.
 4. Choose the location and what to show, then **Save**.
 
 If you have one location, it is already chosen. With several, nothing is chosen for you:

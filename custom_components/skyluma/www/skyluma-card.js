@@ -1714,36 +1714,45 @@ function renderOffline({ said, text }) {
 }
 
 const link = (href, text) => `<a data-key="${text}" href="${href}" target="_blank" rel="noreferrer">${text}</a>`;
-const OPEN_METEO = link("https://open-meteo.com/", "Open-Meteo.com");
-const LICENCE = link("https://creativecommons.org/licenses/by/4.0/", "CC BY 4.0");
-const OPEN_WEATHER = link("https://openweathermap.org/", "OpenWeather");
-const ODBL = link("https://opendatacommons.org/licenses/odbl/", "ODbL");
-const CAMS = link("https://atmosphere.copernicus.eu/", "Copernicus CAMS");
+/** What the credits link to, by how a link is written. */
+const linkSources = (link) => ({
+  openMeteo: link("https://open-meteo.com/", "Open-Meteo.com"),
+  licence: link("https://creativecommons.org/licenses/by/4.0/", "CC BY 4.0"),
+  openWeather: link("https://openweathermap.org/", "OpenWeather"),
+  odbl: link("https://opendatacommons.org/licenses/odbl/", "ODbL"),
+  cams: link("https://atmosphere.copernicus.eu/", "Copernicus CAMS"),
+});
+const IN_HTML = linkSources(link);
+const IN_MARKDOWN = linkSources((href, text) => `[${text}](${href})`);
 /** OpenWeather's logo, unread because its name is beside it. */
 const openWeatherLogo = (dark, attributes = "") =>
   `<img ${attributes}src="/skyluma_card/openweather-logo${dark ? "-negative" : ""}.png" width="91" height="40" alt="">`;
 
+/** Each source with its licence, each said once: the parts of a credit in the card and beside native cards. */
+function nameSources({ air, weather }, { openMeteo, licence, openWeather, odbl, cams }) {
+  const provider = weather?.provider;
+  if (air && provider === "openmeteo") {
+    return [fill(TEXT.dataBy, { source: openMeteo, licence }), fill(TEXT.airFrom, { source: cams })];
+  }
+  const said = [];
+  if (provider === "openmeteo") said.push(fill(TEXT.weatherBy, { source: openMeteo, licence }));
+  else if (provider === "openweather") said.push(fill(TEXT.weatherProvidedBy, { source: openWeather, licence: odbl }));
+  else if (weather?.unnamed) said.push(fill(TEXT.weatherByEither, { source: openMeteo, licence: air ? "" : ` (${licence})` }));
+  else if (weather) said.push(esc(weather.sentence ?? TEXT.weatherByOther));
+  if (air) said.push(fill(TEXT.airFromBy, { source: cams, by: openMeteo, licence }));
+  return said;
+}
+
 /**
- * Each source, its licence and that the data was changed, each said once.
+ * The credit of the card, with that the data was changed.
  *
  * OpenWeather asks for its logo as well. The name is in the line, so the logo
  * is not read aloud.
  */
-function renderCredits({ air, weather, dark }) {
-  const said = [];
-  const openMeteo = weather?.provider === "openmeteo";
-  const openWeather = weather?.provider === "openweather";
-  if (air && openMeteo) {
-    said.push(fill(TEXT.dataBy, { source: OPEN_METEO, licence: LICENCE }), fill(TEXT.airFrom, { source: CAMS }));
-  } else {
-    if (openMeteo) said.push(fill(TEXT.weatherBy, { source: OPEN_METEO, licence: LICENCE }));
-    else if (openWeather) said.push(fill(TEXT.weatherProvidedBy, { source: OPEN_WEATHER, licence: ODBL }));
-    else if (weather?.unnamed) said.push(fill(TEXT.weatherByEither, { source: OPEN_METEO, licence: air ? "" : ` (${LICENCE})` }));
-    else if (weather) said.push(esc(weather.sentence ?? TEXT.weatherByOther));
-    if (air) said.push(fill(TEXT.airFromBy, { source: CAMS, by: OPEN_METEO, licence: LICENCE }));
-  }
+function renderCredits({ dark, ...shown }) {
+  const said = nameSources(shown, IN_HTML);
   if (!said.length) return "";
-  const logo = openWeather ? openWeatherLogo(dark, 'class="logo" ') : "";
+  const logo = shown.weather?.provider === "openweather" ? openWeatherLogo(dark, 'class="logo" ') : "";
   return `<div class="credits">${logo}${said.map((one) => `<span class="part">${one}\u00a0·</span>`).join(" ")} <span class="part">${TEXT.adapted}</span></div>`;
 }
 
@@ -1791,7 +1800,6 @@ const CSS = `
   svg { display: block; width: 24px; height: 24px; flex: none; }
   p { margin: 0; }
   .problem { padding: 16px; line-height: 1.4; }
-  .example { margin: 0 4px 8px; font-size: 14px; line-height: 1.4; color: var(--secondary-text-color); }
 
   .head { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; }
   .round { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
@@ -1934,10 +1942,15 @@ function adviceCard(deviceId, config) {
 }
 
 /**
- * The credit in the words of the entities, for native cards whose source the
- * SkyLuma card does not name because it does not show the advice that holds it.
+ * The credit for native cards whose source the SkyLuma card does not name
+ * because it does not show the advice that holds it.
  *
- * Each source is the entities that show it, of which the first with a value is
+ * It reads like the one in the card. Which sources it names, and whether the data
+ * was changed on the way, follows from the `attribution` of the entities. The
+ * weather's begins with the provider and goes on with that of the UV index, which
+ * the weather card does not show.
+ *
+ * `weather` and `air` are the entities that show it, of which the first with a value is
  * asked, and `unless` the advice that may name it, as describeCredits() does:
  * ventilation while it has a value from it, the others while they have an
  * attribution. The weather counts as shown until it is unavailable, because its
@@ -1950,8 +1963,10 @@ function adviceCard(deviceId, config) {
  *
  * Each provider asks for a link and its licence, OpenWeather for its logo too.
  */
-function creditCard(sources, dark) {
-  const said = sources.map(({ entities, unless = [], shown = "select('has_value')" }) => {
+function creditCard({ weather, air }, dark) {
+  const ask = (source) => {
+    if (!source) return "none";
+    const { entities, unless = [], shown = "select('has_value')" } = source;
     const ids = entities.map((id) => `'${id}'`).join(", ");
     const credit = `[${ids}] | ${shown} | map('state_attr', 'attribution') | list | first | default(none)`;
     const silent = unless.map(({ entity, key }) =>
@@ -1960,13 +1975,22 @@ function creditCard(sources, dark) {
         : `state_attr('${entity}', 'attribution') is none`,
     );
     return silent.length ? `((${credit}) if ${silent.join(" and ")} else none)` : `(${credit})`;
-  });
+  };
+  // Every answer is written here, and the template only chooses one.
+  const texts = {};
+  for (const provider of ["", ...(weather ? WEATHER_SOURCES.map((one) => one.provider) : [])]) {
+    for (const withAir of air ? ["", " air"] : [""]) {
+      const said = nameSources({ air: Boolean(withAir), weather: provider ? { provider } : null }, IN_MARKDOWN);
+      texts[provider + withAir] = said.join("\u00a0· ");
+    }
+  }
   const content =
-    `{% set said = [${said.join(", ")}] | select | unique | join(' ') %}{{ said }}` +
-    "{% if 'Open-Meteo' in said %} [Open-Meteo](https://open-meteo.com/) · " +
-    "[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/){% endif %}" +
-    "{% if 'OpenWeather' in said %}{{ ' ·' if 'Open-Meteo' in said }} [OpenWeather](https://openweathermap.org/) · " +
-    `[ODbL](https://opendatacommons.org/licenses/odbl/)\n\n${openWeatherLogo(dark)}{% endif %}`;
+    `{% set weather = ${ask(weather)} or '' %}{% set air = ${ask(air)} or '' %}` +
+    "{% set source = weather.split('. ') | first %}" +
+    "{% set provider = 'openmeteo' if 'Open-Meteo' in source else 'openweather' if 'OpenWeather' in source else 'other' if source else '' %}" +
+    `{% set texts = ${JSON.stringify(texts)} %}{{ texts[provider ~ (' air' if air else '')] }}` +
+    `{% if 'SkyLuma' in weather ~ air %}\u00a0· ${TEXT.adapted}{% endif %}` +
+    (weather ? `{% if provider == 'openweather' %}\n\n${openWeatherLogo(dark)}{% endif %}` : "");
   return { ...note(content), text_only: true };
 }
 
@@ -2057,19 +2081,19 @@ function buildLocation(hass, deviceId, config, page) {
 
   const ventilation = (key) => (shows(VENTILATION) ? [{ entity: roles[VENTILATION], key }] : []);
   const riding = shows("motorcycle_riding") ? roles.motorcycle_riding : null;
-  const sources = [];
+  const sources = {};
   // Laundry and riding are without an attribution only while there is no weather.
   if (weather && !shows("laundry_drying") && !riding) {
     const unless = ventilation("outdoor_temperature");
-    sources.push({ entities: [weather], unless, shown: "reject('is_state', 'unavailable')" });
+    sources.weather = { entities: [weather], unless, shown: "reject('is_state', 'unavailable')" };
     page.credited.push({ weather, unless });
   }
   // Riding needs the weather too, and without it names no source of the air either.
   if (air.length) {
     const unless = [...ventilation("outdoor_pm25"), ...(riding ? [{ entity: riding }] : [])];
-    sources.push({ entities: air.map((role) => roles[role]), unless });
+    sources.air = { entities: air.map((role) => roles[role]), unless };
   }
-  if (sources.length) {
+  if (sources.weather || sources.air) {
     (air.length ? airCards : weatherCards).push({
       ...creditCard(sources, page.dark),
       // With a result riding has an attribution, so there is nothing to ask.
@@ -2198,8 +2222,16 @@ const COLUMN = { least: 320, most: 500, gap: 32, count: 3 };
 export const columnsIn = (width) =>
   Math.min(Math.max(Math.floor((width + COLUMN.gap) / (COLUMN.least + COLUMN.gap)), 1), COLUMN.count);
 
-// How wide the page is drawn for its small picture in the list of cards.
-const EXAMPLE_WIDTH = 720;
+// The list of cards centres each picture beside the tallest one of its row, and
+// is about 300 pixels wide. So that they begin at the same height, an example
+// stays at the top, and what is long is drawn smaller. The list has room for one
+// column, so the whole page leaves out what the other cards show better.
+const EXAMPLE_CSS = `
+  :host([example]) { align-self: flex-start; }
+  .example { margin: 0 4px 8px; text-align: center; font-size: 14px; line-height: 1.4; color: var(--secondary-text-color); }
+  :host([example]) .small { zoom: 0.75; }
+`;
+const EXAMPLE_PAGE = { hourly: false, us_aqi: false, pm10: false, uv_index: false };
 
 const PAGE_CSS = `
   :host { display: block; }
@@ -2210,7 +2242,6 @@ const PAGE_CSS = `
   #page { display: grid; grid-template-columns: repeat(var(--columns, 1), minmax(0, 1fr)); gap: 24px ${COLUMN.gap}px; align-items: start;
     max-width: calc(var(--columns, 1) * ${COLUMN.most + COLUMN.gap}px - ${COLUMN.gap}px); margin: 0 auto; }
   #page.spread { max-width: none; }
-  #example { margin: 0 0 8px; text-align: center; font-size: 14px; color: var(--secondary-text-color); }
   [hidden] { display: none; }
   section { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
   section.wide { grid-column: 1 / -1; }
@@ -2339,7 +2370,7 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
       this.attachShadow({ mode: "open" });
       // The status line stays in place while the rest is drawn anew, because
       // only a change inside an existing one is read aloud.
-      this.shadowRoot.innerHTML = `<style>${CSS}</style><div id="view"></div><div id="said" class="sr" role="status"></div>`;
+      this.shadowRoot.innerHTML = `<style>${CSS}${EXAMPLE_CSS}</style><div id="view"></div><div id="said" class="sr" role="status"></div>`;
       this._view = this.shadowRoot.getElementById("view");
       this._said = this.shadowRoot.getElementById("said");
       this._view.addEventListener("click", (event) => this._clicked(event));
@@ -2392,6 +2423,7 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
 
     connectedCallback() {
       this._isExample = isOnlyLookedAt(this);
+      this.toggleAttribute("example", this._isExample);
       this._draw();
     }
 
@@ -2417,12 +2449,12 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
       const example = this._findExample();
       const view = describe(this._hass, example ? { ...this._config, device_id: example, show_name: false } : this._config);
       const style = this._config.card_style || DEFAULT_STYLE;
-      const about = example
-        ? `<p class="example"><b>${esc(exampleText(this._hass, example))}</b> ${esc(TEXT.chooseLocation)}</p>`
-        : "";
+      // In the list of cards there is nothing to choose yet.
+      const ask = this._isExample ? "" : `. ${esc(TEXT.chooseLocation)}`;
+      const about = example ? `<p class="example">${esc(exampleText(this._hass, example))}${ask}</p>` : "";
       // A rating here would be one of a location nobody chose.
       this._view.inert = Boolean(example);
-      const html = about + render(view, style, this._open, this._busy);
+      const html = `${about}<div class="small">${render(view, style, this._open, this._busy)}</div>`;
       if (this._rated && view.feedback?.rated) {
         this._rated = false;
         this._said.textContent = view.feedback.rated;
@@ -2528,13 +2560,14 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
       this._cards = new Map();
       this._sections = new Map();
       this.attachShadow({ mode: "open" });
-      this.shadowRoot.innerHTML = `<style>${PAGE_CSS}</style><p id="example" hidden></p><div id="page"></div>`;
+      this.shadowRoot.innerHTML = `<style>${PAGE_CSS}${EXAMPLE_CSS}</style><p id="example" class="example" hidden></p><div id="page"></div>`;
       this._page = this.shadowRoot.getElementById("page");
       this._example = this.shadowRoot.getElementById("example");
       // The only group, which is spread over the whole width.
       const { groups } = this.constructor;
       this._only = groups.length === 1 ? groups[0] : undefined;
-      if (this._only) this._page.className = "spread";
+      // The tiles of the air are few, and the only ones that fit as they are.
+      this._page.className = [this._only && "spread", this._only !== "air" && "small"].filter(Boolean).join(" ");
     }
 
     static getConfigForm() {
@@ -2593,6 +2626,7 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
       this._observer ??= new ResizeObserver(([{ contentRect }]) => this._fit(contentRect.width));
       this._observer.observe(this);
       this._isExample = isOnlyLookedAt(this);
+      this.toggleAttribute("example", this._isExample);
     }
 
     disconnectedCallback() {
@@ -2610,10 +2644,7 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
     _fit(width) {
       // Without a width it is not on the screen.
       if (!width) return;
-      // The whole page as an example is a small picture of two columns.
-      const isSmall = this._isExample && !this._only;
-      this._page.style.zoom = isSmall ? Math.min(width / EXAMPLE_WIDTH, 1) : "";
-      const columns = isSmall ? columnsIn(EXAMPLE_WIDTH) : columnsIn(width);
+      const columns = columnsIn(width);
       if (columns === this._columns) return;
       this._columns = columns;
       this._draw();
@@ -2621,14 +2652,15 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
 
     /** The configuration with, among several locations, one as an example where nobody uses the card. */
     _shown() {
-      const { _hass: hass, _config: config } = this;
+      const { _hass: hass } = this;
+      const config = this._isExample && !this._only ? { ...EXAMPLE_PAGE, ...this._config } : this._config;
       speak(hass);
       const example =
         this._isExample && !config.device_id && findLocations(hass).length > 1 ? findExample(hass, []) : undefined;
       this._example.hidden = !example;
       if (!example) return config;
       this._example.textContent = exampleText(hass, example);
-      return { ...config, device_id: example };
+      return { ...config, device_id: example, show_name: false };
     }
 
     _draw() {

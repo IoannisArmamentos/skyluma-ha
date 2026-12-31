@@ -10,6 +10,7 @@ from itertools import product
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 from typing import Any
@@ -29,8 +30,19 @@ from homeassistant.helpers.template import Template
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
+from custom_components.skyluma.attribution import (
+    Credit,
+    environment_source,
+    uv_source,
+    weather_source,
+)
+from custom_components.skyluma.conditions import (
+    OPEN_METEO,
+    OPEN_WEATHER as PROVIDER_OPEN_WEATHER,
+)
 from custom_components.skyluma.const import DOMAIN
 from custom_components.skyluma.coordinator import WEATHER_RETRY_INTERVAL
+from custom_components.skyluma.languages import LANGUAGES
 
 from .conftest import advance, setup_integration
 
@@ -47,39 +59,37 @@ EVERY_CHOICE = [
     dict(zip(OPTIONS, shown, strict=True)) for shown in product((True, False), repeat=3)
 ]
 NOTHING = dict.fromkeys(OPTIONS, False)
-WEATHER = (
-    "Weather data by Open-Meteo.com (CC BY 4.0), adapted by SkyLuma. "
-    "UV index from CAMS by Open-Meteo.com (CC BY 4.0), adapted by SkyLuma."
+METEO = "[Open-Meteo.com](https://open-meteo.com/)"
+CC_BY = "[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)"
+CAMS = "[Copernicus CAMS](https://atmosphere.copernicus.eu/)"
+WEATHER = f"Weather data by {METEO}, {CC_BY}"
+OPEN_WEATHER = (
+    "Weather data provided by [OpenWeather](https://openweathermap.org/), "
+    "[ODbL](https://opendatacommons.org/licenses/odbl/)"
 )
-AIR = (
-    "Air quality, UV and pollen forecast from CAMS by Open-Meteo.com (CC BY 4.0), "
-    "adapted by SkyLuma."
-)
-OPEN_WEATHER = WEATHER.replace(
-    "Weather data by Open-Meteo.com (CC BY 4.0), adapted by SkyLuma.",
-    "Weather data by OpenWeather, provided through SkyLuma.",
-)
-LINKS = (
-    "[Open-Meteo](https://open-meteo.com/) · "
-    "[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)"
-)
-OPEN_WEATHER_LINKS = (
-    "[OpenWeather](https://openweathermap.org/) · "
-    "[ODbL](https://opendatacommons.org/licenses/odbl/)\n\n"
-    '<img src="/skyluma_card/openweather-logo.png" width="91" height="40" alt="">'
+AIR = f"Air quality from {CAMS} by {METEO}, {CC_BY}"
+# Open-Meteo has both: said once.
+BOTH = f"Data by {METEO}, {CC_BY}\u00a0· Air quality from {CAMS}"
+ADAPTED = "\u00a0· Adapted by SkyLuma"
+LOGO = (
+    '\n\n<img src="/skyluma_card/openweather-logo.png" width="91" height="40" alt="">'
 )
 
 
-def with_links(said: str) -> str:
-    """Add what each provider that is named asks for, and nothing of another."""
-    links = [LINKS] if "Open-Meteo" in said else []
-    if "OpenWeather" in said:
-        links.append(OPEN_WEATHER_LINKS)
-    return f"{said} {' · '.join(links)}" if said else ""
+def credit(weather: str, air: str, *, adapted: bool = True) -> str:
+    """Return the credit for these sources, nothing without any."""
+    if (weather, air) == (WEATHER, AIR):
+        said = BOTH
+    else:
+        said = "\u00a0· ".join(one for one in (weather, air) if one)
+    if not said:
+        return ""
+    logo = LOGO if weather == OPEN_WEATHER else ""
+    return f"{said}{ADAPTED if adapted else ''}{logo}"
 
 
 def credit_cards(
-    hass: HomeAssistant, configs: list[dict[str, bool]]
+    hass: HomeAssistant, configs: list[dict[str, bool]], language: str = "en"
 ) -> list[dict[str, Any]]:
     """Return the credit card a page makes for each configuration."""
     entities = er.async_get(hass).entities.values()
@@ -102,6 +112,7 @@ def credit_cards(
         },
         "user": {"is_admin": True},
         "config": {"state": "RUNNING"},
+        "language": language,
     }
     assert NODE is not None
     result = subprocess.run(  # noqa: S603 - a fixed command
@@ -177,12 +188,8 @@ def expected(shown: dict[str, bool], *, weather: str, air: bool) -> str:
     Ventilation names each source it has a value from, laundry and riding the
     weather, and riding the air too, but only while there is weather.
     """
-    said = []
-    if weather and not any(shown.values()):
-        said.append(weather)
-    if air and not shown["ventilation"] and not (shown["riding"] and weather):
-        said.append(AIR)
-    return with_links(" ".join(said))
+    named = air and not shown["ventilation"] and not (shown["riding"] and weather)
+    return credit(weather if not any(shown.values()) else "", AIR if named else "")
 
 
 @pytest.fixture(params=["openmeteo", "openweather"])
@@ -216,8 +223,7 @@ async def test_what_is_shown_is_credited_once(
     serve(outdoor_pm25=8.0 if air else None, temperature=18.0 if weather else None)
     await setup_integration(hass, mock_config_entry)
     cards = [OpenCard(hass, card) for card in credit_cards(hass, EVERY_CHOICE)]
-    source = weather_credit if air else weather_credit.partition(" UV index")[0]
-    source = source if weather else ""
+    source = weather_credit if weather else ""
     for shown, card in zip(EVERY_CHOICE, cards, strict=True):
         assert card.text == expected(shown, weather=source, air=air), shown
 
@@ -251,12 +257,12 @@ async def test_a_source_that_is_lost_takes_only_its_own_credit(
         await hass.async_block_till_done()
         return card.text
 
-    assert card.text == with_links(f"{weather_credit} {AIR}")
-    assert await switch(weather=False, air=True) == with_links(AIR)
+    assert card.text == credit(weather_credit, AIR)
+    assert await switch(weather=False, air=True) == credit("", AIR)
     assert await switch(weather=False, air=False) == ""
     assert [one.text for one in cards] == [""] * len(cards)
-    assert await switch(weather=True, air=False) == with_links(weather_credit)
-    both = with_links(f"{weather_credit} {AIR}")
+    assert await switch(weather=True, air=False) == credit(weather_credit, "")
+    both = credit(weather_credit, AIR)
     assert await switch(weather=True, air=True) == both
     for one in cards:
         one.close()
@@ -277,7 +283,7 @@ async def test_weather_with_an_unknown_condition_is_credited(
     hass.states.async_set(weather.entity_id, STATE_UNKNOWN, weather.attributes)
     await hass.async_block_till_done()
 
-    assert card.text == with_links(f"{weather_credit} {AIR}")
+    assert card.text == credit(weather_credit, AIR)
     card.close()
 
 
@@ -317,3 +323,69 @@ async def test_the_script_knows_when_the_logo_is_shown(
             seen.add(card["logo"])
             page.close()
     assert seen == ({True, False} if weather_credit == OPEN_WEATHER else {False})
+
+
+@pytest.mark.parametrize("language", ["en", *LANGUAGES])
+@pytest.mark.parametrize("direct", [True, False])
+@pytest.mark.parametrize(
+    ("provider", "said"),
+    [
+        (OPEN_METEO, WEATHER),
+        (PROVIDER_OPEN_WEATHER, OPEN_WEATHER),
+        ("another", "Weather data provided through SkyLuma"),
+    ],
+)
+async def test_the_provider_is_told_from_the_entities_in_every_language(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    serve: Callable[..., None],
+    language: str,
+    direct: bool,
+    provider: str,
+    said: str,
+) -> None:
+    """Home Assistant's language need not be that of the page, here English.
+
+    Data that was not changed on the way does not get the notice that it was.
+    """
+    serve()
+    await setup_integration(hass, mock_config_entry)
+    (card,) = credit_cards(hass, [NOTHING])
+    how = Credit(direct=direct, language=language)
+    weather = f"{weather_source(provider, **how)}. {uv_source(**how)}."
+    for state in hass.states.async_all():
+        ours = weather if state.domain == "weather" else environment_source(**how)
+        hass.states.async_set(
+            state.entity_id, state.state, {**state.attributes, "attribution": ours}
+        )
+
+    page = OpenCard(hass, card)
+
+    adapted = not direct or provider != OPEN_METEO
+    assert page.text == credit(said, AIR, adapted=adapted)
+    # No source is named twice.
+    assert page.text.count(METEO) == page.text.count(CAMS) == 1
+    page.close()
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+async def test_the_credit_is_in_the_language_of_the_user(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    serve: Callable[..., None],
+    weather_credit: str,
+    language: str,
+) -> None:
+    """The words stand in a template, which no quote or bracket may break."""
+    serve()
+    await setup_integration(hass, mock_config_entry)
+    (english,) = credit_cards(hass, [NOTHING])
+    (own,) = credit_cards(hass, [NOTHING], language)
+    pages = [OpenCard(hass, card) for card in (english, own)]
+
+    links = [re.findall(r"\[[^\]]+\]\([^)]+\)", page.text) for page in pages]
+    assert sorted(links[0]) == sorted(links[1])
+    assert pages[1].text.count("SkyLuma") == 1
+    assert pages[0].text != pages[1].text
+    for page in pages:
+        page.close()

@@ -1554,8 +1554,11 @@ in `www/skyluma-card.js` beside the card, so one file brings both and
   change of any state, which replaces the error.
 - The card names the sources of what it shows. Riding holds both, laundry the weather,
   and ventilation each one while it has a value from it. For the others a Markdown
-  card has the `attribution` of the entities that have a value, and is empty without
-  one. The weather is credited until it is unavailable, because its card shows values also
+  card has the same credit, written by the same function (`nameSources()`), so that each
+  source, link and licence is there once. Its template tells from the `attribution` of the
+  entities that have a value whose data it is and whether SkyLuma changed it, and is empty
+  without one. The weather entity's `attribution` also names the source of the UV index,
+  which the weather card does not show and the credit leaves out. The weather is credited until it is unavailable, because its card shows values also
   while the condition is unknown. The links and licences follow the providers that are
   named, and OpenWeather's logo follows the theme. `shouldRegenerate()` asks for the
   dashboard when a logo of the other theme begins to be shown, after a change of the theme
