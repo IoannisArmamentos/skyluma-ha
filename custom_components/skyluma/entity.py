@@ -12,6 +12,14 @@ from .coordinator import SkyLumaConfigEntry, server_url
 from .manager import SkyLumaContext
 
 
+def device_name(title: str) -> str:
+    """Return what the device of a location is called.
+
+    The card and the dashboard leave the first word out.
+    """
+    return f"SkyLuma {title}"
+
+
 class SkyLumaEntity(Entity):
     """An entity that shows part of a location's context snapshot."""
 
@@ -25,7 +33,7 @@ class SkyLumaEntity(Entity):
         self._attr_unique_id = f"{entry.entry_id}_{key}"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
-            name=f"SkyLuma {entry.title}",
+            name=device_name(entry.title),
             manufacturer="SkyLuma",
             entry_type=DeviceEntryType.SERVICE,
             configuration_url=server_url(entry.data) or "https://open-meteo.com",

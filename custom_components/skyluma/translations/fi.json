@@ -15,24 +15,37 @@
       },
       "open_meteo": {
         "title": "Lisää sijainti (Open-Meteo Direct)",
-        "description": "Sijainti saa nimensä kotisi tai sen vyöhykkeen mukaan, jolla se on. Voit nimetä sen myöhemmin uudelleen ja lisätä sijainteja lisäämällä integraation uudestaan.",
+        "description": "Voit vaihtaa nimen myöhemmin valinnalla **Uudelleenmääritä** ja lisätä sijainteja lisäämällä integraation uudestaan.",
         "data": {
+          "name": "Nimi",
           "location": "Sijainti"
         },
         "data_description": {
+          "name": "Millä nimellä kutsut paikkaa, esimerkiksi kaupungin nimi. Kojelautasi näyttävät nimen. Kodillesi tai vyöhykkeellesi voit jättää kentän tyhjäksi, jolloin käytetään sen nimeä Home Assistantissa.",
           "location": "Valitse paikka kartalta tai anna sen koordinaatit. Ne pyöristetään kahteen desimaaliin (noin 1 km) ennen lähettämistä."
         }
       },
       "skyluma": {
         "title": "Lisää sijainti (SkyLuma Server)",
-        "description": "Sijainti saa nimensä kotisi tai sen vyöhykkeen mukaan, jolla se on. Voit nimetä sen myöhemmin uudelleen ja lisätä sijainteja lisäämällä integraation uudestaan.",
+        "description": "Voit vaihtaa nimen myöhemmin valinnalla **Uudelleenmääritä** ja lisätä sijainteja lisäämällä integraation uudestaan.",
         "data": {
+          "name": "Nimi",
           "location": "Sijainti",
           "url": "SkyLuma-palvelin"
         },
         "data_description": {
+          "name": "Millä nimellä kutsut paikkaa, esimerkiksi kaupungin nimi. Kojelautasi näyttävät nimen. Kodillesi tai vyöhykkeellesi voit jättää kentän tyhjäksi, jolloin käytetään sen nimeä Home Assistantissa.",
           "location": "Valitse paikka kartalta tai anna sen koordinaatit. Ne pyöristetään kahteen desimaaliin (noin 1 km) ennen lähettämistä.",
           "url": "Säilytä oletusarvo, ellei sinulla ole omaa SkyLuma-palvelinta."
+        }
+      },
+      "name": {
+        "title": "Sijainnin nimi",
+        "data": {
+          "name": "Nimi"
+        },
+        "data_description": {
+          "name": "Millä nimellä kutsut paikkaa, esimerkiksi kaupungin nimi."
         }
       },
       "indoor": {
@@ -66,11 +79,13 @@
         "description": "Tämä sijainti käyttää nyt lähdettä **{current}**. Valitse sama lähde, jos haluat vaihtaa vain sijaintia, tai toinen, jos haluat vaihtaa lähdettä.\n\nAnturit, rajat, entiteetit ja palautteesta opittu säilyvät. Myös sijainnille antamasi nimi säilyy.",
         "menu_options": {
           "reconfigure_open_meteo": "Open-Meteo Direct",
-          "reconfigure_skyluma": "SkyLuma Server"
+          "reconfigure_skyluma": "SkyLuma Server",
+          "reconfigure_name": "Nimi"
         },
         "menu_option_descriptions": {
           "reconfigure_open_meteo": "Home Assistant kysyy tiedot itse Open-Meteolta. SkyLuma-palvelinta ei käytetä. Open-Meteo näkee verkko-osoitteesi ja pyöristetyn sijainnin.",
-          "reconfigure_skyluma": "SkyLuma-palvelin kysyy tiedot puolestasi säätietojen tarjoajilta ja välittää vastaukset. Palvelin näkee verkko-osoitteesi ja pyöristetyn sijainnin; tarjoajat näkevät vain palvelimen."
+          "reconfigure_skyluma": "SkyLuma-palvelin kysyy tiedot puolestasi säätietojen tarjoajilta ja välittää vastaukset. Palvelin näkee verkko-osoitteesi ja pyöristetyn sijainnin; tarjoajat näkevät vain palvelimen.",
+          "reconfigure_name": "Muuttaa vain sijainnin nimen."
         }
       },
       "reconfigure_open_meteo": {
@@ -94,6 +109,16 @@
           "location": "Valitse paikka kartalta tai anna sen koordinaatit. Ne pyöristetään kahteen desimaaliin (noin 1 km) ennen lähettämistä.",
           "url": "Säilytä oletusarvo, ellei sinulla ole omaa SkyLuma-palvelinta."
         }
+      },
+      "reconfigure_name": {
+        "title": "Sijainnin nimi",
+        "description": "Kojelautasi näyttävät tämän nimen. Entiteettitunnukset, automaatiot ja historia pysyvät ennallaan. Jos annoit laitteelle toisen nimen Home Assistantissa, se näytetään tämän sijaan.",
+        "data": {
+          "name": "Nimi"
+        },
+        "data_description": {
+          "name": "Millä nimellä kutsut paikkaa, esimerkiksi kaupungin nimi."
+        }
       }
     },
     "error": {
@@ -109,10 +134,13 @@
       "asked_recently": "SkyLumalta ei kysytty uudelleen: tämän osoitteen ja sijainnin edellinen tarkistus epäonnistui hetki sitten. Ne voidaan tarkistaa uudelleen klo {retry_time}, noin {retry_minutes} min kuluttua. Toisen osoitteen tai sijainnin voi tarkistaa heti.",
       "cannot_connect_open_meteo": "Open-Meteo ei vastannut tai ei voi vastata juuri nyt. Tämä sijainti voidaan tarkistaa uudelleen klo {retry_time}, noin {retry_minutes} min kuluttua; siihen asti Open-Meteolta ei kysytä uudelleen. Toisen sijainnin voi tarkistaa heti.",
       "invalid_response_open_meteo": "Open-Meteon vastaus ei ollut ennuste. Tämä sijainti voidaan tarkistaa uudelleen klo {retry_time}, noin {retry_minutes} min kuluttua; siihen asti Open-Meteolta ei kysytä uudelleen. Toisen sijainnin voi tarkistaa heti.",
-      "asked_recently_open_meteo": "Open-Meteolta ei kysytty uudelleen: tämän sijainnin edellinen tarkistus epäonnistui hetki sitten. Se voidaan tarkistaa uudelleen klo {retry_time}, noin {retry_minutes} min kuluttua. Toisen sijainnin voi tarkistaa heti."
+      "asked_recently_open_meteo": "Open-Meteolta ei kysytty uudelleen: tämän sijainnin edellinen tarkistus epäonnistui hetki sitten. Se voidaan tarkistaa uudelleen klo {retry_time}, noin {retry_minutes} min kuluttua. Toisen sijainnin voi tarkistaa heti.",
+      "name_required": "Kirjoita nimi, esimerkiksi kaupungin nimi.",
+      "name_taken": "Toisella SkyLuma-sijainnilla on jo tämä nimi."
     },
     "create_entry": {
-      "first_location": "SkyLumassa on valmis kojelauta. **Lataa tämä sivu uudelleen** (sovelluksessa: sulje se ja avaa uudelleen) ja siirry sitten kohtaan **Asetukset → Kojelaudat → Lisää kojelauta → SkyLuma**."
+      "first_location": "**Yksi vaihe on jäljellä: lisää SkyLuma kojelaudalle.**\n\n1. **Lataa tämä sivu uudelleen** (sovelluksessa: sulje se ja avaa uudelleen).\n2. Jos haluat oman kojelaudan, siirry kohtaan **Asetukset → Kojelaudat → Lisää kojelauta → SkyLuma**. Jos sinulla on jo kojelauta, muokkaa sitä, valitse **Lisää kortti** ja hae sanalla **SkyLuma**.\n\nSeuraavaksi näet laitteen sivun. Se on asetuksia varten eikä ole kojelauta.",
+      "next_location": "**{name}** ilmestyy itsestään SkyLuman kojelaudalle ja kortteihin, jotka näyttävät kaikki sijainnit.\n\nEikö kojelautaa vielä ole? Siirry kohtaan **Asetukset → Kojelaudat → Lisää kojelauta → SkyLuma**. Jos sinulla on jo kojelauta, muokkaa sitä, valitse **Lisää kortti** ja hae sanalla **SkyLuma**."
     },
     "abort": {
       "already_configured": "Tämä sijainti on jo määritetty.",

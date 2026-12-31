@@ -12,10 +12,8 @@ from string import Formatter
 import subprocess
 from typing import Any
 
-from homeassistant.config_entries import SOURCE_USER
 from homeassistant.const import CONF_LATITUDE, CONF_LONGITUDE, CONF_URL
 from homeassistant.core import HomeAssistant
-from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
@@ -55,7 +53,6 @@ from .conftest import (
     BLUEPRINT_NAMES,
     URL,
     blueprint_words,
-    configure_flow,
     setup_integration,
 )
 from .samples import ENGLISH, Sample, samples, unsaid
@@ -701,36 +698,6 @@ def test_credits_name_the_same_sources(language: str) -> None:
 # --- A new location and one that is there already ---------------------------------
 
 
-@pytest.mark.parametrize(
-    ("language", "title"),
-    [
-        *((code, words.place) for code, words in LANGUAGES.items()),
-        ("nn", LANGUAGES["nb"].place),
-        ("cs", "Location"),
-    ],
-)
-async def test_new_place_without_a_name(
-    hass: HomeAssistant,
-    mock_skyluma: AiohttpClientMocker,
-    language: str,
-    title: str,
-) -> None:
-    hass.config.language = language
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": SOURCE_USER}
-    )
-    result = await configure_flow(
-        hass,
-        result["flow_id"],
-        {CONF_URL: URL, "location": {CONF_LATITUDE: 37.98, CONF_LONGITUDE: 23.73}},
-    )
-    if result["type"] is FlowResultType.FORM:
-        result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
-
-    assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["title"] == title
-
-
 @pytest.mark.parametrize("language", [*OTHERS, *REGIONS])
 async def test_existing_location_keeps_its_name_and_ids(
     hass: HomeAssistant, mock_skyluma: AiohttpClientMocker, language: str
@@ -786,4 +753,5 @@ def test_the_setup_says_which_provider_a_source_can_use(language: str) -> None:
     assert again["menu_option_descriptions"] == {
         "reconfigure_open_meteo": direct,
         "reconfigure_skyluma": server,
+        "reconfigure_name": again["menu_option_descriptions"]["reconfigure_name"],
     }

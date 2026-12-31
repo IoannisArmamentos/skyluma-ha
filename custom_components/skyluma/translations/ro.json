@@ -15,24 +15,37 @@
       },
       "open_meteo": {
         "title": "Adaugă o locație (Open-Meteo Direct)",
-        "description": "Locația primește numele casei tale sau al zonei în care se află. O poți redenumi ulterior și poți adăuga alte locații adăugând din nou integrarea.",
+        "description": "Poți schimba numele mai târziu cu **Reconfigurare** și poți adăuga alte locații adăugând din nou integrarea.",
         "data": {
+          "name": "Nume",
           "location": "Locație"
         },
         "data_description": {
+          "name": "Cum numești acest loc, de exemplu orașul. Tablourile tale de bord afișează numele. Pentru casa ta sau una dintre zonele tale poți lăsa câmpul gol și se folosește numele din Home Assistant.",
           "location": "Alege locul pe hartă sau introdu coordonatele. Acestea sunt rotunjite la două zecimale (circa 1 km) înainte de a fi trimise."
         }
       },
       "skyluma": {
         "title": "Adaugă o locație (SkyLuma Server)",
-        "description": "Locația primește numele casei tale sau al zonei în care se află. O poți redenumi ulterior și poți adăuga alte locații adăugând din nou integrarea.",
+        "description": "Poți schimba numele mai târziu cu **Reconfigurare** și poți adăuga alte locații adăugând din nou integrarea.",
         "data": {
+          "name": "Nume",
           "location": "Locație",
           "url": "Server SkyLuma"
         },
         "data_description": {
+          "name": "Cum numești acest loc, de exemplu orașul. Tablourile tale de bord afișează numele. Pentru casa ta sau una dintre zonele tale poți lăsa câmpul gol și se folosește numele din Home Assistant.",
           "location": "Alege locul pe hartă sau introdu coordonatele. Acestea sunt rotunjite la două zecimale (circa 1 km) înainte de a fi trimise.",
           "url": "Păstrează valoarea implicită dacă nu ai propriul server SkyLuma."
+        }
+      },
+      "name": {
+        "title": "Numele acestei locații",
+        "data": {
+          "name": "Nume"
+        },
+        "data_description": {
+          "name": "Cum numești acest loc, de exemplu orașul."
         }
       },
       "indoor": {
@@ -66,11 +79,13 @@
         "description": "Această locație folosește acum **{current}**. Alege aceeași sursă pentru a schimba numai locația sau cealaltă sursă pentru a schimba sursa.\n\nSenzorii, limitele, entitățile și ce s-a învățat din evaluări se păstrează. Se păstrează și numele pe care l-ai dat acestei locații.",
         "menu_options": {
           "reconfigure_open_meteo": "Open-Meteo Direct",
-          "reconfigure_skyluma": "SkyLuma Server"
+          "reconfigure_skyluma": "SkyLuma Server",
+          "reconfigure_name": "Nume"
         },
         "menu_option_descriptions": {
           "reconfigure_open_meteo": "Home Assistant cere datele direct de la Open-Meteo. Nu este implicat niciun server SkyLuma. Open-Meteo vede adresa ta de rețea și locația rotunjită.",
-          "reconfigure_skyluma": "Un server SkyLuma cere datele de la furnizorii de date meteo în locul tău și ți le transmite. Serverul vede adresa ta de rețea și locația rotunjită; furnizorii văd numai serverul."
+          "reconfigure_skyluma": "Un server SkyLuma cere datele de la furnizorii de date meteo în locul tău și ți le transmite. Serverul vede adresa ta de rețea și locația rotunjită; furnizorii văd numai serverul.",
+          "reconfigure_name": "Schimbă doar numele acestei locații."
         }
       },
       "reconfigure_open_meteo": {
@@ -94,6 +109,16 @@
           "location": "Alege locul pe hartă sau introdu coordonatele. Acestea sunt rotunjite la două zecimale (circa 1 km) înainte de a fi trimise.",
           "url": "Păstrează valoarea implicită dacă nu ai propriul server SkyLuma."
         }
+      },
+      "reconfigure_name": {
+        "title": "Numele acestei locații",
+        "description": "Tablourile tale de bord afișează acest nume. ID-urile entităților, automatizările și istoricul rămân neschimbate. Dacă ai dat dispozitivului alt nume în Home Assistant, se afișează acela.",
+        "data": {
+          "name": "Nume"
+        },
+        "data_description": {
+          "name": "Cum numești acest loc, de exemplu orașul."
+        }
       }
     },
     "error": {
@@ -109,10 +134,13 @@
       "asked_recently": "Nu s-a trimis o nouă cerere către SkyLuma: ultima verificare a acestei adrese și locații a eșuat cu puțin timp în urmă. O nouă verificare este posibilă la {retry_time}, peste circa {retry_minutes} min. O altă adresă sau locație poate fi verificată imediat.",
       "cannot_connect_open_meteo": "Open-Meteo nu a răspuns sau nu poate răspunde în acest moment. Această locație poate fi verificată din nou la {retry_time}, peste circa {retry_minutes} min; până atunci nu se mai trimit cereri către Open-Meteo. O altă locație poate fi verificată imediat.",
       "invalid_response_open_meteo": "Open-Meteo a răspuns cu altceva decât o prognoză. Această locație poate fi verificată din nou la {retry_time}, peste circa {retry_minutes} min; până atunci nu se mai trimit cereri către Open-Meteo. O altă locație poate fi verificată imediat.",
-      "asked_recently_open_meteo": "Nu s-a trimis o nouă cerere către Open-Meteo: ultima verificare a acestei locații a eșuat cu puțin timp în urmă. O nouă verificare este posibilă la {retry_time}, peste circa {retry_minutes} min. O altă locație poate fi verificată imediat."
+      "asked_recently_open_meteo": "Nu s-a trimis o nouă cerere către Open-Meteo: ultima verificare a acestei locații a eșuat cu puțin timp în urmă. O nouă verificare este posibilă la {retry_time}, peste circa {retry_minutes} min. O altă locație poate fi verificată imediat.",
+      "name_required": "Introdu un nume, de exemplu orașul.",
+      "name_taken": "Altă locație SkyLuma are deja acest nume."
     },
     "create_entry": {
-      "first_location": "SkyLuma are un tablou de bord gata făcut. **Reîncarcă această pagină** (în aplicație: închide-o și deschide-o din nou), apoi mergi la **Configurare → Tablouri de bord → Adaugă tablou de bord → SkyLuma**."
+      "first_location": "**Mai este un pas: pune SkyLuma pe un tablou de bord.**\n\n1. **Reîncarcă această pagină** (în aplicație: închide-o și deschide-o din nou).\n2. Pentru un tablou de bord separat, mergi la **Configurare → Tablouri de bord → Adaugă tablou de bord → SkyLuma**. Dacă ai deja un tablou de bord, editează-l, alege **Adaugă card** și caută **SkyLuma**.\n\nUrmează pagina dispozitivului. Ea este pentru setări și nu este tabloul de bord.",
+      "next_location": "**{name}** apare automat pe tabloul de bord SkyLuma și pe cardurile care afișează toate locațiile.\n\nNu ai încă un tablou de bord? Mergi la **Configurare → Tablouri de bord → Adaugă tablou de bord → SkyLuma**. Dacă ai deja unul, editează-l, alege **Adaugă card** și caută **SkyLuma**."
     },
     "abort": {
       "already_configured": "Această locație este deja configurată.",

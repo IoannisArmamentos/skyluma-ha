@@ -15,24 +15,37 @@
       },
       "open_meteo": {
         "title": "Konum ekle (Open-Meteo Direct)",
-        "description": "Konum, evinizin veya içinde bulunduğu bölgenin adını alır. Adını sonradan değiştirebilir, entegrasyonu yeniden ekleyerek başka konumlar ekleyebilirsiniz.",
+        "description": "Adı daha sonra **Yeniden Yapılandır** ile değiştirebilir, entegrasyonu yeniden ekleyerek başka konumlar ekleyebilirsiniz.",
         "data": {
+          "name": "Ad",
           "location": "Konum"
         },
         "data_description": {
+          "name": "Bu yere verdiğiniz ad, örneğin şehrin adı. Kontrol panelleriniz bu adı gösterir. Eviniz veya bölgelerinizden biri için boş bırakabilirsiniz; o zaman Home Assistant’taki adı kullanılır.",
           "location": "Yeri haritadan seçin veya koordinatlarını girin. Koordinatlar gönderilmeden önce iki ondalık basamağa (yaklaşık 1 km) yuvarlanır."
         }
       },
       "skyluma": {
         "title": "Konum ekle (SkyLuma Server)",
-        "description": "Konum, evinizin veya içinde bulunduğu bölgenin adını alır. Adını sonradan değiştirebilir, entegrasyonu yeniden ekleyerek başka konumlar ekleyebilirsiniz.",
+        "description": "Adı daha sonra **Yeniden Yapılandır** ile değiştirebilir, entegrasyonu yeniden ekleyerek başka konumlar ekleyebilirsiniz.",
         "data": {
+          "name": "Ad",
           "location": "Konum",
           "url": "SkyLuma sunucusu"
         },
         "data_description": {
+          "name": "Bu yere verdiğiniz ad, örneğin şehrin adı. Kontrol panelleriniz bu adı gösterir. Eviniz veya bölgelerinizden biri için boş bırakabilirsiniz; o zaman Home Assistant’taki adı kullanılır.",
           "location": "Yeri haritadan seçin veya koordinatlarını girin. Koordinatlar gönderilmeden önce iki ondalık basamağa (yaklaşık 1 km) yuvarlanır.",
           "url": "Kendi SkyLuma sunucunuz yoksa varsayılanı koruyun."
+        }
+      },
+      "name": {
+        "title": "Bu konumun adı",
+        "data": {
+          "name": "Ad"
+        },
+        "data_description": {
+          "name": "Bu yere verdiğiniz ad, örneğin şehrin adı."
         }
       },
       "indoor": {
@@ -66,11 +79,13 @@
         "description": "Bu konum şu anda **{current}** kullanıyor. Yalnızca konumu değiştirmek için aynı kaynağı, kaynağı değiştirmek için diğerini seçin.\n\nSensörler, sınırlar, varlıklar ve geri bildirimlerden öğrenilenler korunur. Bu konuma verdiğiniz ad da korunur.",
         "menu_options": {
           "reconfigure_open_meteo": "Open-Meteo Direct",
-          "reconfigure_skyluma": "SkyLuma Server"
+          "reconfigure_skyluma": "SkyLuma Server",
+          "reconfigure_name": "Ad"
         },
         "menu_option_descriptions": {
           "reconfigure_open_meteo": "Home Assistant verileri doğrudan Open-Meteo’dan ister. Arada SkyLuma sunucusu yoktur. Open-Meteo ağ adresinizi ve yuvarlanmış konumu görür.",
-          "reconfigure_skyluma": "Bir SkyLuma sunucusu verileri sizin yerinize hava durumu sağlayıcılarından ister ve size iletir. Sunucu ağ adresinizi ve yuvarlanmış konumu görür; sağlayıcılar yalnızca sunucuyu görür."
+          "reconfigure_skyluma": "Bir SkyLuma sunucusu verileri sizin yerinize hava durumu sağlayıcılarından ister ve size iletir. Sunucu ağ adresinizi ve yuvarlanmış konumu görür; sağlayıcılar yalnızca sunucuyu görür.",
+          "reconfigure_name": "Yalnızca bu konumun adını değiştirir."
         }
       },
       "reconfigure_open_meteo": {
@@ -94,6 +109,16 @@
           "location": "Yeri haritadan seçin veya koordinatlarını girin. Koordinatlar gönderilmeden önce iki ondalık basamağa (yaklaşık 1 km) yuvarlanır.",
           "url": "Kendi SkyLuma sunucunuz yoksa varsayılanı koruyun."
         }
+      },
+      "reconfigure_name": {
+        "title": "Bu konumun adı",
+        "description": "Kontrol panelleriniz bu adı gösterir. Varlık kimlikleri, otomasyonlar ve geçmiş olduğu gibi kalır. Cihaza Home Assistant’ta başka bir ad verdiyseniz o ad gösterilir.",
+        "data": {
+          "name": "Ad"
+        },
+        "data_description": {
+          "name": "Bu yere verdiğiniz ad, örneğin şehrin adı."
+        }
       }
     },
     "error": {
@@ -109,10 +134,13 @@
       "asked_recently": "SkyLuma’ya yeni istek gönderilmedi: bu adresin ve konumun son denetimi kısa süre önce başarısız oldu. Yaklaşık {retry_minutes} dk sonra, saat {retry_time} itibarıyla yeniden denetlenebilir. Farklı bir adres veya konum hemen denetlenebilir.",
       "cannot_connect_open_meteo": "Open-Meteo yanıt vermedi veya şu anda yanıt veremiyor. Bu konum, yaklaşık {retry_minutes} dk sonra, saat {retry_time} itibarıyla yeniden denetlenebilir; o zamana kadar Open-Meteo’ya yeni istek gönderilmez. Farklı bir konum hemen denetlenebilir.",
       "invalid_response_open_meteo": "Open-Meteo, tahmin dışında bir yanıt verdi. Bu konum, yaklaşık {retry_minutes} dk sonra, saat {retry_time} itibarıyla yeniden denetlenebilir; o zamana kadar Open-Meteo’ya yeni istek gönderilmez. Farklı bir konum hemen denetlenebilir.",
-      "asked_recently_open_meteo": "Open-Meteo’ya yeni istek gönderilmedi: bu konumun son denetimi kısa süre önce başarısız oldu. Yaklaşık {retry_minutes} dk sonra, saat {retry_time} itibarıyla yeniden denetlenebilir. Farklı bir konum hemen denetlenebilir."
+      "asked_recently_open_meteo": "Open-Meteo’ya yeni istek gönderilmedi: bu konumun son denetimi kısa süre önce başarısız oldu. Yaklaşık {retry_minutes} dk sonra, saat {retry_time} itibarıyla yeniden denetlenebilir. Farklı bir konum hemen denetlenebilir.",
+      "name_required": "Bir ad girin, örneğin şehrin adını.",
+      "name_taken": "Başka bir SkyLuma konumu zaten bu adı taşıyor."
     },
     "create_entry": {
-      "first_location": "SkyLuma’nın hazır bir kontrol paneli var. **Bu sayfayı yeniden yükleyin** (uygulamada: kapatıp yeniden açın), ardından **Ayarlar → Kontrol panelleri → Kontrol paneli ekle → SkyLuma** yolunu izleyin."
+      "first_location": "**Bir adım kaldı: SkyLuma’yı bir kontrol paneline ekleyin.**\n\n1. **Bu sayfayı yeniden yükleyin** (uygulamada: kapatıp yeniden açın).\n2. Ayrı bir kontrol paneli için **Ayarlar → Kontrol panelleri → Kontrol paneli ekle → SkyLuma** yolunu izleyin. Zaten bir kontrol paneliniz varsa onu düzenleyin, **Kart Ekle** seçeneğini seçin ve **SkyLuma** araması yapın.\n\nŞimdi cihazın sayfasını göreceksiniz. O sayfa ayarlar içindir, kontrol paneli değildir.",
+      "next_location": "**{name}**, SkyLuma kontrol panelinde ve bütün konumları gösteren kartlarda kendiliğinden görünür.\n\nHenüz kontrol paneliniz yok mu? **Ayarlar → Kontrol panelleri → Kontrol paneli ekle → SkyLuma** yolunu izleyin. Zaten bir kontrol paneliniz varsa onu düzenleyin, **Kart Ekle** seçeneğini seçin ve **SkyLuma** araması yapın."
     },
     "abort": {
       "already_configured": "Bu konum zaten yapılandırılmış.",

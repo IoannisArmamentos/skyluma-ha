@@ -22,13 +22,14 @@ from homeassistant.const import (
     CONF_LATITUDE,
     CONF_LOCATION,
     CONF_LONGITUDE,
+    CONF_NAME,
     CONF_URL,
     PERCENTAGE,
     Platform,
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import AbortFlow, section
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.selector import (
     BooleanSelector,
     EntitySelector,
@@ -85,28 +86,27 @@ from .coordinator import (
     async_source_retry_at,
     server_url,
 )
+from .entity import device_name
 from .indoor_sensors import (
     INDOOR_OPTIONS,
     SensorState,
     async_remember_sensors,
     async_sensor_states,
 )
-from .languages import LANGUAGES, spoken
+from .languages import LANGUAGES
 from .manager import DEFAULT_THRESHOLDS, thresholds_from_options
 from .units import from_celsius, to_celsius
 
-# The form of each source. Only a server has an address.
-_OPEN_METEO_SCHEMA = probatio.Schema(
-    {probatio.Required(CONF_LOCATION): LocationSelector()}
-)
-_SKYLUMA_SCHEMA = probatio.Schema(
-    {
-        probatio.Required(CONF_LOCATION): LocationSelector(),
-        probatio.Required(CONF_URL): TextSelector(
-            TextSelectorConfig(type=TextSelectorType.URL)
-        ),
-    }
-)
+# The fields of the forms. Only a server has an address. A new location is given
+# a name as well, which has a form of its own later.
+_LOCATION = {probatio.Required(CONF_LOCATION): LocationSelector()}
+_NEW_NAME = {probatio.Optional(CONF_NAME): TextSelector()}
+_SERVER = {
+    probatio.Required(CONF_URL): TextSelector(
+        TextSelectorConfig(type=TextSelectorType.URL)
+    )
+}
+_NAME_SCHEMA = probatio.Schema({probatio.Required(CONF_NAME): TextSelector()})
 
 
 def _same_source(data: Mapping[str, Any], other: Mapping[str, Any]) -> bool:
@@ -314,7 +314,7 @@ def _sensor_errors(hass: HomeAssistant, given: Mapping[str, Any]) -> dict[str, s
     }
 
 
-# The name of an entry for a place that is neither the home nor in a zone.
+# What earlier versions called a place that is neither the home nor in a zone.
 _PLACES = {
     "en": "Location",
     **{code: words.place for code, words in LANGUAGES.items() if words.place},
@@ -362,12 +362,15 @@ def _is_home(hass: HomeAssistant, latitude: float, longitude: float) -> bool:
 
 
 @callback
-def _place_name(hass: HomeAssistant, latitude: float, longitude: float) -> str:
-    """Name a place after the home or a zone, or neutrally."""
+def _place_name(hass: HomeAssistant, latitude: float, longitude: float) -> str | None:
+    """Name a place after the home or a zone, or return None for any other.
+
+    Only the user knows what to call such a place: to find its name, its
+    coordinates would have to be sent to another service.
+    """
     if _is_home(hass, latitude, longitude):
         return hass.config.location_name
-    place = _PLACES.get(spoken(hass.config.language), _PLACES["en"])
-    return next(iter(_zone_names(hass, latitude, longitude)), place)
+    return next(iter(_zone_names(hass, latitude, longitude)), None)
 
 
 def _numbered(name: str, taken: Iterable[str]) -> str:
@@ -541,6 +544,8 @@ class SkyLumaConfigFlow(ConfigFlow, domain=DOMAIN):
         # The place as the user picked it, before rounding: a small zone is
         # found by it more reliably.
         self._picked: dict[str, Any] = {}
+        # What the new location is to be called.
+        self._name = ""
         # After a check that failed: from when the server is asked again.
         self._retry_at: datetime | None = None
 
@@ -572,12 +577,13 @@ class SkyLumaConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             data = await self._async_validate(user_input, errors)
             if data is not None:
-                return await self._async_checked(data)
+                return await self._async_checked(data, user_input.get(CONF_NAME, ""))
 
         return self.async_show_form(
             step_id=SOURCE_OPEN_METEO,
             data_schema=self.add_suggested_values_to_schema(
-                _OPEN_METEO_SCHEMA, user_input or {CONF_LOCATION: self._home()}
+                probatio.Schema(_NEW_NAME | _LOCATION),
+                user_input or {CONF_LOCATION: self._home()},
             ),
             errors=errors,
             description_placeholders=self._wait(),
@@ -591,7 +597,7 @@ class SkyLumaConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             data = await self._async_validate(user_input, errors)
             if data is not None:
-                return await self._async_checked(data)
+                return await self._async_checked(data, user_input.get(CONF_NAME, ""))
 
         suggested = user_input or {
             CONF_LOCATION: self._home(),
@@ -599,7 +605,9 @@ class SkyLumaConfigFlow(ConfigFlow, domain=DOMAIN):
         }
         return self.async_show_form(
             step_id=SOURCE_SKYLUMA,
-            data_schema=self.add_suggested_values_to_schema(_SKYLUMA_SCHEMA, suggested),
+            data_schema=self.add_suggested_values_to_schema(
+                probatio.Schema(_NEW_NAME | _LOCATION | _SERVER), suggested
+            ),
             errors=errors,
             description_placeholders=self._wait(),
         )
@@ -610,11 +618,52 @@ class SkyLumaConfigFlow(ConfigFlow, domain=DOMAIN):
             CONF_LONGITUDE: self.hass.config.longitude,
         }
 
-    async def _async_checked(self, data: dict[str, Any]) -> ConfigFlowResult:
+    async def _async_checked(self, data: dict[str, Any], name: str) -> ConfigFlowResult:
         """Go on with a source that answered for the location."""
         self._abort_if_configured(data)
         self._data = data
+        if name.strip():
+            return await self.async_step_name({CONF_NAME: name})
+        place = _place_name(
+            self.hass, self._picked[CONF_LATITUDE], self._picked[CONF_LONGITUDE]
+        )
+        if place is None:
+            return await self.async_step_name()
+        self._name = place
         return await self.async_step_indoor()
+
+    async def async_step_name(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask for a name that was left out where none is known, or is taken.
+
+        In a step of its own, because the form of the location is long: an error
+        at its top can be out of sight.
+        """
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            name = user_input[CONF_NAME].strip()
+            if error := self._name_error(name):
+                errors[CONF_NAME] = error
+            else:
+                self._name = name
+                return await self.async_step_indoor()
+
+        return self.async_show_form(
+            step_id="name",
+            data_schema=self.add_suggested_values_to_schema(
+                _NAME_SCHEMA, user_input or {}
+            ),
+            errors=errors,
+        )
+
+    def _name_error(
+        self, name: str, entry: SkyLumaConfigEntry | None = None
+    ) -> str | None:
+        """Return why a name cannot be that of a new location, or of `entry`."""
+        if not name:
+            return "name_required"
+        return "name_taken" if name in self._titles(entry) else None
 
     def _abort_if_configured(self, data: Mapping[str, Any]) -> None:
         if any(
@@ -664,12 +713,17 @@ class SkyLumaConfigFlow(ConfigFlow, domain=DOMAIN):
         """Create the entry from what the steps collected."""
         # Another flow may have added the location in the meantime.
         self._abort_if_configured(self._data)
+        title = _numbered(self._name, self._titles())
         return self.async_create_entry(
-            title=self._title(self._picked),
+            title=title,
             data=self._data,
             options=self._options,
-            # The page this dialog is on was loaded without the card.
-            description=None if card_is_loaded(self.hass) else "first_location",
+            # The page this dialog is on was loaded without the card, and has to
+            # be loaded again before it knows of the dashboard.
+            description=(
+                "next_location" if card_is_loaded(self.hass) else "first_location"
+            ),
+            description_placeholders={"name": title},
         )
 
     async def async_step_reconfigure(
@@ -682,13 +736,14 @@ class SkyLumaConfigFlow(ConfigFlow, domain=DOMAIN):
             menu_options=[
                 f"reconfigure_{SOURCE_OPEN_METEO}",
                 f"reconfigure_{SOURCE_SKYLUMA}",
+                "reconfigure_name",
             ],
             description_placeholders={
                 "current": (
                     "Open-Meteo Direct"
                     if server_url(entry.data) is None
                     else "SkyLuma Server"
-                )
+                ),
             },
         )
 
@@ -700,12 +755,13 @@ class SkyLumaConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             data = await self._async_validate(user_input, errors)
             if data is not None:
-                return self._async_reconfigured(data)
+                return await self._async_reconfigured(data)
 
         return self.async_show_form(
             step_id=f"reconfigure_{SOURCE_OPEN_METEO}",
             data_schema=self.add_suggested_values_to_schema(
-                _OPEN_METEO_SCHEMA, user_input or {CONF_LOCATION: self._stored()}
+                probatio.Schema(_LOCATION),
+                user_input or {CONF_LOCATION: self._stored()},
             ),
             errors=errors,
             description_placeholders=self._wait(),
@@ -720,7 +776,7 @@ class SkyLumaConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             data = await self._async_validate(user_input, errors)
             if data is not None:
-                return self._async_reconfigured(data)
+                return await self._async_reconfigured(data)
 
         suggested = user_input or {
             CONF_LOCATION: self._stored(),
@@ -729,7 +785,9 @@ class SkyLumaConfigFlow(ConfigFlow, domain=DOMAIN):
         }
         return self.async_show_form(
             step_id=f"reconfigure_{SOURCE_SKYLUMA}",
-            data_schema=self.add_suggested_values_to_schema(_SKYLUMA_SCHEMA, suggested),
+            data_schema=self.add_suggested_values_to_schema(
+                probatio.Schema(_LOCATION | _SERVER), suggested
+            ),
             errors=errors,
             description_placeholders=self._wait(),
         )
@@ -741,7 +799,7 @@ class SkyLumaConfigFlow(ConfigFlow, domain=DOMAIN):
             CONF_LONGITUDE: entry.data[CONF_LONGITUDE],
         }
 
-    def _async_reconfigured(self, data: dict[str, Any]) -> ConfigFlowResult:
+    async def _async_reconfigured(self, data: dict[str, Any]) -> ConfigFlowResult:
         """Give the entry a source that answered for the location.
 
         The entry stays the same one, so its device, entities, options and
@@ -759,12 +817,60 @@ class SkyLumaConfigFlow(ConfigFlow, domain=DOMAIN):
             entry.data[CONF_LATITUDE],
             entry.data[CONF_LONGITUDE],
         )
-        title = (
-            self._title(self._picked, entry)
-            if moved and _was_generated(self.hass, entry.title, entry.data)
-            else entry.title
-        )
+        title = entry.title
+        if moved and _was_generated(self.hass, title, entry.data):
+            place = _place_name(
+                self.hass, self._picked[CONF_LATITUDE], self._picked[CONF_LONGITUDE]
+            )
+            if place is None:
+                self._data = data
+                return await self.async_step_reconfigure_name()
+            title = _numbered(place, self._titles(entry))
         return self.async_update_reload_and_abort(entry, title=title, data=data)
+
+    async def async_step_reconfigure_name(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Change what a location is called.
+
+        From the menu, or after a location that was named after the home or a
+        zone moved to a place without a name. The source is not asked, so this
+        works while it cannot be reached.
+        """
+        entry = self._get_reconfigure_entry()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            name = user_input[CONF_NAME].strip()
+            if error := self._name_error(name, entry):
+                errors[CONF_NAME] = error
+            elif self._data:
+                return self.async_update_reload_and_abort(
+                    entry, title=name, data=self._data
+                )
+            else:
+                self._async_rename(entry, name)
+                return self.async_abort(reason="reconfigure_successful")
+
+        suggested = user_input or ({} if self._data else {CONF_NAME: entry.title})
+        return self.async_show_form(
+            step_id="reconfigure_name",
+            data_schema=self.add_suggested_values_to_schema(_NAME_SCHEMA, suggested),
+            errors=errors,
+        )
+
+    @callback
+    def _async_rename(self, entry: SkyLumaConfigEntry, name: str) -> None:
+        """Give an entry and its device another name.
+
+        Without loading the entry again: that would make its entities
+        unavailable while the source cannot be reached. Entity IDs and a name
+        the user gave the device stay.
+        """
+        self.hass.config_entries.async_update_entry(entry, title=name)
+        devices = dr.async_get(self.hass)
+        device = devices.async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+        if device is not None:
+            devices.async_update_device(device.id, name=device_name(name))
 
     async def _async_validate(
         self, user_input: dict[str, Any], errors: dict[str, str]
@@ -819,18 +925,8 @@ class SkyLumaConfigFlow(ConfigFlow, domain=DOMAIN):
             "retry_minutes": str(max(ceil(seconds / 60), 1)),
         }
 
-    def _title(
-        self, location: Mapping[str, Any], entry: SkyLumaConfigEntry | None = None
-    ) -> str:
-        """Name an entry after its place, without coordinates.
-
-        `entry` is the entry being named again, whose own title is free.
-        """
-        return _numbered(
-            _place_name(self.hass, location[CONF_LATITUDE], location[CONF_LONGITUDE]),
-            (
-                other.title
-                for other in self._async_current_entries()
-                if other is not entry
-            ),
-        )
+    def _titles(self, entry: SkyLumaConfigEntry | None = None) -> set[str]:
+        """Return the names in use, without that of `entry`."""
+        return {
+            other.title for other in self._async_current_entries() if other is not entry
+        }

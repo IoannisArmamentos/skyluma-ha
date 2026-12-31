@@ -10,7 +10,7 @@ from types import ModuleType
 from typing import Any
 
 from freezegun.api import FrozenDateTimeFactory
-from homeassistant.const import CONF_LATITUDE, CONF_LONGITUDE, CONF_URL
+from homeassistant.const import CONF_LATITUDE, CONF_LONGITUDE, CONF_NAME, CONF_URL
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import section
 from homeassistant.util import dt as dt_util
@@ -227,7 +227,8 @@ async def configure_flow(
     At the menu that asks for the source, the input says which one is
     meant: with a server address it is for a SkyLuma server, with a
     location alone for Open-Meteo itself. The source is chosen and its form
-    submitted.
+    submitted. A new location is called Athens, unless the input has a name:
+    an empty one stands for a field that was left empty.
     """
     flow = hass.config_entries.flow
     step = flow.async_get(flow_id)["step_id"]
@@ -238,6 +239,8 @@ async def configure_flow(
             flow_id, {"next_step_id": f"{prefix}{source}"}
         )
         assert result["step_id"] == f"{prefix}{source}"
+    if step in ("user", SOURCE_OPEN_METEO, SOURCE_SKYLUMA):
+        user_input = {CONF_NAME: "Athens"} | user_input
     return await flow.async_configure(flow_id, user_input)
 
 

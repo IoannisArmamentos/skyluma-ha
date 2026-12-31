@@ -8,7 +8,13 @@ from unittest.mock import patch
 from aiohttp import web
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import SOURCE_USER
-from homeassistant.const import CONF_LATITUDE, CONF_LOCATION, CONF_LONGITUDE, CONF_URL
+from homeassistant.const import (
+    CONF_LATITUDE,
+    CONF_LOCATION,
+    CONF_LONGITUDE,
+    CONF_NAME,
+    CONF_URL,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr, entity_registry as er
@@ -164,7 +170,10 @@ async def test_the_source_must_be_chosen(
         result["flow_id"], {"next_step_id": SOURCE_OPEN_METEO}
     )
     # Open-Meteo has no address to ask for.
-    assert [str(key) for key in result["data_schema"].schema] == [CONF_LOCATION]
+    assert [str(key) for key in result["data_schema"].schema] == [
+        CONF_NAME,
+        CONF_LOCATION,
+    ]
 
 
 @pytest.mark.usefixtures("no_setup")

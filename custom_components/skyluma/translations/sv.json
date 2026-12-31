@@ -15,24 +15,37 @@
       },
       "open_meteo": {
         "title": "Lägg till en plats (Open-Meteo Direct)",
-        "description": "Platsen får samma namn som ditt hem eller den zon den ligger i. Du kan byta namn på den efteråt och lägga till fler platser genom att lägga till integrationen igen.",
+        "description": "Du kan byta namn senare med **Konfigurera om** och lägga till fler platser genom att lägga till integrationen igen.",
         "data": {
+          "name": "Namn",
           "location": "Plats"
         },
         "data_description": {
+          "name": "Vad du kallar platsen, till exempel staden. Dina kontrollpaneler visar namnet. För ditt hem eller en av dina zoner kan du lämna fältet tomt, så används namnet i Home Assistant.",
           "location": "Välj platsen på kartan eller ange dess koordinater. De avrundas till två decimaler (cirka 1 km) innan de skickas."
         }
       },
       "skyluma": {
         "title": "Lägg till en plats (SkyLuma Server)",
-        "description": "Platsen får samma namn som ditt hem eller den zon den ligger i. Du kan byta namn på den efteråt och lägga till fler platser genom att lägga till integrationen igen.",
+        "description": "Du kan byta namn senare med **Konfigurera om** och lägga till fler platser genom att lägga till integrationen igen.",
         "data": {
+          "name": "Namn",
           "location": "Plats",
           "url": "SkyLuma-server"
         },
         "data_description": {
+          "name": "Vad du kallar platsen, till exempel staden. Dina kontrollpaneler visar namnet. För ditt hem eller en av dina zoner kan du lämna fältet tomt, så används namnet i Home Assistant.",
           "location": "Välj platsen på kartan eller ange dess koordinater. De avrundas till två decimaler (cirka 1 km) innan de skickas.",
           "url": "Behåll standardvärdet om du inte har en egen SkyLuma-server."
+        }
+      },
+      "name": {
+        "title": "Platsens namn",
+        "data": {
+          "name": "Namn"
+        },
+        "data_description": {
+          "name": "Vad du kallar platsen, till exempel staden."
         }
       },
       "indoor": {
@@ -66,11 +79,13 @@
         "description": "Den här platsen använder nu **{current}**. Välj samma källa om du bara vill ändra platsen, eller den andra om du vill byta källa.\n\nSensorer, gränser, entiteter och det som lärts in från feedback behålls. Ett namn som du har gett platsen behålls också.",
         "menu_options": {
           "reconfigure_open_meteo": "Open-Meteo Direct",
-          "reconfigure_skyluma": "SkyLuma Server"
+          "reconfigure_skyluma": "SkyLuma Server",
+          "reconfigure_name": "Namn"
         },
         "menu_option_descriptions": {
           "reconfigure_open_meteo": "Home Assistant frågar Open-Meteo direkt. Ingen SkyLuma-server är inblandad. Open-Meteo ser din nätverksadress och den avrundade platsen.",
-          "reconfigure_skyluma": "En SkyLuma-server frågar väderleverantörerna åt dig och skickar svaren vidare. Servern ser din nätverksadress och den avrundade platsen; leverantörerna ser bara servern."
+          "reconfigure_skyluma": "En SkyLuma-server frågar väderleverantörerna åt dig och skickar svaren vidare. Servern ser din nätverksadress och den avrundade platsen; leverantörerna ser bara servern.",
+          "reconfigure_name": "Ändrar bara vad platsen heter."
         }
       },
       "reconfigure_open_meteo": {
@@ -94,6 +109,16 @@
           "location": "Välj platsen på kartan eller ange dess koordinater. De avrundas till två decimaler (cirka 1 km) innan de skickas.",
           "url": "Behåll standardvärdet om du inte har en egen SkyLuma-server."
         }
+      },
+      "reconfigure_name": {
+        "title": "Platsens namn",
+        "description": "Dina kontrollpaneler visar det här namnet. Entitets-ID:n, automationer och historik förblir som de är. Om du har gett enheten ett annat namn i Home Assistant visas det i stället.",
+        "data": {
+          "name": "Namn"
+        },
+        "data_description": {
+          "name": "Vad du kallar platsen, till exempel staden."
+        }
       }
     },
     "error": {
@@ -109,10 +134,13 @@
       "asked_recently": "SkyLuma tillfrågades inte igen: den senaste kontrollen av den här adressen och platsen misslyckades för en kort stund sedan. De kan kontrolleras igen kl. {retry_time}, om cirka {retry_minutes} min. En annan adress eller plats kan kontrolleras direkt.",
       "cannot_connect_open_meteo": "Open-Meteo svarade inte eller kan inte svara just nu. Den här platsen kan kontrolleras igen kl. {retry_time}, om cirka {retry_minutes} min; till dess tillfrågas Open-Meteo inte igen. En annan plats kan kontrolleras direkt.",
       "invalid_response_open_meteo": "Open-Meteo svarade med något annat än en prognos. Den här platsen kan kontrolleras igen kl. {retry_time}, om cirka {retry_minutes} min; till dess tillfrågas Open-Meteo inte igen. En annan plats kan kontrolleras direkt.",
-      "asked_recently_open_meteo": "Open-Meteo tillfrågades inte igen: den senaste kontrollen av den här platsen misslyckades för en kort stund sedan. Den kan kontrolleras igen kl. {retry_time}, om cirka {retry_minutes} min. En annan plats kan kontrolleras direkt."
+      "asked_recently_open_meteo": "Open-Meteo tillfrågades inte igen: den senaste kontrollen av den här platsen misslyckades för en kort stund sedan. Den kan kontrolleras igen kl. {retry_time}, om cirka {retry_minutes} min. En annan plats kan kontrolleras direkt.",
+      "name_required": "Ange ett namn, till exempel staden.",
+      "name_taken": "En annan SkyLuma-plats har redan det här namnet."
     },
     "create_entry": {
-      "first_location": "SkyLuma har en färdig kontrollpanel. **Ladda om den här sidan** (i appen: stäng och öppna den igen) och gå sedan till **Inställningar → Kontrollpaneler → Lägg till kontrollpanel → SkyLuma**."
+      "first_location": "**Ett steg återstår: lägg SkyLuma på en kontrollpanel.**\n\n1. **Ladda om den här sidan** (i appen: stäng och öppna den igen).\n2. För en egen kontrollpanel, gå till **Inställningar → Kontrollpaneler → Lägg till kontrollpanel → SkyLuma**. Har du redan en, redigera den, välj **Lägg till kort** och sök efter **SkyLuma**.\n\nHärnäst visas enhetens sida. Den är till för inställningar och är inte kontrollpanelen.",
+      "next_location": "**{name}** visas automatiskt på SkyLumas kontrollpanel och på kort som visar alla platser.\n\nIngen kontrollpanel än? Gå till **Inställningar → Kontrollpaneler → Lägg till kontrollpanel → SkyLuma**. Har du redan en, redigera den, välj **Lägg till kort** och sök efter **SkyLuma**."
     },
     "abort": {
       "already_configured": "Den här platsen är redan konfigurerad.",

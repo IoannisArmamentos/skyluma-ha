@@ -15,24 +15,37 @@
       },
       "open_meteo": {
         "title": "Tilføj et sted (Open-Meteo Direct)",
-        "description": "Stedet får navn efter dit hjem eller den zone, det ligger i. Du kan omdøbe det bagefter og tilføje flere steder ved at tilføje integrationen igen.",
+        "description": "Du kan ændre navnet senere med **Genkonfigurér** og tilføje flere steder ved at tilføje integrationen igen.",
         "data": {
+          "name": "Navn",
           "location": "Sted"
         },
         "data_description": {
+          "name": "Hvad du kalder stedet, for eksempel byen. Dine betjeningspaneler viser navnet. For dit hjem eller en af dine zoner kan du lade feltet være tomt, så bruges navnet i Home Assistant.",
           "location": "Vælg stedet på kortet, eller angiv dets koordinater. De afrundes til to decimaler (cirka 1 km), før de sendes."
         }
       },
       "skyluma": {
         "title": "Tilføj et sted (SkyLuma Server)",
-        "description": "Stedet får navn efter dit hjem eller den zone, det ligger i. Du kan omdøbe det bagefter og tilføje flere steder ved at tilføje integrationen igen.",
+        "description": "Du kan ændre navnet senere med **Genkonfigurér** og tilføje flere steder ved at tilføje integrationen igen.",
         "data": {
+          "name": "Navn",
           "location": "Sted",
           "url": "SkyLuma-server"
         },
         "data_description": {
+          "name": "Hvad du kalder stedet, for eksempel byen. Dine betjeningspaneler viser navnet. For dit hjem eller en af dine zoner kan du lade feltet være tomt, så bruges navnet i Home Assistant.",
           "location": "Vælg stedet på kortet, eller angiv dets koordinater. De afrundes til to decimaler (cirka 1 km), før de sendes.",
           "url": "Behold standardværdien, medmindre du har din egen SkyLuma-server."
+        }
+      },
+      "name": {
+        "title": "Stedets navn",
+        "data": {
+          "name": "Navn"
+        },
+        "data_description": {
+          "name": "Hvad du kalder stedet, for eksempel byen."
         }
       },
       "indoor": {
@@ -66,11 +79,13 @@
         "description": "Dette sted bruger nu **{current}**. Vælg den samme kilde for kun at ændre stedet, eller den anden for at skifte kilde.\n\nSensorer, grænser, entiteter og det, der er lært af feedback, bevares. Et navn, du har givet stedet, bevares også.",
         "menu_options": {
           "reconfigure_open_meteo": "Open-Meteo Direct",
-          "reconfigure_skyluma": "SkyLuma Server"
+          "reconfigure_skyluma": "SkyLuma Server",
+          "reconfigure_name": "Navn"
         },
         "menu_option_descriptions": {
           "reconfigure_open_meteo": "Home Assistant spørger selv Open-Meteo. Ingen SkyLuma-server er involveret. Open-Meteo ser din netværksadresse og det afrundede sted.",
-          "reconfigure_skyluma": "En SkyLuma-server spørger vejrudbyderne for dig og sender svarene videre. Serveren ser din netværksadresse og det afrundede sted; udbyderne ser kun serveren."
+          "reconfigure_skyluma": "En SkyLuma-server spørger vejrudbyderne for dig og sender svarene videre. Serveren ser din netværksadresse og det afrundede sted; udbyderne ser kun serveren.",
+          "reconfigure_name": "Ændrer kun, hvad stedet hedder."
         }
       },
       "reconfigure_open_meteo": {
@@ -94,6 +109,16 @@
           "location": "Vælg stedet på kortet, eller angiv dets koordinater. De afrundes til to decimaler (cirka 1 km), før de sendes.",
           "url": "Behold standardværdien, medmindre du har din egen SkyLuma-server."
         }
+      },
+      "reconfigure_name": {
+        "title": "Stedets navn",
+        "description": "Dine betjeningspaneler viser dette navn. Entitets-id’er, automatiseringer og historik forbliver, som de er. Har du givet enheden et andet navn i Home Assistant, vises det i stedet.",
+        "data": {
+          "name": "Navn"
+        },
+        "data_description": {
+          "name": "Hvad du kalder stedet, for eksempel byen."
+        }
       }
     },
     "error": {
@@ -109,10 +134,13 @@
       "asked_recently": "SkyLuma blev ikke spurgt igen: Den seneste kontrol af denne adresse og dette sted mislykkedes for kort tid siden. De kan kontrolleres igen kl. {retry_time}, om cirka {retry_minutes} min. En anden adresse eller et andet sted kan kontrolleres med det samme.",
       "cannot_connect_open_meteo": "Open-Meteo svarede ikke eller kan ikke svare i øjeblikket. Dette sted kan kontrolleres igen kl. {retry_time}, om cirka {retry_minutes} min.; indtil da bliver Open-Meteo ikke spurgt igen. Et andet sted kan kontrolleres med det samme.",
       "invalid_response_open_meteo": "Open-Meteo svarede med noget andet end en prognose. Dette sted kan kontrolleres igen kl. {retry_time}, om cirka {retry_minutes} min.; indtil da bliver Open-Meteo ikke spurgt igen. Et andet sted kan kontrolleres med det samme.",
-      "asked_recently_open_meteo": "Open-Meteo blev ikke spurgt igen: Den seneste kontrol af dette sted mislykkedes for kort tid siden. Det kan kontrolleres igen kl. {retry_time}, om cirka {retry_minutes} min. Et andet sted kan kontrolleres med det samme."
+      "asked_recently_open_meteo": "Open-Meteo blev ikke spurgt igen: Den seneste kontrol af dette sted mislykkedes for kort tid siden. Det kan kontrolleres igen kl. {retry_time}, om cirka {retry_minutes} min. Et andet sted kan kontrolleres med det samme.",
+      "name_required": "Skriv et navn, for eksempel byen.",
+      "name_taken": "Et andet SkyLuma-sted har allerede dette navn."
     },
     "create_entry": {
-      "first_location": "SkyLuma har et færdigt betjeningspanel. **Genindlæs denne side** (i appen: luk den, og åbn den igen), og gå derefter til **Indstillinger → Betjeningspaneler → Tilføj betjeningspanel → SkyLuma**."
+      "first_location": "**Der mangler ét trin: sæt SkyLuma på et betjeningspanel.**\n\n1. **Genindlæs denne side** (i appen: luk den, og åbn den igen).\n2. Gå til **Indstillinger → Betjeningspaneler → Tilføj betjeningspanel → SkyLuma** for at få et selvstændigt betjeningspanel. Har du allerede et, så redigér det, vælg **Tilføj kort**, og søg efter **SkyLuma**.\n\nNu vises enhedens side. Den er til indstillinger og er ikke betjeningspanelet.",
+      "next_location": "**{name}** vises automatisk på SkyLumas betjeningspanel og på kort, der viser alle steder.\n\nIntet betjeningspanel endnu? Gå til **Indstillinger → Betjeningspaneler → Tilføj betjeningspanel → SkyLuma**. Har du allerede et, så redigér det, vælg **Tilføj kort**, og søg efter **SkyLuma**."
     },
     "abort": {
       "already_configured": "Dette sted er allerede konfigureret.",
