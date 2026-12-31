@@ -10,6 +10,13 @@ YAML to copy and no entity ID to adjust.
 | [SkyLuma Air Quality](#air-quality) | The air quality indices, PM2.5, PM10 and the UV index |
 | [SkyLuma Full](#full) | All of it: the [SkyLuma dashboard](skyluma-dashboard.md) as one card |
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/cards-dark.png">
+  <img src="images/cards-light.png" alt="A dashboard with three SkyLuma cards side by side for Amsterdam: Recommendations with the advice to ventilate briefly, laundry drying and motorcycle riding; Weather with the present weather, five days and five hours; Air Quality with the European AQI, PM2.5, PM10 and the UV index. Each names its data source below">
+</picture>
+
+*Recommendations, Weather and Air Quality in three sections of a dashboard.*
+
 - [Adding a card](#adding-a-card)
 - [Which one do I want?](#which-one-do-i-want)
 - [Weather](#weather)
@@ -26,6 +33,11 @@ YAML to copy and no entity ID to adjust.
 3. Choose a card. The small pictures show your own data. With several locations they show
    one of them as an example and say which. The one of **SkyLuma Full** leaves some values out.
 4. Choose the location and what to show, then **Save**.
+
+<img src="images/picker.png" width="570" alt="Home Assistant's dialog Add to dashboard on the tab By card, with a search for SkyLuma. It finds SkyLuma Air Quality, SkyLuma Full, SkyLuma Recommendations and SkyLuma Weather, each with a preview labelled Preview: Amsterdam">
+
+*The four cards in the search. The picture combines two scroll positions: in Home
+Assistant you scroll down to the lower two.*
 
 If you have one location, it is already chosen. With several, nothing is chosen for you:
 **Recommendations** asks for one, and the other cards show all locations until you choose.
@@ -79,7 +91,17 @@ all of them, also those you add later.
 PM2.5 has a tile of its own only while the ventilation advice, which has it, is hidden.
 
 The card arranges itself by its own width: three columns where there is room, two on a
-tablet and one on a phone or in a narrow column. Choose the place for it accordingly:
+tablet and one on a phone or in a narrow column.
+
+![SkyLuma Full on a computer, in three columns, with two locations below each other. Amsterdam: ventilate briefly, sunny, 18.8 °C, European AQI 24, fair. Athens: do not ventilate, because of high outdoor PM2.5 and cold, rainy, 9.5 °C, European AQI 74, poor](images/full-card.png)
+
+*On a computer, alone on a view of the type Panel, with all locations.*
+
+<img src="images/full-card-phone.png" width="300" alt="SkyLuma Full on a phone in dark mode, with one location, Amsterdam, in one column: the recommendations, then the weather by day and by hour, then the European AQI, PM10 and the UV index">
+
+*On a phone, with one location.*
+
+Choose the place for the card accordingly:
 
 | Type of the view | What to do |
 | --- | --- |
