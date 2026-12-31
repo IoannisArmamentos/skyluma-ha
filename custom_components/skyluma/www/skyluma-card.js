@@ -71,8 +71,27 @@ export const TEXTS = {
       tiles: "Tiles",
       device_id: "Location",
       card_style: "Card style",
+      current: "Current weather",
+      daily: "Daily forecast",
+      hourly: "Hourly forecast",
+      european_aqi: "European AQI",
+      us_aqi: "US AQI",
+      pm25: "PM2.5",
+      pm10: "PM10",
+      uv_index: "UV index",
+      // The groups of these, and the cards that show them.
+      advice: "Recommendations",
+      weather: "Weather",
+      air: "Air Quality",
+      full: "Full",
     },
     showAdvice: "Show recommendations",
+    oneLocation: "The location to show.",
+    everyLocation: "The location to show. Leave empty for all of them.",
+    needsEntity: "Shown once this entity is enabled.",
+    weatherAbout: "Current weather with the daily and the hourly forecast.",
+    airAbout: "Air quality indexes, fine dust and the UV index.",
+    fullAbout: "The whole SkyLuma dashboard as one card: recommendations, weather and air quality.",
     cardAbout: "When to ventilate, dry laundry outside and ride, with the reasons.",
     dashboardAbout: "Advice, weather and air quality for all your SkyLuma locations.",
     noConfig: "Invalid configuration",
@@ -131,8 +150,26 @@ export const TEXTS = {
       tiles: "Πλακίδια",
       device_id: "Τοποθεσία",
       card_style: "Εμφάνιση κάρτας",
+      current: "Καιρός τώρα",
+      daily: "Πρόγνωση ανά ημέρα",
+      hourly: "Πρόγνωση ανά ώρα",
+      european_aqi: "Ευρωπαϊκός δείκτης AQI",
+      us_aqi: "Δείκτης AQI ΗΠΑ",
+      pm25: "PM2.5",
+      pm10: "PM10",
+      uv_index: "Δείκτης UV",
+      advice: "Συστάσεις",
+      weather: "Καιρός",
+      air: "Ποιότητα αέρα",
+      full: "Όλα",
     },
     showAdvice: "Συστάσεις που εμφανίζονται",
+    oneLocation: "Η τοποθεσία που θα εμφανίζεται.",
+    everyLocation: "Η τοποθεσία που θα εμφανίζεται. Αφήστε το κενό για όλες.",
+    needsEntity: "Εμφανίζεται όταν ενεργοποιηθεί αυτή η οντότητα.",
+    weatherAbout: "Ο καιρός τώρα, με πρόγνωση ανά ημέρα και ανά ώρα.",
+    airAbout: "Δείκτες ποιότητας αέρα, αιωρούμενα σωματίδια και δείκτης UV.",
+    fullAbout: "Ολόκληρο το ταμπλό του SkyLuma σε μία κάρτα: συστάσεις, καιρός και ποιότητα αέρα.",
     cardAbout: "Πότε να αερίσετε, να απλώσετε ρούχα και να βγείτε με τη μοτοσυκλέτα, και γιατί.",
     dashboardAbout: "Συστάσεις, καιρός και ποιότητα αέρα για όλες τις τοποθεσίες SkyLuma.",
     noConfig: "Μη έγκυρες ρυθμίσεις",
@@ -189,8 +226,26 @@ export const TEXTS = {
       tiles: "Kacheln",
       device_id: "Standort",
       card_style: "Kartenstil",
+      current: "Aktuelles Wetter",
+      daily: "Tagesvorhersage",
+      hourly: "Stundenvorhersage",
+      european_aqi: "Europäischer AQI",
+      us_aqi: "US-AQI",
+      pm25: "PM2.5",
+      pm10: "PM10",
+      uv_index: "UV-Index",
+      advice: "Empfehlungen",
+      weather: "Wetter",
+      air: "Luftqualität",
+      full: "Komplett",
     },
     showAdvice: "Empfehlungen anzeigen",
+    oneLocation: "Der Standort, der gezeigt wird.",
+    everyLocation: "Der Standort, der gezeigt wird. Leer lassen für alle.",
+    needsEntity: "Wird gezeigt, sobald diese Entität aktiviert ist.",
+    weatherAbout: "Aktuelles Wetter mit Tages- und Stundenvorhersage.",
+    airAbout: "Luftqualitätsindizes, Feinstaub und UV-Index.",
+    fullAbout: "Das ganze SkyLuma-Dashboard als eine Karte: Empfehlungen, Wetter und Luftqualität.",
     cardAbout: "Wann es günstig ist, zu lüften, Wäsche draußen zu trocknen und Motorrad zu fahren, mit den Gründen.",
     dashboardAbout: "Empfehlungen, Wetter und Luftqualität für alle deine SkyLuma-Standorte.",
     noConfig: "Ungültige Konfiguration",
@@ -247,8 +302,26 @@ export const TEXTS = {
       tiles: "Mosaicos",
       device_id: "Ubicación",
       card_style: "Estilo de la tarjeta",
+      current: "Tiempo actual",
+      daily: "Previsión diaria",
+      hourly: "Previsión por horas",
+      european_aqi: "AQI europeo",
+      us_aqi: "AQI de EE. UU.",
+      pm25: "PM2.5",
+      pm10: "PM10",
+      uv_index: "Índice UV",
+      advice: "Recomendaciones",
+      weather: "Tiempo",
+      air: "Calidad del aire",
+      full: "Completa",
     },
     showAdvice: "Mostrar recomendaciones",
+    oneLocation: "La ubicación que se muestra.",
+    everyLocation: "La ubicación que se muestra. Déjalo vacío para mostrarlas todas.",
+    needsEntity: "Se muestra cuando se habilita esta entidad.",
+    weatherAbout: "El tiempo actual con la previsión diaria y por horas.",
+    airAbout: "Índices de calidad del aire, partículas finas e índice UV.",
+    fullAbout: "Todo el panel de control de SkyLuma en una tarjeta: recomendaciones, tiempo y calidad del aire.",
     cardAbout: "Cuándo ventilar, secar la ropa fuera e ir en moto, y por qué.",
     dashboardAbout: "Recomendaciones, tiempo y calidad del aire de todas tus ubicaciones de SkyLuma.",
     noConfig: "Configuración no válida",
@@ -305,8 +378,26 @@ export const TEXTS = {
       tiles: "Tuiles",
       device_id: "Lieu",
       card_style: "Style de carte",
+      current: "Météo actuelle",
+      daily: "Prévisions par jour",
+      hourly: "Prévisions par heure",
+      european_aqi: "AQI européen",
+      us_aqi: "AQI américain",
+      pm25: "PM2.5",
+      pm10: "PM10",
+      uv_index: "Indice UV",
+      advice: "Recommandations",
+      weather: "Météo",
+      air: "Qualité de l’air",
+      full: "Complète",
     },
     showAdvice: "Recommandations affichées",
+    oneLocation: "Le lieu à afficher.",
+    everyLocation: "Le lieu à afficher. Laissez vide pour les afficher tous.",
+    needsEntity: "Affiché une fois cette entité activée.",
+    weatherAbout: "La météo actuelle avec les prévisions par jour et par heure.",
+    airAbout: "Indices de qualité de l’air, particules fines et indice UV.",
+    fullAbout: "Tout le tableau de bord SkyLuma dans une carte : recommandations, météo et qualité de l’air.",
     cardAbout: "Quand aérer, sécher le linge dehors et rouler à moto, avec les raisons.",
     dashboardAbout: "Recommandations, météo et qualité de l’air pour tous vos lieux SkyLuma.",
     noConfig: "Configuration non valide",
@@ -363,8 +454,26 @@ export const TEXTS = {
       tiles: "Riquadri",
       device_id: "Luogo",
       card_style: "Stile della scheda",
+      current: "Meteo attuale",
+      daily: "Previsioni giornaliere",
+      hourly: "Previsioni orarie",
+      european_aqi: "AQI europeo",
+      us_aqi: "AQI statunitense",
+      pm25: "PM2.5",
+      pm10: "PM10",
+      uv_index: "Indice UV",
+      advice: "Consigli",
+      weather: "Meteo",
+      air: "Qualità dell’aria",
+      full: "Completa",
     },
     showAdvice: "Consigli mostrati",
+    oneLocation: "Il luogo da mostrare.",
+    everyLocation: "Il luogo da mostrare. Lascia vuoto per mostrarli tutti.",
+    needsEntity: "Appare quando questa entità è abilitata.",
+    weatherAbout: "Il meteo attuale con le previsioni giornaliere e orarie.",
+    airAbout: "Indici di qualità dell’aria, polveri sottili e indice UV.",
+    fullAbout: "Tutta la plancia SkyLuma in una scheda: consigli, meteo e qualità dell’aria.",
     cardAbout: "Quando arieggiare, asciugare il bucato fuori e andare in moto, con i motivi.",
     dashboardAbout: "Consigli, meteo e qualità dell’aria per tutti i tuoi luoghi SkyLuma.",
     noConfig: "Configurazione non valida",
@@ -421,8 +530,26 @@ export const TEXTS = {
       tiles: "Mosaicos",
       device_id: "Localização",
       card_style: "Estilo do cartão",
+      current: "Tempo atual",
+      daily: "Previsão diária",
+      hourly: "Previsão por hora",
+      european_aqi: "AQI europeu",
+      us_aqi: "AQI dos EUA",
+      pm25: "PM2.5",
+      pm10: "PM10",
+      uv_index: "Índice UV",
+      advice: "Recomendações",
+      weather: "Tempo",
+      air: "Qualidade do ar",
+      full: "Completo",
     },
     showAdvice: "Mostrar recomendações",
+    oneLocation: "A localização a mostrar.",
+    everyLocation: "A localização a mostrar. Deixe vazio para mostrar todas.",
+    needsEntity: "Aparece quando esta entidade é ativada.",
+    weatherAbout: "O tempo atual com a previsão diária e por hora.",
+    airAbout: "Índices de qualidade do ar, partículas finas e índice UV.",
+    fullAbout: "Todo o painel do SkyLuma num cartão: recomendações, tempo e qualidade do ar.",
     cardAbout: "Quando ventilar, secar a roupa lá fora e andar de moto, e porquê.",
     dashboardAbout: "Recomendações, tempo e qualidade do ar para todas as suas localizações do SkyLuma.",
     noConfig: "Configuração inválida",
@@ -479,8 +606,26 @@ export const TEXTS = {
       tiles: "Tegels",
       device_id: "Locatie",
       card_style: "Kaartstijl",
+      current: "Huidig weer",
+      daily: "Verwachting per dag",
+      hourly: "Verwachting per uur",
+      european_aqi: "Europese AQI",
+      us_aqi: "Amerikaanse AQI",
+      pm25: "PM2.5",
+      pm10: "PM10",
+      uv_index: "UV-index",
+      advice: "Adviezen",
+      weather: "Weer",
+      air: "Luchtkwaliteit",
+      full: "Compleet",
     },
     showAdvice: "Adviezen tonen",
+    oneLocation: "De locatie die wordt getoond.",
+    everyLocation: "De locatie die wordt getoond. Laat leeg voor alle locaties.",
+    needsEntity: "Wordt getoond zodra deze entiteit is ingeschakeld.",
+    weatherAbout: "Het huidige weer met de verwachting per dag en per uur.",
+    airAbout: "Luchtkwaliteitsindexen, fijnstof en UV-index.",
+    fullAbout: "Het hele SkyLuma-dashboard als één kaart: adviezen, weer en luchtkwaliteit.",
     cardAbout: "Wanneer het gunstig is om te ventileren, de was buiten te drogen en motor te rijden, met de redenen.",
     dashboardAbout: "Adviezen, weer en luchtkwaliteit voor al je SkyLuma-locaties.",
     noConfig: "Ongeldige configuratie",
@@ -537,8 +682,26 @@ export const TEXTS = {
       tiles: "Brickor",
       device_id: "Plats",
       card_style: "Kortets stil",
+      current: "Vädret nu",
+      daily: "Prognos per dag",
+      hourly: "Prognos per timme",
+      european_aqi: "Europeiskt AQI",
+      us_aqi: "Amerikanskt AQI",
+      pm25: "PM2.5",
+      pm10: "PM10",
+      uv_index: "UV-index",
+      advice: "Rekommendationer",
+      weather: "Väder",
+      air: "Luftkvalitet",
+      full: "Komplett",
     },
     showAdvice: "Rekommendationer som visas",
+    oneLocation: "Platsen som visas.",
+    everyLocation: "Platsen som visas. Lämna tomt för alla.",
+    needsEntity: "Visas när den här entiteten är aktiverad.",
+    weatherAbout: "Vädret nu med prognos per dag och per timme.",
+    airAbout: "Luftkvalitetsindex, fina partiklar och UV-index.",
+    fullAbout: "Hela SkyLumas kontrollpanel som ett kort: rekommendationer, väder och luftkvalitet.",
     cardAbout: "När du kan vädra, torka tvätt utomhus och köra motorcykel, och varför.",
     dashboardAbout: "Rekommendationer, väder och luftkvalitet för alla dina SkyLuma-platser.",
     noConfig: "Ogiltig konfiguration",
@@ -595,8 +758,26 @@ export const TEXTS = {
       tiles: "Fliser",
       device_id: "Sted",
       card_style: "Kortets stil",
+      current: "Vejret nu",
+      daily: "Prognose pr. dag",
+      hourly: "Prognose pr. time",
+      european_aqi: "Europæisk AQI",
+      us_aqi: "Amerikansk AQI",
+      pm25: "PM2.5",
+      pm10: "PM10",
+      uv_index: "UV-indeks",
+      advice: "Anbefalinger",
+      weather: "Vejr",
+      air: "Luftkvalitet",
+      full: "Komplet",
     },
     showAdvice: "Anbefalinger, der vises",
+    oneLocation: "Stedet, der vises.",
+    everyLocation: "Stedet, der vises. Lad feltet være tomt for at vise alle.",
+    needsEntity: "Vises, når denne entitet er aktiveret.",
+    weatherAbout: "Vejret nu med prognose pr. dag og pr. time.",
+    airAbout: "Luftkvalitetsindeks, fine partikler og UV-indeks.",
+    fullAbout: "Hele SkyLumas betjeningspanel som ét kort: anbefalinger, vejr og luftkvalitet.",
     cardAbout: "Hvornår du kan lufte ud, tørre vasketøj udendørs og køre motorcykel, og hvorfor.",
     dashboardAbout: "Anbefalinger, vejr og luftkvalitet for alle dine SkyLuma-steder.",
     noConfig: "Ugyldig konfiguration",
@@ -653,8 +834,26 @@ export const TEXTS = {
       tiles: "Fliser",
       device_id: "Sted",
       card_style: "Kortstil",
+      current: "Været nå",
+      daily: "Varsel per dag",
+      hourly: "Varsel per time",
+      european_aqi: "Europeisk AQI",
+      us_aqi: "Amerikansk AQI",
+      pm25: "PM2.5",
+      pm10: "PM10",
+      uv_index: "UV-indeks",
+      advice: "Anbefalinger",
+      weather: "Vær",
+      air: "Luftkvalitet",
+      full: "Komplett",
     },
     showAdvice: "Vis anbefalinger",
+    oneLocation: "Stedet som vises.",
+    everyLocation: "Stedet som vises. La feltet stå tomt for å vise alle.",
+    needsEntity: "Vises når denne entiteten er aktivert.",
+    weatherAbout: "Været nå med varsel per dag og per time.",
+    airAbout: "Luftkvalitetsindekser, svevestøv og UV-indeks.",
+    fullAbout: "Hele SkyLuma-dashbordet som ett kort: anbefalinger, vær og luftkvalitet.",
     cardAbout: "Når det passer å lufte, tørke klær ute og kjøre motorsykkel, og hvorfor.",
     dashboardAbout: "Anbefalinger, vær og luftkvalitet for alle SkyLuma-stedene dine.",
     noConfig: "Ugyldig konfigurasjon",
@@ -711,8 +910,26 @@ export const TEXTS = {
       tiles: "Laatat",
       device_id: "Sijainti",
       card_style: "Kortin tyyli",
+      current: "Sää nyt",
+      daily: "Päiväennuste",
+      hourly: "Tuntiennuste",
+      european_aqi: "Eurooppalainen AQI",
+      us_aqi: "Yhdysvaltalainen AQI",
+      pm25: "PM2.5",
+      pm10: "PM10",
+      uv_index: "UV-indeksi",
+      advice: "Suositukset",
+      weather: "Sää",
+      air: "Ilmanlaatu",
+      full: "Kaikki",
     },
     showAdvice: "Näytettävät suositukset",
+    oneLocation: "Näytettävä sijainti.",
+    everyLocation: "Näytettävä sijainti. Jätä tyhjäksi, niin kaikki näytetään.",
+    needsEntity: "Näkyy, kun tämä entiteetti on otettu käyttöön.",
+    weatherAbout: "Sää nyt sekä päivä- ja tuntiennuste.",
+    airAbout: "Ilmanlaatuindeksit, pienhiukkaset ja UV-indeksi.",
+    fullAbout: "Koko SkyLuman kojelauta yhtenä korttina: suositukset, sää ja ilmanlaatu.",
     cardAbout: "Milloin kannattaa tuulettaa, kuivata pyykkiä ulkona ja ajaa moottoripyörällä, ja miksi.",
     dashboardAbout: "Suositukset, sää ja ilmanlaatu kaikista SkyLuma-sijainneistasi.",
     noConfig: "Virheelliset asetukset",
@@ -769,8 +986,26 @@ export const TEXTS = {
       tiles: "Kafelki",
       device_id: "Lokalizacja",
       card_style: "Styl karty",
+      current: "Pogoda teraz",
+      daily: "Prognoza dzienna",
+      hourly: "Prognoza godzinowa",
+      european_aqi: "Europejski AQI",
+      us_aqi: "Amerykański AQI",
+      pm25: "PM2.5",
+      pm10: "PM10",
+      uv_index: "Indeks UV",
+      advice: "Zalecenia",
+      weather: "Pogoda",
+      air: "Jakość powietrza",
+      full: "Całość",
     },
     showAdvice: "Pokazywane zalecenia",
+    oneLocation: "Pokazywana lokalizacja.",
+    everyLocation: "Pokazywana lokalizacja. Zostaw puste, aby pokazać wszystkie.",
+    needsEntity: "Widoczne po włączeniu tej encji.",
+    weatherAbout: "Pogoda teraz z prognozą dzienną i godzinową.",
+    airAbout: "Indeksy jakości powietrza, pyły zawieszone i indeks UV.",
+    fullAbout: "Cały panel SkyLuma jako jedna karta: zalecenia, pogoda i jakość powietrza.",
     cardAbout: "Kiedy wietrzyć, suszyć pranie na zewnątrz i jeździć motocyklem, wraz z powodami.",
     dashboardAbout: "Zalecenia, pogoda i jakość powietrza dla wszystkich twoich lokalizacji SkyLuma.",
     noConfig: "Nieprawidłowa konfiguracja",
@@ -827,8 +1062,26 @@ export const TEXTS = {
       tiles: "Dale",
       device_id: "Locație",
       card_style: "Stilul cardului",
+      current: "Vremea acum",
+      daily: "Prognoză pe zile",
+      hourly: "Prognoză pe ore",
+      european_aqi: "AQI european",
+      us_aqi: "AQI american",
+      pm25: "PM2.5",
+      pm10: "PM10",
+      uv_index: "Indice UV",
+      advice: "Recomandări",
+      weather: "Vreme",
+      air: "Calitatea aerului",
+      full: "Complet",
     },
     showAdvice: "Recomandări afișate",
+    oneLocation: "Locația afișată.",
+    everyLocation: "Locația afișată. Lasă gol pentru a le afișa pe toate.",
+    needsEntity: "Apare când această entitate este activată.",
+    weatherAbout: "Vremea acum, cu prognoza pe zile și pe ore.",
+    airAbout: "Indici de calitate a aerului, particule fine și indice UV.",
+    fullAbout: "Tot tabloul de bord SkyLuma într-un singur card: recomandări, vreme și calitatea aerului.",
     cardAbout: "Când să aerisești, să usuci rufele afară și să mergi cu motocicleta, și de ce.",
     dashboardAbout: "Recomandări, vreme și calitatea aerului pentru toate locațiile tale SkyLuma.",
     noConfig: "Configurație nevalidă",
@@ -885,8 +1138,26 @@ export const TEXTS = {
       tiles: "Плочки",
       device_id: "Местоположение",
       card_style: "Стил на картата",
+      current: "Времето сега",
+      daily: "Прогноза по дни",
+      hourly: "Прогноза по часове",
+      european_aqi: "Европейски AQI",
+      us_aqi: "Американски AQI",
+      pm25: "PM2.5",
+      pm10: "PM10",
+      uv_index: "UV индекс",
+      advice: "Препоръки",
+      weather: "Време",
+      air: "Качество на въздуха",
+      full: "Всичко",
     },
     showAdvice: "Показвани препоръки",
+    oneLocation: "Местоположението, което се показва.",
+    everyLocation: "Местоположението, което се показва. Оставете празно за всички.",
+    needsEntity: "Показва се, когато този обект е активиран.",
+    weatherAbout: "Времето сега с прогноза по дни и по часове.",
+    airAbout: "Индекси за качество на въздуха, фини прахови частици и UV индекс.",
+    fullAbout: "Цялото табло на SkyLuma в една карта: препоръки, време и качество на въздуха.",
     cardAbout: "Кога да проветрявате, да сушите пране навън и да карате мотоциклет, и защо.",
     dashboardAbout: "Препоръки, време и качество на въздуха за всичките ви местоположения в SkyLuma.",
     noConfig: "Невалидна конфигурация",
@@ -943,8 +1214,26 @@ export const TEXTS = {
       tiles: "Kutucuklar",
       device_id: "Konum",
       card_style: "Kart stili",
+      current: "Şu anki hava",
+      daily: "Günlük tahmin",
+      hourly: "Saatlik tahmin",
+      european_aqi: "Avrupa AQI",
+      us_aqi: "ABD AQI",
+      pm25: "PM2.5",
+      pm10: "PM10",
+      uv_index: "UV indeksi",
+      advice: "Öneriler",
+      weather: "Hava Durumu",
+      air: "Hava Kalitesi",
+      full: "Tümü",
     },
     showAdvice: "Gösterilen öneriler",
+    oneLocation: "Gösterilecek konum.",
+    everyLocation: "Gösterilecek konum. Hepsi için boş bırakın.",
+    needsEntity: "Bu varlık etkinleştirildiğinde gösterilir.",
+    weatherAbout: "Şu anki hava ile günlük ve saatlik tahmin.",
+    airAbout: "Hava kalitesi endeksleri, ince partiküller ve UV indeksi.",
+    fullAbout: "SkyLuma kontrol panelinin tamamı tek kartta: öneriler, hava durumu ve hava kalitesi.",
     cardAbout: "Havalandırmak, dışarıda çamaşır kurutmak ve motosiklet sürmek için uygun zamanlar, nedenleriyle.",
     dashboardAbout: "Bütün SkyLuma konumlarınız için öneriler, hava durumu ve hava kalitesi.",
     noConfig: "Geçersiz yapılandırma",
@@ -1084,9 +1373,16 @@ const nothing = (hass, forAdmin) => (isLimited(hass) ? TEXT.nothingNow : forAdmi
 /** Whether the configuration, of a card or a dashboard, has an advice switched on. */
 const isWanted = (config, role) => config[ADVICE[role].option] !== false;
 
+/**
+ * What the user calls a location.
+ *
+ * The integration puts its own name before that of the location, for the lists
+ * of all devices. Here it is clear without it. A name given to the device is
+ * shown as it is.
+ */
 const nameOf = (hass, deviceId) => {
   const device = hass.devices?.[deviceId];
-  return device?.name_by_user || device?.name || "";
+  return device?.name_by_user || (device?.name ?? "").replace(/^SkyLuma (?=\S)/, "");
 };
 
 /**
@@ -1495,6 +1791,7 @@ const CSS = `
   svg { display: block; width: 24px; height: 24px; flex: none; }
   p { margin: 0; }
   .problem { padding: 16px; line-height: 1.4; }
+  .example { margin: 0 4px 8px; font-size: 14px; line-height: 1.4; color: var(--secondary-text-color); }
 
   .head { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; }
   .round { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
@@ -1584,16 +1881,36 @@ const CSS = `
   }
 `;
 
-/* ---------- The ready-made dashboard ---------- */
+/* ---------- The whole page: as a dashboard, a view or one card ---------- */
 
 const DASHBOARD = "skyluma";
+// What can be hidden beside the advice, by its name in the configuration.
+const WEATHER = ["current", "daily", "hourly"];
 // Shown if they are enabled, and PM2.5 only where the card does not have it.
-const AIR_ROLES = ["european_aqi", "us_aqi", "outdoor_pm25", "outdoor_pm10", "uv_index"];
+const AIR = { european_aqi: "european_aqi", us_aqi: "us_aqi", outdoor_pm25: "pm25", outdoor_pm10: "pm10", uv_index: "uv_index" };
+const AIR_ROLES = Object.keys(AIR);
+/** What each group of the page has, by the names of the switches. */
+export const GROUPS = {
+  advice: Object.values(ADVICE).map(({ option }) => option),
+  weather: WEATHER,
+  air: Object.values(AIR),
+};
 // The UV index begins with its category, because its unit repeats the name and
 // large text would cut the category off.
 const TILE_CONTENT = { european_aqi: ["state", "category"], us_aqi: ["state", "category"], uv_index: ["category", "state"] };
 const THREE_COLUMNS = { condition: "view_columns", min: 3 };
 const FEWER_COLUMNS = { condition: "view_columns", max: 2 };
+
+const hasDetail = (config, option) => config[option] !== false;
+
+function checkPage(config) {
+  checkConfig(config);
+  for (const option of [...GROUPS.weather, ...GROUPS.air]) {
+    if (known(config[option]) && typeof config[option] !== "boolean") {
+      throw new Error(fill(speak().badSwitch, { option }));
+    }
+  }
+}
 
 const grid = (cards) => ({ type: "grid", cards });
 const note = (content) => ({ type: "markdown", content });
@@ -1604,7 +1921,7 @@ function inOrder(hass, locations) {
   return [...locations].sort((one, other) => since(one) - since(other));
 }
 
-/** The card of a location below a heading, with the settings of the dashboard. */
+/** The card of a location below a heading, with the settings of the page. */
 function adviceCard(deviceId, config) {
   const hidden = Object.keys(ADVICE).filter((role) => !isWanted(config, role));
   return {
@@ -1624,9 +1941,10 @@ function adviceCard(deviceId, config) {
  * asked, and `unless` the advice that may name it, as describeCredits() does:
  * ventilation while it has a value from it, the others while they have an
  * attribution. The weather counts as shown until it is unavailable, because its
- * card has values also while the condition is unknown. One that is missing must be `none`: Home Assistant renders
- * strictly, and an undefined one would take the whole text with it. Without
- * anything to credit it is empty, and `text_only` leaves no box around that.
+ * card has values also while the condition is unknown. One that is missing must
+ * be `none`: Home Assistant renders strictly, and an undefined one would take
+ * the whole text with it. Without anything to credit it is empty, and
+ * `text_only` leaves no box around that.
  * `show_empty: false` must not be used: it takes the empty card off the page,
  * where it no longer follows its template, so the credit would never return.
  *
@@ -1695,26 +2013,40 @@ function buildLocation(hass, deviceId, config, page) {
   const own = ownEntities(hass).filter((entry) => entry.device_id === deviceId);
   const seen = own.filter((entry) => !isDenied(hass, entry.entity_id));
   const roles = Object.fromEntries(seen.map((entry) => [entry.translation_key, entry.entity_id]));
+  const [now, days, hours] = WEATHER.map((option) => hasDetail(config, option));
   // The weather entity has the name of the location and so no translation key.
-  const weather = seen.find((entry) => entry.entity_id.startsWith("weather."))?.entity_id;
+  const weather =
+    now || days || hours ? seen.find((entry) => entry.entity_id.startsWith("weather."))?.entity_id : undefined;
   const shows = (role) => Boolean(roles[role]) && isWanted(config, role);
-  const air = AIR_ROLES.filter((role) => roles[role] && !(role === "outdoor_pm25" && shows(VENTILATION)));
+  const air = AIR_ROLES.filter(
+    (role) =>
+      roles[role] &&
+      hasDetail(config, AIR[role]) &&
+      !(role === "outdoor_pm25" && shows(VENTILATION)),
+  );
 
   // As high as its content: the fixed height cuts large text off, and leaves a
   // gap while there is no weather.
-  const forecast = { type: "weather-forecast", entity: weather, show_forecast: true, grid_options: { rows: "auto" } };
-  const weatherCards = weather
-    ? [
-        { ...forecast, show_current: true, forecast_type: "daily" },
-        {
-          ...forecast,
-          show_current: false,
-          forecast_type: "hourly",
-          // One card is enough to say that there is no weather.
-          visibility: [{ condition: "state", entity: weather, state_not: "unavailable" }],
-        },
-      ]
-    : [];
+  const forecast = {
+    type: "weather-forecast",
+    entity: weather,
+    name: nameOf(hass, deviceId) || TEXT.namelessLocation,
+    show_forecast: true,
+    grid_options: { rows: "auto" },
+  };
+  const weatherCards = [];
+  if (weather && (now || days)) {
+    weatherCards.push({ ...forecast, show_current: now, show_forecast: days, forecast_type: "daily" });
+  }
+  if (weather && hours) {
+    weatherCards.push({
+      ...forecast,
+      show_current: false,
+      forecast_type: "hourly",
+      // One card is enough to say that there is no weather.
+      ...(weatherCards.length ? { visibility: [{ condition: "state", entity: weather, state_not: "unavailable" }] } : {}),
+    });
+  }
   const airCards = air.map((role) => ({
     type: "tile",
     entity: roles[role],
@@ -1760,61 +2092,134 @@ function buildLocation(hass, deviceId, config, page) {
         id.startsWith("weather.") || AIR_ROLES.includes(role) || Object.hasOwn(ADVICE, role ?? ""),
     );
     if ((showable.length ? showable : own).some((entry) => seen.includes(entry))) {
-      sections.push([note(nothing(hass, TEXT.nothingHere))]);
+      sections.push([note(nothing(hass, page.inCard ? TEXT.nothingShown : TEXT.nothingHere))]);
     }
   }
   return sections.map(grid);
 }
 
 /**
- * The configuration of the whole dashboard, from the registries and, for a
- * user with limited access, from which entities have a state.
+ * The sections of every location, or of the one that was chosen, each with the
+ * device they are for. From the registries and, for a user with limited
+ * access, from which entities have a state.
  *
- * All locations are on one view. Home Assistant keeps an open view by its
- * position: with a view for each, one that is removed would leave the next
- * location in its place.
- *
- * `page` says for which theme it is, and is told where the weather is credited.
+ * `page` says for which theme it is, whether it is inside a card and which
+ * group is the only one there, and is told where the weather is credited.
  */
-export function buildDashboard(hass, config, page = { dark: isDark(hass), credited: [] }) {
+function buildLocations(hass, config, page) {
   speak(hass);
-  checkConfig(config);
-  const view = (sections) => ({
-    views: [{ type: "sections", title: "SkyLuma", path: DASHBOARD, max_columns: 3, sections }],
-  });
-  const found = findLocations(hass);
-  // The card says that the registries are not there yet, or have no location.
-  if (!hass.entities || !hass.devices || !found.length) return view([grid([{ type: "custom:skyluma-card" }])]);
+  checkPage(config);
+  const chosen = config.device_id || undefined;
+  const found = findLocations(hass).filter((deviceId) => !chosen || deviceId === chosen);
+  // The card says that the registries are not there yet, that there is no
+  // location or that the chosen one is gone.
+  if (!hass.entities || !hass.devices || !found.length) {
+    return [{ sections: [grid([{ type: "custom:skyluma-card", ...(chosen ? { device_id: chosen } : {}) }])] }];
+  }
 
   const locations = inOrder(hass, found)
     .map((deviceId) =>
       isUncertain(hass, deviceId)
-        ? { uncertain: buildUncertain(hass, deviceId, config) }
+        ? { deviceId, uncertain: true, sections: [buildUncertain(hass, deviceId, config)] }
         : { deviceId, sections: buildLocation(hass, deviceId, config, page) },
     )
-    .filter(({ uncertain, sections }) => uncertain || sections.length);
+    .filter(({ sections }) => sections.length);
   if (isStarted(hass)) {
-    permitted.clear();
+    if (!chosen) permitted.clear();
     locations.forEach(({ deviceId }) => permitted.add(deviceId));
   }
-  if (!locations.length) return view([grid([note(TEXT.noAccessAtAll)])]);
-  return view(
-    locations.flatMap(({ deviceId, sections, uncertain }) => {
-      if (uncertain) return [uncertain];
-      const heading = nameOf(hass, deviceId) || TEXT.namelessLocation;
-      return [
+  if (!locations.length) return [{ sections: [grid([note(chosen ? TEXT.noAccess : TEXT.noAccessAtAll)])] }];
+  return locations.map(({ deviceId, uncertain, sections }) => {
+    // The card of the weather has the name of the location in it.
+    const isNamed = page.only === "weather" && sections.some(({ cards }) => cards.some((card) => card.show_current));
+    if (uncertain || isNamed || config.show_name === false) return { deviceId, sections };
+    const heading = {
+      ...grid([
         {
-          ...grid([{ type: "heading", heading, heading_style: "title", icon: "mdi:map-marker-outline" }]),
-          // As wide as the view, so that every location starts on a row of its own.
-          column_span: 3,
-          // Where one location ends and the next begins.
-          ...(locations.length > 1 ? { background: true } : {}),
+          type: "heading",
+          heading: nameOf(hass, deviceId) || TEXT.namelessLocation,
+          heading_style: page.only ? "subtitle" : "title",
+          icon: "mdi:map-marker-outline",
         },
-        ...sections,
-      ];
-    }),
-  );
+      ]),
+      // As wide as the view, so that every location starts on a row of its own.
+      column_span: 3,
+      // Where one location ends and the next begins.
+      ...(locations.length > 1 && !page.only ? { background: true } : {}),
+    };
+    return { deviceId, sections: [heading, ...sections] };
+  });
 }
+
+const newPage = (hass) => ({ dark: isDark(hass), credited: [] });
+
+/**
+ * A view for all locations or the chosen one. Its title and address are those
+ * of the view it is in, so they are not given here.
+ */
+export function buildView(hass, config, page = newPage(hass)) {
+  return {
+    type: "sections",
+    max_columns: 3,
+    sections: buildLocations(hass, config, page).flatMap(({ sections }) => sections),
+  };
+}
+
+/**
+ * The configuration of the whole dashboard.
+ *
+ * All locations are on one view. Home Assistant keeps an open view by its
+ * position: with a view for each, one that is removed would leave the next
+ * location in its place.
+ */
+export function buildDashboard(hass, config, page = newPage(hass)) {
+  const { device_id: _one, show_name: _name, ...all } = config ?? {};
+  return { views: [{ title: "SkyLuma", path: DASHBOARD, ...buildView(hass, config && all, page) }] };
+}
+
+/** A location to show as an example, if possible one that has any of these roles. */
+function findExample(hass, roles) {
+  const locations = inOrder(hass, findLocations(hass)).filter((deviceId) => !isUncertain(hass, deviceId));
+  return locations.find((deviceId) => roles.some((role) => findRoles(hass, deviceId)[role])) ?? locations[0];
+}
+
+const exampleText = (hass, deviceId) => fill(TEXT.preview, { place: nameOf(hass, deviceId) || TEXT.namelessLocation });
+
+/** Whether what has these conditions is shown: those that buildLocation() gives. */
+export const isVisible = (hass, columns, { visibility = [] }) =>
+  visibility.every(({ condition, min = 0, max = Infinity, entity, state, state_not: not }) => {
+    if (condition === "view_columns") return columns >= min && columns <= max;
+    const now = hass.states[entity]?.state ?? "unavailable";
+    return state ? [state].flat().includes(now) : ![not].flat().includes(now);
+  });
+
+// As in Home Assistant's own sections, so that the card looks like the view.
+const COLUMN = { least: 320, most: 500, gap: 32, count: 3 };
+export const columnsIn = (width) =>
+  Math.min(Math.max(Math.floor((width + COLUMN.gap) / (COLUMN.least + COLUMN.gap)), 1), COLUMN.count);
+
+// How wide the page is drawn for its small picture in the list of cards.
+const EXAMPLE_WIDTH = 720;
+
+const PAGE_CSS = `
+  :host { display: block; }
+  :host([panel]) { padding: 24px 32px; }
+  :host([panel]) #page { --ha-card-border-radius: var(--restore-card-border-radius);
+    --ha-card-border-width: var(--restore-card-border-width); --ha-card-box-shadow: var(--restore-card-box-shadow); }
+  @media (max-width: 600px) { :host([panel]) { padding: 16px 8px; } }
+  #page { display: grid; grid-template-columns: repeat(var(--columns, 1), minmax(0, 1fr)); gap: 24px ${COLUMN.gap}px; align-items: start;
+    max-width: calc(var(--columns, 1) * ${COLUMN.most + COLUMN.gap}px - ${COLUMN.gap}px); margin: 0 auto; }
+  #page.spread { max-width: none; }
+  #example { margin: 0 0 8px; text-align: center; font-size: 14px; color: var(--secondary-text-color); }
+  [hidden] { display: none; }
+  section { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  section.wide { grid-column: 1 / -1; }
+  .spread section { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); align-items: start; }
+  .spread .note { grid-column: 1 / -1; }
+  .note { zoom: 0.88; --primary-text-color: var(--secondary-text-color); --primary-color: var(--secondary-text-color); }
+  section.apart { padding: 8px; border-radius: var(--ha-section-border-radius, 16px);
+    background: color-mix(in srgb, var(--ha-section-background-color, var(--secondary-background-color)) 50%, transparent); }
+`;
 
 const EDITOR_CSS = `
   :host { display: block; container-type: inline-size; color: var(--primary-text-color); }
@@ -1884,16 +2289,53 @@ function update(shown, next) {
   }
 }
 
+/** Puts these elements into `parent`, and moves none that is in its place. */
+function arrange(parent, elements) {
+  for (const one of [...parent.childNodes]) if (!elements.includes(one)) one.remove();
+  elements.forEach((one, at) => {
+    if (parent.childNodes[at] !== one) parent.insertBefore(one, parent.childNodes[at] ?? null);
+  });
+}
+
 /* ---------- The elements ---------- */
 
 // Outside a browser, as in the tests of the functions above, there is no element.
 if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
-  class SkyLumaCard extends HTMLElement {
+  /** Knows whether anything of SkyLuma has changed since the last look. */
+  class Watching extends HTMLElement {
+    _changed() {
+      const { entities, devices, states, user, themes, language, config, formatEntityState } = this._hass;
+      if (!this._own || this._entities !== entities) {
+        this._entities = entities;
+        this._own = Object.values(entities ?? {})
+          .filter((entry) => entry.platform === "skyluma")
+          .map((entry) => entry.entity_id);
+      }
+      // The formatters are new functions after a change of the language or the
+      // number format, and once the translations have arrived.
+      const seen = [entities, devices, user, themes, language, config?.state, formatEntityState, ...this._own.map((id) => states[id])];
+      const same = this._seen?.length === seen.length && seen.every((one, at) => one === this._seen[at]);
+      this._seen = seen;
+      return !same;
+    }
+  }
+
+  /** Whether nobody can use the card where it is, as in the list of cards to add. */
+  const isOnlyLookedAt = (element) => Boolean(element.closest("[inert]"));
+
+  const locationField = (required) => ({ name: "device_id", required, selector: { device: { integration: "skyluma" } } });
+  const styleField = (labels) => ({
+    name: "card_style",
+    required: true,
+    selector: { select: { mode: "dropdown", options: STYLES.map((value) => ({ value, label: labels[value] })) } },
+  });
+  const switchField = (name) => ({ name, default: true, selector: { boolean: {} } });
+
+  class SkyLumaCard extends Watching {
     constructor() {
       super();
       this._open = new Set();
       this._busy = false;
-      this._own = [];
       this.attachShadow({ mode: "open" });
       // The status line stays in place while the rest is drawn anew, because
       // only a change inside an existing one is read aloud.
@@ -1910,23 +2352,16 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
     }
 
     static getConfigForm() {
-      const { labels } = speak();
+      const { labels, oneLocation } = speak();
       return {
         schema: [
-          { name: "device_id", required: true, selector: { device: { integration: "skyluma" } } },
-          {
-            name: "card_style",
-            required: true,
-            selector: {
-              select: {
-                mode: "dropdown",
-                options: STYLES.map((value) => ({ value, label: labels[value] })),
-              },
-            },
-          },
-          ...Object.values(ADVICE).map(({ option }) => ({ name: option, default: true, selector: { boolean: {} } })),
+          locationField(true),
+          styleField(labels),
+          ...Object.values(ADVICE).map(({ option }) => switchField(option)),
         ],
         computeLabel: ({ name }) => labels[name],
+        // Without a choice Home Assistant shows "Select a device" in place of the label.
+        computeHelper: ({ name }) => (name === "device_id" ? oneLocation : undefined),
         assertConfig: checkConfig,
       };
     }
@@ -1955,28 +2390,39 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
       return { columns: 12, min_columns: 6 };
     }
 
-    /** Whether anything the card shows can have changed since the last look. */
-    _changed() {
-      const { entities, devices, states, user, themes, language, formatEntityState } = this._hass;
-      if (this._entities !== entities) {
-        this._entities = entities;
-        this._own = Object.values(entities ?? {})
-          .filter((entry) => entry.platform === "skyluma")
-          .map((entry) => entry.entity_id);
-      }
-      // The formatters are new functions after a change of the language or the
-      // number format, and once the translations have arrived.
-      const seen = [entities, devices, user, themes, language, formatEntityState, ...this._own.map((id) => states[id])];
-      const same = this._seen?.length === seen.length && seen.every((one, at) => one === this._seen[at]);
-      this._seen = seen;
-      return !same;
+    connectedCallback() {
+      this._isExample = isOnlyLookedAt(this);
+      this._draw();
+    }
+
+    /** Whether the card is on a dashboard that is being edited, or beside its settings. */
+    set preview(preview) {
+      if (this._isPreview === Boolean(preview)) return;
+      this._isPreview = Boolean(preview);
+      this._draw();
+    }
+
+    /**
+     * One of several locations while none is chosen, to show what the card looks
+     * like. On a dashboard in use the card asks for a location instead.
+     */
+    _findExample() {
+      const { _hass: hass, _config: config } = this;
+      if (config.device_id || !(this._isExample || this._isPreview) || findLocations(hass).length < 2) return undefined;
+      return findExample(hass, Object.keys(ADVICE).filter((role) => isWanted(config, role)));
     }
 
     _draw() {
       if (!this._hass || !this._config) return;
-      const view = describe(this._hass, this._config);
+      const example = this._findExample();
+      const view = describe(this._hass, example ? { ...this._config, device_id: example, show_name: false } : this._config);
       const style = this._config.card_style || DEFAULT_STYLE;
-      const html = render(view, style, this._open, this._busy);
+      const about = example
+        ? `<p class="example"><b>${esc(exampleText(this._hass, example))}</b> ${esc(TEXT.chooseLocation)}</p>`
+        : "";
+      // A rating here would be one of a location nobody chose.
+      this._view.inert = Boolean(example);
+      const html = about + render(view, style, this._open, this._busy);
       if (this._rated && view.feedback?.rated) {
         this._rated = false;
         this._said.textContent = view.feedback.rated;
@@ -2062,6 +2508,201 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
         this._draw();
       }
     }
+  }
+
+  /**
+   * The page of the ready-made dashboard, or one group of it, as a card for any
+   * dashboard.
+   *
+   * It shows what the dashboard shows, with the same cards of Home Assistant,
+   * in as many columns as its own width allows. A card is made once and stays
+   * while it is shown, because a new one would close what was opened and
+   * subscribe to its forecast again.
+   */
+  class PageCard extends Watching {
+    /** The groups that this card has. */
+    static groups = Object.keys(GROUPS);
+
+    constructor() {
+      super();
+      this._cards = new Map();
+      this._sections = new Map();
+      this.attachShadow({ mode: "open" });
+      this.shadowRoot.innerHTML = `<style>${PAGE_CSS}</style><p id="example" hidden></p><div id="page"></div>`;
+      this._page = this.shadowRoot.getElementById("page");
+      this._example = this.shadowRoot.getElementById("example");
+      // The only group, which is spread over the whole width.
+      const { groups } = this.constructor;
+      this._only = groups.length === 1 ? groups[0] : undefined;
+      if (this._only) this._page.className = "spread";
+    }
+
+    static getConfigForm() {
+      const { labels, everyLocation, needsEntity } = speak();
+      const helpers = { device_id: everyLocation, us_aqi: needsEntity };
+      const switches = (group) => GROUPS[group].map(switchField);
+      return {
+        schema: [
+          locationField(false),
+          ...(this.groups.length === 1
+            ? switches(this.groups[0])
+            : [
+                styleField(labels),
+                ...this.groups.map((group) => ({
+                  type: "expandable",
+                  name: "",
+                  flatten: true,
+                  title: labels[group],
+                  schema: switches(group),
+                })),
+              ]),
+        ],
+        computeLabel: ({ name }) => labels[name],
+        computeHelper: ({ name }) => helpers[name],
+        assertConfig: checkPage,
+      };
+    }
+
+    static getStubConfig(hass) {
+      const locations = findLocations(hass);
+      return this.groups.length === 1
+        ? { ...(locations.length === 1 ? { device_id: locations[0] } : {}) }
+        : { card_style: DEFAULT_STYLE };
+    }
+
+    setConfig(config) {
+      checkPage(config);
+      const hidden = Object.keys(GROUPS).filter((group) => !this.constructor.groups.includes(group));
+      const none = hidden.flatMap((group) => GROUPS[group]).map((option) => [option, false]);
+      this._config = { ...config, ...Object.fromEntries(none) };
+      this._draw();
+    }
+
+    set hass(hass) {
+      this._hass = hass;
+      for (const { element } of this._cards.values()) element.hass = hass;
+      if (this._changed()) this._draw();
+    }
+
+    /** Alone on a view of the type Panel, where Home Assistant takes the frames of cards away. */
+    set layout(layout) {
+      this.toggleAttribute("panel", layout === "panel");
+    }
+
+    connectedCallback() {
+      this._observer ??= new ResizeObserver(([{ contentRect }]) => this._fit(contentRect.width));
+      this._observer.observe(this);
+      this._isExample = isOnlyLookedAt(this);
+    }
+
+    disconnectedCallback() {
+      this._observer.disconnect();
+    }
+
+    getCardSize() {
+      return this._only ? 6 : 18;
+    }
+
+    getGridOptions() {
+      return { columns: this._only ? 12 : "full", min_columns: 6 };
+    }
+
+    _fit(width) {
+      // Without a width it is not on the screen.
+      if (!width) return;
+      // The whole page as an example is a small picture of two columns.
+      const isSmall = this._isExample && !this._only;
+      this._page.style.zoom = isSmall ? Math.min(width / EXAMPLE_WIDTH, 1) : "";
+      const columns = isSmall ? columnsIn(EXAMPLE_WIDTH) : columnsIn(width);
+      if (columns === this._columns) return;
+      this._columns = columns;
+      this._draw();
+    }
+
+    /** The configuration with, among several locations, one as an example where nobody uses the card. */
+    _shown() {
+      const { _hass: hass, _config: config } = this;
+      speak(hass);
+      const example =
+        this._isExample && !config.device_id && findLocations(hass).length > 1 ? findExample(hass, []) : undefined;
+      this._example.hidden = !example;
+      if (!example) return config;
+      this._example.textContent = exampleText(hass, example);
+      return { ...config, device_id: example };
+    }
+
+    _draw() {
+      if (!this._hass || !this._config || !this._columns) return;
+      if (!this._create) {
+        this._loading ??= window.loadCardHelpers().then(({ createCardElement }) => {
+          this._create = createCardElement;
+          this._draw();
+        });
+        return;
+      }
+      const page = { ...newPage(this._hass), inCard: true, only: this._only };
+      let widest = 1;
+      const cards = new Map();
+      const sections = new Map();
+      const shown = (one) => isVisible(this._hass, this._columns, one);
+      for (const { deviceId = "", sections: own } of buildLocations(this._hass, this._shown(), page)) {
+        let beside = 0;
+        own.forEach((section, at) => {
+          const inside = section.cards.filter(shown);
+          if (!inside.length || !shown(section)) return;
+          const key = `${deviceId}/${at}`;
+          const element = this._sections.get(key) ?? document.createElement("section");
+          element.className = `${section.column_span ? "wide" : ""}${section.background ? " apart" : ""}`;
+          sections.set(key, element);
+          arrange(element, inside.map((card) => this._card(deviceId, card, cards)));
+          if (!section.column_span) beside += 1;
+        });
+        widest = Math.max(widest, beside);
+      }
+      this._cards = cards;
+      this._sections = sections;
+      // No empty column where less is shown than there is room for.
+      this._page.style.setProperty("--columns", Math.min(this._columns, widest));
+      arrange(this._page, [...sections.values()]);
+    }
+
+    /** The element of a card, the one there is if possible. */
+    _card(deviceId, { visibility: _when, grid_options: _size, ...config }, cards) {
+      const key = [deviceId, config.type, config.entity, config.forecast_type].join("/");
+      const settings = JSON.stringify(config);
+      let card = this._cards.get(key);
+      if (card && card.settings !== settings && config.type === "custom:skyluma-card" && card.element.setConfig) {
+        // Keeps what is opened.
+        card.element.setConfig(config);
+        card.settings = settings;
+      } else if (card?.settings !== settings) {
+        const element = this._create(config);
+        element.hass = this._hass;
+        element.className = config.type === "markdown" ? "note" : "";
+        // Home Assistant loads some cards late, and says when.
+        element.addEventListener("ll-upgrade", (event) => {
+          event.stopPropagation();
+          element.hass = this._hass;
+        });
+        element.addEventListener("ll-rebuild", (event) => {
+          event.stopPropagation();
+          if (this._cards.get(key)?.element !== element) return;
+          this._cards.delete(key);
+          this._draw();
+        });
+        card = { element, settings };
+      }
+      cards.set(key, card);
+      return card.element;
+    }
+  }
+
+  class WeatherCard extends PageCard {
+    static groups = ["weather"];
+  }
+
+  class AirCard extends PageCard {
+    static groups = ["air"];
   }
 
   /** The settings of the dashboard, with the card of a real location below. */
@@ -2152,26 +2793,25 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
   // What was generated last, by the configuration it is for.
   const generated = new WeakMap();
 
-  /** What Home Assistant calls a dashboard strategy: it writes the dashboard on every load. */
-  class SkyLumaDashboard extends HTMLElement {
-    // The settings are asked for before the dashboard is created.
-    static configRequired = true;
+  /** What Home Assistant calls a strategy: it writes a view or a dashboard on every load. */
+  class SkyLumaView extends HTMLElement {
+    static build = buildView;
 
     static async generate(config, hass) {
-      const page = { dark: isDark(hass), credited: [] };
-      const dashboard = buildDashboard(hass, config, page);
-      generated.set(config, { ...page, text: JSON.stringify(dashboard), logoRefreshRequested: false });
-      return dashboard;
+      const page = newPage(hass);
+      const written = this.build(hass, config, page);
+      generated.set(config, { ...page, text: JSON.stringify(written), logoRefreshRequested: false });
+      return written;
     }
 
     /**
-     * Only when the dashboard would be another one, because drawing it anew
+     * Only when it would be another one, because drawing it anew
      * closes what was opened. The registries change for every integration.
      *
      * The logo in a credit is that of the theme. Another theme matters only
      * while a logo is shown, which can also begin later, with other weather. It
      * may have changed while the page was loading, so `before` is not asked. It is
-     * said once per dashboard: Home Assistant begins to wait again each time.
+     * said once each time: Home Assistant begins to wait again each time.
      */
     static shouldRegenerate(config, before, now) {
       // This file came later than Home Assistant waits for it: it shows an
@@ -2184,8 +2824,15 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
         return true;
       }
       if (["entities", "devices", "language"].every((one) => before[one] === now[one])) return false;
-      return JSON.stringify(buildDashboard(now, config, { dark: last.dark, credited: [] })) !== last.text;
+      return JSON.stringify(this.build(now, config, { dark: last.dark, credited: [] })) !== last.text;
     }
+  }
+
+  class SkyLumaDashboard extends SkyLumaView {
+    static build = buildDashboard;
+
+    // The settings are asked for before the dashboard is created.
+    static configRequired = true;
 
     static getConfigElement() {
       return document.createElement("skyluma-dashboard-editor");
@@ -2198,7 +2845,11 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
 
   customElements.define("skyluma-card", SkyLumaCard);
   customElements.define("skyluma-dashboard-editor", SkyLumaDashboardEditor);
+  customElements.define("skyluma-weather-card", WeatherCard);
+  customElements.define("skyluma-air-quality-card", AirCard);
+  customElements.define("skyluma-full-card", PageCard);
   customElements.define(`ll-strategy-dashboard-${DASHBOARD}`, SkyLumaDashboard);
+  customElements.define(`ll-strategy-view-${DASHBOARD}`, SkyLumaView);
   window.customStrategies = window.customStrategies || [];
   window.customStrategies.push({
     type: DASHBOARD,
@@ -2210,20 +2861,32 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
     documentationURL: "https://github.com/IoannisArmamentos/skyluma-ha/blob/main/docs/skyluma-dashboard.md",
   });
   window.customCards = window.customCards || [];
-  window.customCards.push({
-    type: "skyluma-card",
-    name: "SkyLuma",
-    // Asked for when the cards are listed, by when the page has its language.
-    get description() {
-      return speak().cardAbout;
-    },
-    documentationURL: "https://github.com/IoannisArmamentos/skyluma-ha/blob/main/docs/card.md",
-    preview: true,
-    getEntitySuggestion: (hass, entityId) => {
-      const entry = hass.entities[entityId];
-      return entry?.platform === "skyluma" && entry.device_id && Object.hasOwn(ADVICE, entry.translation_key)
-        ? { config: { type: "custom:skyluma-card", device_id: entry.device_id, card_style: DEFAULT_STYLE } }
-        : null;
-    },
-  });
+  const isWeather = (entry) => entry.entity_id.startsWith("weather.");
+  const isAdvice = (entry) => Object.hasOwn(ADVICE, entry.translation_key ?? "");
+  const DOCS = "https://github.com/IoannisArmamentos/skyluma-ha/blob/main/docs";
+  for (const [type, label, about, documentationURL, suits, settings] of [
+    ["skyluma-card", "advice", "cardAbout", `${DOCS}/card.md`, isAdvice, { card_style: DEFAULT_STYLE }],
+    ["skyluma-weather-card", "weather", "weatherAbout", `${DOCS}/cards.md#weather`, isWeather, {}],
+    ["skyluma-air-quality-card", "air", "airAbout", `${DOCS}/cards.md#air-quality`, (entry) => Object.hasOwn(AIR, entry.translation_key ?? ""), {}],
+    ["skyluma-full-card", "full", "fullAbout", `${DOCS}/cards.md#full`, (entry) => isWeather(entry) || isAdvice(entry), { card_style: DEFAULT_STYLE }],
+  ]) {
+    window.customCards.push({
+      type,
+      // Asked for when the cards are listed, by when the page has its language.
+      get name() {
+        return `SkyLuma ${speak().labels[label]}`;
+      },
+      get description() {
+        return speak()[about];
+      },
+      documentationURL,
+      preview: true,
+      getEntitySuggestion: (hass, entityId) => {
+        const entry = hass.entities[entityId];
+        return entry?.platform === "skyluma" && entry.device_id && suits(entry)
+          ? { config: { type: `custom:${type}`, device_id: entry.device_id, ...settings } }
+          : null;
+      },
+    });
+  }
 }
