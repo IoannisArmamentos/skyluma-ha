@@ -866,9 +866,12 @@ class SkyLumaConfigFlow(ConfigFlow, domain=DOMAIN):
         unavailable while the source cannot be reached. Entity IDs and a name
         the user gave the device stay.
         """
-        self.hass.config_entries.async_update_entry(entry, title=name)
         devices = dr.async_get(self.hass)
-        device = devices.async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+        # Before the title changes, so that a failure leaves the old name on both.
+        device = devices.async_get_device_by_identifier(
+            (DOMAIN, entry.entry_id), entry.entry_id
+        )
+        self.hass.config_entries.async_update_entry(entry, title=name)
         if device is not None:
             devices.async_update_device(device.id, name=device_name(name))
 

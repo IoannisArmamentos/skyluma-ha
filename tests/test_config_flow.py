@@ -967,6 +967,33 @@ async def test_a_new_name_reaches_the_device_unless_the_user_named_it(
     assert (renamed.name, renamed.name_by_user) == ("SkyLuma Βόλος", chosen)
 
 
+async def test_a_lookup_that_fails_leaves_the_old_name(hass: HomeAssistant) -> None:
+    """A location is never half renamed."""
+    entry = MockConfigEntry(domain=DOMAIN, title="Location", data=ENTRY_DATA)
+    entry.add_to_hass(hass)
+    devices = dr.async_get(hass)
+    device = devices.async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={(DOMAIN, entry.entry_id)},
+        name="SkyLuma Location",
+    )
+    result = await start_rename(hass, entry)
+
+    with (
+        # Also the old way, so that it is the order that counts here.
+        patch.object(devices, "async_get_device", side_effect=RuntimeError),
+        patch.object(
+            devices, "async_get_device_by_identifier", side_effect=RuntimeError
+        ),
+        pytest.raises(RuntimeError),
+    ):
+        await configure_flow(hass, result["flow_id"], {CONF_NAME: "Volos"})
+
+    after = devices.async_get(device.id)
+    assert after is not None
+    assert (entry.title, after.name) == ("Location", "SkyLuma Location")
+
+
 async def test_two_places_in_one_zone_are_told_apart(
     hass: HomeAssistant, mock_skyluma: AiohttpClientMocker
 ) -> None:
