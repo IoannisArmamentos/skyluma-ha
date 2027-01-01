@@ -14,7 +14,7 @@ REQUEST_TIMEOUT = ClientTimeout(total=30)
 MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 # Tells the source which client is asking, so that it can tell this integration
 # from other Home Assistant traffic. The version is the one in manifest.json.
-USER_AGENT = "SkyLuma-HA/0.7.0"
+USER_AGENT = "SkyLuma-HA/0.7.1"
 
 
 class SkyLumaError(Exception):
