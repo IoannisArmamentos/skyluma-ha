@@ -188,7 +188,7 @@
             "data_description": {
               "indoor_pm25_threshold": "L’aération est envisagée quand les PM2.5 intérieures atteignent ou dépassent cette valeur.",
               "outdoor_pm25_clean_threshold": "L’aération n’est recommandée que si les PM2.5 extérieures sont inférieures ou égales à cette valeur.",
-              "outdoor_pm25_polluted_threshold": "L’aération est déconseillée quand les PM2.5 extérieures atteignent ou dépassent cette valeur. Entre les deux seuils extérieurs, aucune recommandation n’est donnée.",
+              "outdoor_pm25_polluted_threshold": "L’aération est déconseillée quand les PM2.5 extérieures atteignent ou dépassent cette valeur. Entre les deux seuils extérieurs, l’air n’est pas assez propre pour que l’aération soit recommandée.",
               "min_outdoor_temperature": "L’aération est déconseillée quand il fait plus froid que cela dehors. Les avis « Trop froid » relèvent la valeur appliquée au-dessus de celle-ci. Modifier cette valeur efface ce qui a été appris de vos avis.",
               "indoor_humidity_threshold": "Facultatif. Si le champ est vide, l’humidité ne joue aucun rôle ; 60 % est un choix courant. Avec une valeur, l’aération est aussi recommandée quand l’humidité intérieure atteint ou dépasse cette valeur et que l’air extérieur contient nettement moins d’humidité. Nécessite les capteurs de température et d’humidité intérieures."
             }

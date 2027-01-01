@@ -1,26 +1,12 @@
 """Whether laundry dries outside: forecast hours rated, and the times to hang it out.
 
-Plain Python. The rules and their limits are those of the laundry activity in
-the SkyLuma web application's activity planner, with its default settings.
-All of them are rules of thumb: none is a promise that laundry will be dry.
+The rules are those of the laundry activity in the SkyLuma web application's
+activity planner, with its default settings. All of them are rules of thumb: none
+is a promise that laundry will be dry. `docs/laundry.md` lists the limits.
 
-An hour is unfavourable when
-- the weather type is a thunderstorm, freezing rain or drizzle, snow, sleet,
-  a tornado or volcanic ash,
-- the air is at or below 0 °C,
-- 0.1 mm of precipitation or more is forecast, or its chance is 40 % or more,
-- the relative humidity is above 85 %, or
-- the sun is down.
-
-Otherwise it is unknown when temperature, precipitation, wind or humidity is
-missing, and never favourable by default. Otherwise it is less favourable when
-- the weather type is squalls, smoke or dust,
-- the air is below 12 °C,
-- the chance of precipitation is 20 % or more,
-- the wind is below 2 m/s or at 11 m/s and above, or gusts reach 14 m/s,
-- the relative humidity is above 65 %,
-- the air is within 2 °C of the dew point, or
-- the mean solar radiation of the hour is below 100 W/m².
+An hour is unfavourable when any rule says so. Otherwise it is unknown when
+temperature, precipitation, wind or humidity is missing, and never favourable by
+default. Otherwise it is as good as the worst of its rules.
 
 Weather type, gusts, dew point, solar radiation and daylight are optional:
 when one is missing its rule is left out and named as not checked, so that
@@ -28,13 +14,13 @@ when one is missing its rule is left out and named as not checked, so that
 """
 
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta, tzinfo
+from datetime import datetime, timedelta
 from typing import Final
 
-from ..context import DEFAULT_POLICY, FreshnessPolicy, OutdoorData, Quantity, plausible
+from ..context import Quantity, plausible
 from ..models import WeatherReading
 from . import conditions as types
-from .activity import ActivityPlan, read_forecast
+from .activity import ActivityPlan, ForecastHours
 from .plan import (
     Finding,
     HourVerdict,
@@ -208,22 +194,8 @@ def rate_hour(  # noqa: PLR0912, PLR0915 - one rule after the other
     )
 
 
-def plan_laundry(
-    *,
-    now: datetime,
-    outdoor: OutdoorData,
-    zone: tzinfo | None,
-    local_zone: tzinfo,
-    policy: FreshnessPolicy = DEFAULT_POLICY,
-) -> LaundryPlan:
-    """Return what the weather forecast in use says about laundry at `now`.
-
-    See `read_forecast` for the two time zones.
-    """
-    now = now.astimezone(UTC)
-    forecast = read_forecast(
-        now=now, outdoor=outdoor, zone=zone, local_zone=local_zone, policy=policy
-    )
+def plan_laundry(forecast: ForecastHours | None) -> LaundryPlan:
+    """Return what the weather forecast in use says about laundry."""
     if forecast is None:
         return LaundryPlan()
     return LaundryPlan(
@@ -240,7 +212,7 @@ def plan_laundry(
                 )
                 for hour in forecast.hours
             ),
-            now=now,
+            now=forecast.now,
             minimum=MINIMUM,
         ),
         zone=forecast.zone,

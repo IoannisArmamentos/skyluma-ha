@@ -61,48 +61,36 @@ already have one.
 
 A new dashboard starts with an empty view, which you can delete.
 
-### Coming from the earlier single view
+<a id="coming-from-the-earlier-single-view"></a>
+<a id="adding-the-outdoor-warning-to-views-you-already-have"></a>
+<a id="completing-the-credits-in-views-you-already-have"></a>
 
-The earlier version of this page had one view with everything in it. An update
-of the integration never changes a dashboard, so that view goes on working. To
-move to the two new ones:
+### Updating views you already have
 
-1. Add both views as above, beside the old one. Use the same prefix.
-2. Compare. Whatever you changed or added in the old view, such as cards of
-   your own, names or colours, exists only there: copy those cards into the
-   new views.
-3. Delete the old view when nothing is missing. Open the dashboard, choose
-   **Edit dashboard**, select the old view's tab, and choose the pencil on that
-   tab, not the one that belongs to the dashboard's title. Then choose
-   **Delete view**. This removes only that view. Do not delete the dashboard
-   itself under **Settings → Dashboards**: that would remove all its views, the
-   new ones included. Until you delete the old view you can go back at any time.
+An update of the integration never changes your views. To get what is new on this page,
+replace the YAML of your views with that below. Cards, names or colours of your own exist
+only in your views, so copy them over. Do not add the views a second time: with two views
+of the same `path` the tiles open only the first.
 
-The old view had no `path`, so nothing collides. If you add the new views a
-second time, for example after an update of this page, replace the YAML of the
-existing ones instead of adding more: two views with the same `path` make the
-tiles open only the first.
+If you only want to add what older copies lack:
 
-To keep the old view and only gain the short advice, copy the advice tiles of
-the main view into it and add the details view.
+- **The warning of bad conditions outdoors.** Without it a view says **Ventilate now** in
+  green also in a thunderstorm. Copy from the main view the tiles **Ventilate briefly**
+  (**Ventilate now** in older copies) and **Ventilate with caution** and the two tiles
+  **Outdoors now**, each with all its conditions, and from the details the card that begins
+  with `{% set c = 'sensor.skyluma_home_ventilation_conditions' %}`. This needs SkyLuma
+  0.5.0 or newer.
+- **A forecast that stays up to date.** Without it an open page can keep an old forecast
+  after you save **Configure** for the location, until the page is loaded again. Copy from the main view
+  the card `weather-forecast` with its conditions, and the tile **Weather** after it, which
+  reads *Unavailable* while there is no weather.
+- **The full credit for OpenWeather**, with its link, licence and logo. Replace the last
+  card of the main view and add the last card of the details.
 
-### Adding the outdoor warning to views you already have
-
-An update of the integration does not change your views. Until you change them they go
-on saying **Ventilate now** in green also in a thunderstorm. Replace the YAML of both views
-with that below. If you changed yours, copy these cards instead: from the main view the
-tile **Ventilate briefly** (called **Ventilate now** in older copies), the tile
-**Ventilate with caution** and the two tiles **Outdoors now**, each with all its
-conditions, and from the details the card that begins with
-`{% set c = 'sensor.skyluma_home_ventilation_conditions' %}`. This needs SkyLuma 0.5.0 or
-newer, which has the **Ventilation conditions** sensor.
-
-### Completing the credits in views you already have
-
-If your SkyLuma server uses OpenWeather, an older copy of these views names it without
-the link, licence and logo it asks for. Replace the last card of the main view with the
-one below, and add the last card of the details. To take over the new arrangement of the
-details as well, replace the YAML of that whole view.
+The earliest version of this page had one view with everything in it. Add the two new
+views beside it and delete the old one when nothing is missing: choose **Edit dashboard**,
+the tab of the old view, the pencil on that tab and then **Delete view**. Do not delete the
+dashboard under **Settings → Dashboards**, which would remove all its views.
 
 ### Entity IDs
 
@@ -467,6 +455,19 @@ sections:
         show_current: true
         show_forecast: true
         forecast_type: daily
+        visibility:
+          - condition: state
+            entity: weather.skyluma_home
+            state_not: unavailable
+      - type: tile
+        entity: weather.skyluma_home
+        name: Weather
+        visibility:
+          - condition: state
+            entity: weather.skyluma_home
+            state: unavailable
+        grid_options:
+          columns: 12
   - type: grid
     cards:
       - type: heading

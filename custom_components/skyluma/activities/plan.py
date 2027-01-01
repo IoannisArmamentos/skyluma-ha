@@ -1,6 +1,6 @@
 """Suitable times for an activity, from its hours rated one by one.
 
-Plain Python. The rules are those of the SkyLuma web application's activity
+The rules are those of the SkyLuma web application's activity
 planner, so that both name the same times:
 
 - An hour is favourable, less favourable, unfavourable or unknown. Nothing is
@@ -23,6 +23,7 @@ very moment its first hour begins; a moment later too little of it is left.
 A plan made at exactly such a moment is therefore due again at once.
 """
 
+from collections import Counter
 from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta, tzinfo
@@ -310,16 +311,10 @@ def _favourable_stretches(run: Sequence[HourVerdict]) -> list[list[HourVerdict]]
 
 
 def _limiting(hours: Iterable[HourVerdict]) -> tuple[Finding, ...]:
-    worst: dict[str, Finding] = {}
-    count: dict[str, int] = {}
-    for hour in hours:
-        for finding in hour.findings:
-            known = worst.get(finding.kind)
-            if known is None or _worse(finding, known):
-                worst[finding.kind] = finding
-            count[finding.kind] = count.get(finding.kind, 0) + 1
+    findings = [finding for hour in hours for finding in hour.findings]
+    count = Counter(finding.kind for finding in findings)
     ranked = sorted(
-        worst.values(),
+        _worst_by_kind(findings),
         key=lambda finding: (-_severity(finding), -count[finding.kind]),
     )
     return tuple(ranked[:_LIMITING_SHOWN])

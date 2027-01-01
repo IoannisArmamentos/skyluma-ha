@@ -188,7 +188,7 @@
             "data_description": {
               "indoor_pm25_threshold": "A ventilação é considerada quando o PM2.5 interior é igual ou superior a este valor.",
               "outdoor_pm25_clean_threshold": "A ventilação só é recomendada quando o PM2.5 exterior é igual ou inferior a este valor.",
-              "outdoor_pm25_polluted_threshold": "A ventilação é desaconselhada quando o PM2.5 exterior é igual ou superior a este valor. Entre os dois limites exteriores não é dada nenhuma recomendação.",
+              "outdoor_pm25_polluted_threshold": "A ventilação é desaconselhada quando o PM2.5 exterior é igual ou superior a este valor. Entre os dois limites exteriores, o ar não está limpo o suficiente para recomendar a ventilação.",
               "min_outdoor_temperature": "A ventilação é desaconselhada quando a temperatura exterior é inferior a este valor. As avaliações «Demasiado frio» aumentam o valor em uso acima deste. Se alterar este valor, o que foi aprendido com as suas avaliações é eliminado.",
               "indoor_humidity_threshold": "Opcional. Se estiver vazio, a humidade não tem influência; 60% é uma escolha comum. Com um valor, a ventilação também é recomendada quando a humidade interior é igual ou superior a ele e o ar exterior contém claramente menos humidade. Precisa dos sensores de temperatura e humidade interiores."
             }

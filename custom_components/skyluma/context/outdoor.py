@@ -1,11 +1,17 @@
-"""Judging the outdoor data SkyLuma returned."""
+"""Judging the outdoor data the source returned."""
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 import math
 
-from ..models import AirQualityReading, EnvironmentData, WeatherData, WeatherReading
+from ..models import (
+    SECTION_UNAVAILABLE,
+    AirQualityReading,
+    EnvironmentData,
+    WeatherData,
+    WeatherReading,
+)
 from .models import (
     FreshnessPolicy,
     Measurement,
@@ -17,8 +23,6 @@ from .models import (
 )
 
 HOUR = timedelta(hours=1)
-
-_AIR_QUALITY_UNAVAILABLE = "unavailable"
 
 # Values outside these bounds are not plausible and are treated as invalid.
 _RANGES: dict[Quantity, tuple[float, float]] = {
@@ -101,9 +105,9 @@ def evaluate_air_quality(
 ) -> tuple[Measurement, Measurement]:
     """Return outdoor PM2.5 and PM10 for the present hour.
 
-    The answer's age counts from the older of the time SkyLuma fetched it and
-    the time it arrived here, so an answer served from an old server-side cache
-    is not mistaken for a new one.
+    The answer's age counts from the older of the time it says it was fetched
+    and the time it arrived here, so an answer from the cache of a SkyLuma
+    server is not mistaken for a new one.
     """
     now = as_utc(now, "now")
     quantities = (Quantity.PM25, Quantity.PM10)
@@ -127,7 +131,7 @@ def evaluate_air_quality(
     expires_at = retrieved_at + policy.air_quality_max_age
     if now > expires_at:
         return unusable(Status.STALE, Reason.TOO_OLD, retrieved_at)
-    if environment.air_quality_status == _AIR_QUALITY_UNAVAILABLE:
+    if environment.air_quality_status == SECTION_UNAVAILABLE:
         return unusable(Status.MISSING, Reason.VALUE_NOT_REPORTED, retrieved_at)
 
     candidates = list(environment.hourly)

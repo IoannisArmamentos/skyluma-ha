@@ -6,7 +6,6 @@ decision.
 """
 
 from .explanation import (
-    CELSIUS,
     DIRECT_PHRASES,
     FAHRENHEIT,
     PHRASES,
@@ -14,10 +13,14 @@ from .explanation import (
     summarize_decision,
 )
 from .models import Airing, Decision, ReasonCode, VentilationThresholds, Verdict
-from .ventilation import absolute_humidity, evaluate_ventilation
+from .ventilation import (
+    DEFAULT_THRESHOLDS,
+    absolute_humidity,
+    evaluate_ventilation,
+)
 
 __all__ = [
-    "CELSIUS",
+    "DEFAULT_THRESHOLDS",
     "DIRECT_PHRASES",
     "FAHRENHEIT",
     "PHRASES",

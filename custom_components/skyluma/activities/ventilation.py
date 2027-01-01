@@ -1,26 +1,12 @@
 """Whether the outdoor air suits ventilating: hours rated, and times.
 
-Plain Python. This judges the outdoor air alone and reads no indoor sensor, so
-it never says that a room needs ventilating. That is for the recommendation in
-`decision/`, which does not know that this exists.
+This judges the outdoor air alone and reads no indoor sensor, so it never says that
+a room needs ventilating. That is for the recommendation in `decision/`, which does
+not use this. `docs/ventilation-conditions.md` lists the limits.
 
-An hour is unfavourable when
-- PM2.5 reaches the user's limit for polluted air,
-- it is 35 °C or hotter,
-- the air quality is "very poor" or worse on the European index, or "very
-  unhealthy" or worse on the US one,
-- gusts reach 17 m/s, or
-- the weather type is a thunderstorm, a tornado or volcanic ash.
-
-Otherwise it is unknown when PM2.5 or the temperature is missing. Otherwise it
-is less favourable when
-- PM2.5 is above the user's limit for clean air,
-- it is colder than the user's minimum, with what feedback added,
-- it is 30 °C or hotter,
-- the air quality is "poor" on the European index or "unhealthy" on the US one,
-- gusts reach 14 m/s,
-- 2 mm of precipitation or more is forecast, or
-- the weather type is smoke or dust.
+An hour is unfavourable when any rule says so. Otherwise it is unknown when PM2.5
+or the temperature is missing, and otherwise as good as the worst of its rules. The
+limits for PM2.5 and cold are the user's, the one for cold with what feedback added.
 
 The index, gusts, precipitation and weather type are optional: when one is
 missing its rule is left out and named as not checked.
@@ -32,24 +18,15 @@ to every household, and no reason to recommend anything either.
 """
 
 from dataclasses import dataclass, replace
-from datetime import UTC, date, datetime, time as clock, timedelta, tzinfo
+from datetime import date, datetime, time as clock, timedelta, tzinfo
 from typing import Final
 
-from ..context import (
-    DEFAULT_POLICY,
-    FreshnessPolicy,
-    Measurement,
-    OutdoorConditions,
-    OutdoorData,
-    Quantity,
-    air_quality_in_use,
-    plausible,
-)
+from ..context import OutdoorConditions, Quantity, plausible
 from ..decision import VentilationThresholds
 from ..decision.models import HOT, VERY_HOT
 from ..models import AirQualityReading, WeatherReading
 from . import conditions as types
-from .activity import ActivityPlan, read_forecast
+from .activity import ActivityPlan, ForecastHours
 from .motorcycle import judge_air_quality
 from .plan import (
     HOUR,
@@ -207,45 +184,26 @@ def _present(plan: Plan) -> StartNow:
     )
 
 
-def plan_ventilation(  # noqa: PLR0913 - the forecasts, the clock and two zones
+def plan_ventilation(
+    forecast: ForecastHours | None,
     *,
-    now: datetime,
-    outdoor: OutdoorData,
     present: OutdoorConditions,
     thresholds: VentilationThresholds,
-    zone: tzinfo | None,
-    local_zone: tzinfo,
-    policy: FreshnessPolicy = DEFAULT_POLICY,
 ) -> VentilationPlan:
-    """Return what the forecasts in use say about the outdoor air at `now`.
+    """Return what the forecasts in use say about the outdoor air.
 
     `present` is what the recommendation judges by. The present hour is rated
     by the same PM2.5 and temperature, so that the two never disagree about
-    them. See `read_forecast` for the two time zones.
+    them.
     """
-    now = now.astimezone(UTC)
-    forecast = read_forecast(
-        now=now, outdoor=outdoor, zone=zone, local_zone=local_zone, policy=policy
-    )
     if forecast is None:
         return VentilationPlan(thresholds=thresholds)
-    changes = [forecast.next_change_at]
-    air_quality: dict[datetime, AirQualityReading] = {}
-    in_use = air_quality_in_use(
-        outdoor.environment, outdoor.environment_received_at, now=now, policy=policy
-    )
-    if outdoor.environment is not None and in_use is not None:
-        air_quality = {reading.time: reading for reading in outdoor.environment.hourly}
-        changes.append(in_use[1])
-
-    def fresh(measurement: Measurement) -> float | None:
-        return measurement.value if measurement.is_fresh else None
-
     hours = []
     for hour in forecast.hours:
-        air = air_quality.get(hour.time)
-        if hour.time <= now:
-            pm25, temperature = fresh(present.pm25), fresh(present.temperature)
+        air = forecast.air_quality.get(hour.time)
+        if hour.time <= forecast.now:
+            pm25 = present.pm25.fresh_value
+            temperature = present.temperature.fresh_value
         else:
             pm25 = None if air is None else plausible(Quantity.PM25, air.pm25)
             temperature = plausible(Quantity.TEMPERATURE, hour.reading.temperature)
@@ -260,7 +218,7 @@ def plan_ventilation(  # noqa: PLR0913 - the forecasts, the clock and two zones
                 night=not by_day(hour.time, forecast.zone),
             )
         )
-    plan = plan_windows(hours, now=now, minimum=MINIMUM, any_hour=True)
+    plan = plan_windows(hours, now=forecast.now, minimum=MINIMUM, any_hour=True)
     best = plan.best
     return VentilationPlan(
         plan=replace(
@@ -271,10 +229,8 @@ def plan_ventilation(  # noqa: PLR0913 - the forecasts, the clock and two zones
         ),
         thresholds=thresholds,
         zone=forecast.zone,
-        next_change_at=min(
-            (moment for moment in changes if moment is not None), default=None
-        ),
-        uses_air_quality=bool(air_quality),
+        next_change_at=forecast.next_change_with_air_quality,
+        uses_air_quality=bool(forecast.air_quality),
     )
 
 

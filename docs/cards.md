@@ -66,7 +66,9 @@ entities that are there, so more cards cause no more requests to the weather ser
 | Daily forecast | `daily` | `true` |
 | Hourly forecast | `hourly` | `true` |
 
-It is made of Home Assistant's own weather cards. Tap one for the details.
+It is made of Home Assistant's own weather cards. Tap one for the details. While
+there is no weather, one small tile for each location reads *Unavailable*. The
+forecasts return by themselves.
 
 ## Air Quality
 
@@ -88,10 +90,13 @@ It has the settings of the three others together, in groups, and the **Card styl
 the [recommendations](card.md#settings), Compact or Tiles. Without a location it shows
 all of them, also those you add later.
 
-Outdoor PM2.5 is there once. While the ventilation recommendation compares indoor and
-outdoor PM2.5, you see it there. Otherwise it has a tile of its own, for example without an
-indoor PM2.5 sensor or while the recommendation is hidden. The **PM2.5** setting is for this
-tile: switched off, there is never one, and the comparison stays in the recommendation.
+Outdoor PM2.5 is there once: in the ventilation recommendation while that shows it, and
+otherwise as a tile of its own. The recommendation shows it beside the indoor value, and
+also while it reads *Insufficient data* with only one of the two. It does not show it while
+it is hidden, while it goes by humidity without an indoor PM2.5 value, or while the
+[ventilation conditions](card.md#ventilation-without-an-indoor-sensor) stand in its place.
+The **PM2.5** setting is for the tile: switched off, there is never one, and the
+recommendation stays as it is.
 The view and the [dashboard](skyluma-dashboard.md) do the same.
 
 The card arranges itself by its own width: three columns where there is room, two on a

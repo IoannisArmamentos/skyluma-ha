@@ -121,8 +121,8 @@ the location's time zone, also across a change of the clocks.
 | --- | --- |
 | `summary` | One line: the main reason, then when to start, or else the value behind the reason. See [below](#the-short-line). Not stored in the history. |
 | `explanation` | The state, the reasons and the best time in sentences, in the units your unit system converts sensors to, such as km/h for wind. A unit chosen for a single entity does not change them. Not stored in the history. |
-| `today_date` | The date of today at the location, as `2026-12-28`: the day `today_summary` is about. Not stored in the history. |
-| `today_summary`, `tomorrow_summary` | The best time to start on that day in one line, such as "Start between 10:00 and 14:00 · Dry". A less favourable time reads "Not ideal" with its main reasons. What has passed is not named, and a check that was not made is. Empty when that day has none, or without a forecast. Not stored in the history. |
+| `today_date` | The date of today at the location, as `2026-12-28`: the day `today_summary` is about. Empty without a forecast. Not stored in the history. |
+| `today_summary`, `tomorrow_summary` | The best time to start on that day in one line, such as "Start between 10:00 and 14:00 · Dry". A less favourable time reads "Not ideal" with its main reasons. Times that have passed are left out. Missing checks are named. Empty when that day has none, or without a forecast. Not stored in the history. |
 | `reasons` | Why the state is what it is, as codes: those of the table above, `outside_suggested_hours`, `missing_temperature`, `missing_precipitation`, `missing_wind`, `missing_humidity`, `forecast_incomplete` or `no_forecast`. Empty when favourable. |
 | `current_conditions` | The present hour alone: `favourable`, `less_favourable`, `unfavourable` or `unknown`. |
 | `current_reasons` | Everything that is not favourable about the present hour, unfavourable first. |
@@ -260,7 +260,7 @@ actions:
 
 - The forecast is model output for an area of several kilometres. A balcony
   in the shade, a sheltered courtyard or a local shower can differ.
-- The rules are fixed. The limits and the four hours cannot be changed yet,
+- The rules are fixed. The limits and the four hours cannot be changed,
   and there is no feedback for this sensor.
 - Pollen is not considered. The SkyLuma application rules out drying outside
   for people with hay fever only when they ask for it; the integration has

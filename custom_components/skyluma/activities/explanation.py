@@ -228,7 +228,7 @@ PHRASES: Mapping[str, Mapping[str, str]] = {
 _PER_METRE_PER_SECOND = {KILOMETRES_PER_HOUR: 3.6, MILES_PER_HOUR: 2.236936}
 _MM_PER_INCH = 25.4
 _MENTIONED_CHANCE = 20
-_MENTIONED_AMOUNT = 0.1
+MENTIONED_AMOUNT = 0.1
 # How many reasons the line about one day names.
 _DAY_REASONS = 2
 # How many times of a day it names, where it names several.
@@ -412,7 +412,7 @@ class Explainer:
         parts = []
         if finding.chance is not None and finding.chance >= _MENTIONED_CHANCE:
             parts.append(self._say("rain_chance", chance=self._chance(finding.chance)))
-        if finding.amount is not None and finding.amount >= _MENTIONED_AMOUNT:
+        if finding.amount is not None and finding.amount >= MENTIONED_AMOUNT:
             amount, is_less = self._shown_amount(finding.amount)
             parts.append(
                 self._say("rain_trace" if is_less else "rain_amount", amount=amount)
@@ -609,7 +609,7 @@ class Explainer:
         if finding.kind == "rain":
             # Rain is said to come only when an amount is forecast. A chance
             # alone is a risk.
-            comes = finding.amount is not None and finding.amount >= _MENTIONED_AMOUNT
+            comes = finding.amount is not None and finding.amount >= MENTIONED_AMOUNT
             return self._say("brief_rain" if comes else "brief_rain_risk")
         if finding.kind == "humidity" and finding.level is Level.UNFAVOURABLE:
             return self._say("brief_too_humid")

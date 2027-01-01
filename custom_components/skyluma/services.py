@@ -6,7 +6,6 @@ recommendation they are about.
 """
 
 from datetime import datetime
-from enum import StrEnum
 from typing import Any
 
 from homeassistant.auth.permissions.const import POLICY_CONTROL
@@ -29,17 +28,8 @@ from .const import DOMAIN, TOO_COLD_KEY
 from .coordinator import SkyLumaConfigEntry
 from .manager import SkyLumaContext
 
-
-class SkyLumaService(StrEnum):
-    """The actions of the integration."""
-
-    RATE_TOO_COLD = "rate_too_cold"
-
-
-class SkyLumaServiceArgument(StrEnum):
-    """The fields of the actions."""
-
-    RECOMMENDED_AT = "recommended_at"
+SERVICE_RATE_TOO_COLD = "rate_too_cold"
+ATTR_RECOMMENDED_AT = "recommended_at"
 
 
 def _moment(value: Any) -> datetime:
@@ -57,7 +47,7 @@ _SCHEMA = probatio.Schema(
         probatio.Required(ATTR_ENTITY_ID): probatio.All(
             cv.entity_ids, probatio.Length(min=1, max=1)
         ),
-        probatio.Required(SkyLumaServiceArgument.RECOMMENDED_AT): _moment,
+        probatio.Required(ATTR_RECOMMENDED_AT): _moment,
     }
 )
 
@@ -108,14 +98,12 @@ async def _async_rate_too_cold(call: ServiceCall) -> None:
     entry: SkyLumaConfigEntry = service.async_get_config_entry(
         call.hass, DOMAIN, button.config_entry_id
     )
-    await async_rate(
-        entry.runtime_data.context, call.data[SkyLumaServiceArgument.RECOMMENDED_AT]
-    )
+    await async_rate(entry.runtime_data.context, call.data[ATTR_RECOMMENDED_AT])
 
 
 @callback
 def async_setup_services(hass: HomeAssistant) -> None:
     """Register the actions of the integration."""
     hass.services.async_register(
-        DOMAIN, SkyLumaService.RATE_TOO_COLD, _async_rate_too_cold, schema=_SCHEMA
+        DOMAIN, SERVICE_RATE_TOO_COLD, _async_rate_too_cold, schema=_SCHEMA
     )

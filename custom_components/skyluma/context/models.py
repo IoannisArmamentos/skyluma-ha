@@ -70,7 +70,7 @@ _UNITS = {
 class Source(StrEnum):
     """Where a measurement comes from.
 
-    Only SENSOR is measured on site. Everything from SkyLuma is model output:
+    Only SENSOR is measured on site. Everything outdoors is model output:
     WEATHER_CURRENT is the provider's estimate for the present, and the two
     forecast sources are the forecast hour that contains the present.
     """
@@ -94,7 +94,7 @@ class FreshnessPolicy:
     last_temperature_max_age: timedelta = timedelta(hours=6)
     # Outdoor air quality is stale without a successful refresh for this long.
     air_quality_max_age: timedelta = timedelta(hours=2)
-    # SkyLuma's "current" weather stands for the present only for this long.
+    # The source's "current" weather stands for the present only for this long.
     weather_current_max_age: timedelta = timedelta(hours=1)
     # After that the forecast hour that covers the present is used, until the
     # forecast itself is this old.
@@ -138,6 +138,11 @@ class Measurement:
         """Return whether the value can be used now."""
         return self.status is Status.FRESH
 
+    @property
+    def fresh_value(self) -> float | None:
+        """Return the value only while it may be relied on."""
+        return self.value if self.is_fresh else None
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class IndoorConditions:
@@ -151,7 +156,7 @@ class IndoorConditions:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class OutdoorConditions:
-    """Outdoor values SkyLuma reports for the present hour."""
+    """Outdoor values of the source for the present hour."""
 
     pm25: Measurement
     pm10: Measurement

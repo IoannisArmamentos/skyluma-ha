@@ -188,7 +188,7 @@
             "data_description": {
               "indoor_pm25_threshold": "Tuuletusta harkitaan, kun sisäilman PM2.5 on vähintään tämä arvo.",
               "outdoor_pm25_clean_threshold": "Tuuletusta suositellaan vain, kun ulkoilman PM2.5 on enintään tämä arvo.",
-              "outdoor_pm25_polluted_threshold": "Tuulettamista neuvotaan välttämään, kun ulkoilman PM2.5 on vähintään tämä arvo. Kahden ulkoilman rajan välissä suositusta ei anneta.",
+              "outdoor_pm25_polluted_threshold": "Tuulettamista neuvotaan välttämään, kun ulkoilman PM2.5 on vähintään tämä arvo. Kahden ulkoilman rajan välissä ilma ei ole niin puhdasta, että tuuletusta voisi suositella.",
               "min_outdoor_temperature": "Tuulettamista neuvotaan välttämään, kun ulkona on tätä kylmempää. Palaute ”Liian kylmää” nostaa käytössä olevan arvon tätä korkeammaksi. Tämän arvon muuttaminen hylkää palautteesta opitun.",
               "indoor_humidity_threshold": "Valinnainen. Tyhjä tarkoittaa, ettei kosteudella ole merkitystä; 60 % on tavallinen valinta. Tuuletusta suositellaan silloin myös, kun sisäilman kosteus on vähintään tämä arvo ja ulkoilmassa on selvästi vähemmän kosteutta. Tarvitsee sisälämpötilan ja sisäilman kosteuden anturit."
             }

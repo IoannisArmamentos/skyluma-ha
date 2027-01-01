@@ -5,10 +5,10 @@ from the answers that are already here, for one moment, and asks for nothing.
 
 Times and intervals
 -------------------
-An hourly entry describes the hour that starts at its time. SkyLuma has
-already arranged the provider's values that way: precipitation, its
-probability and the gust are those of that whole hour, the other values and
-the condition are those at its start. Nothing is shifted here.
+An hourly entry describes the hour that starts at its time. The SkyLuma server,
+or `open_meteo.py`, has already arranged the provider's values that way:
+precipitation, its probability and the gust are those of that whole hour, the
+other values and the condition are those at its start. Nothing is shifted here.
 
 A daily entry is a calendar day at the location. Its time is that day's noon
 there, which falls on the same date in every time zone up to twelve hours
@@ -33,7 +33,6 @@ from .context import (
     DEFAULT_POLICY,
     HOUR,
     FreshnessPolicy,
-    Measurement,
     OutdoorConditions,
     OutdoorData,
     Quantity,
@@ -45,6 +44,7 @@ from .models import (
     LARGEST_UTC_OFFSET,
     MIDNIGHT_SUN,
     POLAR_NIGHT,
+    UV_INDEX_HIGHEST,
     DailyForecast,
     Daylight,
     EnvironmentData,
@@ -54,7 +54,6 @@ from .models import (
 
 DAY = timedelta(days=1)
 _NOON = time(12)
-_UV_INDEX_HIGHEST = 30.0
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -193,12 +192,8 @@ def is_daytime(
     return None
 
 
-def _fresh(measurement: Measurement) -> float | None:
-    return measurement.value if measurement.is_fresh else None
-
-
 def _uv(value: float | None) -> float | None:
-    return value if value is not None and value <= _UV_INDEX_HIGHEST else None
+    return value if value is not None and value <= UV_INDEX_HIGHEST else None
 
 
 def _same_days(weather: WeatherData, environment: EnvironmentData) -> bool:
@@ -430,12 +425,12 @@ def _current(  # noqa: PLR0913 - the parts of one moment
         condition=condition(
             weather.provider, reading.icon, reading.condition_id, daytime=daytime
         ),
-        temperature=_fresh(conditions.temperature),
+        temperature=conditions.temperature.fresh_value,
         apparent_temperature=reading.apparent_temperature,
-        humidity=_fresh(conditions.humidity),
-        pressure=_fresh(conditions.pressure),
-        wind_speed=_fresh(conditions.wind_speed),
-        wind_gusts=_fresh(conditions.wind_gusts),
+        humidity=conditions.humidity.fresh_value,
+        pressure=conditions.pressure.fresh_value,
+        wind_speed=conditions.wind_speed.fresh_value,
+        wind_gusts=conditions.wind_gusts.fresh_value,
         wind_bearing=reading.wind_bearing,
         # The current conditions have neither of the two; the forecast for
         # the start of the present hour has.

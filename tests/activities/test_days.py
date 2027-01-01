@@ -13,6 +13,7 @@ from custom_components.skyluma.activities import (
     laundry_on,
     motorcycle_on,
     plan_motorcycle,
+    read_forecast,
 )
 from custom_components.skyluma.activities.plan import windows_on
 from custom_components.skyluma.context import OutdoorData
@@ -65,7 +66,7 @@ def riding_plan(now: datetime = NOW, air: bool = True, **given: Any) -> Motorcyc
         f"h{index}": {"time": stamp(MORNING + index * HOUR)} for index in range(72)
     }
     known = {MORNING - back * HOUR: False for back in (1, 2, 3)}
-    return plan_motorcycle(
+    read = read_forecast(
         now=now,
         outdoor=OutdoorData(
             weather=data,
@@ -75,8 +76,8 @@ def riding_plan(now: datetime = NOW, air: bool = True, **given: Any) -> Motorcyc
         ),
         zone=ZoneInfo(data.timezone),
         local_zone=UTC,
-        earlier=known,
     )
+    return plan_motorcycle(read, earlier=known)
 
 
 def riding(

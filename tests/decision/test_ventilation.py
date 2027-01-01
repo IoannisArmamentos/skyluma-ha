@@ -163,6 +163,22 @@ def test_threshold_boundaries(
     assert (decision.verdict, decision.reason) == (verdict, reason)
 
 
+def test_zero_is_a_value_and_not_a_missing_one() -> None:
+    clean_inside = evaluate_ventilation(snapshot(indoor=0.0, outdoor=0.0))
+    assert clean_inside.verdict is Verdict.NO_ACTION_NEEDED
+    assert clean_inside.explanation == (
+        "No need to ventilate: indoor PM2.5 is 0 μg/m³ (below 25)."
+    )
+
+    clean_outside = evaluate_ventilation(snapshot(outdoor=0.0))
+    assert clean_outside.verdict is Verdict.VENTILATE
+    assert "outdoor PM2.5 is forecast at 0 μg/m³" in clean_outside.explanation
+
+    freezing = evaluate_ventilation(snapshot(temperature=0.0))
+    assert freezing.verdict is Verdict.DO_NOT_VENTILATE
+    assert "estimated at 0 °C (below 12)" in freezing.explanation
+
+
 def test_pollution_and_cold_together_name_both_with_pollution_first() -> None:
     decision = evaluate_ventilation(snapshot(indoor=40, outdoor=55, temperature=5))
 
@@ -424,10 +440,8 @@ def test_fresh_measurement_without_a_value_counts_as_missing() -> None:
 
     assert decision.verdict is Verdict.INSUFFICIENT_DATA
     assert decision.reasons == (ReasonCode.INDOOR_PM25_MISSING,)
-    assert (
-        decision.explanation
-        == ("Not enough data for a recommendation: indoor PM2.5 is fresh.")
-        or "indoor PM2.5" in decision.explanation
+    assert decision.explanation == (
+        "Not enough data for a recommendation: indoor PM2.5 is missing."
     )
 
 

@@ -1,14 +1,15 @@
 /*
- * The SkyLuma dashboard card and the ready-made dashboard around it, loaded by
+ * The SkyLuma dashboard cards, the view and the ready-made dashboard, loaded by
  * the integration itself (card.py).
  *
- * The card shows what the integration decided and decides nothing: no value is
+ * They show what the integration decided and decide nothing: no value is
  * compared with a limit, no age is worked out and no sentence is read to find
- * out what to do. What both rely on is described in docs/architecture.md,
- * "Dashboard card" and "Ready-made dashboard".
+ * out what to do. What they rely on is described in docs/architecture.md,
+ * "Dashboard cards" and "Ready-made dashboard".
  *
  * One file without a build step or a library. Of Home Assistant's own elements
- * only ha-card is used. The icons are from Material Design Icons
+ * the recommendations card uses only ha-card; the other cards and the dashboard
+ * hold whole cards of Home Assistant. The icons are from Material Design Icons
  * (https://pictogrammers.com, Apache License 2.0).
  */
 
@@ -108,12 +109,6 @@ export const TEXTS = {
     airFrom: "Air quality from {source}",
     airFromBy: "Air quality from {source} by {by}, {licence}",
     adapted: "Adapted by SkyLuma",
-    // How the attribution of an entity begins, by the provider of the weather.
-    credits: {
-      openmeteo: "Weather data by Open-Meteo.com",
-      openweather: "Weather data by OpenWeather",
-      other: "Weather data provided through SkyLuma",
-    },
   },
   el: {
     tooCold: "Έκανε πολύ κρύο",
@@ -186,11 +181,6 @@ export const TEXTS = {
     airFrom: "Ποιότητα αέρα από το {source}",
     airFromBy: "Ποιότητα αέρα από το {source} μέσω του {by}, {licence}",
     adapted: "Επεξεργασία από το SkyLuma",
-    credits: {
-      openmeteo: "Δεδομένα καιρού από το Open-Meteo.com",
-      openweather: "Δεδομένα καιρού από το OpenWeather",
-      other: "Δεδομένα καιρού μέσω του SkyLuma",
-    },
   },
   de: {
     tooCold: "Es war zu kalt",
@@ -263,11 +253,6 @@ export const TEXTS = {
     airFrom: "Luftqualität von {source}",
     airFromBy: "Luftqualität von {source} über {by}, {licence}",
     adapted: "Bearbeitet von SkyLuma",
-    credits: {
-      openmeteo: "Wetterdaten von Open-Meteo.com",
-      openweather: "Wetterdaten von OpenWeather",
-      other: "Wetterdaten bereitgestellt über SkyLuma",
-    },
   },
   es: {
     tooCold: "Hizo demasiado frío",
@@ -340,11 +325,6 @@ export const TEXTS = {
     airFrom: "Calidad del aire de {source}",
     airFromBy: "Calidad del aire de {source} a través de {by}, {licence}",
     adapted: "Con adaptación de SkyLuma",
-    credits: {
-      openmeteo: "Datos meteorológicos de Open-Meteo.com",
-      openweather: "Datos meteorológicos de OpenWeather",
-      other: "Datos meteorológicos proporcionados a través de SkyLuma",
-    },
   },
   fr: {
     tooCold: "Il faisait trop froid",
@@ -417,11 +397,6 @@ export const TEXTS = {
     airFrom: "Qualité de l’air de {source}",
     airFromBy: "Qualité de l’air de {source} via {by}, {licence}",
     adapted: "Adaptation par SkyLuma",
-    credits: {
-      openmeteo: "Données météo fournies par Open-Meteo.com",
-      openweather: "Données météo fournies par OpenWeather",
-      other: "Données météo fournies via SkyLuma",
-    },
   },
   it: {
     tooCold: "Faceva troppo freddo",
@@ -494,11 +469,6 @@ export const TEXTS = {
     airFrom: "Qualità dell’aria di {source}",
     airFromBy: "Qualità dell’aria di {source} tramite {by}, {licence}",
     adapted: "Adattamento di SkyLuma",
-    credits: {
-      openmeteo: "Dati meteo forniti da Open-Meteo.com",
-      openweather: "Dati meteo forniti da OpenWeather",
-      other: "Dati meteo forniti tramite SkyLuma",
-    },
   },
   pt: {
     tooCold: "Esteve demasiado frio",
@@ -571,11 +541,6 @@ export const TEXTS = {
     airFrom: "Qualidade do ar do {source}",
     airFromBy: "Qualidade do ar do {source} através da {by}, {licence}",
     adapted: "Com adaptação do SkyLuma",
-    credits: {
-      openmeteo: "Dados meteorológicos da Open-Meteo.com",
-      openweather: "Dados meteorológicos da OpenWeather",
-      other: "Dados meteorológicos fornecidos através do SkyLuma",
-    },
   },
   nl: {
     tooCold: "Het was te koud",
@@ -648,11 +613,6 @@ export const TEXTS = {
     airFrom: "Luchtkwaliteit van {source}",
     airFromBy: "Luchtkwaliteit van {source} via {by}, {licence}",
     adapted: "Bewerkt door SkyLuma",
-    credits: {
-      openmeteo: "Weergegevens van Open-Meteo.com",
-      openweather: "Weergegevens van OpenWeather",
-      other: "Weergegevens geleverd via SkyLuma",
-    },
   },
   sv: {
     tooCold: "Det var för kallt",
@@ -725,11 +685,6 @@ export const TEXTS = {
     airFrom: "Luftkvalitet från {source}",
     airFromBy: "Luftkvalitet från {source} via {by}, {licence}",
     adapted: "Bearbetning av SkyLuma",
-    credits: {
-      openmeteo: "Väderdata från Open-Meteo.com",
-      openweather: "Väderdata från OpenWeather",
-      other: "Väderdata via SkyLuma",
-    },
   },
   da: {
     tooCold: "Det var for koldt",
@@ -802,11 +757,6 @@ export const TEXTS = {
     airFrom: "Luftkvalitet fra {source}",
     airFromBy: "Luftkvalitet fra {source} via {by}, {licence}",
     adapted: "Bearbejdning af SkyLuma",
-    credits: {
-      openmeteo: "Vejrdata fra Open-Meteo.com",
-      openweather: "Vejrdata fra OpenWeather",
-      other: "Vejrdata via SkyLuma",
-    },
   },
   nb: {
     tooCold: "Det var for kaldt",
@@ -879,11 +829,6 @@ export const TEXTS = {
     airFrom: "Luftkvalitet fra {source}",
     airFromBy: "Luftkvalitet fra {source} via {by}, {licence}",
     adapted: "Tilpasset av SkyLuma",
-    credits: {
-      openmeteo: "Værdata fra Open-Meteo.com",
-      openweather: "Værdata fra OpenWeather",
-      other: "Værdata levert gjennom SkyLuma",
-    },
   },
   fi: {
     tooCold: "Oli liian kylmää",
@@ -956,11 +901,6 @@ export const TEXTS = {
     airFrom: "Ilmanlaatu: {source}",
     airFromBy: "Ilmanlaatu: {source}, välittäjä {by}, {licence}",
     adapted: "Muokannut SkyLuma",
-    credits: {
-      openmeteo: "Säätiedot: Open-Meteo.com",
-      openweather: "Säätiedot: OpenWeather",
-      other: "Säätiedot SkyLuman kautta",
-    },
   },
   pl: {
     tooCold: "Było za zimno",
@@ -1033,11 +973,6 @@ export const TEXTS = {
     airFrom: "Jakość powietrza: {source}",
     airFromBy: "Jakość powietrza: {source} za pośrednictwem {by}, {licence}",
     adapted: "Adaptacja: SkyLuma",
-    credits: {
-      openmeteo: "Dane pogodowe: Open-Meteo.com",
-      openweather: "Dane pogodowe: OpenWeather",
-      other: "Dane pogodowe za pośrednictwem SkyLuma",
-    },
   },
   ro: {
     tooCold: "A fost prea frig",
@@ -1110,11 +1045,6 @@ export const TEXTS = {
     airFrom: "Calitatea aerului de la {source}",
     airFromBy: "Calitatea aerului de la {source} prin {by}, {licence}",
     adapted: "Prelucrare de către SkyLuma",
-    credits: {
-      openmeteo: "Date meteo de la Open-Meteo.com",
-      openweather: "Date meteo de la OpenWeather",
-      other: "Date meteo furnizate prin SkyLuma",
-    },
   },
   bg: {
     tooCold: "Беше твърде студено",
@@ -1187,11 +1117,6 @@ export const TEXTS = {
     airFrom: "Качество на въздуха от {source}",
     airFromBy: "Качество на въздуха от {source} чрез {by}, {licence}",
     adapted: "Адаптация: SkyLuma",
-    credits: {
-      openmeteo: "Данни за времето от Open-Meteo.com",
-      openweather: "Данни за времето от OpenWeather",
-      other: "Данни за времето, предоставени чрез SkyLuma",
-    },
   },
   tr: {
     tooCold: "Çok soğuktu",
@@ -1264,11 +1189,6 @@ export const TEXTS = {
     airFrom: "Hava kalitesi: {source}",
     airFromBy: "Hava kalitesi: {source}, {by} aracılığıyla, {licence}",
     adapted: "SkyLuma tarafından uyarlandı",
-    credits: {
-      openmeteo: "Hava durumu verileri: Open-Meteo.com",
-      openweather: "Hava durumu verileri: OpenWeather",
-      other: "Hava durumu verileri SkyLuma aracılığıyla",
-    },
   },
 };
 let TEXT = TEXTS.en;
@@ -1339,31 +1259,53 @@ const CONDITIONS_LOOKS = {
   unfavourable: [RED, "windy"],
 };
 
-// The weather sources by the provider the ventilation advice names, and by how
-// the attribution of every other entity begins, in the language of Home
-// Assistant, which need not be the user's. The last one is any other provider.
-// A sentence that is not here is shown as it is.
-export const WEATHER_SOURCES = ["openmeteo", "openweather", "other"].map((provider) => ({
-  provider,
-  sentences: Object.values(TEXTS).map(({ credits }) => credits?.[provider]).filter(Boolean),
-}));
+// The providers of the weather that have a credit of their own, and any other one.
+const WEATHER_PROVIDERS = ["openmeteo", "openweather", "other"];
+
+/**
+ * Which of them an `attribution` credits, or undefined for a sentence that is not known.
+ *
+ * It is in the language of Home Assistant, which need not be the user's, but the names
+ * are the same in all of them. Its first sentence is about the weather, or about the
+ * air, which is from CAMS.
+ */
+function providerIn(attribution) {
+  const [first] = attribution.split(". ");
+  if (first.includes("CAMS")) return undefined;
+  if (first.includes("Open-Meteo")) return "openmeteo";
+  if (first.includes("OpenWeather")) return "openweather";
+  return Object.values(TEXTS).some(({ weatherByOther }) => first.startsWith(weatherByOther)) ? "other" : undefined;
+}
 
 export const STYLES = ["compact", "tiles"];
 const DEFAULT_STYLE = "compact";
 
 const known = (value) => value !== null && value !== undefined && value !== "";
 
-/** The enabled entities of all SkyLuma locations. The registry may not be there yet. */
-const ownEntities = (hass) =>
-  Object.values(hass.entities ?? {}).filter((entry) => entry?.platform === "skyluma" && entry.device_id);
+const ownByRegistry = new WeakMap();
+/**
+ * The enabled entities of all SkyLuma locations. The registry may not be there yet.
+ *
+ * It holds the entities of every integration and is asked many times for each page, so
+ * it is searched once. Home Assistant gives a new object whenever it changes.
+ */
+function ownEntities({ entities }) {
+  if (!entities) return [];
+  let own = ownByRegistry.get(entities);
+  if (!own) {
+    own = Object.values(entities).filter((entry) => entry?.platform === "skyluma" && entry.device_id);
+    ownByRegistry.set(entities, own);
+  }
+  return own;
+}
 
 /** The devices that are SkyLuma locations. */
-export function findLocations(hass) {
+function findLocations(hass) {
   return [...new Set(ownEntities(hass).map((entry) => entry.device_id))];
 }
 
 /** The entity IDs of a location by role. The role is the translation key. */
-export function findRoles(hass, deviceId) {
+function findRoles(hass, deviceId) {
   const roles = {};
   for (const entry of ownEntities(hass)) {
     if (entry.device_id === deviceId && entry.translation_key) roles[entry.translation_key] = entry.entity_id;
@@ -1499,8 +1441,8 @@ function describeSensors(hass, ventilation) {
  * What is shown decides, not which entities are enabled: the ventilation
  * advice holds outdoor values without an attribution. It does name the
  * provider of the weather. Where that is not told, because the entity is
- * disabled or its state is an older one, any other entity of the location that
- * credits the source is asked.
+ * disabled, unavailable or out of the user's reach, any other entity of the
+ * location that credits the source is asked.
  */
 function describeCredits(states, shown) {
   const has = (role) => shown.includes(role) && known(states[role].attributes.attribution);
@@ -1512,19 +1454,21 @@ function describeCredits(states, shown) {
     return { air, weather: null };
   }
   const provider = states[VENTILATION]?.attributes.weather_provider;
-  // No weather is in use, only its age is told. An older state lacks the attribute.
+  // No weather is in use, only its age is told. Without the advice it is undefined.
   if (provider === null) return { air, weather: null };
   if (known(provider)) {
-    return { air, weather: WEATHER_SOURCES.find((one) => one.provider === provider) ?? WEATHER_SOURCES.at(-1) };
+    return { air, weather: { provider: WEATHER_PROVIDERS.includes(provider) ? provider : "other" } };
   }
   const named = Object.values(states)
     .map((state) => state.attributes.attribution)
-    .filter(known);
-  const source = WEATHER_SOURCES.find(({ sentences }) => named.some((one) => sentences.some((begin) => one.startsWith(begin))));
+    .filter(known)
+    .map(providerIn);
+  const found = WEATHER_PROVIDERS.find((one) => named.includes(one));
+  if (found) return { air, weather: { provider: found } };
   const own = ["laundry_drying", "outdoor_temperature", "motorcycle_riding"]
     .map((role) => states[role]?.attributes.attribution)
     .find(known);
-  return { air, weather: source ?? (own ? { sentence: own } : { unnamed: true }) };
+  return { air, weather: own ? { sentence: own } : { unnamed: true } };
 }
 
 /** What an activity says about today and tomorrow. */
@@ -1994,7 +1938,7 @@ function creditCard({ weather, air }, dark) {
   };
   // Every answer is written here, and the template only chooses one.
   const texts = {};
-  for (const provider of ["", ...(weather ? WEATHER_SOURCES.map((one) => one.provider) : [])]) {
+  for (const provider of ["", ...(weather ? WEATHER_PROVIDERS : [])]) {
     for (const withAir of air ? ["", " air"] : [""]) {
       const said = nameSources({ air: Boolean(withAir), weather: provider ? { provider } : null }, IN_MARKDOWN);
       texts[provider + withAir] = said.join("\u00a0· ");
@@ -2048,7 +1992,7 @@ export function showsLogo(hass, { weather, unless }) {
   });
 }
 
-/** Whether the ventilation advice shows outdoor PM2.5 now, beside that indoors. */
+/** Whether the ventilation advice shows outdoor PM2.5 now, or why it is missing. */
 function showsOutdoorAir(hass, roles) {
   const advice = hass.states?.[roles[VENTILATION]];
   return Boolean(advice && describeVentilation(hass, advice, hass.states[roles[CONDITIONS]]).air);
@@ -2083,8 +2027,8 @@ function buildLocation(hass, deviceId, config, page) {
   const weather =
     now || days || hours ? seen.find((entry) => entry.entity_id.startsWith("weather."))?.entity_id : undefined;
   const shows = (role) => Boolean(roles[role]) && isWanted(config, role);
-  // PM2.5 is there once: in the ventilation advice while that compares it with
-  // indoors, or else as a tile. A card is drawn again with every new value and
+  // Outdoor PM2.5 is there once: in the ventilation advice while that shows it, or
+  // else as a tile. A card is drawn again with every new value and
   // leaves the tile out. A dashboard is not, so there the tile has a condition.
   const canBeInAdvice = (role) => role === "outdoor_pm25" && shows(VENTILATION);
   const air = AIR_ROLES.filter(
@@ -2102,18 +2046,22 @@ function buildLocation(hass, deviceId, config, page) {
     show_forecast: true,
     grid_options: { rows: "auto" },
   };
+  // A forecast can only be subscribed to while there is an entity behind the
+  // state. Without one Home Assistant's card asks again and again, and after a
+  // reload it keeps the subscription to the entity that is gone. So it is there
+  // only while there is weather, and a tile says when there is none.
+  const inState = (test) => ({ visibility: [{ condition: "state", entity: weather, ...test }] });
+  const available = inState({ state_not: "unavailable" });
   const weatherCards = [];
   if (weather && (now || days)) {
-    weatherCards.push({ ...forecast, show_current: now, show_forecast: days, forecast_type: "daily" });
+    weatherCards.push({ ...forecast, show_current: now, show_forecast: days, forecast_type: "daily", ...available });
   }
   if (weather && hours) {
-    weatherCards.push({
-      ...forecast,
-      show_current: false,
-      forecast_type: "hourly",
-      // One card is enough to say that there is no weather.
-      ...(weatherCards.length ? { visibility: [{ condition: "state", entity: weather, state_not: "unavailable" }] } : {}),
-    });
+    weatherCards.push({ ...forecast, show_current: false, forecast_type: "hourly", ...available });
+  }
+  if (weather) {
+    const { entity, name } = forecast;
+    weatherCards.push({ type: "tile", entity, name, grid_options: { columns: 12 }, ...inState({ state: "unavailable" }) });
   }
   const airCards = air.map((role) => ({
     type: "tile",
@@ -2267,6 +2215,8 @@ export const isVisible = (hass, columns, { visibility = [] }) =>
     return state ? [state].flat().includes(now) : ![not].flat().includes(now);
   });
 
+const isForecast = ({ type }) => type === "weather-forecast";
+
 // As in Home Assistant's own sections, so that the card looks like the view.
 const COLUMN = { least: 320, most: 500, gap: 32, count: 3 };
 export const columnsIn = (width) =>
@@ -2386,15 +2336,9 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
   class Watching extends HTMLElement {
     _changed() {
       const { entities, devices, states, user, themes, language, config, formatEntityState } = this._hass;
-      if (!this._own || this._entities !== entities) {
-        this._entities = entities;
-        this._own = Object.values(entities ?? {})
-          .filter((entry) => entry.platform === "skyluma")
-          .map((entry) => entry.entity_id);
-      }
       // The formatters are new functions after a change of the language or the
       // number format, and once the translations have arrived.
-      const seen = [entities, devices, user, themes, language, config?.state, formatEntityState, ...this._own.map((id) => states[id])];
+      const seen = [entities, devices, user, themes, language, config?.state, formatEntityState, ...ownEntities(this._hass).map((entry) => states[entry.entity_id])];
       const same = this._seen?.length === seen.length && seen.every((one, at) => one === this._seen[at]);
       this._seen = seen;
       return !same;
@@ -2727,7 +2671,7 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
       let widest = 1;
       const cards = new Map();
       const sections = new Map();
-      const shown = (one) => isVisible(this._hass, this._columns, one);
+      const shown = (one) => isForecast(one) || isVisible(this._hass, this._columns, one);
       for (const { deviceId = "", sections: own } of buildLocations(this._hass, this._shown(), page)) {
         let beside = 0;
         own.forEach((section, at) => {
@@ -2749,8 +2693,15 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
       arrange(this._page, [...sections.values()]);
     }
 
-    /** The element of a card, the one there is if possible. */
-    _card(deviceId, { visibility: _when, grid_options: _size, ...config }, cards) {
+    /**
+     * The element of a card, the one there is if possible.
+     *
+     * Home Assistant itself shows and hides a forecast. Core tells its conditional
+     * card of every change, also of two that arrive at once, and taking the
+     * forecast off the page ends its subscription. The states of the page have
+     * only the last of the two.
+     */
+    _card(deviceId, { visibility: conditions, grid_options: _size, ...config }, cards) {
       const key = [deviceId, config.type, config.entity, config.forecast_type].join("/");
       const settings = JSON.stringify(config);
       let card = this._cards.get(key);
@@ -2759,7 +2710,7 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
         card.element.setConfig(config);
         card.settings = settings;
       } else if (card?.settings !== settings) {
-        const element = this._create(config);
+        const element = this._create(isForecast(config) ? { type: "conditional", conditions, card: config } : config);
         element.hass = this._hass;
         element.className = config.type === "markdown" ? "note" : "";
         // Home Assistant loads some cards late, and says when.

@@ -188,8 +188,8 @@ the location's time zone, also across a change of the clocks.
 | --- | --- |
 | `summary` | One line: the main reason and the next useful time. See [below](#the-short-line). Not stored in the history. |
 | `explanation` | The state, the reasons, the wind, the last start and the best time in sentences, in the units of your Home Assistant. Not stored in the history. |
-| `today_date` | The date of today at the location, as `2026-12-28`: the day `today_summary` is about. Not stored in the history. |
-| `today_summary`, `tomorrow_summary` | The favourable times of that day in one line, two at most, with the strongest gust in them, such as "09:00–19:00 · Gusts up to 32 km/h". A less favourable time is not named. What was not checked is. Empty when that day has none, or without a forecast. Not stored in the history. |
+| `today_date` | The date of today at the location, as `2026-12-28`: the day `today_summary` is about. Empty without a forecast. Not stored in the history. |
+| `today_summary`, `tomorrow_summary` | The favourable times of that day in one line, two at most, with the strongest gust in them, such as "09:00–19:00 · Gusts up to 32 km/h". Less favourable times are left out. Missing checks are named. Empty when that day has none, or without a forecast. Not stored in the history. |
 | `reasons` | Why the state is what it is, as codes: those of the table above, `missing_temperature`, `missing_precipitation`, `missing_wind`, `forecast_incomplete` or `no_forecast`. Empty when favourable. |
 | `current_conditions` | The present hour alone: `favourable`, `less_favourable`, `unfavourable` or `unknown`. |
 | `current_reasons` | Everything that is not favourable about the present hour, unfavourable first. |
@@ -324,7 +324,7 @@ actions:
   what the forecast said about those hours.
 - **Wind without a gust** is judged by a [careful assumption](#wind-without-a-gust):
   below 9 m/s it counts as favourable, though single gusts can be strong.
-- **Fixed rules.** The limits and the one hour cannot be changed yet, and
+- **Fixed rules.** The limits and the one hour cannot be changed, and
   there is no feedback for this sensor. Protective clothing, experience and
   the motorcycle are not considered.
 - The texts are in the language of Home Assistant itself, if it is

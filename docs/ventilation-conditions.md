@@ -5,9 +5,9 @@ ventilating, now and over the next two days. It is worked out from the forecasts
 the integration already has: no sensor of your own is needed, and no request
 is made for it.
 
-It judges the outdoor air only. *Favourable* never means that your rooms need
-ventilating: nothing here knows. That is what the
-[ventilation recommendation](recommendation.md) says, with an indoor sensor. The
+It judges the outdoor air only. *Favourable* does not mean that your rooms need
+ventilating. For that there is the [ventilation recommendation](recommendation.md),
+which uses an indoor sensor. The
 two are independent: this sensor changes no recommendation, feedback or
 notification, and reads none of your indoor sensors.
 
@@ -70,7 +70,7 @@ the two can differ:
 | No action needed | Favourable | The air outside is good, and your rooms do not need it. |
 | Do not ventilate | Less favourable | It is colder outside than your minimum. |
 | Do not ventilate | Favourable | Only with a limit for indoor humidity: the outdoor air is more humid than your rooms. |
-| Insufficient data | any | No indoor sensor is selected, or it is silent. |
+| Insufficient data | any | No indoor sensor is selected, or a value the recommendation needs, indoors or outdoors, is missing, invalid or too old. |
 
 *Favourable* is no reason to ventilate against the recommendation. The other way round,
 take the conditions into account when they are not favourable. The SkyLuma card then
@@ -101,7 +101,7 @@ times are in the details of the recommendation.
 | --- | --- |
 | `summary` | One line: the main reason, then until when it stays favourable or when it is next, such as "Good outdoor air · Until 19:00". Not stored in the history. |
 | `explanation` | The state, the reasons and the best time in sentences. Not stored in the history. |
-| `today_date` | The date of today at the location. Not stored in the history. |
+| `today_date` | The date of today at the location. Empty without a forecast. Not stored in the history. |
 | `today_summary`, `tomorrow_summary` | The times of that day, such as "Favourable 06:00–08:00 and 16:00–22:00" (the two best ones) or "Less favourable 14:00–16:00 · 9 °C, below 12 °C minimum". Empty when there are none, and for today while less than an hour is left of its only favourable time: `summary` has that. Not stored in the history. |
 | `reasons`, `current_reasons` | Why the state is what it is, as the codes above, `missing_pm25`, `missing_temperature`, `forecast_incomplete` or `no_forecast`. `current_reasons` also has the less important ones. |
 | `current_conditions` | The same as the state, with `unknown` as a value. |

@@ -14,6 +14,7 @@ from custom_components.skyluma.activities import (
     Units,
     explain_motorcycle,
     plan_motorcycle,
+    read_forecast,
     summarize_motorcycle,
 )
 from custom_components.skyluma.activities.motorcycle import Precipitation, rate_hour
@@ -112,7 +113,7 @@ def ride(
             **(members or {}),
         )
     )
-    return plan_motorcycle(
+    forecast = read_forecast(
         now=now,
         outdoor=OutdoorData(
             weather=weather,
@@ -122,8 +123,8 @@ def ride(
         ),
         zone=None if weather.timezone is None else ZoneInfo(weather.timezone),
         local_zone=BRUSSELS,
-        earlier=earlier,
     )
+    return plan_motorcycle(forecast, earlier=earlier)
 
 
 def line(now: datetime = NOW, *, units: Units | None = None, **given: Any) -> str:

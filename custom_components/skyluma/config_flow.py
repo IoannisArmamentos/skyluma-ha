@@ -86,6 +86,7 @@ from .coordinator import (
     async_source_retry_at,
     server_url,
 )
+from .decision import DEFAULT_THRESHOLDS
 from .entity import device_name
 from .indoor_sensors import (
     INDOOR_OPTIONS,
@@ -94,7 +95,7 @@ from .indoor_sensors import (
     async_sensor_states,
 )
 from .languages import LANGUAGES
-from .manager import DEFAULT_THRESHOLDS, thresholds_from_options
+from .manager import thresholds_from_options
 from .units import from_celsius, to_celsius
 
 # The fields of the forms. Only a server has an address. A new location is given

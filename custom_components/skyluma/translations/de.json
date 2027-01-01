@@ -188,7 +188,7 @@
             "data_description": {
               "indoor_pm25_threshold": "Lüften kommt infrage, wenn PM2.5 innen diesen Wert erreicht oder überschreitet.",
               "outdoor_pm25_clean_threshold": "Lüften wird nur empfohlen, wenn PM2.5 außen diesen Wert nicht überschreitet.",
-              "outdoor_pm25_polluted_threshold": "Vom Lüften wird abgeraten, wenn PM2.5 außen diesen Wert erreicht oder überschreitet. Zwischen den beiden Außengrenzwerten gibt es keine Empfehlung.",
+              "outdoor_pm25_polluted_threshold": "Vom Lüften wird abgeraten, wenn PM2.5 außen diesen Wert erreicht oder überschreitet. Zwischen den beiden Außengrenzwerten ist die Luft nicht sauber genug, um Lüften zu empfehlen.",
               "min_outdoor_temperature": "Vom Lüften wird abgeraten, wenn es draußen kälter ist. Das Feedback „Zu kalt“ hebt den verwendeten Wert darüber hinaus an. Wenn du diesen Wert änderst, wird das aus Feedback Gelernte verworfen.",
               "indoor_humidity_threshold": "Optional. Ohne Angabe spielt die Luftfeuchtigkeit keine Rolle; 60 % ist ein üblicher Wert. Lüften wird dann auch empfohlen, wenn die Luftfeuchtigkeit innen diesen Wert erreicht oder überschreitet und die Außenluft deutlich weniger Feuchtigkeit enthält. Benötigt die Sensoren für Innentemperatur und Luftfeuchtigkeit innen."
             }

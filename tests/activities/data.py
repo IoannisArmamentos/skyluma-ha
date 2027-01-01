@@ -8,7 +8,12 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from custom_components.skyluma.activities import HourVerdict, LaundryPlan, plan_laundry
+from custom_components.skyluma.activities import (
+    HourVerdict,
+    LaundryPlan,
+    plan_laundry,
+    read_forecast,
+)
 from custom_components.skyluma.activities.laundry import rate_hour
 from custom_components.skyluma.context import OutdoorData
 from custom_components.skyluma.models import WeatherData, WeatherReading
@@ -104,7 +109,7 @@ def planned(
     """Return what the forecast says about laundry at `now`."""
     data = None if weather is None else WeatherData.from_api(weather)
     name = None if data is None else data.timezone
-    return plan_laundry(
+    forecast = read_forecast(
         now=now,
         outdoor=OutdoorData(
             weather=data,
@@ -113,3 +118,4 @@ def planned(
         zone=None if name is None else ZoneInfo(name),
         local_zone=local_zone,
     )
+    return plan_laundry(forecast)

@@ -143,7 +143,7 @@ document.activeElement = document.body;
 
 // As a data URL, because Node takes a .js file for a module only in newer versions.
 const {
-  ADVICE, GROUPS, STYLES, TEXTS, WEATHER_SOURCES, buildDashboard, buildView, checkConfig, columnsIn, describe, isVisible, render, resolveLocation,
+  ADVICE, GROUPS, STYLES, TEXTS, buildDashboard, buildView, checkConfig, columnsIn, describe, isVisible, render, resolveLocation,
 } = await import(
   `data:text/javascript;base64,${Buffer.from(SOURCE).toString("base64")}`
 );
@@ -249,6 +249,25 @@ test("a state that is added later is shown in grey, in Home Assistant's words", 
 test("the only location is found without being chosen", () => {
   assert.deepEqual(resolveLocation(home(), {}), { deviceId: "one" });
   assert.equal(describe(home(), {}).place, "one");
+});
+
+test("an entity without a device belongs to no location", () => {
+  const hass = home();
+  const lone = { entity_id: "sensor.lone", platform: "skyluma", device_id: null, translation_key: LAUNDRY };
+  hass.states[lone.entity_id] = { entity_id: lone.entity_id, role: LAUNDRY, state: "unfavourable", attributes: {} };
+  const among = { ...hass, entities: { [lone.entity_id]: lone, ...hass.entities, last: { ...lone, entity_id: "sensor.last" } } };
+  assert.deepEqual(resolveLocation(among, {}), { deviceId: "one" });
+  assert.deepEqual(describe(among, {}), describe(hass, {}));
+  assert.deepEqual(buildDashboard(among, {}), buildDashboard(hass, {}));
+  const [offer] = window.customCards;
+  assert.equal(offer.getEntitySuggestion(among, lone.entity_id), null);
+  // Alone it is no location either.
+  assert.match(describe({ ...hass, entities: { [lone.entity_id]: lone } }, {}).problem, /No SkyLuma location/);
+});
+
+test("zero is shown as a value of the air", () => {
+  const { air } = pick(describe(home({ one: { [RECOMMENDATION]: { attributes: { indoor_pm25: 0, outdoor_pm25: 0 } } } }), {}), RECOMMENDATION);
+  assert.deepEqual(air.map(({ value }) => value), ["0", "0"]);
 });
 
 test("of several locations none is taken without being asked", () => {
@@ -1107,8 +1126,10 @@ function house(places = { one: {} }) {
 }
 const Strategy = defined.get("ll-strategy-dashboard-skyluma");
 const sectionsOf = (hass, config = {}) => buildDashboard(hass, config).views[0].sections;
-const cardsOf = (section) => section.cards.map((card) => card.type);
-const tilesOf = (section) => section.cards.filter((card) => card.type === "tile");
+/** The cards that are there while every source answers. */
+const answered = (section) => section.cards.filter(({ visibility = [] }) => !visibility.some((one) => one.state === "unavailable"));
+const cardsOf = (section) => answered(section).map((card) => card.type);
+const tilesOf = (section) => answered(section).filter((card) => card.type === "tile");
 const nativeEntities = (sections) => sections.flatMap((section) => section.cards.map((card) => card.entity)).filter(Boolean);
 
 test("Home Assistant is told of the dashboard once", () => {
@@ -1135,7 +1156,7 @@ test("the air is shown once at every width", () => {
   for (const columns of [1, 2, 3]) {
     const seen = ({ visibility = [] }) =>
       visibility.every(({ condition, min = 0, max = 9 }) => condition !== "view_columns" || (columns >= min && columns <= max));
-    const tiles = [weather, air].filter(seen).flatMap((section) => section.cards).filter(seen).filter((card) => card.type === "tile");
+    const tiles = [weather, air].filter(seen).flatMap(tilesOf).filter(seen);
     assert.equal(new Set(tiles.map((card) => card.entity)).size, 3);
     assert.equal(tiles.length, 3);
   }
@@ -1566,11 +1587,34 @@ test("while riding has a result no credit is asked for beside it", () => {
   assert.deepEqual(creditCards([sectionsOf(house(), { riding: false })[3]])[0].visibility, undefined);
 });
 
-test("the hours of the forecast are hidden while there is no weather, and the days say so", () => {
-  const [days, hours] = sectionsOf(house())[2].cards;
-  assert.deepEqual([days.forecast_type, days.visibility], ["daily", undefined]);
-  assert.equal(hours.forecast_type, "hourly");
-  assert.deepEqual(hours.visibility, [{ condition: "state", entity: "weather.called_one", state_not: "unavailable" }]);
+// Every choice of what the weather shows: the current weather, the days and the hours.
+const WEATHER_CHOICES = [0, 1, 2, 3, 4, 5, 6, 7].map((bits) =>
+  Object.fromEntries(GROUPS.weather.map((option, at) => [option, Boolean(bits & (1 << at))])),
+);
+
+test("a forecast is there only while the weather is available, and one tile says when it is not", async () => {
+  const hass = house({ one: {}, two: {} });
+  for (const config of WEATHER_CHOICES) {
+    const expected = [...(config.current || config.daily ? ["daily"] : []), ...(config.hourly ? ["hourly"] : [])];
+    for (const sections of [sectionsOf(hass, config), buildView(hass, config).sections]) {
+      for (const place of ["one", "two"]) {
+        const entity = `weather.called_${place}`;
+        const cards = sections.flatMap((section) => section.cards).filter((card) => card.entity === entity);
+        const forecasts = cards.filter((card) => card.type === "weather-forecast");
+        assert.deepEqual(forecasts.map((card) => card.forecast_type), expected);
+        for (const card of forecasts) {
+          assert.deepEqual(card.visibility, [{ condition: "state", entity, state_not: "unavailable" }]);
+        }
+        const tiles = cards.filter((card) => card.type === "tile");
+        assert.equal(tiles.length, expected.length ? 1 : 0);
+        for (const tile of tiles) {
+          assert.deepEqual([tile.name, tile.visibility], [place, [{ condition: "state", entity, state: "unavailable" }]]);
+        }
+      }
+    }
+  }
+  const disabled = sectionsOf(house({ one: { weather: false } }));
+  assert.ok(!nativeEntities(disabled).some((id) => id?.startsWith("weather.")));
 });
 
 test("the UV index begins with its category", () => {
@@ -1782,9 +1826,14 @@ globalThis.ResizeObserver = class {
   }
 };
 let made = [];
+/**
+ * What is inside a conditional card stands for both, as one card that is on the
+ * page while its conditions are met. It subscribes whenever it is put there.
+ */
 window.loadCardHelpers = async () => ({
-  createCardElement(config) {
-    const element = Object.assign(new FakeNode(config.type), { config, updates: 0 });
+  createCardElement({ conditions, card, ...config }) {
+    assert.equal(config.type === "conditional", Boolean(conditions && card));
+    const element = Object.assign(new FakeNode(config.type), { config: card ?? config, conditions, updates: 0, subscribed: 1 });
     Object.defineProperty(element, "hass", {
       get: () => element.last,
       set: (hass) => Object.assign(element, { last: hass, updates: element.updates + 1 }),
@@ -1794,6 +1843,23 @@ window.loadCardHelpers = async () => ({
     return element;
   },
 });
+
+const isMet = ({ conditions, last }, hass = last) => !conditions || isVisible(hass, 1, { visibility: conditions });
+/**
+ * Several states of an entity that reach the page at once. Core tells a
+ * conditional card of each, but the page has only the last.
+ */
+function arriveAtOnce(card, hass, entity, ...states) {
+  const withState = (state) => ({ ...hass, states: { ...hass.states, [entity]: { ...hass.states[entity], ...state } } });
+  for (const { element } of card._cards.values()) {
+    let was = isMet(element);
+    for (const is of states.map((state) => isMet(element, withState(state)))) {
+      if (element.conditions && is && !was) element.subscribed += 1;
+      was = is;
+    }
+  }
+  card.hass = withState(states.at(-1));
+}
 
 /** Puts one of the cards on a page of this width, as Home Assistant does. */
 async function put(Element, hass, config = {}, { width = 1200, around } = {}) {
@@ -1809,7 +1875,7 @@ async function put(Element, hass, config = {}, { width = 1200, around } = {}) {
   const resize = (width) => card._observer.tell([{ contentRect: { width } }]);
   resize(width);
   await new Promise(setImmediate);
-  const cards = () => page.childNodes.flatMap((section) => section.childNodes);
+  const cards = () => page.childNodes.flatMap((section) => section.childNodes).filter((one) => isMet(one));
   return {
     card,
     page,
@@ -2135,6 +2201,30 @@ test("what is nobody's business here is not even looked at", async () => {
   assert.equal(drawn, 1);
 });
 
+test("the registry is searched once, and again only when Home Assistant gives another one", async () => {
+  const hass = awake({ one: {}, two: {} });
+  const own = hass.entities;
+  let searched = 0;
+  const watched = (entities) => new Proxy(entities, { ownKeys: (all) => ((searched += 1), Reflect.ownKeys(all)) });
+  hass.entities = watched(own);
+  const { card, headings } = await put(Full, hass);
+  const advice = place(hass, { device_id: "one" });
+  const states = { ...hass.states, "weather.called_one": { ...hass.states["weather.called_one"], state: "rainy" } };
+  const show = (changes) => [card, advice].forEach((one) => (one.hass = { ...hass, states, ...changes }));
+  show({});
+  assert.equal(searched, 1);
+  // One entity fewer, a location fewer, and all of them back.
+  const keep = (wanted) => watched(Object.fromEntries(Object.entries(own).filter(([, entry]) => wanted(entry))));
+  const has = (role) => advice._view.html.includes(`data-toggle="${role}"`);
+  show({ entities: keep((entry) => entry.translation_key !== LAUNDRY) });
+  assert.deepEqual([searched, has(LAUNDRY), has(RIDING)], [2, false, true]);
+  show({ entities: keep((entry) => entry.device_id !== "one") });
+  assert.deepEqual([searched, headings()], [3, ["two"]]);
+  assert.match(advice._view.html, /was not found/);
+  show({});
+  assert.deepEqual([searched, headings(), has(LAUNDRY)], [3, ["two", "one"], true]);
+});
+
 test("the recommendations stay, with what is opened in them, through every change of the settings and the width", async () => {
   const hass = awake();
   const { card, find, resize } = await put(Full, hass);
@@ -2170,16 +2260,86 @@ test("two locations with the same name are both there, and a name of the user is
   assert.deepEqual((await put(Full, hass)).headings(), ["two", "SkyLuma at the lake"]);
 });
 
-test("without weather only one of the forecasts says so, and it comes back by itself", async () => {
-  const hass = awake();
-  const { card, cards } = await put(Weather, hass);
-  const forecasts = () => cards().filter(({ config }) => config.type === "weather-forecast").length;
-  assert.equal(forecasts(), 2);
-  const states = { ...hass.states, "weather.called_one": { state: "unavailable", attributes: {} } };
-  card.hass = { ...hass, states };
-  assert.equal(forecasts(), 1);
-  card.hass = hass;
-  assert.equal(forecasts(), 2);
+test("without weather a location has one tile, and afterwards the forecasts again", async () => {
+  const hass = awake({ one: {}, two: {} });
+  const weather = (state, place = "one") => ({ ...hass.states[`weather.called_${place}`], state });
+  const withState = (state) => ({ ...hass, states: { ...hass.states, "weather.called_one": weather(state) } });
+  for (const Element of [Weather, Full]) {
+    for (const config of WEATHER_CHOICES.filter((choice) => Object.values(choice).some(Boolean))) {
+      const { card, cards } = await put(Element, hass, config);
+      const of = (place) => cards().filter((one) => one.config.entity === `weather.called_${place}`);
+      const types = (place) => of(place).map((one) => one.config.type);
+      const [before, other] = [of("one"), of("two")];
+      const count = made.length;
+      // Another condition is not another entity, and an unknown one has a forecast.
+      for (const state of ["rainy", "unknown", "sunny"]) {
+        card.hass = withState(state);
+        assert.deepEqual(of("one"), before);
+      }
+      assert.equal(made.length, count);
+      // As often as the integration is loaded again.
+      for (let round = 0; round < 3; round += 1) {
+        card.hass = withState("unavailable");
+        assert.deepEqual(types("one"), ["tile"]);
+        card.hass = hass;
+        assert.deepEqual(of("one"), before);
+      }
+      // The other location keeps its cards.
+      assert.deepEqual(of("two"), other);
+    }
+  }
+});
+
+test("a forecast subscribes anew after every reload, and at no other time", async () => {
+  const hass = awake({ one: {}, two: {} });
+  const { card, cards } = await put(Full, hass);
+  const forecasts = cards().filter((one) => one.config.type === "weather-forecast");
+  const all = cards();
+  const subscribed = () => forecasts.map((one) => [one.config.entity, one.config.forecast_type, one.subscribed].join(" ")).sort();
+  const expected = (one) =>
+    ["one", "two"].flatMap((place) => ["daily", "hourly"].map((type) => `weather.called_${place} ${type} ${place === "one" ? one : 1}`));
+  const arrive = (...states) => arriveAtOnce(card, hass, "weather.called_one", ...states.map(([state, last_changed]) => ({ state, last_changed })));
+  assert.deepEqual(subscribed(), expected(1));
+  // The same condition again, but never away.
+  arrive(["rainy", "10:05"], ["sunny", "10:06"]);
+  arrive(["unknown", "10:07"], ["sunny", "10:08"]);
+  assert.deepEqual(subscribed(), expected(1));
+  // Away and back at once, with the same condition and with another.
+  arrive(["unavailable", "10:10"], ["sunny", "10:11"]);
+  assert.deepEqual(subscribed(), expected(2));
+  arrive(["unavailable", "10:12"], ["rainy", "10:13"]);
+  assert.deepEqual(subscribed(), expected(3));
+  arrive(["unavailable", "10:14"], ["unknown", "10:15"]);
+  assert.deepEqual(subscribed(), expected(4));
+  assert.deepEqual(cards(), all);
+});
+
+test("each forecast is a card of its own, however often the page is drawn and its settings change", async () => {
+  const hass = awake({ one: {}, two: {} });
+  for (const Element of [Weather, Full]) {
+    const { card, cards, resize } = await put(Element, hass);
+    const keys = () => cards().filter(({ config }) => config.type === "weather-forecast").map(({ config }) => `${config.entity} ${config.forecast_type}`).sort();
+    const four = ["one daily", "one hourly", "two daily", "two hourly"].map((key) => `weather.called_${key}`);
+    const all = cards();
+    const count = made.length;
+    for (let round = 0; round < 3; round += 1) {
+      for (const width of [360, 800, 1200]) resize(width);
+      for (const preview of [true, false]) card.preview = preview;
+      card.setConfig({});
+      card.hass = { ...hass };
+      assert.deepEqual([keys(), new Set(cards()).size], [four, cards().length]);
+    }
+    assert.deepEqual(cards(), all);
+    assert.equal(made.length, count);
+    // One that is switched off goes, and the others stay the same cards.
+    const hourly = cards().filter(({ config }) => config.forecast_type === "hourly");
+    card.setConfig({ current: false, daily: false });
+    assert.deepEqual(cards().filter(({ config }) => config.type === "weather-forecast"), hourly);
+    card.setConfig({ hourly: false });
+    assert.deepEqual(keys(), [four[0], four[2]]);
+    card.setConfig({ device_id: "two" });
+    assert.deepEqual(keys(), four.slice(2));
+  }
 });
 
 test("a card that Home Assistant loads late, or asks to be made again, gets what it needs", async () => {
@@ -2391,21 +2551,6 @@ test("a card on the page can go through every language and back", () => {
   assert.equal(seen.size, LANGUAGES.length);
   card.hass = hass;
   assert.equal(card._view.html, first);
-});
-
-test("every language of the server is credited in every language of the user", () => {
-  for (const provider of ["openmeteo", "openweather"]) {
-    for (const server of LANGUAGES) {
-      const weather = `${TEXTS[server].credits[provider]}.`;
-      for (const user of LANGUAGES) {
-        const said = (sentence) => {
-          const hass = { ...home({ one: sources({ weather: sentence }) }), language: user };
-          return text(render(describe(hass, {}), "tiles"));
-        };
-        assert.equal(said(weather), said(`${TEXTS.en.credits[provider]}.`), `${server} ${user}`);
-      }
-    }
-  }
 });
 
 test("the credit is the same whichever language Home Assistant writes it in", () => {

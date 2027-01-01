@@ -336,6 +336,17 @@ def test_small_amounts_are_not_none() -> None:
     assert line(every=trace, units=US) == "Rain this hour · <0.01 in"
 
 
+def test_least_amount_that_counts_is_named_with_the_chance() -> None:
+    likely = {"precipitationProbability": 80}
+    counts = {"every": {**likely, "precipitationAmount": 0.1}}
+    assert line(**counts) == "Rain this hour · 0.1 mm"
+    assert "80% chance of precipitation, up to 0.1 mm per hour." in text(**counts)
+
+    less = {"every": {**likely, "precipitationAmount": 0.09}}
+    assert line(**less) == "Rain risk this hour · 80%"
+    assert "80% chance of precipitation." in text(**less)
+
+
 def test_rain_data_that_is_missing_is_not_dry() -> None:
     said = text(h1=NO_RAIN_DATA)
     assert said.startswith(

@@ -7,7 +7,7 @@ Temperatures are shown in the unit asked for; the decision itself is always in Â
 
 from collections.abc import Mapping
 
-from ..context import Measurement, Reason, Source, Status
+from ..context import Measurement, Reason, Source
 from ..languages import LANGUAGES, capitalized
 from .models import (
     HOTTER_BY,
@@ -18,6 +18,7 @@ from .models import (
     Decision,
     ReasonCode,
     Verdict,
+    problem_with,
 )
 
 CELSIUS = "Â°C"
@@ -221,11 +222,6 @@ def _degrees(celsius: float, unit: str, *, digits: int = 1) -> str:
     return f"{round(value, digits):g}"
 
 
-def _status(measurement: Measurement) -> Status:
-    """Return the status, counting a fresh measurement without a value as missing."""
-    return Status.MISSING if measurement.is_fresh else measurement.status
-
-
 class _Explainer:
     def __init__(
         self, decision: Decision, phrases: Mapping[str, str], unit: str
@@ -366,7 +362,7 @@ class _Explainer:
     def _unusable(self, name: str, measurement: Measurement) -> str:
         values = {
             "name": self._say(f"name_{name}"),
-            "status": self._say(f"status_{_status(measurement)}"),
+            "status": self._say(f"status_{problem_with(measurement)}"),
         }
         if measurement.reason is None:
             return self._say("unusable", **values)
@@ -398,7 +394,7 @@ class _Explainer:
         return {
             name: measurement
             for name, measurement in inputs.items()
-            if f"{name}_{_status(measurement)}" in decision.reasons
+            if f"{name}_{problem_with(measurement)}" in decision.reasons
         }
 
     def _problems(self) -> str:
@@ -413,7 +409,7 @@ class _Explainer:
         # What the user can put right is named; the rest is in the explanation.
         key = f"brief_{measurement.reason}"
         if key not in ENGLISH:
-            key = f"brief_{_status(measurement)}"
+            key = f"brief_{problem_with(measurement)}"
         named = f"brief_name_{name}"
         said = self._say(
             key, name=self._say(named if named in ENGLISH else f"name_{name}")

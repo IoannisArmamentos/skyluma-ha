@@ -188,7 +188,7 @@
             "data_description": {
               "indoor_pm25_threshold": "Ventilation is considered when indoor PM2.5 is at or above this value.",
               "outdoor_pm25_clean_threshold": "Ventilation is recommended only when outdoor PM2.5 is at or below this value.",
-              "outdoor_pm25_polluted_threshold": "Ventilation is advised against when outdoor PM2.5 is at or above this value. Between the two outdoor limits no recommendation is made.",
+              "outdoor_pm25_polluted_threshold": "Ventilation is advised against when outdoor PM2.5 is at or above this value. Between the two outdoor limits, the air is not clean enough to recommend ventilating.",
               "min_outdoor_temperature": "Ventilation is advised against when it is colder outside than this. \"Too cold\" feedback raises the value in use above it. Changing this value discards what was learned from feedback.",
               "indoor_humidity_threshold": "Optional. Empty means humidity plays no part; 60% is a common choice. Ventilation is then also recommended when indoor humidity is at or above this value and the outdoor air holds clearly less moisture. Needs the indoor temperature and humidity sensors."
             }

@@ -271,7 +271,8 @@ and [what the diagnostics file contains](docs/data-source.md#the-diagnostics-dow
 | Entities are *Unavailable* | Look at **Service status** and the two connection sensors; `retry_at` tells when the source is asked next. See [Is the data source being reached?](docs/entities.md#is-the-data-source-being-reached) |
 | A sensor is *Unknown* | The forecast has no value for it at this place. Its `value_status` attribute says why. |
 | **Too cold** answers with a message | The **Feedback** sensor says what can be rated at the moment. |
-| SkyLuma is not among the cards or dashboards, or its card reads *Configuration error* | Load the page again after adding the first location. After installing or updating, restart Home Assistant first. |
+| SkyLuma is not among the cards or dashboards, or its card reads *Configuration error* | Load the page again after adding the first location. After installing or updating SkyLuma, restart Home Assistant first. |
+| After a restart or an update of Home Assistant, SkyLuma shows an error instead of its cards | Load the page again once Home Assistant has started. See [why this happens](docs/skyluma-dashboard.md#after-a-restart-or-an-update-of-home-assistant). |
 | After the setup there is only a page with a long list of entities | That is the device page. Add a [dashboard or a card](#dashboards). |
 | A heading reads *Home* or *Location 2* | Give the location a [name of its own](docs/cards.md#location-names). |
 | The Marketplace shows no icon for SkyLuma | Home Assistant loads these icons from its own server and remembers for a while that one was missing. The icon appears by itself, at the latest after you install SkyLuma and restart. |

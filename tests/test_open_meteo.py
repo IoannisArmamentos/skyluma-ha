@@ -22,6 +22,7 @@ from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.skyluma import open_meteo
 from custom_components.skyluma.api import (
+    USER_AGENT,
     SkyLumaConnectionError,
     SkyLumaResponseError,
 )
@@ -208,7 +209,7 @@ async def test_weather_request(
         "precipitation_unit": "mm",
         "wind_speed_unit": "ms",
     }
-    assert headers["User-Agent"] == "SkyLuma-HA/0.7.0"
+    assert headers["User-Agent"] == USER_AGENT
     assert headers["Accept"] == "application/json"
 
 
@@ -249,7 +250,7 @@ async def test_air_quality_request(
         "domains": "auto",
         "cell_selection": "nearest",
     }
-    assert headers["User-Agent"] == "SkyLuma-HA/0.7.0"
+    assert headers["User-Agent"] == USER_AGENT
 
 
 async def test_time_zones_are_looked_up_off_the_event_loop(

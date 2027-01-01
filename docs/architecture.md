@@ -63,9 +63,9 @@ custom_components/skyluma/
   button.py        "Too cold" and reset
   services.py      the action that rates one named recommendation
   diagnostics.py   redacted diagnostics
-  card.py          serving the dashboard card to the frontend
-  www/             skyluma-card.js: the dashboard card and the ready-made
-                   dashboard; OpenWeather's logos
+  card.py          serving the dashboard cards to the frontend
+  www/             skyluma-card.js: the dashboard cards, the view and the
+                   ready-made dashboard; OpenWeather's logos
   services.yaml    the fields of that action for the UI
   translations/    labels, forms, states and repairs in each language
   icons.json       icons of entities and of the action
@@ -501,22 +501,10 @@ Two cases have no identity to protect:
 The notices name the entity IDs, are not fixable by a click (the choice of
 another sensor is the user's), clear themselves when the cause is gone, and
 are deleted when the entry is unloaded or removed. The recommendation's
-explanation gives the same cause in a few words, so the two agree:
-
-| Case | Explanation says indoor PM2.5 is |
-| --- | --- |
-| No sensor selected | missing (no sensor is selected; choose one under Configure on the integration's page) |
-| Removed | missing (the selected sensor was removed; select another under Configure) |
-| Disabled | missing (the selected sensor is disabled; enable it or select another under Configure) |
-| Replaced | missing (the selected sensor was replaced by another entity; confirm or change it under Configure) |
-| Unavailable | missing (the sensor is unavailable) |
-| No value | missing (the sensor has no value yet) |
-| Not a number, unknown unit, implausible | invalid (the value is not a number / the unit is not supported / the value is implausible) |
-| Older than two hours | stale (the last value is too old) |
-| No state and nothing known about it | missing (the selected sensor does not exist) |
-
-The verdict is `insufficient_data` in all of them, except in the first one with a
-humidity limit: then the humidity decides.
+explanation gives the same cause in a few words (the phrases beginning with
+`why_` in `decision/explanation.py`), so the two agree. The verdict is
+`insufficient_data` in all these cases, except without a selected sensor and with
+a humidity limit: then the humidity decides.
 
 Indoor readings are only read from Home Assistant's state machine. Sensor
 activity never causes a request to the data source, and nothing but the rounded location
@@ -532,14 +520,16 @@ indoor PM2.5, outdoor PM2.5, the outdoor temperature and, for the
 both sides joins them. Only fresh measurements are used; the last temperature of
 the room is the one exception, for the heat alone.
 
-The rules, in order. The first that applies decides:
+The PM2.5 limits, the lowest outdoor temperature and the humidity limit are options
+(`VentilationThresholds`); [Recommendation](recommendation.md) has their defaults. The
+rules, in order. The first that applies decides:
 
 | # | Condition | Verdict | Reason codes |
 | --- | --- | --- | --- |
 | 1 | One of the three inputs is not fresh | `insufficient_data` | `<input>_missing`, `<input>_stale` or `<input>_invalid` for each |
-| 2 | Outdoor PM2.5 ≥ 25 μg/m³, or outdoor temperature < 12 °C | `do_not_ventilate` | `outdoor_pm25_high`, `outdoor_temperature_too_low` (both when both apply, pollution first) |
-| 3a | Indoor PM2.5 ≥ 25 μg/m³, outdoor PM2.5 ≤ 15 μg/m³ and not too hot outside | `ventilate` | `indoor_pm25_elevated`, `outdoor_pm25_low`, `outdoor_temperature_acceptable` |
-| 3b | Indoor PM2.5 ≥ 25 μg/m³ (outdoor PM2.5 between 15 and 25 μg/m³, or too hot outside) | `no_recommendation` | `indoor_pm25_elevated`, then `outdoor_temperature_too_high` and `outdoor_pm25_moderate`, each where it applies |
+| 2 | Outdoor PM2.5 at or above the polluted limit, or outdoor temperature below the minimum | `do_not_ventilate` | `outdoor_pm25_high`, `outdoor_temperature_too_low` (both when both apply, pollution first) |
+| 3a | Indoor PM2.5 at or above its limit, outdoor PM2.5 at or below the clean limit and not too hot outside | `ventilate` | `indoor_pm25_elevated`, `outdoor_pm25_low`, `outdoor_temperature_acceptable` |
+| 3b | Indoor PM2.5 at or above its limit (outdoor PM2.5 between the clean and the polluted limit, or too hot outside) | `no_recommendation` | `indoor_pm25_elevated`, then `outdoor_temperature_too_high` and `outdoor_pm25_moderate`, each where it applies |
 | 4 | Indoor humidity at or above its limit, where one is set | See [Humidity](#humidity) | |
 | 5 | Otherwise | `no_action_needed` | `indoor_pm25_acceptable`, `indoor_humidity_acceptable` where checked; `<input>_missing`, `<input>_stale` or `<input>_invalid` for what kept the humidity from being checked |
 
@@ -553,7 +543,7 @@ Notes on the order:
 - Rule 2 does not depend on how clean the indoor air is. With clean indoor air
   and polluted outdoor air the verdict is `do_not_ventilate`, not
   `no_action_needed`.
-- Rule 3b exists because the limits leave a gap: between 15 and 25 μg/m³ the
+- Rule 3b exists because the limits leave a gap: between them the
   outdoor air is neither clean enough to recommend ventilating nor polluted
   enough to advise against it. The engine says so instead of picking a side.
 
@@ -614,11 +604,11 @@ the outdoor one.
 
 | # | Condition, with indoor humidity ≥ the limit | Verdict | Reason codes |
 | --- | --- | --- | --- |
-| 4a | d ≥ 2 g/m³, outdoor PM2.5 ≤ 15 μg/m³ and not too hot outside | `ventilate` | `indoor_humidity_high`, `outdoor_air_drier`, `outdoor_pm25_low`, `outdoor_temperature_acceptable` |
+| 4a | d ≥ 2 g/m³, outdoor PM2.5 at or below the clean limit and not too hot outside | `ventilate` | `indoor_humidity_high`, `outdoor_air_drier`, `outdoor_pm25_low`, `outdoor_temperature_acceptable` |
 | 4b | d ≤ −2 g/m³ | `do_not_ventilate` | `outdoor_air_more_humid`, `indoor_humidity_high` |
 | 4c | Too hot outside | `do_not_ventilate` | `outdoor_temperature_too_high`, `indoor_humidity_high` |
 | 4d | −2 < d < 2 g/m³ | `no_recommendation` | `indoor_humidity_high`, `outdoor_air_not_drier` |
-| 4e | d ≥ 2 g/m³, outdoor PM2.5 above 15 μg/m³ | `no_recommendation` | `indoor_humidity_high`, `outdoor_pm25_moderate` |
+| 4e | d ≥ 2 g/m³, outdoor PM2.5 above the clean limit | `no_recommendation` | `indoor_humidity_high`, `outdoor_pm25_moderate` |
 
 `airing.for_humidity` is true while a recommendation because of humidity is going
 on, also across a missing reading (see [Adaptation](#adaptation)). 4a then also
@@ -854,8 +844,7 @@ language, so the attribute `text_language` of the recommendation and of the thre
 activity sensors tells the one their own sentences are in; the blueprints choose their fixed words by it and are English without it.
 The card has the words no entity has in `TEXTS` and chooses by the language of
 the user. All languages are in the one file, so that a page never has a card without
-its words. `credits` there are the beginnings of the sentences in `CREDITS`, by which the
-card knows the provider whichever language the server speaks.
+its words.
 
 To add a language: a module in `languages/` and its line in `LANGUAGES`, a translation
 file, its name among the states of `text_language` in every file, its words in `TEXTS`
@@ -915,15 +904,12 @@ laundry. They add no limit of their own. `reasons` and `summary` cannot stand
 in for them: an hour that is dark or humid hides the rain that follows.
 
 The blueprint `bring_laundry_in.yaml` keeps nothing itself. That laundry is outside
-is the user's toggle, and that it was told is the automation's
+is the user's toggle, and that a warning was sent is the automation's
 `last_triggered`, which Home Assistant keeps across a restart. Its checks are
 therefore conditions of the automation and not of an action: a run that they
-stop does not count. Laundry is other laundry when the toggle was turned on
-after the last run. A restart renews the time of that change as well, so a
-warning that still holds is sent once more after it. That is accepted: laundry
-hung out before the restart cannot be told from the laundry before it, and a
-repeated warning is better than a missed one. The tag is the same, so it
-replaces a notification that is still on the phone.
+stop does not count. A restart renews the time of the toggle's last change, so a
+warning that still holds is sent once more after it. That is accepted, because a
+repeated warning is better than a missed one.
 
 The template trigger fires when its result turns true, not when it is true
 already as the automation is set up. Only the start of Home Assistant has a
@@ -1036,12 +1022,9 @@ the server's fetch time and the arrival).
 ### Time semantics
 
 Each hourly entry describes the hour starting at its `time`, from either
-source. Open-Meteo reports precipitation, its probability, the strongest
-gust and solar radiation for the hour *before* a timestamp, so the hour
-starting at T gets the values Open-Meteo reports for T + 1 hour. A SkyLuma
-server does that before it answers, and `open_meteo.py` does the same for an
-Open-Meteo entry (see [above](#open-meteo-as-a-second-source)). Nothing
-behind the parsers shifts anything:
+source: a SkyLuma server arranges Open-Meteo's values that way before it answers,
+and `open_meteo.py` does it for an Open-Meteo entry (see
+[above](#open-meteo-as-a-second-source)). Nothing behind the parsers shifts anything:
 
 | Value of an hourly entry at T | Meaning |
 | --- | --- |
@@ -1054,20 +1037,14 @@ time + 1 h`), so the first forecast entry and the snapshot's precipitation
 are always the same hour. An entry is left out once its hour has ended, on
 every read, also when no timer has run.
 
-The UV index is an instantaneous value: Open-Meteo's Air Quality API
-documents its hourly `uv_index` as the value at the entry's time, not as a
-mean over an hour. The entity's own `uv_index` is the value at the start of
-the present hour, up to an hour old.
+The entity's own `uv_index` is the value at the start of the present hour, up to
+an hour old.
 
-**The weather code is aligned by the source as well.** Open-Meteo's hourly
-code is instantaneous for clouds and fog, but for precipitation it describes
-the hour *before* its time. A current SkyLuma server and `open_meteo.py`
-choose the code of an hour from both entries, by the rule given above. A
-server from before that correction leaves the code at its own time, so with
-such a server the first wet hour of a shower can show a dry condition and the
-first dry hour after it a wet one. The code of a server's answer is mapped as
-it is sent and never shifted here, because only the server sees the
-provider's sequence and all its consumers must agree.
+**The weather code is aligned by the source as well**, by the rule given above. An
+older SkyLuma server leaves the code at its own time, so with such a server the
+first wet hour of a shower can show a dry condition and the first dry hour after
+it a wet one. The code is mapped as it is sent and never shifted here, because only
+the server sees the provider's sequence and all its consumers must agree.
 
 Remaining ambiguity, passed on as it is: for OpenWeather the provider's
 documentation calls the hourly rain "mm/h" without naming the interval, and
@@ -1149,15 +1126,14 @@ but its reading.
 | The answer has none for this place or provider | `not_supported` | `unknown` |
 | No answer, an answer too old, or one from the future | `no_data`, `stale`, `future_timestamp` | `unavailable` |
 
-The first four are told in the attribute `value_status`. No case is ever
-shown as zero, and no zero is made here: a `0` is a number the answer has,
-such as pollen inside the area of the model and outside the season, and it is
-`reported`. `not_supported` is what the answer itself says, never something
-worked out from the coordinates: `availability.pollen.status` is
+The attribute `value_status` has the first four. A missing value is never shown as
+zero: a `0` is always a number from the answer, such as pollen inside the area of
+the model and outside the season. `not_supported` comes from the answer itself and
+is never worked out from the coordinates: `availability.pollen.status` is
 `unavailable` (every pollen value of the first day is null, as outside the
 area of the European CAMS model), or `capabilities.supportsSolarRadiation`
-is false. It is given only where the value is also absent: a value that is
-there is shown whatever those say, and one that is unreadable is `invalid`.
+is false. It is given only where the value is also absent: a value in the answer
+is shown whatever those say, and an unreadable one is `invalid`.
 
 None of these values is among the measurements `health.py` looks at, so a
 place without pollen, or an answer without any of the further members, leaves
@@ -1205,10 +1181,9 @@ type the answer may gain one day is not counted. The rules are the table
 under [Pollen level](entities.md#pollen-level); "is no level" there is
 `PollenDay.malformed`, which holds all five when `pollenLevel` is no object.
 
-A level is never the highest of a part of the five, so `none` is never said
-of types nothing is known of. The attributes of each type, and the grains
-and `level` of each pollen sensor, are told as far as they are known in
-every case.
+A level is never the highest of only some of the five, so `none` always covers all
+of them. The attributes of each type, and the grains and `level` of each pollen
+sensor, show what is known in every case.
 
 ### What is written
 
@@ -1218,9 +1193,10 @@ for a temperature also the temperature unit of the instance. The manager
 compares these per sensor after every rebuild, which also follows
 Home Assistant's `core_config_updated` event; so a change of the unit
 system or of the provider is shown at once, without a request and without
-writing any other sensor. Units other than temperature are in the entity
-registry and Home Assistant's: it converts them, keeps a unit the user
-chose, and writes the sensor itself when the registry changes.
+writing any other sensor. An estimate of the present is as of each answer
+(`valid_from`), so such a sensor is written with every weather answer. Units other
+than temperature are left to Home Assistant, which converts them and writes the
+sensor itself when the user chooses another.
 
 ### Limits
 
@@ -1250,21 +1226,11 @@ observed. Codes are written with underscores in states and attributes
 
 ### Entities
 
-`SkyLumaReadingSensor` shows one reading. The manager compares every reading
-with the one last told and calls only the sensors whose own reading differs,
-through a list of listeners per sensor that is separate from those of the
-weather entity and of the other entities. An estimate of the present is
-as of each answer (`valid_from`), so such a sensor is written with every
-weather answer; a forecast for the hour is written when the hour or the
-value changes.
-
-Device and state classes follow Home Assistant's own tables: `aqi` without a
-unit, the gas classes in μg/m³, `wind_direction` with `measurement_angle`,
-`irradiance`, `distance`, `temperature`. The precipitation of the hour has
-the class `precipitation` and no state class: it is neither a measurement of
-a moment nor a total that only grows. Dust, the UV indices, the chance of
-precipitation and pollen have no device class; the pollen level is an
-enumeration.
+`SkyLumaReadingSensor` shows one reading. Device and state classes follow Home
+Assistant's own tables. The precipitation of the hour has no state class: it is
+neither a measurement of a moment nor a total that only grows. Dust, the UV indices,
+the chance of precipitation and pollen have no device class, because Home Assistant
+has none for them.
 
 ## Activities
 
@@ -1403,6 +1369,16 @@ card and integration always have the same version.
   the card can say that there is no data at the moment.
 - This ends when the last entry is removed, not when one is unloaded. A page
   opened during a reload would otherwise be without the card.
+- Home Assistant serves pages before it sets up custom integrations, and a page lists
+  the files known when it was written. One loaded in between never gets the card, also
+  not once Home Assistant runs. A page that stays open over a restart is not affected:
+  it keeps the card and reconnects. After an update of Home Assistant its frontend can
+  load such a page again, and then it depends on when. Without a service worker, as with
+  `http://`, the first tab that reconnects does so at once, which can be too early. The
+  others find the new version already noted in the storage they share, and stay. With a
+  service worker in control each page does so after a countdown of 60 seconds.
+  Registering the file earlier does not close the gap, so there is no workaround in
+  the integration: [the page has to be loaded again](skyluma-dashboard.md#after-a-restart-or-an-update-of-home-assistant).
 
 ### Principles
 
@@ -1426,8 +1402,9 @@ card and integration always have the same version.
   sent. A touch clicks what is under the finger at the end, so the card also
   remembers what the button was about at the beginning, until the next click. What
   is sent names the recommendation as well, because the page can be behind.
-- Of Home Assistant's own elements only `ha-card` is used, because the others can
-  change in any release.
+- Of Home Assistant's own elements the recommendations card uses only `ha-card`, because
+  the others can change in any release. The [other cards](#the-weather-the-air-and-the-full-card)
+  hold whole cards of Home Assistant.
 
 ### What the card relies on
 
@@ -1463,8 +1440,9 @@ CAMS and Open-Meteo, the only source there is.
 The provider of the weather is `weather_provider`: `openmeteo`, `openweather`, the
 name another server gives, or empty without usable weather. The attribute is
 missing when the ventilation entity is disabled. The card then recognises the
-provider by how the `attribution` of any other entity begins; `WEATHER_SOURCES`
-holds these beginnings in every language, and a test compares them with `attribution.py`.
+provider by its name in the `attribution` of any other entity (`providerIn()`), which is
+the same in every language, and shows a sentence it does not know as it is. A test gives
+it every sentence of `attribution.py`.
 
 | Source | What it asks for |
 | --- | --- |
@@ -1491,6 +1469,26 @@ made through `window.loadCardHelpers()`, which custom cards commonly use for thi
   A new one would close what was opened and subscribe to its forecast again. The
   recommendations get new settings through `setConfig()`; other cards are made again
   when their own settings change. A new value makes nothing.
+- **A forecast is there only while the weather is available**, in the dashboard and the view
+  too. Otherwise a tile of the same entity says *Unavailable*. Without an entity behind the
+  state, as for 30 seconds after enabling a location, Home Assistant's weather card asks for
+  the forecast every two seconds and is refused. After a reload of the integration it keeps
+  the subscription to the entity that is gone, and its forecast stands still. Taken off the
+  page and put back, it subscribes anew. The condition is on the state and not a template,
+  which can be too slow for a reload. *Unknown* is a condition without a name and changes
+  nothing: the forecast is there.
+- **Home Assistant shows and hides the forecasts.** A dashboard does so by `visibility`. A
+  card has no such thing for the cards inside it, so `_card()` puts each forecast in Home
+  Assistant's conditional card, with the same conditions. Core tells both of every change of
+  the state. While a connection is stalled, messages for the page queue up, and both changes
+  of a reload can then arrive together in one message. The states of the page have only the
+  last one. `isVisible()` would miss such a reload
+  and is asked only about the other cards. A forecast is known by what is inside the
+  conditional card, or the daily and the hourly one would be taken for the same. This costs
+  one more subscription for each forecast, which ends when the card leaves the page.
+- **Home Assistant's own weather card is not changed by this.** Where users add one
+  themselves, it can keep an old forecast after a reload of the integration. It needs the
+  same condition, as in the [example dashboard](dashboard.md#the-main-view).
 - **No request and no poll.** The cards read the states the page has. A forecast
   comes from the weather entity through Home Assistant's subscription.
 - **Examples.** In the list of cards, and beside the settings of the recommendations, one of
@@ -1513,72 +1511,40 @@ in `www/skyluma-card.js` beside the card, so one file brings both and
 
 - `ventilation`, `laundry` and `riding` are the options of the card, and are passed
   on to it. Only `false` is stored, so a dashboard without them shows everything.
-  They change nothing outside this dashboard. With all three off there is no card.
-- `buildDashboard()` makes the views from `hass.entities` and `hass.devices`. It
-  asks nothing. Without the registries it holds only the card, which says that it waits,
-  and `shouldRegenerate()` asks for the dashboard once they are there. A location
-  whose device is still missing has a neutral heading.
+- `buildDashboard()` makes the views from `hass.entities` and `hass.devices` and asks
+  nothing. Without the registries it holds only the card, which says that it waits.
 - **What a user may not see** is left out. Home Assistant sends everybody the whole
   registry, but only the states they may read, and once it runs every enabled entity
-  has a state, `unavailable` at least. So `isDenied()` takes an entity without a
-  state for out of reach only if the user is no administrator and Home Assistant is
-  `RUNNING`. Before that it may be late. Home Assistant writes a
-  strategy dashboard anew when it reaches `RUNNING`. The card uses the same rule to say
-  *no access* instead of asking to wait.
-- **Until Home Assistant runs**, a location without any state may be late or out of
-  reach. A user who is no administrator then gets its card alone, which says that it waits,
-  without the name (`isUncertain()`). Native cards would name it in their warnings. Once
-  a state arrives, the card has the name and the advice. An open page
-  keeps the locations it showed while Home Assistant last ran.
+  has a state, `unavailable` at least. `isDenied()` and `isUncertain()` rest on that.
+  Until Home Assistant runs, a user who is no administrator gets a location without any
+  state as its card alone and without its name. Home Assistant writes a strategy
+  dashboard anew when it reaches `RUNNING`.
 - **Hidden is not out of reach.** *No access* is said only if the user may see none of
   the entities the dashboard can show. If the settings hide what they may see, the
-  location says that nothing is currently shown for it. Only an administrator is told
-  what to change. The card makes the same difference.
+  location says that nothing is currently shown for it.
 - **One view with all locations.** Home Assistant keeps the open view by its
   position in the list. With a view for each location, removing one would
   show the next location in its place, under the old address.
-- A heading as wide as the view starts each location, so what belongs to one is
-  never beside another. With several locations it has a background, an option
-  of Home Assistant's sections. The order is that of `created_at` of the devices.
 - The air quality stands in its section twice: below the weather for one or two
   columns, and in a column of its own for three. Conditions on `view_columns`,
   as in Home Assistant's own Overview, show one of them. **Take control** keeps
   both.
-- Outdoor PM2.5 is shown once: by the ventilation advice while that compares it with
-  indoors (`compareAir()`), or else by a tile. Without an indoor value the advice has no
-  comparison, so its being on the page is not enough. The full card is drawn again with
-  every new value and leaves the tile out (`showsOutdoorAir()`). A dashboard or a view is
-  not, so there the tile has a template condition (`whileNotInAdvice()`);
-  `test_pm25_is_on_the_dashboard_once` keeps the two in agreement. The switch `pm25` is for
-  the tile alone. The UV index begins with its category, because its unit repeats
-  the name and large text would cut the category off.
-- `shouldRegenerate()` compares what was generated last with what would be now. The registries
-  change for every integration, and a new configuration closes what was opened.
-- Home Assistant waits five seconds for the file and then shows an error. If the
-  file comes later, `shouldRegenerate()` asks for the dashboard at the next
-  change of any state, which replaces the error.
-- The card names the sources of what it shows. Riding holds both, laundry the weather,
-  and ventilation each one while it has a value from it. For the others a Markdown
-  card has the same credit, written by the same function (`nameSources()`), so that each
-  source, link and licence is there once. Its template tells from the `attribution` of the
-  entities that have a value whose data it is and whether SkyLuma changed it, and is empty
-  without one. The weather entity's `attribution` also names the source of the UV index,
-  which the weather card does not show and the credit leaves out. The weather is credited until it is unavailable, because its card shows values also
-  while the condition is unknown. The links and licences follow the providers that are
-  named, and OpenWeather's logo follows the theme. `shouldRegenerate()` asks for the
-  dashboard when a logo of the other theme begins to be shown, after a change of the theme
-  or of the weather, and not for a theme alone (`showsLogo()`). The credit is `text_only`, so an empty one has no box. With `show_empty: false` Home
-  Assistant would take it off the page and end its template, and the credit would not
-  come back with the data. Its template asks for each source by itself, and whether the card names it at
-  the moment: without weather riding has no attribution, though the air has values. Home
-  Assistant renders the template strictly and the Markdown card shows no error, so
-  `tests/test_credits.py` renders what the script writes in the same way.
+- Outdoor PM2.5 is shown once: by the ventilation advice while that has it
+  (`compareAir()`), or else by a tile. The full card is drawn again with every new value
+  and asks `showsOutdoorAir()`; in a dashboard or a view the tile has a template condition
+  (`whileNotInAdvice()`). `test_pm25_is_on_the_dashboard_once` keeps the two in agreement.
+- `shouldRegenerate()` compares what was generated last with what would be now, because
+  the registries change for every integration and a new configuration closes what was
+  opened. It also replaces the error Home Assistant shows when the file takes longer than
+  five seconds, and asks for the logo of the other theme while a logo is shown.
+- The card names the sources of what it shows. For native cards a Markdown card has the
+  same credit, written by the same function (`nameSources()`), so that each source, link
+  and licence is there once. The conditions of its template are explained at
+  `creditCard()`. Home Assistant renders the template strictly and the Markdown card shows
+  no error, so `tests/test_credits.py` renders what the script writes in the same way.
 - `configRequired` makes Home Assistant ask for the settings before it creates the
   dashboard; the pencil opens the same editor later. A strategy has no ready form as a card
-  has, so the editor is an element of its own with plain radio buttons and checkboxes.
-- The preview has the first location with one of the chosen recommendations, and
-  names it. It moves to the next one when that is gone, because no location is chosen
-  here. A card with a chosen location never does.
+  has, so the editor is an element of its own.
 - An open page does not learn of a new script. The frontend does not use the
   subscription Home Assistant offers for it. So the setup of the first location ends with
   a sentence that asks to load the page again (`card_is_loaded()`).
@@ -1604,44 +1570,17 @@ being the only one in its domain.
 
 ## Testing
 
-The context snapshot, the decision engine and the adaptation rules are tested
-as plain Python (`tests/context/`, `tests/decision/`, `tests/adaptation/`),
-including the exact freshness, threshold and time-window boundaries. So are the
-parsers and what is worked out from an answer, such as `tests/test_models.py`,
-`tests/test_forecast.py` and `tests/test_health.py`. The tests of entities, forms,
-storage and blueprints run inside a Home Assistant test instance.
+Whatever imports nothing from Home Assistant is tested as plain Python, including the
+exact limits of values, freshness and time windows. Entities, forms, storage and
+blueprints run inside a Home Assistant test instance, with Home Assistant's own
+`pytest-homeassistant` package. `tests/inventory.py` holds the expected entities of a
+location. The automations in the documentation are run as they are written there, and its
+dashboard views are checked.
 
-Tests use Home Assistant's own `pytest-homeassistant` package. HTTP is mocked
-with recorded SkyLuma and Open-Meteo answers (`tests/fixtures/`), except for
-three tests that use a server on the local machine: one streams an answer in
-several chunks, the others record the requests they receive, for each
-source. Real network access is disabled in tests.
+HTTP is mocked with recorded SkyLuma and Open-Meteo answers (`tests/fixtures/`), except
+for a few tests that use a server on the local machine. Real network access is disabled.
 
-The further sensors are tested as plain Python in `tests/test_readings.py`
-(every case a value can be in, the limits, hour and midnight changes) and in
-Home Assistant in `tests/test_reading_sensors.py` (which entities there are,
-what is written and asked, two locations, outage and recovery).
-`tests/inventory.py` holds the expected entities of a location.
-
-The activities are tested as plain Python in `tests/activities/`: the hour
-rules at their limits, the suggested times, starting now, time zones and
-changes of the clocks, the wording, and the comparison with the web
-application's answers. `tests/test_laundry_sensor.py` and
-`tests/test_motorcycle_sensor.py` test the sensors in Home Assistant: states
-and attributes, following the clock without a request, an old forecast, both
-sources and the unit system. `tests/test_good_times_blueprint.py` runs the
-daily message: either day at any time of the day, silence, zones, changes of the
-clocks, restarts and several locations. `tests/test_bring_laundry_in_blueprint.py`
-runs the warning to bring laundry in: when it comes, that it comes once, and the
-toggle. The automations of the two pages are run as they
-are written there.
-
-The dashboard card is tested in `tests/frontend/card.test.mjs` with the test
-runner that comes with Node, without further packages: what is said and offered
-in every state, that both styles say the same, the element on a small
-stand-in for a page, what the ready-made dashboard and the view consist of for any set of
-locations and entities, and that the other cards show the same at every width and keep
-their elements. `tests/test_card.py` runs these tests as a part of
-pytest and tests how the file is served. Without Node they are skipped, except on
-a build server. How the card looks and what the visual editor does is checked in
-a real Home Assistant.
+The dashboard cards are tested in `tests/frontend/card.test.mjs` with the test runner that
+comes with Node, without further packages. `tests/test_card.py` runs these tests as a part
+of pytest. Without Node they are skipped, except on a build server. How a card looks and
+what the visual editor does is checked in a real Home Assistant.

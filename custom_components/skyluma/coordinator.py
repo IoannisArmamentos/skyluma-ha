@@ -140,11 +140,12 @@ class _Endpoint:
 
 @dataclass(slots=True)
 class _Outdoor:
-    """What is known from one SkyLuma server about one location.
+    """What is known from one source about one location.
 
-    It belongs to the server and the location, not to a config entry, and is
-    kept in memory. A reload, a repeated setup and the check of a
-    configuration therefore all see when SkyLuma was last asked.
+    The source is Open-Meteo or one SkyLuma server. What is known belongs to it
+    and the location, not to a config entry, and is kept in memory. A reload, a
+    repeated setup and the check of a configuration therefore all see when the
+    source was last asked.
     """
 
     data: OutdoorData | None = None
@@ -211,7 +212,7 @@ _OUTDOOR: HassKey[dict[_Source, _Outdoor]] = HassKey(f"{DOMAIN}_outdoor")
 
 @callback
 def _async_outdoor(hass: HomeAssistant, source: _Source) -> _Outdoor:
-    """Return what is kept about a server and location, starting it if needed."""
+    """Return what is kept about a source and location, starting it if needed."""
     kept = hass.data.setdefault(_OUTDOOR, {})
     if (outdoor := kept.get(source)) is None:
         # What no longer holds any request back is not worth keeping.
@@ -227,7 +228,7 @@ def _async_outdoor(hass: HomeAssistant, source: _Source) -> _Outdoor:
 
 
 class SkyLumaNotAskedError(SkyLumaError):
-    """SkyLuma was not asked, because the last request is too recent."""
+    """The source was not asked, because the last request is too recent."""
 
 
 @callback
@@ -256,7 +257,7 @@ async def async_check_source(
     The check is an air-quality request like any other. An answer from the
     last 30 minutes is taken as the result, and the answer of a new request
     is kept for the setup that follows, so that one configuration costs one
-    request. Raises `SkyLumaError` when the server does not answer properly,
+    request. Raises `SkyLumaError` when the source does not answer properly,
     and `SkyLumaNotAskedError` when it failed too recently to be asked again.
     """
     outdoor = _async_outdoor(hass, (url or _OPEN_METEO, latitude, longitude))
@@ -284,10 +285,10 @@ async def async_check_source(
 
 
 class SkyLumaCoordinator(DataUpdateCoordinator[OutdoorData]):
-    """Asks SkyLuma for the weather and air quality of one location.
+    """Asks the source for the weather and air quality of one location.
 
-    The two endpoints are asked independently, each as often as SkyLuma's
-    caching makes useful. An answer keeps the time it arrived, so data that
+    The two endpoints are asked independently, each at its own interval
+    (`const.py`). An answer keeps the time it arrived, so data that
     was not asked for again never looks newer than it is.
     """
 
@@ -316,7 +317,7 @@ class SkyLumaCoordinator(DataUpdateCoordinator[OutdoorData]):
         self._on_request = False
 
     async def async_refresh_on_request(self) -> None:
-        """Fetch now because the user asked, as far as SkyLuma may be asked.
+        """Fetch now because the user asked, as far as the source may be asked.
 
         Requests that arrive together, as when the update_entity action names
         several entities, wait for one fetch and share its result.

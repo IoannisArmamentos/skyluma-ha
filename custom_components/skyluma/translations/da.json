@@ -188,7 +188,7 @@
             "data_description": {
               "indoor_pm25_threshold": "Udluftning overvejes, når PM2.5-niveauet indendørs er lig med eller højere end denne værdi.",
               "outdoor_pm25_clean_threshold": "Udluftning anbefales kun, når PM2.5-niveauet udendørs er lig med eller lavere end denne værdi.",
-              "outdoor_pm25_polluted_threshold": "Udluftning frarådes, når PM2.5-niveauet udendørs er lig med eller højere end denne værdi. Mellem de to udendørsgrænser gives der ingen anbefaling.",
+              "outdoor_pm25_polluted_threshold": "Udluftning frarådes, når PM2.5-niveauet udendørs er lig med eller højere end denne værdi. Mellem de to udendørsgrænser er luften ikke ren nok til, at udluftning kan anbefales.",
               "min_outdoor_temperature": "Udluftning frarådes, når det er koldere udenfor end dette. Feedback om, at det var “for koldt”, hæver den gældende grænse over denne værdi. Hvis du ændrer værdien, slettes det, der er lært af feedback.",
               "indoor_humidity_threshold": "Valgfrit. Tomt betyder, at luftfugtigheden ikke spiller nogen rolle; 60 % er et almindeligt valg. Udluftning anbefales så også, når luftfugtigheden indendørs er lig med eller højere end denne værdi, og udeluften indeholder klart mindre fugt. Kræver sensorerne for indetemperatur og luftfugtighed indendørs."
             }

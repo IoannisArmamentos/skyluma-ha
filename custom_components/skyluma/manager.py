@@ -3,7 +3,7 @@
 import asyncio
 from collections.abc import Callable, Mapping
 from dataclasses import replace
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from functools import partial
 from typing import Any
 
@@ -55,6 +55,7 @@ from .activities import (
     plan_laundry,
     plan_motorcycle,
     plan_ventilation,
+    read_forecast,
     remember_precipitation,
     summarize_laundry,
     summarize_motorcycle,
@@ -94,6 +95,7 @@ from .context import (
 )
 from .coordinator import SkyLumaConfigEntry, SkyLumaCoordinator
 from .decision import (
+    DEFAULT_THRESHOLDS,
     DIRECT_PHRASES,
     PHRASES,
     Decision,
@@ -122,8 +124,6 @@ from .store import AdaptationStore
 # only reported after it stayed away this long, with Home Assistant running.
 # Such entities disappear for a moment when their integration is reloaded.
 ABSENT_SENSOR_GRACE = timedelta(minutes=2)
-
-DEFAULT_THRESHOLDS = VentilationThresholds()
 
 # The keys the activity sensors are told of their changes by.
 LAUNDRY_KEY = "laundry_drying"
@@ -191,7 +191,7 @@ _ACTIVITY_PHRASES: Mapping[str, _Catalogues] = {
 class SkyLumaContext:
     """Rebuilds the snapshot and the decision whenever their inputs change.
 
-    That is: a selected sensor reports, SkyLuma is polled, or time passes the
+    That is: a selected sensor reports, the source is polled, or time passes the
     point at which a measurement goes stale or another forecast hour applies.
     Sensor readings are only read from Home Assistant's state machine; nothing
     here sends them anywhere.
@@ -298,39 +298,17 @@ class SkyLumaContext:
         )
 
     @property
-    def laundry_explanation(self) -> str:
-        """Return what the forecast says about laundry, in this instance's units."""
-        return self._activity_in_words(explain_laundry, self.laundry, LAUNDRY_PHRASES)
-
-    @property
-    def laundry_summary(self) -> str:
-        """Return the main reason and when to hang laundry out, in a few words."""
-        return self._activity_in_words(summarize_laundry, self.laundry, LAUNDRY_PHRASES)
-
-    @property
-    def motorcycle_explanation(self) -> str:
-        """Return what the forecast says about riding, in this instance's units."""
-        return self._activity_in_words(
-            explain_motorcycle, self.motorcycle, MOTORCYCLE_PHRASES
-        )
-
-    @property
-    def motorcycle_summary(self) -> str:
-        """Return the main reason and the next useful time, in a few words."""
-        return self._activity_in_words(
-            summarize_motorcycle, self.motorcycle, MOTORCYCLE_PHRASES
-        )
-
-    @property
-    def laundry_days(self) -> dict[str, str | None]:
-        """Return when to hang laundry out today and tomorrow, for a message."""
-        return self._days_in_words(laundry_on, self.laundry, LAUNDRY_PHRASES)
-
-    @property
-    def laundry_outside(self) -> dict[str, datetime | str | None]:
-        """Return from when the forecast spoils laundry outside, and by what."""
+    def laundry_texts(self) -> dict[str, datetime | str | None]:
+        """Return the laundry forecast in words, and from when it spoils laundry."""
         found = first_to_spoil(self.laundry.plan)
         return {
+            **self._activity_texts(
+                self.laundry,
+                LAUNDRY_PHRASES,
+                summarize=summarize_laundry,
+                explain=explain_laundry,
+                on_day=laundry_on,
+            ),
             "bring_in_before": None if found is None else found[0].time,
             "bring_in_summary": self._activity_in_words(
                 bring_laundry_in, self.laundry, LAUNDRY_PHRASES
@@ -338,54 +316,55 @@ class SkyLumaContext:
         }
 
     @property
-    def motorcycle_days(self) -> dict[str, str | None]:
-        """Return the good times for riding today and tomorrow, for a message."""
-        return self._days_in_words(motorcycle_on, self.motorcycle, MOTORCYCLE_PHRASES)
-
-    @property
-    def ventilation_explanation(self) -> str:
-        """Return what the forecasts say about the outdoor air, in sentences."""
-        return self._activity_in_words(
-            explain_ventilation, self.ventilation, VENTILATION_PHRASES
+    def motorcycle_texts(self) -> dict[str, str | None]:
+        """Return the forecast for riding in words."""
+        return self._activity_texts(
+            self.motorcycle,
+            MOTORCYCLE_PHRASES,
+            summarize=summarize_motorcycle,
+            explain=explain_motorcycle,
+            on_day=motorcycle_on,
         )
 
     @property
-    def ventilation_summary(self) -> str:
-        """Return how good the outdoor air is and until or from when."""
-        return self._activity_in_words(
-            summarize_ventilation, self.ventilation, VENTILATION_PHRASES
+    def ventilation_texts(self) -> dict[str, str | None]:
+        """Return in words how well the outdoor air suits ventilating."""
+        return self._activity_texts(
+            self.ventilation,
+            VENTILATION_PHRASES,
+            summarize=summarize_ventilation,
+            explain=explain_ventilation,
+            on_day=ventilation_on,
         )
 
-    @property
-    def ventilation_days(self) -> dict[str, str | None]:
-        """Return when the outdoor air suits ventilating today and tomorrow."""
-        return self._days_in_words(
-            ventilation_on, self.ventilation, VENTILATION_PHRASES
-        )
-
-    def _days_in_words(
+    def _activity_texts(
         self,
-        say: Callable[..., str | None],
         activity: ActivityPlan,
         catalogues: _Catalogues,
+        *,
+        summarize: Callable[..., str],
+        explain: Callable[..., str],
+        on_day: Callable[..., str | None],
     ) -> dict[str, str | None]:
-        """Return the good times of two days, counted where the forecast is for.
+        """Return the reason in a few words, the sentences and the next two days.
 
-        The date says which day "today" is, as it can be another one where
-        Home Assistant runs. Everything is None without a forecast.
+        The days are counted where the forecast is for. The date says which day
+        "today" is, as it can be another one where Home Assistant runs; it and the
+        days are None without a forecast.
         """
         today = self.snapshot.created_at.astimezone(activity.zone).date()
+
+        def on(day: date) -> str | None:
+            return self._activity_in_words(
+                partial(on_day, day=day), activity, catalogues
+            )
+
         return {
+            "summary": self._activity_in_words(summarize, activity, catalogues),
+            "explanation": self._activity_in_words(explain, activity, catalogues),
             "today_date": None if activity.plan is None else today.isoformat(),
-            **{
-                name: self._activity_in_words(
-                    partial(say, day=day), activity, catalogues
-                )
-                for name, day in (
-                    ("today_summary", today),
-                    ("tomorrow_summary", today + timedelta(days=1)),
-                )
-            },
+            "today_summary": on(today),
+            "tomorrow_summary": on(today + timedelta(days=1)),
         }
 
     def _activity_in_words[Words: (str, str | None)](
@@ -549,41 +528,30 @@ class SkyLumaContext:
             for_humidity=current.for_humidity
         ):
             self.adaptation = recover(self.adaptation)
-        # Made from the snapshot, never the other way round: nothing the
-        # weather entity shows can reach the decision.
+        # What the other entities show is built beside the decision, for the same
+        # moment and from the same answers, and never reaches it.
         self.weather = self.weather_at(self.snapshot.created_at)
-        # Likewise the further sensors: built beside the snapshot from the
-        # same answers, and read by nothing that decides.
         self.readings = build_readings(
             now=self.snapshot.created_at,
             outdoor=self._coordinator.data,
             zone=self._coordinator.environment_time_zone,
         )
-        # And what the forecast says about the activities: from the forecasts
-        # that are already here, for the same moment.
         now, outdoor = self.snapshot.created_at, self._coordinator.data
-        zone = self._coordinator.time_zone
-        local_zone = dt_util.get_default_time_zone()
-        self.laundry = plan_laundry(
-            now=now, outdoor=outdoor, zone=zone, local_zone=local_zone
+        forecast = read_forecast(
+            now=now,
+            outdoor=outdoor,
+            zone=self._coordinator.time_zone,
+            local_zone=dt_util.get_default_time_zone(),
         )
+        self.laundry = plan_laundry(forecast)
         self._precipitation = remember_precipitation(
             self._precipitation, now=now, outdoor=outdoor
         )
-        self.motorcycle = plan_motorcycle(
-            now=now,
-            outdoor=outdoor,
-            zone=zone,
-            local_zone=local_zone,
-            earlier=self._precipitation,
-        )
+        self.motorcycle = plan_motorcycle(forecast, earlier=self._precipitation)
         self.ventilation = plan_ventilation(
-            now=now,
-            outdoor=outdoor,
+            forecast,
             present=self.snapshot.outdoor,
             thresholds=self.decision.thresholds,
-            zone=zone,
-            local_zone=local_zone,
         )
 
     def weather_at(self, now: datetime) -> WeatherView:
@@ -822,16 +790,13 @@ class SkyLumaContext:
                 self._async_timer_fired,
                 max(min(changes), now) + _EXPIRY_MARGIN,
             )
-        # The forecasts change far more often than anything the other
-        # entities show, so the weather entity is told on its own.
+        # The forecasts change far more often than anything else, so the weather
+        # entity and each further sensor are told only of their own changes.
         weather_shown = (self.weather, self.hass.config.units, self.language)
         if weather_shown != self._weather_shown:
             self._weather_shown = weather_shown
             for listener in list(self._weather_listeners):
                 listener()
-        # The further sensors are told on their own as well, each only of
-        # its own value, so that what one shows never causes another entity
-        # to be written.
         before, self._readings_shown = self._readings_shown, self._readings_now()
         for key, now_shown in self._readings_shown.items():
             if now_shown != before.get(key):

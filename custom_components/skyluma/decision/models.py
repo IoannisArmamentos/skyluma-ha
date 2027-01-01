@@ -8,6 +8,11 @@ import math
 from ..context import Measurement, Reason, Status
 
 
+def problem_with(measurement: Measurement) -> Status:
+    """Return why a value cannot be used: a fresh one that is not there is missing."""
+    return Status.MISSING if measurement.is_fresh else measurement.status
+
+
 class Verdict(StrEnum):
     """What the engine concludes about ventilating now."""
 

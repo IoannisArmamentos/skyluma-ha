@@ -1,9 +1,9 @@
-"""How well SkyLuma is being reached, and whether its data can be used.
+"""How well the source is being reached, and whether its data can be used.
 
 Three things are kept apart, because each can be true without the others:
 whether the last request to an endpoint was answered, whether an earlier
 answer is being used in its place, and whether the values are still current.
-Nothing here asks SkyLuma anything or depends on Home Assistant.
+Nothing here asks the source anything or depends on Home Assistant.
 """
 
 from collections.abc import Mapping
@@ -15,17 +15,17 @@ from .context import Measurement, OutdoorConditions, Status
 
 
 class EndpointError(StrEnum):
-    """Why a request to SkyLuma failed."""
+    """Why a request to the source failed."""
 
     # No answer, or one that says the service cannot answer at the moment.
     CANNOT_CONNECT = "cannot_connect"
-    # An answer that is not what a SkyLuma server sends.
+    # An answer that is not what the source is expected to send.
     INVALID_RESPONSE = "invalid_response"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class EndpointStatus:
-    """How the requests to one SkyLuma endpoint are going.
+    """How the requests to one endpoint of the source are going.
 
     It changes only when a request is made. An endpoint that waits for its
     next regular request keeps the result of the last one.

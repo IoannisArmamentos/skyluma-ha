@@ -1,54 +1,32 @@
 """Whether the forecast weather suits riding a motorcycle: hours rated, and times.
 
-Plain Python. The rules and their limits are those of the motorcycle activity
-in the SkyLuma web application's activity planner, with its default settings.
-They judge the weather. None says that riding is safe or what the road is
-like: no data about roads is read.
+The rules are those of the motorcycle activity in the SkyLuma web application's
+activity planner, with its default settings. They judge the weather. None says that
+riding is safe or what the road is like: no data about roads is read.
+`docs/motorcycle.md` lists the limits.
 
-An hour is unfavourable when
-- the weather type is a thunderstorm, freezing rain or drizzle, snow, sleet,
-  a tornado or volcanic ash,
-- it feels like -28 °C or colder,
-- 2 mm of precipitation or more is forecast,
-- the air is at 3 °C or below and precipitation is forecast for the hour or was
-  for one of the three before: ice is possible, though nothing here sees it,
-- gusts reach 17 m/s,
-- the visibility is below 100 m, or
-- the air quality is "very poor" or worse on the European index, or "very
-  unhealthy" or worse on the US one.
-
-Otherwise it is unknown when temperature, precipitation or wind is missing,
-and never favourable by default. Otherwise it is less favourable when
-- the weather type is squalls, smoke or dust,
-- it feels warmer than 30 °C,
-- the air is below 8 °C, or at 3 °C or below, which is named apart,
-- the weather type is rain while hardly any is forecast,
-- 0.1 mm of precipitation or more is forecast, or its chance is 30 % or more,
-- 0.1 mm or more, or snow or freezing rain, was forecast for one of the three
-  hours before,
-- gusts reach 14 m/s, or the sustained wind 9 m/s while the gust is not known,
-- the visibility is below 1000 m, or is not known and the weather type is fog
-  or mist,
-- the air quality is "poor" on the European index or "unhealthy" on the US
-  one, or
-- the sun is down.
+An hour is unfavourable when any rule says so. Otherwise it is unknown when
+temperature, precipitation or wind is missing, and never favourable by default.
+Otherwise it is as good as the worst of its rules.
 
 Weather type, recent precipitation, gusts, visibility, air quality and
 daylight are optional: when one is missing its rule is left out and named as
 not checked, so that "not checked" never reads as "fine".
 
-What differs from the application, on purpose, uses its limits and no others;
-`docs/motorcycle.md` gives the reasons. The limits for gusts apply to the gust
-or the sustained wind of the hour, whichever is higher: a gust is never weaker
-than the wind it belongs to, so a sustained wind of 16 m/s reaches the limit
-of 14 m/s also when the forecast has no gust. Below that, wind from 9 m/s
-without a gust is less favourable, as a careful assumption: the gust that is
-not known could be above the limit. It is never estimated.
+What differs from the application, on purpose, and why is in the same document:
+
+- Ice is possible near freezing when precipitation is forecast for the hour or was
+  for one of those before, though nothing here sees it.
+- A weather type of rain while hardly any is forecast is less favourable.
+- The limits for gusts apply to the gust or the sustained wind, whichever is higher:
+  a gust is never weaker than the wind it belongs to.
+- Strong sustained wind without a gust is less favourable, because the gust that is
+  not known could be above the limit. It is never estimated.
 """
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta, tzinfo
+from datetime import UTC, datetime, timedelta
 from typing import Final
 
 from ..context import (
@@ -56,13 +34,12 @@ from ..context import (
     FreshnessPolicy,
     OutdoorData,
     Quantity,
-    air_quality_in_use,
     plausible,
     weather_in_use,
 )
 from ..models import AirQualityReading, WeatherData, WeatherReading
 from . import conditions as types
-from .activity import ActivityPlan, read_forecast
+from .activity import ActivityPlan, ForecastHours
 from .plan import (
     HOUR,
     Finding,
@@ -350,35 +327,16 @@ def remember_precipitation(
     }
 
 
-def plan_motorcycle(  # noqa: PLR0913 - the forecasts, the clock and two zones
-    *,
-    now: datetime,
-    outdoor: OutdoorData,
-    zone: tzinfo | None,
-    local_zone: tzinfo,
-    earlier: Precipitation | None = None,
-    policy: FreshnessPolicy = DEFAULT_POLICY,
+def plan_motorcycle(
+    forecast: ForecastHours | None, *, earlier: Precipitation | None = None
 ) -> MotorcyclePlan:
-    """Return what the forecasts in use say about riding at `now`.
+    """Return what the forecasts in use say about riding.
 
-    `earlier` is what `remember_precipitation` kept of earlier answers. See
-    `read_forecast` for the two time zones.
+    `earlier` is what `remember_precipitation` kept of earlier answers.
     """
-    now = now.astimezone(UTC)
-    forecast = read_forecast(
-        now=now, outdoor=outdoor, zone=zone, local_zone=local_zone, policy=policy
-    )
-    if outdoor.weather is None or forecast is None:
+    if forecast is None:
         return MotorcyclePlan()
-    changes = [forecast.next_change_at]
-    air_quality: dict[datetime, AirQualityReading] = {}
-    in_use = air_quality_in_use(
-        outdoor.environment, outdoor.environment_received_at, now=now, policy=policy
-    )
-    if outdoor.environment is not None and in_use is not None:
-        air_quality = {reading.time: reading for reading in outdoor.environment.hourly}
-        changes.append(in_use[1])
-    precipitation = {**(earlier or {}), **_precipitation(outdoor.weather)}
+    precipitation = {**(earlier or {}), **_precipitation(forecast.weather)}
     return MotorcyclePlan(
         plan=plan_windows(
             (
@@ -388,18 +346,16 @@ def plan_motorcycle(  # noqa: PLR0913 - the forecasts, the clock and two zones
                     dark=hour.dark,
                     night=hour.night,
                     precipitation=precipitation,
-                    air_quality=air_quality.get(hour.time),
+                    air_quality=forecast.air_quality.get(hour.time),
                 )
                 for hour in forecast.hours
             ),
-            now=now,
+            now=forecast.now,
             minimum=MINIMUM,
             # The weather of a ride at night is judged like any other.
             any_hour=True,
         ),
         zone=forecast.zone,
-        next_change_at=min(
-            (moment for moment in changes if moment is not None), default=None
-        ),
-        uses_air_quality=bool(air_quality),
+        next_change_at=forecast.next_change_with_air_quality,
+        uses_air_quality=bool(forecast.air_quality),
     )

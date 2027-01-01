@@ -1,17 +1,24 @@
 """What the activities have in common: the forecast they read and what they tell.
 
-Plain Python. Each activity rates the forecast hours by rules of its own;
+Each activity rates the forecast hours by rules of its own;
 which hours there are, whether they are dark or in the night, and when all of
 it has to be looked at again is the same for every one of them.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, time as clock, timedelta, tzinfo
 from typing import Any, Final
 
-from ..context import FreshnessPolicy, OutdoorData, weather_in_use
+from ..context import (
+    DEFAULT_POLICY,
+    FreshnessPolicy,
+    OutdoorData,
+    air_quality_in_use,
+    weather_in_use,
+)
 from ..forecast import is_daytime, location_zone, sun_times
-from ..models import WeatherData, WeatherReading
+from ..models import AirQualityReading, WeatherData, WeatherReading
 from .plan import (
     FORECAST_INCOMPLETE,
     HOUR,
@@ -61,12 +68,23 @@ class ForecastHour:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ForecastHours:
-    """The weather forecast in use, from the present hour on."""
+    """The forecasts in use at a moment, from the present hour on."""
 
+    now: datetime
     weather: WeatherData
     hours: tuple[ForecastHour, ...]
     zone: tzinfo
+    # When the weather part has to be looked at again.
     next_change_at: datetime | None
+    # By the start of the hour; empty while no answer may be used.
+    air_quality: Mapping[datetime, AirQualityReading]
+    air_quality_until: datetime | None
+
+    @property
+    def next_change_with_air_quality(self) -> datetime | None:
+        """Return the next change for an activity that judges the air as well."""
+        changes = (self.next_change_at, self.air_quality_until)
+        return min((one for one in changes if one is not None), default=None)
 
 
 def read_forecast(
@@ -75,16 +93,17 @@ def read_forecast(
     outdoor: OutdoorData,
     zone: tzinfo | None,
     local_zone: tzinfo,
-    policy: FreshnessPolicy,
+    policy: FreshnessPolicy = DEFAULT_POLICY,
 ) -> ForecastHours | None:
-    """Return the forecast hours that can be judged at `now`, None without any.
+    """Return the forecasts to judge by at `now`, None without weather in use.
 
-    `now` is in UTC. `zone` is the time zone the weather answer names, when it
-    could be found; without it the answer's offset from UTC stands in, and
-    without that `local_zone`, the zone of this installation, for telling the
-    hours of the night. Nothing is asked for: the forecast is the one already
+    One result serves every activity. `zone` is the time zone the weather answer
+    names, when it could be found; without it the answer's offset from UTC stands
+    in, and without that `local_zone`, the zone of this installation, for telling
+    the hours of the night. Nothing is asked for: the forecasts are those already
     here.
     """
+    now = now.astimezone(UTC)
     weather = outdoor.weather
     in_use = weather_in_use(
         weather, outdoor.weather_received_at, now=now, policy=policy
@@ -116,7 +135,12 @@ def read_forecast(
             dark=None if light is None else not light,
             night=not SUGGESTED_FROM <= local < SUGGESTED_UNTIL,
         )
+    environment = outdoor.environment
+    air = air_quality_in_use(
+        environment, outdoor.environment_received_at, now=now, policy=policy
+    )
     return ForecastHours(
+        now=now,
         weather=weather,
         hours=tuple(hours.values()),
         zone=hours_zone,
@@ -126,6 +150,12 @@ def read_forecast(
         next_change_at=min(
             (moment for moment in changes if moment >= now), default=None
         ),
+        air_quality=(
+            {}
+            if environment is None or air is None
+            else {reading.time: reading for reading in environment.hourly}
+        ),
+        air_quality_until=None if air is None else air[1],
     )
 
 
