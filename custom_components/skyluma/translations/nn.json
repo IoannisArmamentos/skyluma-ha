@@ -188,7 +188,7 @@
             "data_description": {
               "indoor_pm25_threshold": "Lufting vurderes når PM2.5 inne er på eller over denne verdien.",
               "outdoor_pm25_clean_threshold": "Lufting anbefales bare når PM2.5 ute er på eller under denne verdien.",
-              "outdoor_pm25_polluted_threshold": "Lufting frarådes når PM2.5 ute er på eller over denne verdien. Mellom de to grensene for uteluften gis det ingen anbefaling.",
+              "outdoor_pm25_polluted_threshold": "Lufting frarådes når PM2.5 ute er på eller over denne verdien. Mellom de to utendørsgrensene er luften ikke ren nok til at lufting anbefales.",
               "min_outdoor_temperature": "Lufting frarådes når det er kaldere ute enn dette. Tilbakemeldingen «For kaldt» hever verdien som brukes, over denne. Hvis du endrer denne verdien, forkastes det som er lært av tilbakemeldinger.",
               "indoor_humidity_threshold": "Valgfritt. Tomt betyr at luftfuktigheten ikke spiller noen rolle; 60 % er et vanlig valg. Lufting anbefales da også når luftfuktigheten inne er på eller over denne verdien og uteluften inneholder klart mindre fukt. Krever sensorene for temperatur og luftfuktighet inne."
             }

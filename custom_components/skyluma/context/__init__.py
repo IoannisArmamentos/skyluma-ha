@@ -23,7 +23,6 @@ from .models import (
 )
 from .outdoor import (
     HOUR,
-    WeatherInUse,
     air_quality_in_use,
     plausible,
     weather_in_use,
@@ -45,7 +44,6 @@ __all__ = [
     "SensorReading",
     "Source",
     "Status",
-    "WeatherInUse",
     "air_quality_in_use",
     "build_snapshot",
     "evaluate_indoor",

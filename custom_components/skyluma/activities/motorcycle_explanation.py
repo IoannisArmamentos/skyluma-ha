@@ -9,7 +9,7 @@ from datetime import date, datetime
 
 from ..languages import LANGUAGES
 from . import motorcycle as rules
-from .explanation import ENGLISH as SHARED, OVER, Explainer, Units
+from .explanation import ENGLISH as SHARED, MENTIONED_AMOUNT, OVER, Explainer, Units
 from .motorcycle import MotorcyclePlan
 from .plan import HOUR, Finding, HourVerdict, Level, Plan, Window
 
@@ -45,9 +45,9 @@ ENGLISH: Mapping[str, str] = {
         "but the forecast, which ends {day} at {time}, does not have the data "
         "to rule one out."
     ),
-    # Where no time that is named says so: at night, or a day ahead.
     # A last start on another day.
     "day_time": "{day} {time}",
+    # Where no time that is named says so: at night, or a day ahead.
     "latest_start": "Start by {time} for an hour of favourable weather.",
     "too_wet": "{detail}",
     "frostbite": "feels like {value}, a high risk of frostbite",
@@ -265,7 +265,7 @@ class _Explainer(Explainer):
     def _brief_value(self, finding: Finding) -> str | None:
         """Return the value behind a reason, for rain its amount if one is forecast."""
         amount = finding.amount
-        if finding.kind == "rain" and amount is not None and amount >= 0.1:
+        if finding.kind == "rain" and amount is not None and amount >= MENTIONED_AMOUNT:
             return self._amount(amount)
         if finding.kind == "wind_gusts_unknown" and finding.value is not None:
             # Said to be the wind, so that it is not read as the gust.

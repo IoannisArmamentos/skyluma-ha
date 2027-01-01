@@ -1,6 +1,6 @@
 """Turning a provider's condition code into the weather type the activity rules read.
 
-Plain Python. The types and tables are those of the SkyLuma web application,
+The types and tables are those of the SkyLuma web application,
 which keeps more of them apart than Home Assistant's fifteen conditions do:
 freezing rain, sleet, squalls, smoke, dust, ash and tornadoes each count on
 their own here.

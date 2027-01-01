@@ -6,10 +6,8 @@ state, so each rule can be tested with fixed inputs.
 """
 
 from .models import (
-    FEEDBACK_WINDOW,
     MAX_EVENTS,
     RATINGS_NEEDED,
-    STEP,
     AdaptationEvent,
     AdaptationState,
     ChangeReason,
@@ -30,10 +28,8 @@ from .rules import (
 )
 
 __all__ = [
-    "FEEDBACK_WINDOW",
     "MAX_EVENTS",
     "RATINGS_NEEDED",
-    "STEP",
     "AdaptationEvent",
     "AdaptationState",
     "ChangeReason",

@@ -17,10 +17,11 @@ CONF_SOURCE = "source"
 SOURCE_OPEN_METEO = "open_meteo"
 SOURCE_SKYLUMA = "skyluma"
 
-# How often the schedule asks. SkyLuma caches weather for 10 minutes and air
-# quality for 30, and every answer it has to fetch counts against a budget
-# all its users share, so the schedule asks no more often than the freshness
-# rules need: weather counts as current for an hour, air quality for two.
+# How often the schedule asks, whichever the source. A SkyLuma server caches
+# weather for 10 minutes and air quality for 30, every answer it has to fetch
+# counts against a budget all its users share, and Open-Meteo limits requests
+# too. So the schedule asks no more often than the freshness rules need:
+# weather counts as current for an hour, air quality for two.
 WEATHER_INTERVAL = timedelta(minutes=30)
 ENVIRONMENT_INTERVAL = timedelta(minutes=60)
 # Air quality is not requested again sooner than this after any request for
@@ -34,10 +35,11 @@ WEATHER_RETRY_INTERVAL = WEATHER_INTERVAL
 # After an answer, the update_entity action asks for the weather at most this
 # often.
 REQUESTED_REFRESH_INTERVAL = timedelta(seconds=30)
-# The longest Retry-After that is followed as sent. SkyLuma's request budgets
-# are per minute, hour and day, so it cannot mean more than a day, and Home
-# Assistant bounds the retry of a setup the same way. A larger value is
-# followed for a day; the answer to the next request then says how to go on.
+# The longest Retry-After that is followed as sent. The request budgets of a
+# SkyLuma server are per minute, hour and day, so it cannot mean more than a
+# day, and Home Assistant bounds the retry of a setup the same way. A larger
+# value is followed for a day; the answer to the next request then says how to
+# go on.
 MAX_RETRY_AFTER = timedelta(hours=24)
 
 # Coordinates are rounded to about 1 km before they are stored or sent.

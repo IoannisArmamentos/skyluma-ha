@@ -51,9 +51,11 @@ from .context import (
 )
 from .forecast import location_zone
 from .models import (
+    INDEX_HIGHEST,
     POLLEN_LEVELS,
     POLLEN_TYPES,
     SECTION_UNAVAILABLE,
+    UV_INDEX_HIGHEST,
     AirQualityReading,
     EnvironmentData,
     PollenDay,
@@ -67,11 +69,8 @@ FORECAST = "forecast"
 # No pollen level is defined for olive.
 LEVELLED_POLLEN = tuple(kind for kind in POLLEN_TYPES if kind != "olive")
 
-# The European index is among what the rules' answer is checked for, so it
-# is not bounded where it is read; the UV index is shared with the weather
-# entity, which bounds it the same way.
-_INDEX_HIGHEST = 5000.0
-_UV_INDEX_HIGHEST = 30.0
+# The European index is among what the rules' answer is checked for, and the UV
+# index is shared with the weather entity, so neither is bounded where it is read.
 # Likewise the visibility, which the weather entity passes on as it is.
 _VISIBILITY_HIGHEST = 1_000_000.0  # m
 _DAY = timedelta(days=1)
@@ -375,7 +374,7 @@ def _environment(
         "european_aqi": value(
             "europeanAqi",
             lambda entry: entry.european_aqi,
-            highest=_INDEX_HIGHEST,
+            highest=INDEX_HIGHEST,
             details=(
                 ("category", of(lambda entry: entry.european_aqi_category)),
                 ("main_pollutant", of(lambda entry: entry.european_aqi_main_pollutant)),
@@ -394,7 +393,7 @@ def _environment(
         "uv_index": value(
             "uvIndex",
             lambda entry: entry.uv_index,
-            highest=_UV_INDEX_HIGHEST,
+            highest=UV_INDEX_HIGHEST,
             details=(("category", of(lambda entry: entry.uv_category)),),
         ),
         "uv_index_clear_sky": value(

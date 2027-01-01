@@ -84,7 +84,7 @@ async def test_get_environment(
     assert method == "GET"
     assert str(url) == f"{ENVIRONMENT_URL}?latitude=37.98&longitude=23.73"
     assert headers["Accept"] == "application/json"
-    assert headers["User-Agent"] == "SkyLuma-HA/0.7.0"
+    assert headers["User-Agent"] == USER_AGENT
 
 
 async def test_get_weather(
@@ -259,7 +259,7 @@ async def test_every_request_names_the_integration_and_no_other_request_does(
 
     assert len(received) == 4
     for _, headers in received:
-        assert headers["User-Agent"] == "SkyLuma-HA/0.7.0"
+        assert headers["User-Agent"] == USER_AGENT
         assert headers["Accept"] == "application/json"
 
     # Someone else's request through the same session is as it was.

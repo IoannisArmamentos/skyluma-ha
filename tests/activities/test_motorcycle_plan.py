@@ -1,6 +1,6 @@
 """Starting a ride now, the suggested times, and what is due when."""
 
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -10,11 +10,14 @@ from custom_components.skyluma.activities import (
     Level,
     MotorcyclePlan,
     Plan,
+    plan_laundry,
     plan_motorcycle,
+    read_forecast,
     remember_precipitation,
     summarize,
 )
-from custom_components.skyluma.context import OutdoorData
+from custom_components.skyluma.activities.activity import ForecastHours
+from custom_components.skyluma.context import FreshnessPolicy, OutdoorData
 from custom_components.skyluma.models import WeatherData
 
 from .data import HOUR, NOW, START, answer, entry, sun
@@ -182,12 +185,13 @@ def test_change_of_the_clocks(clocks: datetime, before: int) -> None:
 def ride_of(weather: dict[str, Any], now: datetime) -> MotorcyclePlan:
     """Plan a ride from a whole weather answer."""
     data = WeatherData.from_api(weather)
-    return plan_motorcycle(
+    forecast = read_forecast(
         now=now,
         outdoor=OutdoorData(weather=data, weather_received_at=now),
         zone=None if data.timezone is None else ZoneInfo(data.timezone),
         local_zone=ZoneInfo("UTC"),
     )
+    return plan_motorcycle(forecast)
 
 
 @pytest.mark.parametrize(
@@ -204,6 +208,40 @@ def test_day_changes_at_the_locations_midnight(zone: str, offset: int) -> None:
     assert ride(before, members=members).next_change_at == midnight
     assert "tomorrow" in line(before, members=members)
     assert "tomorrow" not in line(midnight, members=members)
+
+
+def test_another_policy_decides_how_long_each_forecast_is_used() -> None:
+    data = OutdoorData(
+        weather=WeatherData.from_api(answer([entry(index) for index in range(6)])),
+        weather_received_at=START,
+        environment=environment(6),
+        environment_received_at=START,
+    )
+    short = FreshnessPolicy(
+        weather_forecast_max_age=40 * MINUTE, air_quality_max_age=20 * MINUTE
+    )
+
+    def read(minutes: int) -> ForecastHours | None:
+        return read_forecast(
+            now=START + minutes * MINUTE,
+            outdoor=data,
+            zone=None,
+            local_zone=UTC,
+            policy=short,
+        )
+
+    both = read(20)
+    assert both is not None
+    assert both.next_change_at == START + 40 * MINUTE
+    assert both.next_change_with_air_quality == START + 20 * MINUTE
+    assert plan_motorcycle(both).uses_air_quality
+    # Laundry does not judge the air, and need not be planned again for it.
+    assert plan_laundry(both).next_change_at == START + 40 * MINUTE
+    weather_only = read(21)
+    assert weather_only is not None
+    assert not weather_only.air_quality
+    assert weather_only.next_change_with_air_quality == START + 40 * MINUTE
+    assert read(41) is None
 
 
 def outdoor(first: int, amounts: list[float | None], received: datetime) -> OutdoorData:

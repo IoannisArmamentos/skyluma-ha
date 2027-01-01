@@ -188,7 +188,7 @@
             "data_description": {
               "indoor_pm25_threshold": "Vädring övervägs när PM2.5-halten inomhus är lika med eller högre än det här värdet.",
               "outdoor_pm25_clean_threshold": "Vädring rekommenderas bara när PM2.5-halten utomhus är lika med eller lägre än det här värdet.",
-              "outdoor_pm25_polluted_threshold": "SkyLuma avråder från vädring när PM2.5-halten utomhus är lika med eller högre än det här värdet. Mellan de två utomhusgränserna ges ingen rekommendation.",
+              "outdoor_pm25_polluted_threshold": "SkyLuma avråder från vädring när PM2.5-halten utomhus är lika med eller högre än det här värdet. Mellan de två utomhusgränserna är luften inte tillräckligt ren för att vädring ska rekommenderas.",
               "min_outdoor_temperature": "SkyLuma avråder från vädring när det är kallare ute än så här. Feedback om att det var ”för kallt” höjer den gällande gränsen över det här värdet. Om du ändrar värdet försvinner det som lärts in från feedback.",
               "indoor_humidity_threshold": "Valfritt. Tomt betyder att luftfuktigheten inte spelar någon roll; 60 % är ett vanligt val. Vädring rekommenderas då också när luftfuktigheten inomhus är lika med eller högre än det här värdet och uteluften innehåller klart mindre fukt. Kräver sensorerna för inomhustemperatur och luftfuktighet inomhus."
             }

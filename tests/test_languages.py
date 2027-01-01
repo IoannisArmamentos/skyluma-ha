@@ -29,7 +29,11 @@ from custom_components.skyluma.activities import (
 )
 from custom_components.skyluma.attribution import (
     _WORDS as CREDITS,
+    Credit,
     air_quality_source,
+    environment_source,
+    pollen_level_source,
+    uv_source,
     weather_source,
 )
 from custom_components.skyluma.config_flow import _PLACES
@@ -484,21 +488,43 @@ def card_texts() -> dict[str, Any]:
 
 @needs_node
 def test_the_card_knows_the_credits_of_the_integration() -> None:
-    """In every language, because the two can speak different ones."""
-    said = card_texts()
-    keys = {"openmeteo": "open_meteo", "openweather": "open_weather", "other": "other"}
-    assert said.keys() == {"en", *OTHERS}
-    begins = {
-        (provider, texts["credits"][provider])
-        for texts in said.values()
-        for provider in keys
-    }
-    for language, own in said.items():
-        for provider, key in keys.items():
-            sentence = CREDITS[language][key]
-            assert sentence.startswith(own["credits"][provider])
-            named = {who for who, begin in begins if sentence.startswith(begin)}
-            assert named == {provider}, sentence
+    """Every sentence, in every language of the server and for every one of the user."""
+    providers = ["openmeteo", "openweather", "a-new-one"]
+    sentences = []
+    for language in ("en", *OTHERS):
+        for direct in (True, False):
+            credit = Credit(direct=direct, language=language)
+            air = air_quality_source(**credit)
+            for provider in providers:
+                weather = weather_source(provider, **credit)
+                # As most sensors, as riding and as the weather entity have it.
+                for rest in ("", f" {air}.", f" {uv_source(**credit)}."):
+                    sentences.append((provider, f"{weather}.{rest}"))
+            # The weather cannot be told from those of the air.
+            sentences += [
+                (None, environment_source(**credit)),
+                (None, pollen_level_source(**credit)),
+            ]
+    result = subprocess.run(  # noqa: S603 - our own script
+        ["node", str(Path(__file__).parent / "frontend/credits.mjs")],  # noqa: S607
+        input=json.dumps(
+            {"providers": providers, "attributions": [said for _, said in sentences]}
+        ),
+        capture_output=True,
+        check=True,
+        text=True,
+    )
+    shown = json.loads(result.stdout)
+
+    assert shown.keys() == {"en", *OTHERS}
+    for user, credited in shown.items():
+        named = credited["named"]
+        assert len({*named.values(), credited["unnamed"]}) == len(providers) + 1
+        for (provider, said), found in zip(
+            sentences, credited["recognised"], strict=True
+        ):
+            expected = credited["unnamed"] if provider is None else named[provider]
+            assert found == expected, (user, said)
 
 
 # --- What an instance in another language shows ------------------------------------

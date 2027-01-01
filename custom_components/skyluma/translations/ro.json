@@ -188,7 +188,7 @@
             "data_description": {
               "indoor_pm25_threshold": "Aerisirea este luată în considerare când nivelul de PM2.5 din interior atinge sau depășește această valoare.",
               "outdoor_pm25_clean_threshold": "Aerisirea este recomandată numai când nivelul de PM2.5 din exterior nu depășește această valoare.",
-              "outdoor_pm25_polluted_threshold": "Se recomandă să nu aerisești când nivelul de PM2.5 din exterior atinge sau depășește această valoare. Între cele două limite pentru exterior nu se face nicio recomandare.",
+              "outdoor_pm25_polluted_threshold": "Se recomandă să nu aerisești când nivelul de PM2.5 din exterior atinge sau depășește această valoare. Între cele două limite pentru exterior, aerul nu este suficient de curat pentru a recomanda aerisirea.",
               "min_outdoor_temperature": "Se recomandă să nu aerisești când afară este mai frig de atât. Evaluările „Prea frig” ridică valoarea folosită peste aceasta. Dacă schimbi această valoare, se pierde ce s-a învățat din evaluări.",
               "indoor_humidity_threshold": "Opțional. Câmpul gol înseamnă că umiditatea nu contează; 60% este o alegere obișnuită. Cu o valoare aici, aerisirea este recomandată și când umiditatea interioară atinge sau depășește această valoare, iar aerul de afară conține clar mai puțină umiditate. Sunt necesari senzorii de temperatură și umiditate din interior."
             }

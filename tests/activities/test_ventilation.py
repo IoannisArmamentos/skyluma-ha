@@ -13,6 +13,7 @@ from custom_components.skyluma.activities import (
     VentilationPlan,
     explain_ventilation,
     plan_ventilation,
+    read_forecast,
     summarize,
     summarize_ventilation,
     ventilation_on,
@@ -101,17 +102,21 @@ def plan(
     thresholds: VentilationThresholds = DEFAULTS,
     local_zone: ZoneInfo = BRUSSELS,
     outdoor: OutdoorData | None = None,
+    present: OutdoorData | None = None,
     **given: Any,
 ) -> VentilationPlan:
     outdoor = outdoor or data(now, **given)
     name = None if outdoor.weather is None else outdoor.weather.timezone
-    return plan_ventilation(
+    forecast = read_forecast(
         now=now,
         outdoor=outdoor,
-        present=build_snapshot(now=now, indoor={}, outdoor=outdoor).outdoor,
-        thresholds=thresholds,
         zone=None if name is None else ZoneInfo(name),
         local_zone=local_zone,
+    )
+    return plan_ventilation(
+        forecast,
+        present=build_snapshot(now=now, indoor={}, outdoor=present or outdoor).outdoor,
+        thresholds=thresholds,
     )
 
 
@@ -231,6 +236,28 @@ def test_only_the_present_hour_gives_the_state() -> None:
     late = START + timedelta(minutes=55)
     assert line(late, h1={"icon": "95"}) == "Good outdoor air · Until 14:00"
     assert line(late, h0={"icon": "95"}) == "Thunder this hour · Good from 14:00"
+
+
+@pytest.mark.parametrize(
+    ("moment", "present_hour"),
+    [
+        (START + HOUR - timedelta(microseconds=1), START),
+        (START + HOUR, START + HOUR),
+        (START + HOUR + timedelta(microseconds=1), START + HOUR),
+    ],
+)
+def test_an_hour_is_the_present_one_from_its_very_start(
+    moment: datetime, present_hour: datetime
+) -> None:
+    """It is mild now, though every hour is forecast to be cold."""
+    cold = {"temperature": 5.0}
+    found = plan(moment, every=cold, present=data(moment)).plan
+    assert found is not None
+    assert found.start.current is not None
+    assert found.start.current.time == present_hour
+    assert found.start.level is Level.FAVOURABLE
+    # The next hour is judged by its own forecast.
+    assert found.start.suitable_until == present_hour + HOUR
 
 
 def test_favourable_times_are_ranked_as_for_the_activities() -> None:

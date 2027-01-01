@@ -1,7 +1,7 @@
 {
   "domain": "skyluma",
   "name": "SkyLuma",
-  "categories": ["weather_alerts.air_quality_pollen"],
+  "categories": ["weather_alerts.forecasts", "weather_alerts.air_quality_pollen"],
   "codeowners": ["@IoannisArmamentos"],
   "config_flow": true,
   "connectivity": ["cloud"],

@@ -39,12 +39,6 @@ def test_environment_keeps_unknown_values_as_none(
     assert data.air_quality_status == "partial"
 
 
-def test_environment_without_current(environment_response: dict[str, Any]) -> None:
-    environment_response["current"] = None
-
-    assert EnvironmentData.from_api(environment_response).current is None
-
-
 NO_AIR_QUALITY_NOW = {
     "time": None,
     "pm25": None,

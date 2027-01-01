@@ -23,6 +23,7 @@ from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.skyluma import open_meteo
+from custom_components.skyluma.api import USER_AGENT
 from custom_components.skyluma.const import (
     CONF_INDOOR_PM25,
     CONF_MIN_OUTDOOR_TEMPERATURE,
@@ -659,7 +660,7 @@ async def test_what_each_destination_receives(
             "precipitation_unit",
             "wind_speed_unit",
         }
-        assert headers["User-Agent"] == "SkyLuma-HA/0.7.0"
+        assert headers["User-Agent"] == USER_AGENT
         assert "Cookie" not in headers
         assert "Authorization" not in headers
         assert "40" not in query.values()

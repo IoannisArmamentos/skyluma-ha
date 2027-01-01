@@ -273,11 +273,8 @@ class ActivitySensorEntityDescription(SensorEntityDescription):
         ]
     )
     activity_fn: Callable[[SkyLumaContext], ActivityPlan]
-    summary_fn: Callable[[SkyLumaContext], str]
-    explanation_fn: Callable[[SkyLumaContext], str]
-    days_fn: Callable[[SkyLumaContext], dict[str, str | None]]
-    # What only this activity has to tell.
-    own_fn: Callable[[SkyLumaContext], Mapping[str, Any]] = lambda _: {}
+    # The attributes in words, and what only this activity has to tell.
+    texts_fn: Callable[[SkyLumaContext], Mapping[str, Any]]
 
 
 ACTIVITIES: tuple[ActivitySensorEntityDescription, ...] = (
@@ -285,18 +282,13 @@ ACTIVITIES: tuple[ActivitySensorEntityDescription, ...] = (
         key=LAUNDRY_KEY,
         translation_key=LAUNDRY_KEY,
         activity_fn=lambda context: context.laundry,
-        summary_fn=lambda context: context.laundry_summary,
-        explanation_fn=lambda context: context.laundry_explanation,
-        days_fn=lambda context: context.laundry_days,
-        own_fn=lambda context: context.laundry_outside,
+        texts_fn=lambda context: context.laundry_texts,
     ),
     ActivitySensorEntityDescription(
         key=MOTORCYCLE_KEY,
         translation_key=MOTORCYCLE_KEY,
         activity_fn=lambda context: context.motorcycle,
-        summary_fn=lambda context: context.motorcycle_summary,
-        explanation_fn=lambda context: context.motorcycle_explanation,
-        days_fn=lambda context: context.motorcycle_days,
+        texts_fn=lambda context: context.motorcycle_texts,
     ),
     # The outdoor air alone. The recommendation, which knows the room, is another
     # sensor.
@@ -304,9 +296,7 @@ ACTIVITIES: tuple[ActivitySensorEntityDescription, ...] = (
         key=VENTILATION_KEY,
         translation_key=VENTILATION_KEY,
         activity_fn=lambda context: context.ventilation,
-        summary_fn=lambda context: context.ventilation_summary,
-        explanation_fn=lambda context: context.ventilation_explanation,
-        days_fn=lambda context: context.ventilation_days,
+        texts_fn=lambda context: context.ventilation_texts,
     ),
 )
 REASON = SensorEntityDescription(
@@ -332,7 +322,7 @@ SERVICE_STATUS = SensorEntityDescription(
     entity_category=EntityCategory.DIAGNOSTIC,
 )
 
-# SkyLuma delivers model output only. "estimate" is the provider's value for
+# Outdoors there is model output only. "estimate" is the provider's value for
 # the present; "forecast" is the forecast hour that contains the present.
 # Neither is a measurement at the location.
 _DATA_KINDS: dict[Source, str] = {
@@ -485,11 +475,6 @@ def _degrees(celsius: float | None, unit: str) -> float | None:
     return None if celsius is None else from_celsius(celsius, unit)
 
 
-def _value(measurement: Measurement) -> float | None:
-    """Return a value only while it may be relied on."""
-    return measurement.value if measurement.is_fresh else None
-
-
 class VentilationRecommendationSensor(SkyLumaEntity, SensorEntity):
     """Whether to ventilate now, with the explanation as attributes."""
 
@@ -522,20 +507,22 @@ class VentilationRecommendationSensor(SkyLumaEntity, SensorEntity):
             "summary": self._snapshots.summary,
             "explanation": self._snapshots.explanation,
             "reasons": [code.value for code in decision.reasons],
-            "indoor_pm25": _value(decision.indoor_pm25),
+            "indoor_pm25": decision.indoor_pm25.fresh_value,
             "indoor_pm25_status": decision.indoor_pm25.status.value,
             "indoor_sensor_problem": decision.indoor_sensor_problem,
-            "outdoor_pm25": _value(decision.outdoor_pm25),
+            "outdoor_pm25": decision.outdoor_pm25.fresh_value,
             "outdoor_pm25_status": decision.outdoor_pm25.status.value,
             "outdoor_pm25_kind": _DATA_KINDS[decision.outdoor_pm25.source],
-            "outdoor_temperature": _degrees(_value(decision.outdoor_temperature), unit),
+            "outdoor_temperature": _degrees(
+                decision.outdoor_temperature.fresh_value, unit
+            ),
             "outdoor_temperature_status": decision.outdoor_temperature.status.value,
             "outdoor_temperature_kind": _DATA_KINDS[
                 decision.outdoor_temperature.source
             ],
             "indoor_absolute_humidity": decision.indoor_absolute_humidity,
             "outdoor_absolute_humidity": decision.outdoor_absolute_humidity,
-            "indoor_humidity": _value(decision.indoor_humidity),
+            "indoor_humidity": decision.indoor_humidity.fresh_value,
             "indoor_humidity_status": decision.indoor_humidity.status.value,
             "indoor_pm25_threshold": thresholds.indoor_pm25,
             "outdoor_pm25_clean_threshold": thresholds.outdoor_pm25_clean,
@@ -613,10 +600,7 @@ class ActivitySensor(SkyLumaEntity, SensorEntity):
         summary = summarize(self._activity)
         del summary["level"]
         return {
-            "summary": self.entity_description.summary_fn(self._snapshots),
-            "explanation": self.entity_description.explanation_fn(self._snapshots),
-            **self.entity_description.days_fn(self._snapshots),
-            **self.entity_description.own_fn(self._snapshots),
+            **self.entity_description.texts_fn(self._snapshots),
             **summary,
             "text_language": self._snapshots.text_language(self.entity_description.key),
         }

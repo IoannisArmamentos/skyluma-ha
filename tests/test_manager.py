@@ -304,7 +304,6 @@ async def test_unload_stops_following_everything(
 
     assert unloaded.snapshot is before
     assert mock_skyluma.call_count == requests
-    # The test harness fails this test if a timer is still scheduled.
 
 
 async def test_reload_does_not_duplicate_subscriptions(

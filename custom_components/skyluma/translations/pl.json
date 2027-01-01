@@ -188,7 +188,7 @@
             "data_description": {
               "indoor_pm25_threshold": "Wietrzenie jest brane pod uwagę, gdy stężenie PM2.5 w pomieszczeniu jest równe tej wartości lub wyższe.",
               "outdoor_pm25_clean_threshold": "Wietrzenie jest zalecane tylko wtedy, gdy stężenie PM2.5 na zewnątrz jest równe tej wartości lub niższe.",
-              "outdoor_pm25_polluted_threshold": "Wietrzenie jest odradzane, gdy stężenie PM2.5 na zewnątrz jest równe tej wartości lub wyższe. Między dwoma progami dla powietrza na zewnątrz nie ma zalecenia.",
+              "outdoor_pm25_polluted_threshold": "Wietrzenie jest odradzane, gdy stężenie PM2.5 na zewnątrz jest równe tej wartości lub wyższe. Między dwoma progami dla powietrza na zewnątrz nie jest ono na tyle czyste, by zalecać wietrzenie.",
               "min_outdoor_temperature": "Wietrzenie jest odradzane, gdy temperatura na zewnątrz jest niższa od tej wartości. Oceny „Za zimno” podnoszą stosowaną wartość powyżej ustawionej. Zmiana tej wartości usuwa to, czego SkyLuma nauczyła się z ocen.",
               "indoor_humidity_threshold": "Opcjonalnie. Puste pole oznacza, że wilgotność nie jest brana pod uwagę; często wybiera się 60%. Po ustawieniu wartości wietrzenie jest zalecane także wtedy, gdy wilgotność w pomieszczeniu jest równa tej wartości lub wyższa, a powietrze na zewnątrz zawiera wyraźnie mniej wilgoci. Wymaga czujników temperatury i wilgotności w pomieszczeniu."
             }

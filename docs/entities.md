@@ -195,7 +195,7 @@ could be the highest, the level is only told when it is certain:
 
 So *None* always means that all five types are forecast at none. The
 attributes with the level of each type, and each pollen sensor's own value
-and `level`, are told as far as they are known in every one of these cases.
+and `level`, show what is known in every one of these cases.
 
 A pollen level is SkyLuma's: the MeteoSwiss classes applied to the model's
 mean of the day. It is a model estimate, not a measurement and not an

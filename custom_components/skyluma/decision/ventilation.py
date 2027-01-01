@@ -23,7 +23,7 @@ from collections.abc import Mapping
 from dataclasses import replace
 import math
 
-from ..context import ContextSnapshot, Measurement, Reason, Status
+from ..context import ContextSnapshot, Measurement, Reason
 from .explanation import explain
 from .models import (
     HEAT_RELEASE,
@@ -38,6 +38,7 @@ from .models import (
     ReasonCode,
     VentilationThresholds,
     Verdict,
+    problem_with,
 )
 
 DEFAULT_THRESHOLDS = VentilationThresholds()
@@ -56,27 +57,17 @@ def absolute_humidity(temperature: float, relative_humidity: float) -> float:
     return 216.7 * vapour_pressure / (273.15 + temperature)
 
 
-def _status(measurement: Measurement) -> Status:
-    """Return the status, counting a fresh measurement without a value as missing."""
-    return Status.MISSING if measurement.is_fresh else measurement.status
-
-
-def _usable(measurement: Measurement) -> float | None:
-    """Return the value of a measurement that may be used for a decision."""
-    return measurement.value if measurement.is_fresh else None
-
-
 def _problems(inputs: Mapping[str, Measurement]) -> list[ReasonCode]:
     """Name the inputs that cannot be used."""
     return [
-        ReasonCode(f"{name}_{_status(measurement)}")
+        ReasonCode(f"{name}_{problem_with(measurement)}")
         for name, measurement in inputs.items()
-        if _usable(measurement) is None
+        if measurement.fresh_value is None
     ]
 
 
 def _absolute_humidity(temperature: Measurement, humidity: Measurement) -> float | None:
-    degrees, percent = _usable(temperature), _usable(humidity)
+    degrees, percent = temperature.fresh_value, humidity.fresh_value
     if degrees is None or percent is None:
         return None
     return round(absolute_humidity(degrees, percent), 2)
@@ -162,8 +153,8 @@ def evaluate_ventilation(
 def _judge_outdoors(decision: Decision) -> _Judgement | None:
     """Advise against ventilating while it is polluted or too cold outside."""
     pm25, degrees = (
-        _usable(decision.outdoor_pm25),
-        _usable(decision.outdoor_temperature),
+        decision.outdoor_pm25.fresh_value,
+        decision.outdoor_temperature.fresh_value,
     )
     thresholds = decision.thresholds
     blockers: list[ReasonCode] = []
@@ -175,7 +166,7 @@ def _judge_outdoors(decision: Decision) -> _Judgement | None:
 
 
 def _outdoor_air_is_clean(decision: Decision) -> bool:
-    pm25 = _usable(decision.outdoor_pm25)
+    pm25 = decision.outdoor_pm25.fresh_value
     return pm25 is not None and pm25 <= decision.thresholds.outdoor_pm25_clean
 
 
@@ -185,7 +176,7 @@ def _too_hot(decision: Decision, airing: Airing | None) -> bool:
     `airing` is the recommendation that would go on, None for a new one.
     """
     degrees, difference = (
-        _usable(decision.outdoor_temperature),
+        decision.outdoor_temperature.fresh_value,
         decision.last_difference,
     )
     margin = HEAT_RELEASE if airing is not None else 0.0
@@ -205,7 +196,7 @@ def _too_hot(decision: Decision, airing: Airing | None) -> bool:
 
 def _judge_pm25(decision: Decision, airing: Airing | None) -> _Judgement | None:
     """Judge ventilating against indoor PM2.5, when there is reason to."""
-    pm25 = _usable(decision.indoor_pm25)
+    pm25 = decision.indoor_pm25.fresh_value
     if pm25 is None or pm25 < decision.thresholds.indoor_pm25:
         return None
     # High PM2.5 is a new recommendation where humidity was the reason so far.
@@ -229,7 +220,8 @@ def _judge_pm25(decision: Decision, airing: Airing | None) -> _Judgement | None:
 def _judge_humidity(decision: Decision, airing: Airing | None) -> _Judgement | None:
     """Judge ventilating against humidity, when it is to be and can be judged."""
     limit = decision.thresholds.indoor_humidity
-    humidity, drier_by = _usable(decision.indoor_humidity), decision.moisture_difference
+    humidity = decision.indoor_humidity.fresh_value
+    drier_by = decision.moisture_difference
     if limit is None or humidity is None or drier_by is None:
         return None
     clean, high = _outdoor_air_is_clean(decision), humidity >= limit

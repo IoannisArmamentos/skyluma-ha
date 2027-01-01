@@ -188,7 +188,7 @@
             "data_description": {
               "indoor_pm25_threshold": "İç ortam PM2.5 düzeyi bu değerde veya üzerindeyken havalandırma göz önüne alınır.",
               "outdoor_pm25_clean_threshold": "Havalandırma yalnızca dış ortam PM2.5 düzeyi bu değerde veya altındayken önerilir.",
-              "outdoor_pm25_polluted_threshold": "Dış ortam PM2.5 düzeyi bu değerde veya üzerindeyken havalandırmamanız önerilir. İki dış ortam sınırı arasında öneri verilmez.",
+              "outdoor_pm25_polluted_threshold": "Dış ortam PM2.5 düzeyi bu değerde veya üzerindeyken havalandırmamanız önerilir. İki dış ortam sınırı arasında hava, havalandırma önerilecek kadar temiz değildir.",
               "min_outdoor_temperature": "Dışarısı bundan daha soğukken havalandırmamanız önerilir. “Çok soğuk” geri bildirimi, kullanılan değeri bunun üzerine çıkarır. Bu değeri değiştirirseniz geri bildirimlerden öğrenilenler silinir.",
               "indoor_humidity_threshold": "İsteğe bağlı. Boşsa nem dikkate alınmaz; %60 yaygın bir seçimdir. Bir değer girerseniz iç ortam nemi bu değerde veya üzerindeyken ve dış hava belirgin biçimde daha az nem içeriyorken de havalandırma önerilir. İç ortam sıcaklık ve nem sensörleri gerekir."
             }

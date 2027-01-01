@@ -980,8 +980,6 @@ async def test_a_lookup_that_fails_leaves_the_old_name(hass: HomeAssistant) -> N
     result = await start_rename(hass, entry)
 
     with (
-        # Also the old way, so that it is the order that counts here.
-        patch.object(devices, "async_get_device", side_effect=RuntimeError),
         patch.object(
             devices, "async_get_device_by_identifier", side_effect=RuntimeError
         ),

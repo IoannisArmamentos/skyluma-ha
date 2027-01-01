@@ -63,8 +63,8 @@ Each location has its [name](cards.md#location-names) as a heading, then:
   while the indoor sensors that a recommendation needs are not selected;
 - Home Assistant's own weather card with the days and the next hours;
 - the European AQI, PM10 and the UV index, and the US AQI if you enabled that
-  sensor. Outdoor PM2.5 is in the SkyLuma card while the ventilation advice compares
-  it with indoors, and has a tile of its own otherwise.
+  sensor. Outdoor PM2.5 is in the SkyLuma card while the ventilation advice shows
+  it, and [has a tile of its own](cards.md#full) otherwise.
 
 On a wide screen a location has three columns, on a tablet two and on a phone one.
 
@@ -81,7 +81,8 @@ locations by itself:
 Locations are in the order in which you added them.
 
 While a data source does not answer, its values read *Unavailable* and
-return by themselves.
+return by themselves. For the weather, a small tile then stands in place of the
+forecasts.
 
 A user whose access Home Assistant limits to certain entities sees only the
 locations and values that they may see. While Home Assistant starts, it is not yet
@@ -102,8 +103,33 @@ of SkyLuma, and there is no way back other than adding the dashboard again.
 | What you see | What to do |
 | --- | --- |
 | **SkyLuma** is not under *Add dashboard* | Load the page again. If that does not help, restart Home Assistant. |
-| *Error loading the dashboard strategy: Timeout waiting for strategy element* | The page could not load SkyLuma's file. Load the page again. This happens to a page that is opened in the first seconds after Home Assistant started; pages that were already open are not affected. It also appears when no location is left or SkyLuma was removed: add a location, or delete the dashboard. |
+| *Error loading the dashboard strategy: Timeout waiting for strategy element* | The page does not have SkyLuma's file. Load the page again. This can happen [while Home Assistant starts](#after-a-restart-or-an-update-of-home-assistant). It also appears when no location is left or SkyLuma was removed: add a location, or delete the dashboard. |
 
 Your other dashboards are not affected. Without that file nothing of this
 dashboard can be shown, not even the weather. The [example
 dashboard](dashboard.md) made only of Home Assistant's own cards works without it.
+
+### After a restart or an update of Home Assistant
+
+Home Assistant shows pages before all integrations have started. A page that is
+loaded in that time does not have SkyLuma's file, and does not get it later. Instead
+of SkyLuma it then shows *Timeout waiting for strategy element*, *Custom element
+doesn't exist* or *Configuration error*, and that stays after Home Assistant has
+started.
+
+**Load the page again once Home Assistant has started.** In the app, close it and open
+it again. Nothing is lost, and nothing has to be set up again.
+
+| The page | What happens |
+| --- | --- |
+| is opened while Home Assistant starts | It can show the error. |
+| is opened after Home Assistant has started | It works. |
+| was open before, and Home Assistant restarted in the same version | It reconnects and goes on working. |
+| was open before, and Home Assistant was **updated**, at an address with `http://` | One of the tabs open in a browser loads itself again as soon as Home Assistant answers. If that is too early, it shows the error. A tablet on the wall usually has only this one. Other tabs reconnect and go on working. |
+| was open before, and Home Assistant was **updated**, at an address with `https://` | It reconnects and goes on working. Then Home Assistant says that a new version is available, counts down 60 seconds and loads the page again. By then it has usually started, and the page works. |
+
+How long Home Assistant takes to start depends on your system and your integrations. All
+this was seen in Chrome, with real restarts and with updates from 2026.12.2 to 2026.12.3.
+With `https://` a page behaves like one with `http://` until the browser has stored Home
+Assistant's files, which can take a minute after the first visit. The mobile apps were not
+tested.

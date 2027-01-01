@@ -47,7 +47,7 @@ class SkyLumaEntity(Entity):
         )
 
     async def async_update(self) -> None:
-        """Fetch new data from SkyLuma.
+        """Fetch new data from the source.
 
         Only the `homeassistant.update_entity` action calls this.
         """

@@ -188,7 +188,7 @@
             "data_description": {
               "indoor_pm25_threshold": "La ventilazione viene presa in considerazione quando il PM2.5 interno è pari o superiore a questo valore.",
               "outdoor_pm25_clean_threshold": "La ventilazione è consigliata solo quando il PM2.5 esterno è pari o inferiore a questo valore.",
-              "outdoor_pm25_polluted_threshold": "La ventilazione è sconsigliata quando il PM2.5 esterno è pari o superiore a questo valore. Tra le due soglie esterne non viene dato alcun consiglio.",
+              "outdoor_pm25_polluted_threshold": "La ventilazione è sconsigliata quando il PM2.5 esterno è pari o superiore a questo valore. Tra le due soglie esterne l’aria non è abbastanza pulita per consigliare la ventilazione.",
               "min_outdoor_temperature": "La ventilazione è sconsigliata quando fuori fa più freddo di così. Il feedback «Troppo freddo» alza il valore in uso al di sopra di questo. Se cambi questo valore, quanto appreso dal feedback viene eliminato.",
               "indoor_humidity_threshold": "Facoltativo. Se è vuoto, l’umidità non ha alcun ruolo; il 60% è una scelta comune. Con un valore impostato, la ventilazione è consigliata anche quando l’umidità interna è pari o superiore a questo valore e l’aria esterna contiene nettamente meno umidità. Richiede i sensori di temperatura e umidità interne."
             }

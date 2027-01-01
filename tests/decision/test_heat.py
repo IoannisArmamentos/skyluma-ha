@@ -99,7 +99,7 @@ def judge(
         (34.8, 36.0, False, False),
         (35.0, 36.0, False, True),
         (35.0, 36.1, False, False),
-        # What was reported, and what the review found.
+        # Much hotter outside than in the room.
         (25, 42, False, False),
         (36, 40, False, False),
         (39, 43, False, False),

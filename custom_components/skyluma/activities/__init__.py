@@ -4,7 +4,7 @@ This package is plain Python. It imports nothing from Home Assistant, and it
 asks for nothing: everything is worked out from the forecasts already here.
 """
 
-from .activity import ActivityPlan, summarize
+from .activity import ActivityPlan, read_forecast, summarize
 from .explanation import (
     PHRASES,
     Units,
@@ -26,7 +26,7 @@ from .motorcycle_explanation import (
     motorcycle_on,
     summarize_motorcycle,
 )
-from .plan import Finding, HourVerdict, Level, Plan, StartNow, Window
+from .plan import Finding, HourVerdict, Level, Plan, Window
 from .ventilation import VentilationPlan, plan_ventilation
 from .ventilation_explanation import (
     PHRASES as VENTILATION_PHRASES,
@@ -47,7 +47,6 @@ __all__ = [
     "MotorcyclePlan",
     "Plan",
     "Precipitation",
-    "StartNow",
     "Units",
     "VentilationPlan",
     "Window",
@@ -61,6 +60,7 @@ __all__ = [
     "plan_laundry",
     "plan_motorcycle",
     "plan_ventilation",
+    "read_forecast",
     "remember_precipitation",
     "summarize",
     "summarize_laundry",

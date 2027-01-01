@@ -51,8 +51,8 @@ SECTION_UNAVAILABLE = "unavailable"
 
 # No optional value outside these is taken from an answer. They are far
 # beyond anything observed, and only keep out what cannot be a value at all.
-_INDEX_HIGHEST = 5000.0
-_UV_INDEX_HIGHEST = 30.0
+INDEX_HIGHEST = 5000.0
+UV_INDEX_HIGHEST = 30.0
 _CONCENTRATION_HIGHEST = 1_000_000.0  # μg/m³, one gram in a cubic metre
 _POLLEN_HIGHEST = 1_000_000.0  # grains/m³
 _SOLAR_RADIATION_HIGHEST = 2000.0  # W/m², above the solar constant
@@ -246,10 +246,8 @@ class AirQualityReading:
             pm10=_number(data.get("pm10"), f"{name}.pm10"),
             european_aqi=_number(data.get("europeanAqi"), f"{name}.europeanAqi"),
             uv_index=members.number("uvIndex", 0.0),
-            uv_index_clear_sky=members.number(
-                "uvIndexClearSky", 0.0, _UV_INDEX_HIGHEST
-            ),
-            us_aqi=members.number("usAqi", 0.0, _INDEX_HIGHEST),
+            uv_index_clear_sky=members.number("uvIndexClearSky", 0.0, UV_INDEX_HIGHEST),
+            us_aqi=members.number("usAqi", 0.0, INDEX_HIGHEST),
             nitrogen_dioxide=members.number(
                 "nitrogenDioxide", 0.0, _CONCENTRATION_HIGHEST
             ),
@@ -426,7 +424,7 @@ class WeatherReading:
     wind_gusts: float | None
     precipitation_probability: float | None = None
     precipitation_amount: float | None = None
-    # Optional members, for the weather entity only.
+    # Optional members. The ventilation recommendation does not read them.
     apparent_temperature: float | None = None
     # Degrees, the direction the wind comes from.
     wind_bearing: float | None = None
@@ -556,7 +554,7 @@ class WeatherData:
     # None when the answer has no current conditions at all.
     current: WeatherReading | None
     hourly: tuple[WeatherReading, ...]
-    # Optional members, for the weather entity only.
+    # Optional members. The ventilation recommendation does not read them.
     daily: tuple[DailyForecast, ...] = ()
     daylight: tuple[Daylight, ...] = ()
     # Today's sunrise and sunset as the current conditions give them.

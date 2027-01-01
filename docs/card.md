@@ -13,15 +13,9 @@ Both show the same.*
 
 ## Adding it
 
-1. Open a dashboard that you edit yourself and choose **Edit dashboard**
-   (pencil icon), then **Add card**.
-2. Choose **By card**, search for **SkyLuma** and select **SkyLuma Recommendations**.
-3. Choose a **Location** if you have several. The only one is already chosen. Until you
-   choose, the preview shows one of them as an example and says which.
-4. Choose **Save**.
-
-If SkyLuma is not in the list right after an update of the integration, restart
-Home Assistant and load the page again.
+Choose **SkyLuma Recommendations** as described under
+[Adding a card](cards.md#adding-a-card). With several locations the preview shows one of them as
+an example and says which, until you choose a **Location**.
 
 The card shows the advice only. For the weather put
 [SkyLuma Weather](cards.md#weather) next to it.
@@ -47,9 +41,10 @@ riding: false
 ## Reading it
 
 Ventilation comes first and is the largest. Below the advice stands its main
-reason, and below that the indoor and outdoor PM2.5 that were compared. While
-one of the two is missing, the card says so instead of showing a number.
-The outdoor value is a forecast and is marked as one.
+reason, and below that indoor and outdoor PM2.5 when both are known. While it
+reads *Insufficient data* and only one of the two is known, the card says why
+the other is missing. Without an indoor PM2.5 value, a recommendation that goes by
+humidity shows neither. The outdoor value is a forecast and is marked as one.
 
 Laundry and riding have one line with the reason and the time that matters. When now
 is not a good time, a second line gives the times of today, or else of
@@ -112,7 +107,7 @@ recommendations; rating the same one again does not count.*
 | The chosen SkyLuma location was not found | It is disabled or was removed. Enable it again, or choose another one. |
 | The advice is not there yet | Home Assistant is still starting. It appears by itself. |
 | Nothing to show | Every kind of advice is switched off in the card's settings, or its entity is disabled. |
-| Configuration error | The page could not load the card. Load it again; if that does not help, restart Home Assistant. |
+| Configuration error, or *Custom element doesn't exist* | The page does not have SkyLuma's file, which can happen [while Home Assistant starts](skyluma-dashboard.md#after-a-restart-or-an-update-of-home-assistant). Load the page again once it has started; if that does not help, restart Home Assistant. |
 
 Administrators get a button that leads to the integration, where **Configure**
 has the sensors: **Choose a sensor** when none was ever selected, **Check

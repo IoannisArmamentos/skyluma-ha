@@ -16,6 +16,7 @@ from custom_components.skyluma.activities import (
     Window,
     plan_laundry,
     plan_motorcycle,
+    read_forecast,
 )
 from custom_components.skyluma.activities.conditions import weather_type
 from custom_components.skyluma.context import OutdoorData
@@ -151,7 +152,7 @@ def planned(case: dict[str, Any], activity: str = "laundry") -> tuple[Plan, date
     now = _instant(case["now"])
     weather = WeatherData.from_api(case["weather"])
     air = case.get("environment")
-    found = PLANS[activity](
+    forecast = read_forecast(
         now=now,
         outdoor=OutdoorData(
             weather=weather,
@@ -164,6 +165,7 @@ def planned(case: dict[str, Any], activity: str = "laundry") -> tuple[Plan, date
         # which was UTC when the expected answers were made.
         local_zone=UTC,
     )
+    found = PLANS[activity](forecast)
     assert found.plan is not None
     return found.plan, now
 

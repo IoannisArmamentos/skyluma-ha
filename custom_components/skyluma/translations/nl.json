@@ -188,7 +188,7 @@
             "data_description": {
               "indoor_pm25_threshold": "Ventileren wordt overwogen wanneer PM2.5 binnen gelijk is aan of hoger is dan deze waarde.",
               "outdoor_pm25_clean_threshold": "Ventileren wordt alleen aangeraden wanneer PM2.5 buiten gelijk is aan of lager is dan deze waarde.",
-              "outdoor_pm25_polluted_threshold": "Ventileren wordt afgeraden wanneer PM2.5 buiten gelijk is aan of hoger is dan deze waarde. Tussen de twee grenzen voor buiten wordt geen advies gegeven.",
+              "outdoor_pm25_polluted_threshold": "Ventileren wordt afgeraden wanneer PM2.5 buiten gelijk is aan of hoger is dan deze waarde. Tussen de twee grenzen voor buiten is de lucht niet schoon genoeg om ventileren aan te raden.",
               "min_outdoor_temperature": "Ventileren wordt afgeraden wanneer het buiten kouder is dan dit. De feedback ‘Te koud’ verhoogt de gebruikte waarde tot boven deze waarde. Als je deze waarde wijzigt, vervalt wat van feedback is geleerd.",
               "indoor_humidity_threshold": "Optioneel. Leeg betekent dat luchtvochtigheid geen rol speelt; 60% is een gebruikelijke keuze. Ventileren wordt dan ook aangeraden wanneer de luchtvochtigheid binnen gelijk is aan of hoger is dan deze waarde en de buitenlucht duidelijk minder vocht bevat. Hiervoor zijn de sensoren voor binnentemperatuur en luchtvochtigheid binnen nodig."
             }

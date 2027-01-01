@@ -215,6 +215,39 @@ async def test_indoor_readings_and_the_new_sensor_do_not_meet(
     assert shown() == before
 
 
+async def test_zero_measurements_are_shown_and_judged(
+    hass: HomeAssistant, server: Server
+) -> None:
+    assert server.environment is not None
+    for hour in (server.environment["current"], *server.environment["hourly"]):
+        hour["pm25"] = 0.0
+    await set_indoor(hass, "0")
+    await begin(hass, server, {CONF_INDOOR_PM25: INDOOR})
+
+    advice = state(hass, ADVICE)
+    assert advice.state == "no_action_needed"
+    for side in ("indoor_pm25", "outdoor_pm25"):
+        assert advice.attributes[side] == 0.0
+        assert advice.attributes[f"{side}_status"] == "fresh"
+    assert state(hass, "sensor.skyluma_home_outdoor_pm2_5").state == "0.0"
+    assert state(hass, CONDITIONS).state == "favourable"
+
+
+@pytest.mark.parametrize("entity_id", [CONDITIONS, LAUNDRY, RIDING])
+async def test_without_a_forecast_there_is_no_day_to_tell_of(
+    hass: HomeAssistant, server: Server, entity_id: str
+) -> None:
+    server.weather = None
+    server.serve()
+    await setup_integration(hass, make_entry())
+
+    found = state(hass, entity_id)
+    assert found.state == STATE_UNKNOWN
+    assert found.attributes["reasons"] == ["no_forecast"]
+    for name in ("today_date", "today_summary", "tomorrow_summary"):
+        assert found.attributes[name] is None
+
+
 async def test_follows_the_clock_without_a_request(
     hass: HomeAssistant, recorded_time: FrozenDateTimeFactory, server: Server
 ) -> None:
