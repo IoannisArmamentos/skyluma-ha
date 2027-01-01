@@ -6,10 +6,16 @@ from unittest.mock import patch
 
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import SOURCE_USER
-from homeassistant.const import CONF_LATITUDE, CONF_LOCATION, CONF_LONGITUDE, CONF_URL
+from homeassistant.const import (
+    CONF_LATITUDE,
+    CONF_LOCATION,
+    CONF_LONGITUDE,
+    CONF_NAME,
+    CONF_URL,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType, InvalidData
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 import probatio
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
@@ -92,8 +98,7 @@ async def test_user_flow_without_an_indoor_sensor(
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["options"] == {}
-    # Neither the home nor in a zone: a neutral name, without coordinates.
-    assert result["title"] == "Location"
+    assert result["title"] == "Athens"
     assert result["data"] == ENTRY_DATA
     # Only the rounded coordinates leave Home Assistant.
     assert str(mock_skyluma.mock_calls[0][1]) == (
@@ -116,12 +121,14 @@ async def test_only_the_first_location_asks_to_load_the_page_again(
     )
     elsewhere = {
         **USER_INPUT,
+        CONF_NAME: "Brussels",
         CONF_LOCATION: {CONF_LATITUDE: 50.85, CONF_LONGITUDE: 4.35},
     }
     result = await configure_flow(hass, result["flow_id"], elsewhere)
     result = await submit_indoor(hass, result)
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["description"] is None
+    assert result["description"] == "next_location"
+    assert result["description_placeholders"] == {"name": "Brussels"}
 
 
 async def test_user_flow_suggests_home_and_default_server(
@@ -135,10 +142,10 @@ async def test_user_flow_suggests_home_and_default_server(
         result["flow_id"], {"next_step_id": SOURCE_SKYLUMA}
     )
 
-    assert {
-        str(key): key.description["suggested_value"]
-        for key in result["data_schema"].schema
-    } == {
+    # The name is asked for first, and nothing is suggested for it.
+    name, *others = result["data_schema"].schema
+    assert (str(name), name.description) == (CONF_NAME, None)
+    assert {str(key): key.description["suggested_value"] for key in others} == {
         CONF_LOCATION: {
             CONF_LATITUDE: hass.config.latitude,
             CONF_LONGITUDE: hass.config.longitude,
@@ -161,6 +168,7 @@ async def test_entry_for_home_is_named_after_it(
         hass,
         result["flow_id"],
         {
+            CONF_NAME: " ",
             CONF_LOCATION: {
                 CONF_LATITUDE: hass.config.latitude,
                 CONF_LONGITUDE: hass.config.longitude,
@@ -406,9 +414,16 @@ async def test_reconfigure_flow_aborts_for_other_entry(
 
 
 async def reconfigure(
-    hass: HomeAssistant, entry: MockConfigEntry, latitude: float, longitude: float
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    latitude: float,
+    longitude: float,
+    name: str | None = None,
 ) -> None:
-    """Move an entry to another location on the same server."""
+    """Move an entry to another location on the same server.
+
+    `name` is what is answered when the form asks for one, and only then.
+    """
     result = await entry.start_reconfigure_flow(hass)
     result = await configure_flow(
         hass,
@@ -418,6 +433,14 @@ async def reconfigure(
             CONF_URL: URL,
         },
     )
+    if name is not None:
+        assert result["step_id"] == "reconfigure_name"
+        # Nothing has changed until the name is given, and the old one, which
+        # would be wrong there, is not suggested.
+        assert entry.data[CONF_LATITUDE] != latitude
+        (field,) = result["data_schema"].schema
+        assert field.description is None
+        result = await configure_flow(hass, result["flow_id"], {CONF_NAME: name})
     assert result["reason"] == "reconfigure_successful"
 
 
@@ -427,11 +450,12 @@ async def test_reconfigure_renames_an_entry_named_after_its_coordinates(
     entry = MockConfigEntry(domain=DOMAIN, title="37.98, 23.73", data=ENTRY_DATA)
     entry.add_to_hass(hass)
 
-    await reconfigure(hass, entry, 40.6401, 22.9444)
+    await reconfigure(hass, entry, 40.6401, 22.9444, name="Thessaloniki")
 
     # Coordinates were the name earlier versions made up. It is not kept
     # for a place it no longer describes, and no new one is made of them.
-    assert entry.title == "Location"
+    assert entry.title == "Thessaloniki"
+    assert entry.data[CONF_LATITUDE] == 40.64
 
 
 async def test_reconfigure_renames_an_entry_named_after_the_home(
@@ -445,8 +469,8 @@ async def test_reconfigure_renames_an_entry_named_after_the_home(
     entry = MockConfigEntry(domain=DOMAIN, title=hass.config.location_name, data=home)
     entry.add_to_hass(hass)
 
-    await reconfigure(hass, entry, LATITUDE, LONGITUDE)
-    assert entry.title == "Location"
+    await reconfigure(hass, entry, LATITUDE, LONGITUDE, name="Location 2")
+    assert entry.title == "Location 2"
 
     # Back at the home location the entry is named after the home again.
     await reconfigure(hass, entry, hass.config.latitude, hass.config.longitude)
@@ -777,6 +801,7 @@ async def create(hass: HomeAssistant, latitude: float, longitude: float) -> str:
         hass,
         result["flow_id"],
         {
+            CONF_NAME: "",
             CONF_LOCATION: {CONF_LATITUDE: latitude, CONF_LONGITUDE: longitude},
             CONF_URL: URL,
         },
@@ -801,17 +826,172 @@ async def test_entry_in_a_zone_is_named_after_it(
     assert await create(hass, 40.66, 22.96) == "City"
 
 
-async def test_entries_elsewhere_are_numbered_not_named_by_coordinates(
+async def submit_place(
+    hass: HomeAssistant, name: str | None, latitude: float
+) -> dict[str, Any]:
+    """Submit the first form with this name, or without one."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": SOURCE_SKYLUMA}
+    )
+    return await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {
+            **({} if name is None else {CONF_NAME: name}),
+            CONF_LOCATION: {CONF_LATITUDE: latitude, CONF_LONGITUDE: 20.0},
+            CONF_URL: URL,
+        },
+    )
+
+
+@pytest.mark.parametrize(
+    "name", ["Kortenberg", " Βόλος ", "São Paulo", "東京", "Łódź 2"]
+)
+async def test_a_location_is_called_what_the_user_types(
+    hass: HomeAssistant, mock_skyluma: AiohttpClientMocker, name: str
+) -> None:
+    # Also in a zone, which has a name of its own.
+    add_zone(hass, "Office", 10.0, 20.0)
+
+    result = await submit_indoor(hass, await submit_place(hass, name, 10.0))
+
+    assert result["title"] == name.strip()
+
+
+@pytest.mark.parametrize("name", [None, "", "  "])
+async def test_a_place_without_a_name_is_asked_for_one(
+    hass: HomeAssistant, mock_skyluma: AiohttpClientMocker, name: str | None
+) -> None:
+    """It is neither numbered nor called after its coordinates."""
+    result = await submit_place(hass, name, 10.0)
+    assert (result["step_id"], result["errors"]) == ("name", {})
+    asked = mock_skyluma.call_count
+
+    result = await configure_flow(hass, result["flow_id"], {CONF_NAME: " "})
+    assert result["errors"] == {CONF_NAME: "name_required"}
+
+    result = await configure_flow(hass, result["flow_id"], {CONF_NAME: " Volos "})
+    assert result["step_id"] == "indoor"
+    result = await submit_indoor(hass, result)
+    assert result["title"] == "Volos"
+    # The source was asked about the place once, and nobody about its name.
+    assert mock_skyluma.call_count == asked == 1
+
+
+async def test_a_name_in_use_is_refused(
     hass: HomeAssistant, mock_skyluma: AiohttpClientMocker
 ) -> None:
-    titles = [await create(hass, 10.0 + n, 20.0) for n in range(3)]
+    MockConfigEntry(domain=DOMAIN, title="Volos", data=ENTRY_DATA).add_to_hass(hass)
 
-    assert titles == ["Location", "Location 2", "Location 3"]
+    result = await submit_place(hass, "Volos", 10.0)
 
-    # A number that became free is used again.
-    second = hass.config_entries.async_entries(DOMAIN)[1]
-    await hass.config_entries.async_remove(second.entry_id)
-    assert await create(hass, 50.0, 20.0) == "Location 2"
+    assert result["step_id"] == "name"
+    assert result["errors"] == {CONF_NAME: "name_taken"}
+    # What was typed is there to be completed.
+    (field,) = result["data_schema"].schema
+    assert field.description == {"suggested_value": "Volos"}
+    result = await configure_flow(hass, result["flow_id"], {CONF_NAME: "Volos, port"})
+    result = await submit_indoor(hass, result)
+    assert result["title"] == "Volos, port"
+
+
+async def test_a_name_taken_while_the_form_was_open_is_numbered(
+    hass: HomeAssistant, mock_skyluma: AiohttpClientMocker
+) -> None:
+    result = await submit_place(hass, "Volos", 10.0)
+    MockConfigEntry(domain=DOMAIN, title="Volos", data=ENTRY_DATA).add_to_hass(hass)
+
+    result = await submit_indoor(hass, result)
+
+    assert result["title"] == "Volos 2"
+
+
+async def start_rename(hass: HomeAssistant, entry: MockConfigEntry) -> dict[str, Any]:
+    """Choose the name in the menu of Reconfigure."""
+    result = await entry.start_reconfigure_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "reconfigure_name"}
+    )
+    assert result["step_id"] == "reconfigure_name"
+    return result
+
+
+async def test_the_name_can_be_changed_alone(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Without asking the source, also before the device exists."""
+    entry = MockConfigEntry(domain=DOMAIN, title="Location 2", data=ENTRY_DATA)
+    entry.add_to_hass(hass)
+    MockConfigEntry(domain=DOMAIN, title="Volos", data={}).add_to_hass(hass)
+
+    result = await start_rename(hass, entry)
+    (field,) = result["data_schema"].schema
+    assert field.description == {"suggested_value": "Location 2"}
+    for name, error in ((" ", "name_required"), ("Volos", "name_taken")):
+        result = await configure_flow(hass, result["flow_id"], {CONF_NAME: name})
+        assert result["errors"] == {CONF_NAME: error}
+        assert entry.title == "Location 2"
+    result = await configure_flow(hass, result["flow_id"], {CONF_NAME: " Kortenberg "})
+
+    assert result["reason"] == "reconfigure_successful"
+    assert (entry.title, entry.data) == ("Kortenberg", ENTRY_DATA)
+    assert aioclient_mock.call_count == 0
+
+    # The same name again is no name in use.
+    result = await start_rename(hass, entry)
+    result = await configure_flow(hass, result["flow_id"], {CONF_NAME: "Kortenberg"})
+    assert result["reason"] == "reconfigure_successful"
+
+
+@pytest.mark.parametrize("chosen", [None, "Mum's house"])
+async def test_a_new_name_reaches_the_device_unless_the_user_named_it(
+    hass: HomeAssistant, chosen: str | None
+) -> None:
+    entry = MockConfigEntry(domain=DOMAIN, title="Location", data=ENTRY_DATA)
+    entry.add_to_hass(hass)
+    devices = dr.async_get(hass)
+    device = devices.async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={(DOMAIN, entry.entry_id)},
+        name="SkyLuma Location",
+    )
+    devices.async_update_device(device.id, name_by_user=chosen)
+
+    result = await start_rename(hass, entry)
+    await configure_flow(hass, result["flow_id"], {CONF_NAME: "Βόλος"})
+
+    renamed = devices.async_get(device.id)
+    assert renamed is not None
+    assert (renamed.name, renamed.name_by_user) == ("SkyLuma Βόλος", chosen)
+
+
+async def test_a_lookup_that_fails_leaves_the_old_name(hass: HomeAssistant) -> None:
+    """A location is never half renamed."""
+    entry = MockConfigEntry(domain=DOMAIN, title="Location", data=ENTRY_DATA)
+    entry.add_to_hass(hass)
+    devices = dr.async_get(hass)
+    device = devices.async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={(DOMAIN, entry.entry_id)},
+        name="SkyLuma Location",
+    )
+    result = await start_rename(hass, entry)
+
+    with (
+        # Also the old way, so that it is the order that counts here.
+        patch.object(devices, "async_get_device", side_effect=RuntimeError),
+        patch.object(
+            devices, "async_get_device_by_identifier", side_effect=RuntimeError
+        ),
+        pytest.raises(RuntimeError),
+    ):
+        await configure_flow(hass, result["flow_id"], {CONF_NAME: "Volos"})
+
+    after = devices.async_get(device.id)
+    assert after is not None
+    assert (entry.title, after.name) == ("Location", "SkyLuma Location")
 
 
 async def test_two_places_in_one_zone_are_told_apart(
@@ -834,17 +1014,18 @@ async def test_reconfigure_into_a_zone_takes_its_name(
     assert entry.title == "Office"
 
     # And loses it again when it leaves.
-    await reconfigure(hass, entry, 10.0, 20.0)
-    assert entry.title == "Location"
+    await reconfigure(hass, entry, 10.0, 20.0, name="Niamey")
+    assert entry.title == "Niamey"
 
 
 async def test_reconfigure_keeps_its_own_number(
     hass: HomeAssistant, mock_skyluma: AiohttpClientMocker
 ) -> None:
     """The entry's own title does not count as taken."""
-    first = MockConfigEntry(domain=DOMAIN, title="Location", data=ENTRY_DATA)
-    first.add_to_hass(hass)
+    add_zone(hass, "City", LATITUDE, LONGITUDE, radius=9000)
+    entry = MockConfigEntry(domain=DOMAIN, title="City", data=ENTRY_DATA)
+    entry.add_to_hass(hass)
 
-    await reconfigure(hass, first, 10.0, 20.0)
+    await reconfigure(hass, entry, LATITUDE + 0.02, LONGITUDE)
 
-    assert first.title == "Location"
+    assert entry.title == "City"

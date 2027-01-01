@@ -8,7 +8,13 @@ from unittest.mock import patch
 from aiohttp import web
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import SOURCE_USER
-from homeassistant.const import CONF_LATITUDE, CONF_LOCATION, CONF_LONGITUDE, CONF_URL
+from homeassistant.const import (
+    CONF_LATITUDE,
+    CONF_LOCATION,
+    CONF_LONGITUDE,
+    CONF_NAME,
+    CONF_URL,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr, entity_registry as er
@@ -164,7 +170,10 @@ async def test_the_source_must_be_chosen(
         result["flow_id"], {"next_step_id": SOURCE_OPEN_METEO}
     )
     # Open-Meteo has no address to ask for.
-    assert [str(key) for key in result["data_schema"].schema] == [CONF_LOCATION]
+    assert [str(key) for key in result["data_schema"].schema] == [
+        CONF_NAME,
+        CONF_LOCATION,
+    ]
 
 
 @pytest.mark.usefixtures("no_setup")
@@ -435,6 +444,41 @@ def kept(hass: HomeAssistant, entry: MockConfigEntry) -> dict[str, Any]:
         ),
         "learned": (hass.states.get(MINIMUM).state, hass.states.get(RATINGS).state),
     }
+
+
+async def test_a_new_name_changes_nothing_else(
+    hass: HomeAssistant,
+    mock_open_meteo: AiohttpClientMocker,
+    storage: dict[str, Any],
+    at_recorded_moment: FrozenDateTimeFactory,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Without loading the entry again, asking the source or a deprecated call."""
+    entry = MockConfigEntry(domain=DOMAIN, title="Home", data=DIRECT_DATA)
+    key = f"{DOMAIN}.{entry.entry_id}"
+    storage[key] = {"version": 1, "minor_version": 1, "key": key, "data": LEARNED}
+    await setup_integration(hass, entry)
+    before, loaded = kept(hass, entry), entry.runtime_data
+    since = {one.entity_id: one.last_changed for one in hass.states.async_all()}
+    assert before["learned"] == ("14.0", "1")
+    mock_open_meteo.mock_calls.clear()
+    caplog.clear()
+
+    result = await entry.start_reconfigure_flow(hass)
+    for user_input in ({"next_step_id": "reconfigure_name"}, {CONF_NAME: "Volos"}):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], user_input
+        )
+    await hass.async_block_till_done()
+
+    assert result["reason"] == "reconfigure_successful"
+    new_name = {"title": "Volos", "device_name": "SkyLuma Volos"}
+    assert kept(hass, entry) == before | new_name
+    assert entry.runtime_data is loaded
+    assert since == {one.entity_id: one.last_changed for one in hass.states.async_all()}
+    assert storage[key]["data"] == LEARNED
+    assert mock_open_meteo.mock_calls == []
+    assert "deprecated" not in caplog.text
 
 
 async def test_changing_the_source_keeps_everything_else(

@@ -1,9 +1,10 @@
-# SkyLuma card
+# SkyLuma Recommendations card
 
 A dashboard card with the three kinds of advice: ventilation, laundry drying
 and motorcycle riding. It comes with the integration, so there is nothing else
-to install, no YAML to copy and no entity ID to adjust. For a complete page with the
-weather and the air quality, add the [SkyLuma dashboard](skyluma-dashboard.md).
+to install, no YAML to copy and no entity ID to adjust. There are [three more
+cards](cards.md) for the weather, the air quality and all of it together, and a
+ready-made [SkyLuma dashboard](skyluma-dashboard.md).
 
 ![The SkyLuma card in its two styles, Compact on the left and Tiles on the right. Both advise to ventilate briefly, because indoor PM2.5 is 38 and outdoor PM2.5 is 8 μg/m³, and rate laundry drying and motorcycle riding as favourable](images/card.png)
 
@@ -14,15 +15,16 @@ Both show the same.*
 
 1. Open a dashboard that you edit yourself and choose **Edit dashboard**
    (pencil icon), then **Add card**.
-2. Choose **By card**, search for **SkyLuma** and select it.
-3. Choose a **Location** if you have several. The only one is already chosen.
+2. Choose **By card**, search for **SkyLuma** and select **SkyLuma Recommendations**.
+3. Choose a **Location** if you have several. The only one is already chosen. Until you
+   choose, the preview shows one of them as an example and says which.
 4. Choose **Save**.
 
 If SkyLuma is not in the list right after an update of the integration, restart
 Home Assistant and load the page again.
 
-The card shows the advice only. For the weather put Home Assistant's own
-**Weather forecast** card with the SkyLuma weather entity next to it.
+The card shows the advice only. For the weather put
+[SkyLuma Weather](cards.md#weather) next to it.
 
 ## Settings
 

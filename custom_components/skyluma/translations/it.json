@@ -15,24 +15,37 @@
       },
       "open_meteo": {
         "title": "Aggiungi un luogo (Open-Meteo Direct)",
-        "description": "Il luogo prende il nome della tua casa o della zona in cui si trova. Potrai rinominarlo in seguito e aggiungere altri luoghi aggiungendo di nuovo l’integrazione.",
+        "description": "Potrai cambiare il nome in seguito con **Riconfigura** e aggiungere altri luoghi aggiungendo di nuovo l’integrazione.",
         "data": {
+          "name": "Nome",
           "location": "Luogo"
         },
         "data_description": {
+          "name": "Come chiami questo posto, ad esempio la città. Il nome appare nelle tue plance. Per la tua casa o una delle tue zone puoi lasciare il campo vuoto: si userà il nome che ha in Home Assistant.",
           "location": "Scegli il punto sulla mappa o inserisci le sue coordinate. Vengono arrotondate a due decimali (circa 1 km) prima dell’invio."
         }
       },
       "skyluma": {
         "title": "Aggiungi un luogo (SkyLuma Server)",
-        "description": "Il luogo prende il nome della tua casa o della zona in cui si trova. Potrai rinominarlo in seguito e aggiungere altri luoghi aggiungendo di nuovo l’integrazione.",
+        "description": "Potrai cambiare il nome in seguito con **Riconfigura** e aggiungere altri luoghi aggiungendo di nuovo l’integrazione.",
         "data": {
+          "name": "Nome",
           "location": "Luogo",
           "url": "Server SkyLuma"
         },
         "data_description": {
+          "name": "Come chiami questo posto, ad esempio la città. Il nome appare nelle tue plance. Per la tua casa o una delle tue zone puoi lasciare il campo vuoto: si userà il nome che ha in Home Assistant.",
           "location": "Scegli il punto sulla mappa o inserisci le sue coordinate. Vengono arrotondate a due decimali (circa 1 km) prima dell’invio.",
           "url": "Lascia il valore predefinito, a meno che tu non gestisca un tuo server SkyLuma."
+        }
+      },
+      "name": {
+        "title": "Nome di questo luogo",
+        "data": {
+          "name": "Nome"
+        },
+        "data_description": {
+          "name": "Come chiami questo posto, ad esempio la città."
         }
       },
       "indoor": {
@@ -66,11 +79,13 @@
         "description": "Questo luogo usa attualmente **{current}**. Scegli la stessa fonte per cambiare solo il luogo, o l’altra per cambiare la fonte.\n\nSensori, soglie, entità e quanto appreso dal feedback vengono mantenuti. Viene mantenuto anche un nome che hai dato a questo luogo.",
         "menu_options": {
           "reconfigure_open_meteo": "Open-Meteo Direct",
-          "reconfigure_skyluma": "SkyLuma Server"
+          "reconfigure_skyluma": "SkyLuma Server",
+          "reconfigure_name": "Nome"
         },
         "menu_option_descriptions": {
           "reconfigure_open_meteo": "Home Assistant interroga direttamente Open-Meteo. Nessun server SkyLuma è coinvolto. Open-Meteo vede il tuo indirizzo di rete e la posizione arrotondata.",
-          "reconfigure_skyluma": "Un server SkyLuma interroga i fornitori meteo per te e trasmette le risposte. Il server vede il tuo indirizzo di rete e la posizione arrotondata; i fornitori vedono solo il server."
+          "reconfigure_skyluma": "Un server SkyLuma interroga i fornitori meteo per te e trasmette le risposte. Il server vede il tuo indirizzo di rete e la posizione arrotondata; i fornitori vedono solo il server.",
+          "reconfigure_name": "Cambia solo il nome di questo luogo."
         }
       },
       "reconfigure_open_meteo": {
@@ -94,6 +109,16 @@
           "location": "Scegli il punto sulla mappa o inserisci le sue coordinate. Vengono arrotondate a due decimali (circa 1 km) prima dell’invio.",
           "url": "Lascia il valore predefinito, a meno che tu non gestisca un tuo server SkyLuma."
         }
+      },
+      "reconfigure_name": {
+        "title": "Nome di questo luogo",
+        "description": "Il nome appare nelle tue plance. Gli ID delle entità, le automazioni e la cronologia restano invariati. Se in Home Assistant hai dato un altro nome al dispositivo, viene mostrato quello.",
+        "data": {
+          "name": "Nome"
+        },
+        "data_description": {
+          "name": "Come chiami questo posto, ad esempio la città."
+        }
       }
     },
     "error": {
@@ -109,10 +134,13 @@
       "asked_recently": "SkyLuma non è stato interrogato di nuovo: l’ultima verifica di questo indirizzo e di questo luogo non è riuscita poco fa. Potranno essere verificati di nuovo alle {retry_time}, tra circa {retry_minutes} min. Un altro indirizzo o luogo può essere verificato subito.",
       "cannot_connect_open_meteo": "Open-Meteo non ha risposto o al momento non può rispondere. Questo luogo potrà essere verificato di nuovo alle {retry_time}, tra circa {retry_minutes} min; fino ad allora Open-Meteo non verrà più interrogato. Un altro luogo può essere verificato subito.",
       "invalid_response_open_meteo": "La risposta di Open-Meteo non era una previsione. Questo luogo potrà essere verificato di nuovo alle {retry_time}, tra circa {retry_minutes} min; fino ad allora Open-Meteo non verrà più interrogato. Un altro luogo può essere verificato subito.",
-      "asked_recently_open_meteo": "Open-Meteo non è stato interrogato di nuovo: l’ultima verifica di questo luogo non è riuscita poco fa. Potrà essere verificato di nuovo alle {retry_time}, tra circa {retry_minutes} min. Un altro luogo può essere verificato subito."
+      "asked_recently_open_meteo": "Open-Meteo non è stato interrogato di nuovo: l’ultima verifica di questo luogo non è riuscita poco fa. Potrà essere verificato di nuovo alle {retry_time}, tra circa {retry_minutes} min. Un altro luogo può essere verificato subito.",
+      "name_required": "Inserisci un nome, ad esempio la città.",
+      "name_taken": "Un altro luogo SkyLuma ha già questo nome."
     },
     "create_entry": {
-      "first_location": "SkyLuma ha una plancia pronta all’uso. **Ricarica questa pagina** (nell’app: chiudila e riaprila), poi vai a **Impostazioni → Plance → Aggiungi plancia → SkyLuma**."
+      "first_location": "**Manca un passaggio: mettere SkyLuma su una plancia.**\n\n1. **Ricarica questa pagina** (nell’app: chiudila e riaprila).\n2. Per una plancia dedicata, vai a **Impostazioni → Plance → Aggiungi plancia → SkyLuma**. Se hai già una plancia, modificala, scegli **Aggiungi scheda** e cerca **SkyLuma**.\n\nOra vedrai la pagina del dispositivo. Serve per le impostazioni e non è la plancia.",
+      "next_location": "**{name}** appare automaticamente nella plancia SkyLuma e nelle schede che mostrano tutti i luoghi.\n\nNon hai ancora una plancia? Vai a **Impostazioni → Plance → Aggiungi plancia → SkyLuma**. Se ne hai già una, modificala, scegli **Aggiungi scheda** e cerca **SkyLuma**."
     },
     "abort": {
       "already_configured": "Questo luogo è già configurato.",

@@ -75,6 +75,10 @@ the status entities one by one.
   temperature or the history of changes. Home Assistant processes feedback locally.
 - **Optional notifications:** if you enable the ventilation blueprint, a message
   to your phone can include an indoor reading. See [notification privacy](notifications.md#notification-privacy).
+- **The name of a location** stays in Home Assistant. SkyLuma does not look up the name of
+  a place, because that would send the place to another service. The address search in the
+  setup form is Home Assistant's own: what you type there goes to OpenStreetMap, as the
+  form says. You can pick the place on the map or enter coordinates instead.
 - **What the other side sees anyway:** as with any web request, the IP
   address your Home Assistant connects from.
   - *Open-Meteo Direct:* Open-Meteo receives the requests. Nothing is sent to

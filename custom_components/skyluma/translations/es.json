@@ -15,24 +15,37 @@
       },
       "open_meteo": {
         "title": "Añadir una ubicación (Open-Meteo Direct)",
-        "description": "La ubicación recibe el nombre de tu casa o de la zona en la que se encuentra. Después puedes cambiarle el nombre y añadir más ubicaciones añadiendo de nuevo la integración.",
+        "description": "Puedes cambiar el nombre más adelante con **Reconfigurar** y añadir más ubicaciones añadiendo de nuevo la integración.",
         "data": {
+          "name": "Nombre",
           "location": "Ubicación"
         },
         "data_description": {
+          "name": "Cómo llamas a este lugar, por ejemplo la ciudad. Tus paneles de control muestran este nombre. Para tu casa o una de tus zonas puedes dejarlo vacío y se usará el nombre que tiene en Home Assistant.",
           "location": "Elige el lugar en el mapa o introduce sus coordenadas. Se redondean a dos decimales (alrededor de 1 km) antes de enviarse."
         }
       },
       "skyluma": {
         "title": "Añadir una ubicación (SkyLuma Server)",
-        "description": "La ubicación recibe el nombre de tu casa o de la zona en la que se encuentra. Después puedes cambiarle el nombre y añadir más ubicaciones añadiendo de nuevo la integración.",
+        "description": "Puedes cambiar el nombre más adelante con **Reconfigurar** y añadir más ubicaciones añadiendo de nuevo la integración.",
         "data": {
+          "name": "Nombre",
           "location": "Ubicación",
           "url": "Servidor de SkyLuma"
         },
         "data_description": {
+          "name": "Cómo llamas a este lugar, por ejemplo la ciudad. Tus paneles de control muestran este nombre. Para tu casa o una de tus zonas puedes dejarlo vacío y se usará el nombre que tiene en Home Assistant.",
           "location": "Elige el lugar en el mapa o introduce sus coordenadas. Se redondean a dos decimales (alrededor de 1 km) antes de enviarse.",
           "url": "Deja el valor predeterminado, salvo que uses tu propio servidor de SkyLuma."
+        }
+      },
+      "name": {
+        "title": "Nombre de esta ubicación",
+        "data": {
+          "name": "Nombre"
+        },
+        "data_description": {
+          "name": "Cómo llamas a este lugar, por ejemplo la ciudad."
         }
       },
       "indoor": {
@@ -66,11 +79,13 @@
         "description": "Esta ubicación usa ahora **{current}**. Elige la misma fuente para cambiar solo la ubicación, o la otra para cambiar la fuente.\n\nSe conservan los sensores, los límites, las entidades y lo aprendido de tus valoraciones. También se conserva el nombre que le hayas puesto a esta ubicación.",
         "menu_options": {
           "reconfigure_open_meteo": "Open-Meteo Direct",
-          "reconfigure_skyluma": "SkyLuma Server"
+          "reconfigure_skyluma": "SkyLuma Server",
+          "reconfigure_name": "Nombre"
         },
         "menu_option_descriptions": {
           "reconfigure_open_meteo": "Home Assistant consulta directamente a Open-Meteo. No interviene ningún servidor de SkyLuma. Open-Meteo ve tu dirección de red y la ubicación redondeada.",
-          "reconfigure_skyluma": "Un servidor de SkyLuma consulta a los proveedores meteorológicos por ti y te transmite las respuestas. El servidor ve tu dirección de red y la ubicación redondeada; los proveedores solo ven el servidor."
+          "reconfigure_skyluma": "Un servidor de SkyLuma consulta a los proveedores meteorológicos por ti y te transmite las respuestas. El servidor ve tu dirección de red y la ubicación redondeada; los proveedores solo ven el servidor.",
+          "reconfigure_name": "Cambia solo el nombre de esta ubicación."
         }
       },
       "reconfigure_open_meteo": {
@@ -94,6 +109,16 @@
           "location": "Elige el lugar en el mapa o introduce sus coordenadas. Se redondean a dos decimales (alrededor de 1 km) antes de enviarse.",
           "url": "Deja el valor predeterminado, salvo que uses tu propio servidor de SkyLuma."
         }
+      },
+      "reconfigure_name": {
+        "title": "Nombre de esta ubicación",
+        "description": "Tus paneles de control muestran este nombre. Los ID de entidad, las automatizaciones y el historial no cambian. Si le diste otro nombre al dispositivo en Home Assistant, se muestra ese.",
+        "data": {
+          "name": "Nombre"
+        },
+        "data_description": {
+          "name": "Cómo llamas a este lugar, por ejemplo la ciudad."
+        }
       }
     },
     "error": {
@@ -109,10 +134,13 @@
       "asked_recently": "No se ha vuelto a consultar a SkyLuma: la última comprobación de esta dirección y esta ubicación falló hace poco. Se podrán volver a comprobar a las {retry_time}, dentro de unos {retry_minutes} min. Una dirección o una ubicación distintas se pueden comprobar de inmediato.",
       "cannot_connect_open_meteo": "Open-Meteo no ha respondido o no puede responder en este momento. Esta ubicación se podrá volver a comprobar a las {retry_time}, dentro de unos {retry_minutes} min; hasta entonces no se volverá a consultar a Open-Meteo. Una ubicación distinta se puede comprobar de inmediato.",
       "invalid_response_open_meteo": "Open-Meteo ha respondido con algo que no es un pronóstico. Esta ubicación se podrá volver a comprobar a las {retry_time}, dentro de unos {retry_minutes} min; hasta entonces no se volverá a consultar a Open-Meteo. Una ubicación distinta se puede comprobar de inmediato.",
-      "asked_recently_open_meteo": "No se ha vuelto a consultar a Open-Meteo: la última comprobación de esta ubicación falló hace poco. Se podrá volver a comprobar a las {retry_time}, dentro de unos {retry_minutes} min. Una ubicación distinta se puede comprobar de inmediato."
+      "asked_recently_open_meteo": "No se ha vuelto a consultar a Open-Meteo: la última comprobación de esta ubicación falló hace poco. Se podrá volver a comprobar a las {retry_time}, dentro de unos {retry_minutes} min. Una ubicación distinta se puede comprobar de inmediato.",
+      "name_required": "Escribe un nombre, por ejemplo la ciudad.",
+      "name_taken": "Otra ubicación de SkyLuma ya tiene este nombre."
     },
     "create_entry": {
-      "first_location": "SkyLuma incluye un panel de control ya preparado. **Vuelve a cargar esta página** (en la aplicación: ciérrala y ábrela de nuevo) y ve a **Configuración → Paneles de control → Añadir panel de control → SkyLuma**."
+      "first_location": "**Falta un paso: poner SkyLuma en un panel de control.**\n\n1. **Vuelve a cargar esta página** (en la aplicación: ciérrala y ábrela de nuevo).\n2. Para tener un panel de control propio, ve a **Configuración → Paneles de control → Añadir panel de control → SkyLuma**. Si ya tienes uno, edítalo, elige **Añadir tarjeta** y busca **SkyLuma**.\n\nA continuación verás la página del dispositivo. Sirve para los ajustes y no es el panel de control.",
+      "next_location": "**{name}** aparece automáticamente en el panel de control de SkyLuma y en las tarjetas que muestran todas las ubicaciones.\n\n¿Todavía no tienes un panel de control? Ve a **Configuración → Paneles de control → Añadir panel de control → SkyLuma**. Si ya tienes uno, edítalo, elige **Añadir tarjeta** y busca **SkyLuma**."
     },
     "abort": {
       "already_configured": "Esta ubicación ya está configurada.",

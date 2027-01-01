@@ -15,24 +15,37 @@
       },
       "open_meteo": {
         "title": "Locatie toevoegen (Open-Meteo Direct)",
-        "description": "De locatie krijgt de naam van je huis of van de zone waarin die ligt. Je kunt de naam daarna wijzigen en meer locaties toevoegen door de integratie opnieuw toe te voegen.",
+        "description": "Je kunt de naam later wijzigen met **Herconfigureer** en meer locaties toevoegen door de integratie opnieuw toe te voegen.",
         "data": {
+          "name": "Naam",
           "location": "Locatie"
         },
         "data_description": {
+          "name": "Hoe je deze plek noemt, bijvoorbeeld de stad. Je dashboards tonen deze naam. Voor je huis of een van je zones kun je dit leeg laten; dan geldt de naam uit Home Assistant.",
           "location": "Kies de plek op de kaart of voer de coördinaten in. Ze worden vóór het verzenden afgerond op twee decimalen (ongeveer 1 km)."
         }
       },
       "skyluma": {
         "title": "Locatie toevoegen (SkyLuma Server)",
-        "description": "De locatie krijgt de naam van je huis of van de zone waarin die ligt. Je kunt de naam daarna wijzigen en meer locaties toevoegen door de integratie opnieuw toe te voegen.",
+        "description": "Je kunt de naam later wijzigen met **Herconfigureer** en meer locaties toevoegen door de integratie opnieuw toe te voegen.",
         "data": {
+          "name": "Naam",
           "location": "Locatie",
           "url": "SkyLuma-server"
         },
         "data_description": {
+          "name": "Hoe je deze plek noemt, bijvoorbeeld de stad. Je dashboards tonen deze naam. Voor je huis of een van je zones kun je dit leeg laten; dan geldt de naam uit Home Assistant.",
           "location": "Kies de plek op de kaart of voer de coördinaten in. Ze worden vóór het verzenden afgerond op twee decimalen (ongeveer 1 km).",
           "url": "Laat de standaardwaarde staan, tenzij je een eigen SkyLuma-server gebruikt."
+        }
+      },
+      "name": {
+        "title": "Naam van deze locatie",
+        "data": {
+          "name": "Naam"
+        },
+        "data_description": {
+          "name": "Hoe je deze plek noemt, bijvoorbeeld de stad."
         }
       },
       "indoor": {
@@ -66,11 +79,13 @@
         "description": "Deze locatie gebruikt nu **{current}**. Kies dezelfde bron om alleen de locatie te wijzigen, of de andere om van bron te wisselen.\n\nSensoren, grenzen, entiteiten en wat van feedback is geleerd, blijven behouden. Ook een naam die je deze locatie hebt gegeven, blijft behouden.",
         "menu_options": {
           "reconfigure_open_meteo": "Open-Meteo Direct",
-          "reconfigure_skyluma": "SkyLuma Server"
+          "reconfigure_skyluma": "SkyLuma Server",
+          "reconfigure_name": "Naam"
         },
         "menu_option_descriptions": {
           "reconfigure_open_meteo": "Home Assistant vraagt de gegevens zelf op bij Open-Meteo. Er komt geen SkyLuma-server aan te pas. Open-Meteo ziet je netwerkadres en de afgeronde locatie.",
-          "reconfigure_skyluma": "Een SkyLuma-server vraagt de gegevens voor je op bij de weerdiensten en geeft de antwoorden door. De server ziet je netwerkadres en de afgeronde locatie; de weerdiensten zien alleen de server."
+          "reconfigure_skyluma": "Een SkyLuma-server vraagt de gegevens voor je op bij de weerdiensten en geeft de antwoorden door. De server ziet je netwerkadres en de afgeronde locatie; de weerdiensten zien alleen de server.",
+          "reconfigure_name": "Wijzigt alleen de naam van deze locatie."
         }
       },
       "reconfigure_open_meteo": {
@@ -94,6 +109,16 @@
           "location": "Kies de plek op de kaart of voer de coördinaten in. Ze worden vóór het verzenden afgerond op twee decimalen (ongeveer 1 km).",
           "url": "Laat de standaardwaarde staan, tenzij je een eigen SkyLuma-server gebruikt."
         }
+      },
+      "reconfigure_name": {
+        "title": "Naam van deze locatie",
+        "description": "Je dashboards tonen deze naam. Entiteits-ID’s, automatiseringen en geschiedenis blijven zoals ze zijn. Heb je het apparaat in Home Assistant een andere naam gegeven, dan wordt die getoond.",
+        "data": {
+          "name": "Naam"
+        },
+        "data_description": {
+          "name": "Hoe je deze plek noemt, bijvoorbeeld de stad."
+        }
       }
     },
     "error": {
@@ -109,10 +134,13 @@
       "asked_recently": "SkyLuma is niet opnieuw benaderd: de laatste controle van dit adres en deze locatie is kort geleden mislukt. Een nieuwe controle kan om {retry_time}, over ongeveer {retry_minutes} min. Een ander adres of een andere locatie kan meteen worden gecontroleerd.",
       "cannot_connect_open_meteo": "Open-Meteo heeft niet geantwoord of kan op dit moment niet antwoorden. Deze locatie kan om {retry_time} opnieuw worden gecontroleerd, over ongeveer {retry_minutes} min; tot dan wordt Open-Meteo niet opnieuw benaderd. Een andere locatie kan meteen worden gecontroleerd.",
       "invalid_response_open_meteo": "Het antwoord van Open-Meteo was geen verwachting. Deze locatie kan om {retry_time} opnieuw worden gecontroleerd, over ongeveer {retry_minutes} min; tot dan wordt Open-Meteo niet opnieuw benaderd. Een andere locatie kan meteen worden gecontroleerd.",
-      "asked_recently_open_meteo": "Open-Meteo is niet opnieuw benaderd: de laatste controle van deze locatie is kort geleden mislukt. Een nieuwe controle kan om {retry_time}, over ongeveer {retry_minutes} min. Een andere locatie kan meteen worden gecontroleerd."
+      "asked_recently_open_meteo": "Open-Meteo is niet opnieuw benaderd: de laatste controle van deze locatie is kort geleden mislukt. Een nieuwe controle kan om {retry_time}, over ongeveer {retry_minutes} min. Een andere locatie kan meteen worden gecontroleerd.",
+      "name_required": "Vul een naam in, bijvoorbeeld de stad.",
+      "name_taken": "Een andere SkyLuma-locatie heeft deze naam al."
     },
     "create_entry": {
-      "first_location": "SkyLuma heeft een kant-en-klaar dashboard. **Laad deze pagina opnieuw** (in de app: sluiten en weer openen) en ga dan naar **Instellingen → Dashboards → Dashboard toevoegen → SkyLuma**."
+      "first_location": "**Nog één stap: zet SkyLuma op een dashboard.**\n\n1. **Laad deze pagina opnieuw** (in de app: sluiten en weer openen).\n2. Voor een eigen dashboard ga je naar **Instellingen → Dashboards → Dashboard toevoegen → SkyLuma**. Heb je al een dashboard, bewerk het dan, kies **Kaart toevoegen** en zoek op **SkyLuma**.\n\nHierna zie je de pagina van het apparaat. Die is voor instellingen en is niet het dashboard.",
+      "next_location": "**{name}** verschijnt vanzelf op het SkyLuma-dashboard en op kaarten die alle locaties tonen.\n\nNog geen dashboard? Ga naar **Instellingen → Dashboards → Dashboard toevoegen → SkyLuma**. Heb je al een dashboard, bewerk het dan, kies **Kaart toevoegen** en zoek op **SkyLuma**."
     },
     "abort": {
       "already_configured": "Deze locatie is al geconfigureerd.",

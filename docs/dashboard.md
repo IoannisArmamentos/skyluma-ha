@@ -115,8 +115,10 @@ with `sensor.skyluma_home_` or `button.skyluma_home_`. The part after
 | Your home location, with Home Assistant's default name "Home" | `skyluma_home`: nothing to change |
 | Your home location, with another name, such as "Beach house" | `skyluma_beach_house` |
 | Another location inside a zone, such as "Office" | `skyluma_office` |
-| Another location elsewhere, named "Location" | `skyluma_location` |
-| A second entry whose name is taken, such as "Location 2" | `skyluma_location_2` |
+| A location you named yourself, such as "Volos" | `skyluma_volos` |
+| One from version 0.6.1 or older, named "Location" or "Location 2" | `skyluma_location` or `skyluma_location_2` |
+
+A new name does not change the IDs of entities that are there already.
 
 To find yours, open **Settings → Devices & services → SkyLuma**, open the
 device, select an entity and look at its entity ID in the settings. Then replace
