@@ -659,7 +659,7 @@ async def test_what_each_destination_receives(
             "precipitation_unit",
             "wind_speed_unit",
         }
-        assert headers["User-Agent"] == "SkyLuma-HA/0.6.1"
+        assert headers["User-Agent"] == "SkyLuma-HA/0.7.0"
         assert "Cookie" not in headers
         assert "Authorization" not in headers
         assert "40" not in query.values()
