@@ -63,8 +63,8 @@ Each location has its [name](cards.md#location-names) as a heading, then:
   while the indoor sensors that a recommendation needs are not selected;
 - Home Assistant's own weather card with the days and the next hours;
 - the European AQI, PM10 and the UV index, and the US AQI if you enabled that
-  sensor. Outdoor PM2.5 is in the SkyLuma card, and has a tile of its own
-  while the ventilation advice is hidden or its entity disabled.
+  sensor. Outdoor PM2.5 is in the SkyLuma card while the ventilation advice compares
+  it with indoors, and has a tile of its own otherwise.
 
 On a wide screen a location has three columns, on a tablet two and on a phone one.
 

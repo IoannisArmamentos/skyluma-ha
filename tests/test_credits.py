@@ -19,7 +19,15 @@ from freezegun.api import FrozenDateTimeFactory
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.exceptions import TemplateError
-from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers import (
+    config_validation as cv,
+    device_registry as dr,
+    entity_registry as er,
+)
+from homeassistant.helpers.condition import (
+    async_from_config as async_condition_from_config,
+    async_validate_condition_config,
+)
 from homeassistant.helpers.event import (
     TrackTemplate,
     TrackTemplateResult,
@@ -88,10 +96,10 @@ def credit(weather: str, air: str, *, adapted: bool = True) -> str:
     return f"{said}{ADAPTED if adapted else ''}{logo}"
 
 
-def credit_cards(
+def dashboards(
     hass: HomeAssistant, configs: list[dict[str, bool]], language: str = "en"
 ) -> list[dict[str, Any]]:
-    """Return the credit card a page makes for each configuration."""
+    """Return the dashboard a page makes for each configuration."""
     entities = er.async_get(hass).entities.values()
     page = {
         "entities": {
@@ -123,8 +131,16 @@ def credit_cards(
         timeout=60,
         check=True,
     )
+    written: list[dict[str, Any]] = json.loads(result.stdout)
+    return written
+
+
+def credit_cards(
+    hass: HomeAssistant, configs: list[dict[str, bool]], language: str = "en"
+) -> list[dict[str, Any]]:
+    """Return the credit card a page makes for each configuration."""
     found = []
-    for dashboard in json.loads(result.stdout):
+    for dashboard in dashboards(hass, configs, language):
         cards = [
             card
             for section in dashboard["views"][0]["sections"]
@@ -389,3 +405,58 @@ async def test_the_credit_is_in_the_language_of_the_user(
     assert pages[0].text != pages[1].text
     for page in pages:
         page.close()
+
+
+INDOOR = {"indoor_pm25": 38.0, "indoor_sensor_problem": None}
+NO_INDOOR = {"indoor_pm25": None, "indoor_pm25_status": "missing"}
+
+
+@pytest.mark.parametrize(
+    "indoor",
+    [
+        INDOOR,
+        {**NO_INDOOR, "indoor_sensor_problem": "not_configured"},
+        {**NO_INDOOR, "indoor_sensor_problem": "too_old"},
+        {**NO_INDOOR, "indoor_sensor_problem": None},
+    ],
+)
+async def test_pm25_is_on_the_dashboard_once(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    serve: Callable[..., None],
+    indoor: dict[str, Any],
+) -> None:
+    """The condition of its tile agrees with what the advice on the card shows."""
+    serve()
+    await setup_integration(hass, mock_config_entry)
+    (advice, conditions) = (
+        next(
+            one
+            for one in hass.states.async_all("sensor")
+            if one.entity_id.endswith(f"ventilation_{name}")
+        )
+        for name in ("recommendation", "conditions")
+    )
+    (tile, *_) = [
+        card
+        for section in dashboards(hass, [{}])[0]["views"][0]["sections"]
+        for card in section["cards"]
+        if card["type"] == "tile" and card["entity"].endswith("outdoor_pm2_5")
+    ]
+    (config,) = [one for one in tile["visibility"] if one["condition"] == "template"]
+    config = await async_validate_condition_config(hass, cv.CONDITION_SCHEMA(config))
+    is_shown = await async_condition_from_config(hass, config)
+
+    for state, outdoor, now in product(
+        ("ventilate", "no_action_needed", "insufficient_data", STATE_UNAVAILABLE),
+        (0.0, None),
+        ("favourable", STATE_UNKNOWN, STATE_UNAVAILABLE),
+    ):
+        values = {**advice.attributes, **indoor, "outdoor_pm25": outdoor}
+        if state == STATE_UNAVAILABLE:
+            values = {}
+        hass.states.async_set(advice.entity_id, state, values)
+        hass.states.async_set(conditions.entity_id, now, conditions.attributes)
+        (page,) = dashboards(hass, [{}])
+        assert is_shown.async_check() is not page["compared"], (state, outdoor, now)
+    is_shown.async_unload()

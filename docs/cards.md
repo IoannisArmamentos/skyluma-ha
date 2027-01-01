@@ -88,7 +88,11 @@ It has the settings of the three others together, in groups, and the **Card styl
 the [recommendations](card.md#settings), Compact or Tiles. Without a location it shows
 all of them, also those you add later.
 
-PM2.5 has a tile of its own only while the ventilation advice, which has it, is hidden.
+Outdoor PM2.5 is there once. While the ventilation recommendation compares indoor and
+outdoor PM2.5, you see it there. Otherwise it has a tile of its own, for example without an
+indoor PM2.5 sensor or while the recommendation is hidden. The **PM2.5** setting is for this
+tile: switched off, there is never one, and the comparison stays in the recommendation.
+The view and the [dashboard](skyluma-dashboard.md) do the same.
 
 The card arranges itself by its own width: three columns where there is room, two on a
 tablet and one on a phone or in a narrow column.

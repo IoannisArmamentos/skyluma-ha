@@ -1242,6 +1242,7 @@ const OPTIONS = Object.values(ADVICE).map(({ option }) => option);
 const COMBINATIONS = [...Array(8).keys()].map((bits) =>
   Object.fromEntries(OPTIONS.flatMap((option, at) => (bits & (1 << at) ? [[option, false]] : []))),
 );
+const asksAdvice = ({ visibility = [] }) => visibility.some(({ condition }) => condition === "template");
 const PM25 = { outdoor_pm25: { state: "8.5", attributes: {} } };
 const roleOf = (hass, id) => hass.entities[id].translation_key ?? "weather";
 const creditOf = (sections) => sections.flatMap((section) => section.cards).find((card) => card.type === "markdown")?.content ?? "";
@@ -1265,9 +1266,11 @@ test("each advice can be hidden, in every combination, style and location", () =
         assert.equal(Boolean(view.feedback), !("ventilation" in hidden));
         if ("ventilation" in hidden) assert.equal(view.sensors, null);
       }
-      // The weather and the air stay, and PM2.5 is there once.
+      // The weather and the air stay, and PM2.5 waits for the advice not to have it.
       const tiles = new Set(cards.filter((card) => card.type === "tile").map((card) => roleOf(hass, card.entity)));
-      assert.equal(tiles.has("outdoor_pm25"), "ventilation" in hidden);
+      const pm25 = cards.filter((card) => card.type === "tile" && roleOf(hass, card.entity) === "outdoor_pm25");
+      assert.equal(pm25.length, 4);
+      for (const card of pm25) assert.equal(asksAdvice(card), !("ventilation" in hidden));
       for (const role of ["european_aqi", "outdoor_pm10", "uv_index"]) assert.ok(tiles.has(role));
       assert.equal(cards.filter((card) => card.type === "weather-forecast").length, 4);
       for (const section of sections) assert.ok(section.cards.length);
@@ -1296,14 +1299,34 @@ test("two dashboards do not share their settings", async () => {
   for (const config of [first, second]) assert.equal(Strategy.shouldRegenerate(config, hass, { ...hass, entities: { ...hass.entities } }), false);
 });
 
-test("PM2.5 has a tile when the ventilation entity is disabled, and only if there is one", () => {
+test("PM2.5 has a tile if there is such an entity, always without the ventilation advice and else by a condition", () => {
   const tiles = (changes, config) => {
     const hass = house({ one: changes });
-    return nativeEntities(sectionsOf(hass, config)).map((id) => roleOf(hass, id));
+    return tilesOf({ cards: sectionsOf(hass, config).flatMap(({ cards }) => cards) })
+      .filter(({ entity }) => roleOf(hass, entity) === "outdoor_pm25")
+      .map(asksAdvice);
   };
-  assert.ok(tiles({ ...PM25, [RECOMMENDATION]: null }).includes("outdoor_pm25"));
-  assert.ok(!tiles(PM25).includes("outdoor_pm25"));
-  assert.ok(!tiles({}, { ventilation: false }).includes("outdoor_pm25"));
+  // Once below the weather and once in the column of the air.
+  assert.deepEqual(tiles({ ...PM25, [RECOMMENDATION]: null }), [false, false]);
+  assert.deepEqual(tiles(PM25, { ventilation: false }), [false, false]);
+  assert.deepEqual(tiles(PM25), [true, true]);
+  for (const config of [{}, { ventilation: false }]) {
+    assert.deepEqual(tiles({}, config), []);
+    assert.deepEqual(tiles(PM25, { ...config, pm25: false }), []);
+  }
+});
+
+test("PM2.5 that comes and goes gets no column and no section for itself", () => {
+  const others = { european_aqi: false, pm10: false, uv_index: false };
+  const hass = house({ one: PM25 });
+  const [, , weather, ...more] = sectionsOf(hass, others);
+  assert.equal(more.length, 0);
+  assert.deepEqual(cardsOf(weather), ["weather-forecast", "weather-forecast", "tile", "markdown"]);
+  assert.equal(asksAdvice(weather), false);
+  // Without the advice it always stays, in the column of the air.
+  assert.equal(sectionsOf(hass, { ...others, ventilation: false }).length, 4);
+  const [, , air] = sectionsOf(house({ one: { ...PM25, weather: false } }), others);
+  assert.deepEqual([cardsOf(air), asksAdvice(air)], [["tile", "markdown"], true]);
 });
 
 test("an advice that is hidden here and one that is disabled leave no card together", () => {
@@ -1980,6 +2003,72 @@ test("the weather and the air have a card each, with no other group in it", asyn
   assert.ok(air.cards().some(({ config }) => config.entity === Object.values(hass.entities).find((one) => one.translation_key === "outdoor_pm25").entity_id));
   // What another group is called is no setting of this card, and brings nothing back.
   assert.deepEqual((await put(Weather, hass, { laundry: true, uv_index: true })).types(), weather.types());
+});
+
+// What the Ventilation recommendation sensor can have, and whether the advice then shows PM2.5.
+const NO_INDOOR = { indoor_pm25: null, indoor_pm25_status: "missing" };
+const NO_OUTDOOR = { outdoor_pm25: null, outdoor_pm25_status: "stale" };
+const AIR_CASES = {
+  "no indoor sensor": [{ state: "insufficient_data", attributes: { ...NO_INDOOR, indoor_sensor_problem: "not_configured" } }, false],
+  "only temperature and humidity": [{ state: "no_action_needed", attributes: NO_INDOOR }, false],
+  "ventilate because of humidity": [{ state: "ventilate", attributes: NO_INDOOR }, false],
+  "both values": [{}, true],
+  "indoor stale": [{ state: "insufficient_data", attributes: { indoor_pm25: null, indoor_pm25_status: "stale", indoor_sensor_problem: "too_old" } }, true],
+  "outdoor stale": [{ state: "insufficient_data", attributes: NO_OUTDOOR }, true],
+  "neither": [{ state: "insufficient_data", attributes: { ...NO_INDOOR, ...NO_OUTDOOR } }, false],
+  "advice unavailable": [{ state: "unavailable", attributes: { ...NO_INDOOR, ...NO_OUTDOOR } }, false],
+};
+const CONDITIONS_NOW = { ventilation_conditions: { state: "favourable", attributes: { summary: "Dry", attribution: "x" } } };
+
+test("the full card has PM2.5 once in every situation, style and setting", async () => {
+  for (const [name, [advice, inAdvice]] of Object.entries(AIR_CASES)) {
+    for (const card_style of styles) {
+      for (const pm25 of [undefined, true, false]) {
+        for (const ventilation of [true, false]) {
+          const hass = awake({ one: { ...PM25, ...CONDITIONS_NOW, [RECOMMENDATION]: advice } });
+          const page = await put(Full, hass, { card_style, ventilation, ...(pm25 === undefined ? {} : { pm25 }) });
+          const tiles = page.cards().filter(({ config }) => config.type === "tile" && roleOf(hass, config.entity) === "outdoor_pm25");
+          const own = page.find({ type: ADVICE_CARD });
+          const compared = Boolean(describe(hass, own.config).advice.find(({ role }) => role === RECOMMENDATION)?.air);
+          const where = [name, card_style, pm25, ventilation].join(", ");
+          assert.equal(compared, ventilation && inAdvice, where);
+          assert.equal(tiles.length, pm25 !== false && !compared ? 1 : 0, where);
+        }
+      }
+    }
+  }
+});
+
+test("PM2.5 changes its place while the page is open, and nothing else is made anew", async () => {
+  const at = (advice) => awake({ one: { ...PM25, ...CONDITIONS_NOW, [RECOMMENDATION]: advice } });
+  const { card, cards, find } = await put(Full, at({}));
+  const stays = cards().filter(({ config }) => config.type !== "markdown");
+  const tile = () => cards().filter(({ config }) => config.entity?.startsWith("sensor.") && roleOf(card._hass, config.entity) === "outdoor_pm25").length;
+  for (const name of ["both values", "no indoor sensor", "indoor stale", "only temperature and humidity", "both values"]) {
+    const [advice, inAdvice] = AIR_CASES[name];
+    card.hass = at(advice);
+    assert.equal(tile(), inAdvice ? 0 : 1, name);
+    for (const element of stays) assert.ok(cards().includes(element), name);
+  }
+  assert.ok(find({ type: ADVICE_CARD }));
+});
+
+test("who may not see the advice has PM2.5 as a tile", async () => {
+  const hass = awake({ one: PM25 });
+  const sees = (...roles) => limited(hass, ({ translation_key: role }) => roles.includes(role));
+  const pm25 = async (hass) => (await put(Full, hass)).cards().filter(({ config }) => config.type === "tile").length;
+  assert.equal(await pm25(sees("outdoor_pm25", LAUNDRY)), 1);
+  assert.equal(await pm25(sees("outdoor_pm25", RECOMMENDATION)), 0);
+  assert.equal(await pm25(sees(RECOMMENDATION)), 0);
+  // The dashboard does not ask about an entity out of reach.
+  const [tile] = tilesOf({ cards: sectionsOf(sees("outdoor_pm25", LAUNDRY)).flatMap(({ cards }) => cards) });
+  assert.equal(asksAdvice(tile), false);
+});
+
+test("only where the advice is beside it the switch of PM2.5 is explained", () => {
+  const helper = (Element) => Element.getConfigForm().computeHelper({ name: "pm25" });
+  assert.match(helper(Full), /while the ventilation recommendation does not show it/);
+  assert.equal(helper(Air), undefined);
 });
 
 test("every detail can be hidden, in the card, the view and the dashboard", async () => {

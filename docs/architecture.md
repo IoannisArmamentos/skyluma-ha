@@ -1544,8 +1544,13 @@ in `www/skyluma-card.js` beside the card, so one file brings both and
   columns, and in a column of its own for three. Conditions on `view_columns`,
   as in Home Assistant's own Overview, show one of them. **Take control** keeps
   both.
-- Outdoor PM2.5 has a tile only where the card does not show the ventilation
-  advice, which holds it. The UV index begins with its category, because its unit repeats
+- Outdoor PM2.5 is shown once: by the ventilation advice while that compares it with
+  indoors (`compareAir()`), or else by a tile. Without an indoor value the advice has no
+  comparison, so its being on the page is not enough. The full card is drawn again with
+  every new value and leaves the tile out (`showsOutdoorAir()`). A dashboard or a view is
+  not, so there the tile has a template condition (`whileNotInAdvice()`);
+  `test_pm25_is_on_the_dashboard_once` keeps the two in agreement. The switch `pm25` is for
+  the tile alone. The UV index begins with its category, because its unit repeats
   the name and large text would cut the category off.
 - `shouldRegenerate()` compares what was generated last with what would be now. The registries
   change for every integration, and a new configuration closes what was opened.

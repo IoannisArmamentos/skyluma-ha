@@ -89,6 +89,7 @@ export const TEXTS = {
     oneLocation: "The location to show.",
     everyLocation: "The location to show. Leave empty for all of them.",
     needsEntity: "Shown once this entity is enabled.",
+    pm25InAdvice: "The outdoor value, as a tile while the ventilation recommendation does not show it.",
     weatherAbout: "Current weather with the daily and the hourly forecast.",
     airAbout: "Air quality indexes, fine dust and the UV index.",
     fullAbout: "The whole SkyLuma dashboard as one card: recommendations, weather and air quality.",
@@ -167,6 +168,7 @@ export const TEXTS = {
     oneLocation: "Η τοποθεσία που θα εμφανίζεται.",
     everyLocation: "Η τοποθεσία που θα εμφανίζεται. Αφήστε το κενό για όλες.",
     needsEntity: "Εμφανίζεται όταν ενεργοποιηθεί αυτή η οντότητα.",
+    pm25InAdvice: "Η εξωτερική τιμή, ως πλακίδιο όσο δεν τη δείχνει η σύσταση αερισμού.",
     weatherAbout: "Ο καιρός τώρα, με πρόγνωση ανά ημέρα και ανά ώρα.",
     airAbout: "Δείκτες ποιότητας αέρα, αιωρούμενα σωματίδια και δείκτης UV.",
     fullAbout: "Ολόκληρο το ταμπλό του SkyLuma σε μία κάρτα: συστάσεις, καιρός και ποιότητα αέρα.",
@@ -243,6 +245,7 @@ export const TEXTS = {
     oneLocation: "Der Standort, der gezeigt wird.",
     everyLocation: "Der Standort, der gezeigt wird. Leer lassen für alle.",
     needsEntity: "Wird gezeigt, sobald diese Entität aktiviert ist.",
+    pm25InAdvice: "Der Außenwert als Kachel, solange ihn die Lüftungsempfehlung nicht zeigt.",
     weatherAbout: "Aktuelles Wetter mit Tages- und Stundenvorhersage.",
     airAbout: "Luftqualitätsindizes, Feinstaub und UV-Index.",
     fullAbout: "Das ganze SkyLuma-Dashboard als eine Karte: Empfehlungen, Wetter und Luftqualität.",
@@ -319,6 +322,7 @@ export const TEXTS = {
     oneLocation: "La ubicación que se muestra.",
     everyLocation: "La ubicación que se muestra. Déjalo vacío para mostrarlas todas.",
     needsEntity: "Se muestra cuando se habilita esta entidad.",
+    pm25InAdvice: "El valor exterior, como mosaico mientras la recomendación de ventilación no lo muestre.",
     weatherAbout: "El tiempo actual con la previsión diaria y por horas.",
     airAbout: "Índices de calidad del aire, partículas finas e índice UV.",
     fullAbout: "Todo el panel de control de SkyLuma en una tarjeta: recomendaciones, tiempo y calidad del aire.",
@@ -395,6 +399,7 @@ export const TEXTS = {
     oneLocation: "Le lieu à afficher.",
     everyLocation: "Le lieu à afficher. Laissez vide pour les afficher tous.",
     needsEntity: "Affiché une fois cette entité activée.",
+    pm25InAdvice: "La valeur extérieure, sous forme de tuile tant que la recommandation d’aération ne l’affiche pas.",
     weatherAbout: "La météo actuelle avec les prévisions par jour et par heure.",
     airAbout: "Indices de qualité de l’air, particules fines et indice UV.",
     fullAbout: "Tout le tableau de bord SkyLuma dans une carte : recommandations, météo et qualité de l’air.",
@@ -471,6 +476,7 @@ export const TEXTS = {
     oneLocation: "Il luogo da mostrare.",
     everyLocation: "Il luogo da mostrare. Lascia vuoto per mostrarli tutti.",
     needsEntity: "Appare quando questa entità è abilitata.",
+    pm25InAdvice: "Il valore esterno, come riquadro finché il consiglio di ventilazione non lo mostra.",
     weatherAbout: "Il meteo attuale con le previsioni giornaliere e orarie.",
     airAbout: "Indici di qualità dell’aria, polveri sottili e indice UV.",
     fullAbout: "Tutta la plancia SkyLuma in una scheda: consigli, meteo e qualità dell’aria.",
@@ -547,6 +553,7 @@ export const TEXTS = {
     oneLocation: "A localização a mostrar.",
     everyLocation: "A localização a mostrar. Deixe vazio para mostrar todas.",
     needsEntity: "Aparece quando esta entidade é ativada.",
+    pm25InAdvice: "O valor exterior, como mosaico enquanto a recomendação de ventilação não o mostrar.",
     weatherAbout: "O tempo atual com a previsão diária e por hora.",
     airAbout: "Índices de qualidade do ar, partículas finas e índice UV.",
     fullAbout: "Todo o painel do SkyLuma num cartão: recomendações, tempo e qualidade do ar.",
@@ -623,6 +630,7 @@ export const TEXTS = {
     oneLocation: "De locatie die wordt getoond.",
     everyLocation: "De locatie die wordt getoond. Laat leeg voor alle locaties.",
     needsEntity: "Wordt getoond zodra deze entiteit is ingeschakeld.",
+    pm25InAdvice: "De buitenwaarde, als tegel zolang het ventilatieadvies die niet toont.",
     weatherAbout: "Het huidige weer met de verwachting per dag en per uur.",
     airAbout: "Luchtkwaliteitsindexen, fijnstof en UV-index.",
     fullAbout: "Het hele SkyLuma-dashboard als één kaart: adviezen, weer en luchtkwaliteit.",
@@ -699,6 +707,7 @@ export const TEXTS = {
     oneLocation: "Platsen som visas.",
     everyLocation: "Platsen som visas. Lämna tomt för alla.",
     needsEntity: "Visas när den här entiteten är aktiverad.",
+    pm25InAdvice: "Utomhusvärdet, som en ruta så länge vädringsrekommendationen inte visar det.",
     weatherAbout: "Vädret nu med prognos per dag och per timme.",
     airAbout: "Luftkvalitetsindex, fina partiklar och UV-index.",
     fullAbout: "Hela SkyLumas kontrollpanel som ett kort: rekommendationer, väder och luftkvalitet.",
@@ -775,6 +784,7 @@ export const TEXTS = {
     oneLocation: "Stedet, der vises.",
     everyLocation: "Stedet, der vises. Lad feltet være tomt for at vise alle.",
     needsEntity: "Vises, når denne entitet er aktiveret.",
+    pm25InAdvice: "Udendørsværdien, som et felt så længe udluftningsanbefalingen ikke viser den.",
     weatherAbout: "Vejret nu med prognose pr. dag og pr. time.",
     airAbout: "Luftkvalitetsindeks, fine partikler og UV-indeks.",
     fullAbout: "Hele SkyLumas betjeningspanel som ét kort: anbefalinger, vejr og luftkvalitet.",
@@ -851,6 +861,7 @@ export const TEXTS = {
     oneLocation: "Stedet som vises.",
     everyLocation: "Stedet som vises. La feltet stå tomt for å vise alle.",
     needsEntity: "Vises når denne entiteten er aktivert.",
+    pm25InAdvice: "Utendørsverdien, som en flis så lenge lufteanbefalingen ikke viser den.",
     weatherAbout: "Været nå med varsel per dag og per time.",
     airAbout: "Luftkvalitetsindekser, svevestøv og UV-indeks.",
     fullAbout: "Hele SkyLuma-dashbordet som ett kort: anbefalinger, vær og luftkvalitet.",
@@ -927,6 +938,7 @@ export const TEXTS = {
     oneLocation: "Näytettävä sijainti.",
     everyLocation: "Näytettävä sijainti. Jätä tyhjäksi, niin kaikki näytetään.",
     needsEntity: "Näkyy, kun tämä entiteetti on otettu käyttöön.",
+    pm25InAdvice: "Ulkoilman arvo omana ruutunaan, kun tuuletussuositus ei näytä sitä.",
     weatherAbout: "Sää nyt sekä päivä- ja tuntiennuste.",
     airAbout: "Ilmanlaatuindeksit, pienhiukkaset ja UV-indeksi.",
     fullAbout: "Koko SkyLuman kojelauta yhtenä korttina: suositukset, sää ja ilmanlaatu.",
@@ -1003,6 +1015,7 @@ export const TEXTS = {
     oneLocation: "Pokazywana lokalizacja.",
     everyLocation: "Pokazywana lokalizacja. Zostaw puste, aby pokazać wszystkie.",
     needsEntity: "Widoczne po włączeniu tej encji.",
+    pm25InAdvice: "Wartość na zewnątrz, jako kafelek, gdy nie pokazuje jej zalecenie wietrzenia.",
     weatherAbout: "Pogoda teraz z prognozą dzienną i godzinową.",
     airAbout: "Indeksy jakości powietrza, pyły zawieszone i indeks UV.",
     fullAbout: "Cały panel SkyLuma jako jedna karta: zalecenia, pogoda i jakość powietrza.",
@@ -1079,6 +1092,7 @@ export const TEXTS = {
     oneLocation: "Locația afișată.",
     everyLocation: "Locația afișată. Lasă gol pentru a le afișa pe toate.",
     needsEntity: "Apare când această entitate este activată.",
+    pm25InAdvice: "Valoarea de afară, ca dală cât timp recomandarea de aerisire nu o arată.",
     weatherAbout: "Vremea acum, cu prognoza pe zile și pe ore.",
     airAbout: "Indici de calitate a aerului, particule fine și indice UV.",
     fullAbout: "Tot tabloul de bord SkyLuma într-un singur card: recomandări, vreme și calitatea aerului.",
@@ -1155,6 +1169,7 @@ export const TEXTS = {
     oneLocation: "Местоположението, което се показва.",
     everyLocation: "Местоположението, което се показва. Оставете празно за всички.",
     needsEntity: "Показва се, когато този обект е активиран.",
+    pm25InAdvice: "Външната стойност като плочка, докато препоръката за проветряване не я показва.",
     weatherAbout: "Времето сега с прогноза по дни и по часове.",
     airAbout: "Индекси за качество на въздуха, фини прахови частици и UV индекс.",
     fullAbout: "Цялото табло на SkyLuma в една карта: препоръки, време и качество на въздуха.",
@@ -1231,6 +1246,7 @@ export const TEXTS = {
     oneLocation: "Gösterilecek konum.",
     everyLocation: "Gösterilecek konum. Hepsi için boş bırakın.",
     needsEntity: "Bu varlık etkinleştirildiğinde gösterilir.",
+    pm25InAdvice: "Dış ortam değeri; havalandırma önerisi bunu göstermediğinde kutucuk olarak görünür.",
     weatherAbout: "Şu anki hava ile günlük ve saatlik tahmin.",
     airAbout: "Hava kalitesi endeksleri, ince partiküller ve UV indeksi.",
     fullAbout: "SkyLuma kontrol panelinin tamamı tek kartta: öneriler, hava durumu ve hava kalitesi.",
@@ -1894,7 +1910,7 @@ const CSS = `
 const DASHBOARD = "skyluma";
 // What can be hidden beside the advice, by its name in the configuration.
 const WEATHER = ["current", "daily", "hourly"];
-// Shown if they are enabled, and PM2.5 only where the card does not have it.
+// Shown if they are enabled, and PM2.5 only while the ventilation advice does not show it.
 const AIR = { european_aqi: "european_aqi", us_aqi: "us_aqi", outdoor_pm25: "pm25", outdoor_pm10: "pm10", uv_index: "uv_index" };
 const AIR_ROLES = Object.keys(AIR);
 /** What each group of the page has, by the names of the switches. */
@@ -2032,6 +2048,31 @@ export function showsLogo(hass, { weather, unless }) {
   });
 }
 
+/** Whether the ventilation advice shows outdoor PM2.5 now, beside that indoors. */
+function showsOutdoorAir(hass, roles) {
+  const advice = hass.states?.[roles[VENTILATION]];
+  return Boolean(advice && describeVentilation(hass, advice, hass.states[roles[CONDITIONS]]).air);
+}
+
+/**
+ * The same as a condition of Home Assistant, for what is shown only while the
+ * advice does not have outdoor PM2.5. It follows compareAir() and, where the
+ * outdoor air is shown in place of the advice, describeVentilation().
+ */
+function whileNotInAdvice(roles) {
+  const has = (key) => `state_attr(advice, '${key}') is not none`;
+  const replaced = roles[CONDITIONS]
+    ? ` and not (state_attr(advice, 'indoor_sensor_problem') == 'not_configured' and not is_state('${roles[CONDITIONS]}', 'unavailable'))`
+    : "";
+  return {
+    condition: "template",
+    value_template:
+      `{% set advice = '${roles[VENTILATION]}' %}` +
+      `{% set indoor = ${has("indoor_pm25")} %}{% set outdoor = ${has("outdoor_pm25")} %}` +
+      `{{ not ((indoor and outdoor) or (is_state(advice, 'insufficient_data') and (indoor or outdoor)${replaced})) }}`,
+  };
+}
+
 /** The sections of one location: the advice, then the weather and the air. */
 function buildLocation(hass, deviceId, config, page) {
   const own = ownEntities(hass).filter((entry) => entry.device_id === deviceId);
@@ -2042,12 +2083,15 @@ function buildLocation(hass, deviceId, config, page) {
   const weather =
     now || days || hours ? seen.find((entry) => entry.entity_id.startsWith("weather."))?.entity_id : undefined;
   const shows = (role) => Boolean(roles[role]) && isWanted(config, role);
+  // PM2.5 is there once: in the ventilation advice while that compares it with
+  // indoors, or else as a tile. A card is drawn again with every new value and
+  // leaves the tile out. A dashboard is not, so there the tile has a condition.
+  const canBeInAdvice = (role) => role === "outdoor_pm25" && shows(VENTILATION);
   const air = AIR_ROLES.filter(
     (role) =>
-      roles[role] &&
-      hasDetail(config, AIR[role]) &&
-      !(role === "outdoor_pm25" && shows(VENTILATION)),
+      roles[role] && hasDetail(config, AIR[role]) && !(canBeInAdvice(role) && page.inCard && showsOutdoorAir(hass, roles)),
   );
+  const hasCondition = (role) => canBeInAdvice(role) && !page.inCard;
 
   // As high as its content: the fixed height cuts large text off, and leaves a
   // gap while there is no weather.
@@ -2077,6 +2121,7 @@ function buildLocation(hass, deviceId, config, page) {
     name: { type: "entity" },
     state_content: TILE_CONTENT[role] ?? "state",
     grid_options: { columns: 12 },
+    ...(hasCondition(role) ? { visibility: [whileNotInAdvice(roles)] } : {}),
   }));
 
   const ventilation = (key) => (shows(VENTILATION) ? [{ entity: roles[VENTILATION], key }] : []);
@@ -2102,7 +2147,9 @@ function buildLocation(hass, deviceId, config, page) {
   }
 
   const sections = Object.keys(ADVICE).some(shows) ? [[adviceCard(deviceId, config)]] : [];
-  if (weather && air.length) {
+  // A tile that comes and goes gets no column for itself alone.
+  const hasColumn = !air.every(hasCondition);
+  if (weather && hasColumn) {
     // The air has a column of its own where there are three, or else it
     // follows the weather, so that no column stays half empty.
     sections.push([...weatherCards, ...airCards.map((card) => ({ ...card, visibility: [...(card.visibility ?? []), FEWER_COLUMNS] }))]);
@@ -2119,7 +2166,10 @@ function buildLocation(hass, deviceId, config, page) {
       sections.push([note(nothing(hass, page.inCard ? TEXT.nothingShown : TEXT.nothingHere))]);
     }
   }
-  return sections.map(grid);
+  const grids = sections.map(grid);
+  // Nor does it leave an empty section behind.
+  if (!weather && air.length && !hasColumn) grids.at(-1).visibility = [whileNotInAdvice(roles)];
+  return grids;
 }
 
 /**
@@ -2571,8 +2621,9 @@ if (typeof HTMLElement !== "undefined" && !customElements.get("skyluma-card")) {
     }
 
     static getConfigForm() {
-      const { labels, everyLocation, needsEntity } = speak();
-      const helpers = { device_id: everyLocation, us_aqi: needsEntity };
+      const { labels, everyLocation, needsEntity, pm25InAdvice } = speak();
+      // Without the advice beside it the switch needs no explanation.
+      const helpers = { device_id: everyLocation, us_aqi: needsEntity, ...(this.groups.includes("advice") ? { pm25: pm25InAdvice } : {}) };
       const switches = (group) => GROUPS[group].map(switchField);
       return {
         schema: [
